@@ -1,7 +1,93 @@
-const form=document.getElementById("chatForm");const input=document.getElementById("messageInput");const conversation=document.getElementById("conversation");const welcome=document.getElementById("welcome");const newChat=document.getElementById("newChat");
-function addMessage(text,role){const row=document.createElement("div");row.className="message-row"+(role==="assistant"?" assistant-row":"");const bubble=document.createElement("div");bubble.className="message-bubble";bubble.textContent=text;row.appendChild(bubble);conversation.appendChild(row);conversation.scrollTop=conversation.scrollHeight;}
-form.addEventListener("submit",event=>{event.preventDefault();const text=input.value.trim();if(!text)return;if(welcome)welcome.remove();addMessage(text,"user");addMessage("Я пока нахожусь на начальном этапе разработки. Мои базовые навыки подключим постепенно.","assistant");input.value="";input.style.height="auto";});
-input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,150)+"px";});
-newChat.addEventListener("click",()=>{conversation.innerHTML="";const intro=document.createElement("div");intro.className="welcome";intro.innerHTML='<div class="welcome-mark">И</div><h1>Я Иван.</h1><p>Пока я только начинаю. Будем постепенно добавлять мне новые способности.</p><div class="starter-note"><span class="spark">✳</span><span>Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.</span></div>';conversation.appendChild(intro);input.value="";});
-document.querySelectorAll(".nav-item[data-panel]").forEach(item=>item.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(el=>el.classList.remove("active"));item.classList.add("active");const labels={chats:"История чатов",plugins:"Плагины",tools:"Инструменты",settings:"Настройки"};document.querySelector(".top-title").textContent=labels[item.dataset.panel]||"Иван";if(item.dataset.panel!=="chats"){conversation.innerHTML="";const panel=document.createElement("div");panel.className="welcome";const heading=document.createElement("h1");heading.textContent=labels[item.dataset.panel];const description=document.createElement("p");description.textContent="Этот раздел подготовлен. Его содержимое появится по мере развития Ивана.";panel.append(heading,description);conversation.appendChild(panel);}}));
-if(window.pywebview&&window.pywebview.api){window.pywebview.api.app_status().then(status=>{document.getElementById("connectionLabel").textContent=status.mode;}).catch(()=>{});}
+/* Ivan AI shell: local chat history and honest capability states. */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const form = $("chatForm"), input = $("messageInput"), conversation = $("conversation");
+  const historyList = $("chatHistory"), titleNode = $("topTitle");
+  const STORAGE_KEY = "ivan-ai.chat-state.v1";
+  const WELCOME = '<div class="welcome" id="welcome"><div class="welcome-mark">И</div><h1>Я Иван.</h1><p>Пока я только начинаю. Будем постепенно добавлять мне новые способности.</p><div class="starter-note"><span class="spark">✳</span><span>Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.</span></div></div>';
+  const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const initial = () => ({ chats: [], activeId: null, compact: false });
+  let state = initial();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (saved && Array.isArray(saved.chats)) state = { ...initial(), ...saved };
+  } catch (_) { /* Storage may be disabled; the current session still works. */ }
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (_) { setStatus("История только в текущем сеансе"); }
+  }
+  function activeChat() { return state.chats.find(chat => chat.id === state.activeId); }
+  function setStatus(message) { const node = $("connectionLabel"); if (node) node.textContent = message; }
+  function safeText(node, value) { node.textContent = String(value ?? ""); }
+  function renderHistory() {
+    historyList.replaceChildren();
+    state.chats.slice().reverse().forEach(chat => {
+      const row = document.createElement("div"); row.className = "history-row" + (chat.id === state.activeId ? " selected" : "");
+      const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = chat.title || "Новый диалог"; open.title = open.textContent;
+      open.addEventListener("click", () => { state.activeId = chat.id; persist(); renderChat(); renderHistory(); activatePanel("chats"); });
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-delete"; remove.textContent = "×"; remove.setAttribute("aria-label", "Удалить диалог");
+      remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = state.chats.at(-1)?.id || null; persist(); renderChat(); renderHistory(); });
+      row.append(open, remove); historyList.append(row);
+    });
+  }
+  function renderChat() {
+    conversation.replaceChildren();
+    const chat = activeChat();
+    titleNode.textContent = chat?.title || "Новый диалог";
+    if (!chat || !chat.messages.length) { conversation.innerHTML = WELCOME; return; }
+    chat.messages.forEach(message => addMessage(message.text, message.role, false));
+    conversation.scrollTop = conversation.scrollHeight;
+  }
+  function addMessage(text, role, scroll = true) {
+    const row = document.createElement("div"); row.className = "message-row" + (role === "assistant" ? " assistant-row" : "");
+    const bubble = document.createElement("div"); bubble.className = "message-bubble"; safeText(bubble, text);
+    row.appendChild(bubble); conversation.appendChild(row);
+    if (scroll) conversation.scrollTop = conversation.scrollHeight;
+  }
+  function createChat() {
+    const chat = { id: makeId(), title: "Новый диалог", messages: [] };
+    state.chats.push(chat); state.activeId = chat.id; persist(); renderHistory(); renderChat(); activatePanel("chats"); input.value = ""; input.focus();
+  }
+  function activatePanel(name) {
+    document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.classList.toggle("active", item.dataset.panel === name));
+    historyList.hidden = name !== "chats";
+    titleNode.textContent = ({chats:"История чатов", plugins:"Плагины", tools:"Инструменты", settings:"Настройки"})[name] || "Иван";
+    if (name === "chats") { renderChat(); return; }
+    conversation.replaceChildren();
+    const panel = document.createElement("div"); panel.className = "feature-panel";
+    const heading = document.createElement("h1"); heading.textContent = titleNode.textContent; panel.appendChild(heading);
+    const description = document.createElement("p");
+    const sections = {
+      plugins: ["Плагины пока не подключены.", "Здесь появится каталог, установка, разрешения и управление модулями. Устанавливать неизвестные плагины автоматически Иван не будет."],
+      tools: ["Базовые инструменты ещё разрабатываются.", "В будущих этапах появятся безопасное открытие выбранных папок и приложений, а также интернет-действия. Сейчас системные команды не выполняются."],
+      settings: ["Настройки оболочки", "История диалогов сохраняется локально в профиле приложения. Настоящая модель, голос и сетевые подключения пока не активированы."]
+    };
+    (sections[name] || ["Раздел готовится.", ""]) .forEach((text, index) => { if (!index) heading.textContent = text; else description.textContent = text; });
+    panel.appendChild(description);
+    if (name === "settings") {
+      const label = document.createElement("label"); label.className = "setting-row";
+      const check = document.createElement("input"); check.type = "checkbox"; check.checked = !!state.compact;
+      check.addEventListener("change", () => { state.compact = check.checked; document.body.classList.toggle("compact-messages", state.compact); persist(); });
+      label.append(check, document.createTextNode(" Компактный вид сообщений")); panel.appendChild(label);
+      document.body.classList.toggle("compact-messages", !!state.compact);
+    }
+    conversation.appendChild(panel);
+  }
+  form.addEventListener("submit", event => {
+    event.preventDefault(); const text = input.value.trim(); if (!text) return;
+    if (!activeChat()) { state.chats.push({id:makeId(),title:"Новый диалог",messages:[]}); state.activeId=state.chats.at(-1).id; }
+    const chat = activeChat(); chat.messages.push({role:"user",text});
+    if (chat.title === "Новый диалог") chat.title = text.length > 34 ? text.slice(0,34) + "…" : text;
+    chat.messages.push({role:"assistant",text:"Я пока работаю как интерфейсная основа. Языковая модель ещё не подключена, поэтому не могу сформировать содержательный ответ. Это следующий этап разработки."});
+    persist(); renderChat(); renderHistory(); activatePanel("chats"); input.value = ""; input.style.height = "auto";
+  });
+  input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,150) + "px"; });
+  $("newChat").addEventListener("click", createChat);
+  document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
+  $("micButton").addEventListener("click", () => setStatus("Голосовой ввод появится на отдельном этапе"));
+  if (state.activeId && !activeChat()) state.activeId = null;
+  if (!state.activeId && state.chats.length) state.activeId = state.chats.at(-1).id;
+  renderHistory(); renderChat(); setStatus("Локальная основа");
+  if (window.pywebview?.api?.app_status) window.pywebview.api.app_status().then(status => setStatus(status.mode)).catch(() => {});
+})();
