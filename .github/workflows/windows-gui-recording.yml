@@ -53,7 +53,7 @@ jobs:
           "@
           New-Item -ItemType Directory -Force -Path evidence | Out-Null
           $video = Join-Path (Get-Location) "evidence/ivan-ai-windows-gui.mp4"
-          "Runner screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)" | Out-File evidence/run-details.txt
+          "Starting desktop recording and Ivan AI GUI launch." | Out-File evidence/run-details.txt
           $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
           $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "15", "-i", "desktop", "-t", "35", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
           $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
