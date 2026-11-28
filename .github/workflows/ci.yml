@@ -1,12 +1,22 @@
 name: Ivan AI basic checks
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   basic-checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,5 +29,5 @@ jobs:
         run: python -m compileall -q app tests
       - name: Check JavaScript syntax
         run: node --check ui/app.js
-      - name: Test interface structure
+      - name: Run consolidated tests
         run: python -m unittest discover -s tests -v
