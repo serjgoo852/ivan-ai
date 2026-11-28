@@ -27,7 +27,7 @@
       const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = chat.title || "Новый диалог"; open.title = open.textContent;
       open.addEventListener("click", () => { state.activeId = chat.id; persist(); renderChat(); renderHistory(); activatePanel("chats"); });
       const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-delete"; remove.textContent = "×"; remove.setAttribute("aria-label", "Удалить диалог");
-      remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = state.chats.at(-1)?.id || null; persist(); renderChat(); renderHistory(); });
+      remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = (state.chats.length ? state.chats[state.chats.length - 1].id : null); persist(); renderChat(); renderHistory(); });
       row.append(open, remove); historyList.append(row);
     });
   }
@@ -76,7 +76,7 @@
   }
   form.addEventListener("submit", event => {
     event.preventDefault(); const text = input.value.trim(); if (!text) return;
-    if (!activeChat()) { state.chats.push({id:makeId(),title:"Новый диалог",messages:[]}); state.activeId=state.chats.at(-1).id; }
+    if (!activeChat()) { state.chats.push({id:makeId(),title:"Новый диалог",messages:[]}); state.activeId=state.chats[state.chats.length - 1].id; }
     const chat = activeChat(); chat.messages.push({role:"user",text});
     if (chat.title === "Новый диалог") chat.title = text.length > 34 ? text.slice(0,34) + "…" : text;
     chat.messages.push({role:"assistant",text:"Я пока работаю как интерфейсная основа. Языковая модель ещё не подключена, поэтому не могу сформировать содержательный ответ. Это следующий этап разработки."});
@@ -87,7 +87,7 @@
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
   $("micButton").addEventListener("click", () => setStatus("Голосовой ввод появится на отдельном этапе"));
   if (state.activeId && !activeChat()) state.activeId = null;
-  if (!state.activeId && state.chats.length) state.activeId = state.chats.at(-1).id;
+  if (!state.activeId && state.chats.length) state.activeId = state.chats[state.chats.length - 1].id;
   renderHistory(); renderChat(); setStatus("Локальная основа");
   if (window.pywebview?.api?.app_status) window.pywebview.api.app_status().then(status => setStatus(status.mode)).catch(() => {});
 })();
