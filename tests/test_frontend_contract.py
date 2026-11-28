@@ -38,7 +38,7 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_primary_navigation_contract(self):
         self.assertTrue({"chats", "plugins", "tools", "settings"} <= self.parser.nav_panels)
-        self.assertTrue({"conversation", "chatForm", "messageInput", "micButton", "newChat"} <= self.parser.ids)
+        self.assertTrue({"conversation", "chatForm", "messageInput", "micButton", "newChat", "chatHistory", "topTitle"} <= self.parser.ids)
 
     def test_accessibility_basics(self):
         self.assertIn('aria-live="polite"', self.html)
@@ -59,7 +59,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("min-height:100vh", self.css)
 
     def test_chat_interaction_contract(self):
-        for token in ('addEventListener("submit"', 'input.value.trim()', 'textContent=text', 'newChat.addEventListener("click"'):
+        for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', 'newChat.addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)
 
     def test_desktop_host_is_valid_python_and_points_to_local_ui(self):
