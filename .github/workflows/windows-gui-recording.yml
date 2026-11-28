@@ -47,7 +47,8 @@ jobs:
             [DllImport("user32.dll")] public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
           }
           "@
           Add-Type -AssemblyName System.Windows.Forms
@@ -75,7 +76,10 @@ jobs:
           $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
           Start-Sleep -Seconds 5
           [void][IvanWindow]::SetForegroundWindow($window)
-          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(650, 670)
+          [void][IvanWindow]::SetCursorPos(650, 670)
+          [IvanWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+          [IvanWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 500
           [System.Windows.Forms.SendKeys]::SendWait("GUI test 123")
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
           "Attempted to submit a harmless test message using keyboard input." | Add-Content evidence/run-details.txt
@@ -101,8 +105,8 @@ jobs:
       - name: Upload GUI recording and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
-          with:
-            name: IvanAI-Windows-GUI-MP4
-            path: evidence/
-            if-no-files-found: warn
-            retention-days: 7
+        with:
+          name: IvanAI-Windows-GUI-MP4
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
