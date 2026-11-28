@@ -324,3 +324,26 @@
 
 ### Следующий шаг
 Дождаться результатов всех трёх workflow, при необходимости изучить логи и исправить ошибки. Если artifact появится, проверить его содержимое и отдельно спланировать запуск на целевой Windows без заявления о завершённом тестировании.
+
+
+---
+
+## 2026-11-28 — исправление проверки структуры Windows-пакета
+
+### Результаты CI
+- Linux run `46151390205` (`4cda5ba...`): success.
+- Windows checks run `46151390217` (`4cda5ba...`): success.
+- Windows package run `46151353933` (`8e41791...`): PyInstaller build step success; verification step failed because the workflow expected `dist/IvanAI/ui/*`. PyInstaller 6 onedir layout places bundled data under `dist/IvanAI/_internal/ui/*`; log explicitly reported missing `index.html` at the old path. Artifact upload was skipped.
+
+### Исправление
+- Updated verification paths in `.github/workflows/windows-package.yml` to `dist/IvanAI/_internal/ui/index.html` and `dist/IvanAI/_internal/ui/app.js`.
+- Commit: `514857f700987b7ee32e003314dd12e0c9951442`.
+- No application source changes; runtime path logic in `main.py` already uses `sys._MEIPASS`, expected to resolve to PyInstaller's internal data directory.
+
+### Статус
+- Workflow correction saved; rerun result pending.
+- The EXE was produced by PyInstaller in the failed run, but no artifact was uploaded and no EXE runtime test occurred.
+- No installer created; no physical ASUS/WebView2 test performed.
+
+### Следующий шаг
+Wait for the package workflow triggered by commit `514857f...`; inspect verification and artifact. Keep this failure open until the corrected check succeeds.
