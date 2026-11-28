@@ -68,6 +68,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn(' / "ui" / "index.html"', source)
         self.assertIn("webview.create_window", source)
 
+    def test_javascript_avoids_array_at_for_older_webviews(self):
+        self.assertNotIn(".at(", self.js)
+
 
 if __name__ == "__main__":
     unittest.main()
