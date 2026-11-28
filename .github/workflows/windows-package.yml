@@ -1,0 +1,48 @@
+name: Ivan AI Windows package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "ui/**"
+      - "requirements.txt"
+      - ".github/workflows/windows-package.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install application and packaging dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install "pyinstaller>=6.10,<7"
+      - name: Build Windows application folder
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview app/ivan_ai/main.py
+      - name: Verify packaged files
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/IvanAI/IvanAI.exe")) { throw "IvanAI.exe was not produced" }
+          if (!(Test-Path "dist/IvanAI/ui/index.html")) { throw "Bundled UI index.html is missing" }
+          if (!(Test-Path "dist/IvanAI/ui/app.js")) { throw "Bundled UI app.js is missing" }
+          Get-ChildItem "dist/IvanAI" -Recurse | Measure-Object
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Windows-folder-${{ github.sha }}
+          path: dist/IvanAI/
+          if-no-files-found: error
+          retention-days: 7
