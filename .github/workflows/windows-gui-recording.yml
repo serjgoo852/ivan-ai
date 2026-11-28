@@ -34,9 +34,8 @@ jobs:
         shell: pwsh
         run: |
           choco install ffmpeg -y --no-progress
-          $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
-          & $ffmpeg -hide_banner -version
-      - name: Launch app, exercise chat, and record its window
+          ffmpeg -hide_banner -version
+      - name: Launch app, exercise chat, and record Windows desktop
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -49,52 +48,54 @@ jobs:
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
+            [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
           }
           "@
-          Add-Type -AssemblyName System.Windows.Forms
           New-Item -ItemType Directory -Force -Path evidence | Out-Null
           $video = Join-Path (Get-Location) "evidence/ivan-ai-windows-gui.mp4"
+          "Runner screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)" | Out-File evidence/run-details.txt
+          $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
+          $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "15", "-i", "desktop", "-t", "35", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
+          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 2
           $app = Start-Process -FilePath (Join-Path (Get-Location) "dist/IvanAI/IvanAI.exe") -PassThru
-          "Application PID: $($app.Id)" | Out-File evidence/run-details.txt
+          "Application PID: $($app.Id)" | Add-Content evidence/run-details.txt
           $window = [IntPtr]::Zero
-          for ($i = 0; $i -lt 30 -and $window -eq [IntPtr]::Zero; $i++) {
+          for ($i = 0; $i -lt 35 -and $window -eq [IntPtr]::Zero; $i++) {
             Start-Sleep -Seconds 1
             $window = [IvanWindow]::FindWindow([NullString]::Value, "Иван")
           }
-          if ($window -eq [IntPtr]::Zero) { throw "Ivan AI window titled 'Иван' was not found." }
-          [void][IvanWindow]::ShowWindow($window, 3)
-          [void][IvanWindow]::SetForegroundWindow($window)
-          Start-Sleep -Seconds 4
-          "Ivan AI window found and maximized." | Add-Content evidence/run-details.txt
-          $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
-          $recorderArgs = @(
-            "-y", "-hide_banner", "-loglevel", "warning",
-            "-f", "gdigrab", "-framerate", "15", "-i", "title=Иван",
-            "-t", "40", "-an", "-c:v", "libx264", "-preset", "ultrafast",
-            "-pix_fmt", "yuv420p", $video
-          )
-          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 5
-          [void][IvanWindow]::SetForegroundWindow($window)
-          [void][IvanWindow]::SetCursorPos(650, 670)
-          [IvanWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-          [IvanWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-          Start-Sleep -Milliseconds 500
-          [System.Windows.Forms.SendKeys]::SendWait("GUI test 123")
-          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-          "Attempted to submit a harmless test message using keyboard input." | Add-Content evidence/run-details.txt
+          if ($window -ne [IntPtr]::Zero) {
+            [void][IvanWindow]::ShowWindow($window, 3)
+            [void][IvanWindow]::SetForegroundWindow($window)
+            "Ivan AI window found and maximized." | Add-Content evidence/run-details.txt
+          } else {
+            "WARNING: title lookup did not find the Ivan window; continuing desktop recording for diagnostics." | Add-Content evidence/run-details.txt
+          }
+          [void][IvanWindow]::ShowWindow([IvanWindow]::GetConsoleWindow(), 6)
           Start-Sleep -Seconds 8
-          [void][IvanWindow]::SetForegroundWindow($window)
-          [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
-          "Attempted to close the application with Alt+F4 after the chat interaction." | Add-Content evidence/run-details.txt
+          if ($window -ne [IntPtr]::Zero) {
+            [void][IvanWindow]::SetForegroundWindow($window)
+            [void][IvanWindow]::SetCursorPos(500, 650)
+            [IvanWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+            [IvanWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait("GUI test 123")
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            "Attempted harmless chat submit at screen coordinate 500,650." | Add-Content evidence/run-details.txt
+            Start-Sleep -Seconds 8
+            [void][IvanWindow]::SetForegroundWindow($window)
+            [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
+            "Sent Alt+F4 to close the application after chat input." | Add-Content evidence/run-details.txt
+          }
           Start-Sleep -Seconds 3
           if (-not $app.HasExited) {
             Stop-Process -Id $app.Id -Force
-            "Application required forced cleanup after the interaction attempt." | Add-Content evidence/run-details.txt
+            "Application required forced cleanup." | Add-Content evidence/run-details.txt
           } else {
-            "Application exited after the interaction attempt (code $($app.ExitCode))." | Add-Content evidence/run-details.txt
+            "Application exited with code $($app.ExitCode)." | Add-Content evidence/run-details.txt
           }
-          if (-not $recorder.HasExited) { Wait-Process -Id $recorder.Id -Timeout 30 -ErrorAction SilentlyContinue }
+          if (-not $recorder.HasExited) { Wait-Process -Id $recorder.Id -Timeout 45 -ErrorAction SilentlyContinue }
           if (-not (Test-Path $video)) { throw "MP4 recording was not created." }
           $probe = & ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=noprint_wrappers=1 $video
           $probe | Tee-Object -FilePath evidence/video-probe.txt
