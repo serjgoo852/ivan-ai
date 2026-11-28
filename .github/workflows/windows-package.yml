@@ -37,8 +37,8 @@ jobs:
         shell: pwsh
         run: |
           if (!(Test-Path "dist/IvanAI/IvanAI.exe")) { throw "IvanAI.exe was not produced" }
-          if (!(Test-Path "dist/IvanAI/ui/index.html")) { throw "Bundled UI index.html is missing" }
-          if (!(Test-Path "dist/IvanAI/ui/app.js")) { throw "Bundled UI app.js is missing" }
+          if (!(Test-Path "dist/IvanAI/_internal/ui/index.html")) { throw "Bundled UI index.html is missing from PyInstaller data directory" }
+          if (!(Test-Path "dist/IvanAI/_internal/ui/app.js")) { throw "Bundled UI app.js is missing from PyInstaller data directory" }
           Get-ChildItem "dist/IvanAI" -Recurse | Measure-Object
       - uses: actions/upload-artifact@v4
         with:
