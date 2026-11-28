@@ -1,0 +1,38 @@
+name: Ivan AI Windows checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install application dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Check Python syntax
+        run: python -m compileall -q app tests
+      - name: Check JavaScript syntax
+        run: node --check ui/app.js
+      - name: Run test suite
+        run: python -m unittest discover -s tests -v
+      - name: Verify Windows desktop host imports
+        run: python -c "import webview; print('pywebview import OK:', webview.__version__ if hasattr(webview, '__version__') else 'version not exposed')"
