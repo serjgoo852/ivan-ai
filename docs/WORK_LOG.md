@@ -260,3 +260,31 @@
 
 ### Следующий шаг
 Дождаться последнего CI. Если он зелёный, продолжить работу над отдельными Windows packaging checks и внутренними voice adapters; если красный — исправить конкретный сбой и повторить.
+
+
+## 2026-11-28 — контрольная точка 0012: внутренние контракты речи и Windows CI
+
+### Основание
+Продолжена начальная стадия Ivan AI в отдельном репозитории `serjgoo852/ivan-ai`. Предыдущая Linux-проверка checkpoint 0011 была повторно проверена по GitHub Actions: run 46144043284, commit `2da3de273cb327b73d484f8d08914cc16a3331ad`, conclusion `success`; все шаги job basic-checks, включая Python syntax, JavaScript syntax и consolidated tests, завершились успешно.
+
+### Изменения
+- Добавлен `app/ivan_ai/providers.py`: типизированные протоколы `SpeechSynthesizer` и `SpeechRecognizer`, `ProviderStatus`, `ProviderUnavailable` и `UnconfiguredSpeechProvider`. Это внутренняя архитектурная основа, а не работающий голосовой движок.
+- Добавлен `tests/test_providers.py`: проверка контрактов TTS/ASR, честного статуса недоступности и отказа вместо имитации работы.
+- Добавлен `.github/workflows/windows-checks.yml`: Windows latest runner устанавливает зависимости и проверяет Python, JavaScript, полный unittest suite и импорт pywebview.
+
+### Коммиты
+- providers.py: `7b3a101618ebe039000ed54c4c43210711807bd6`
+- provider tests: `6e5d46cbab419386786117882c498952bfd6c870`
+- Windows workflow: `5ecb4cacc4301152ab86e052b4debbc1d16f72fe`
+
+### Ошибки и проверки
+- Подтверждённое прежнее падение теста из checkpoint 0011 устранено; последующий Linux CI run 46144043284 завершился success.
+- Новые изменения пока не имеют завершённого CI-результата на момент этой записи.
+- Windows workflow не выполняет интерактивный GUI smoke-test и не подтверждает запуск на физическом ASUS; это будет отдельным этапом.
+- Не выбирались и не загружались TTS/ASR движки/модели; лицензии конкретных моделей и производительность на ноутбуке остаются открытыми задачами.
+
+### Следующие действия
+1. Получить итог Linux и Windows CI после checkpoint 0012.
+2. Исправить обнаруженные ошибки и повторить необходимые проверки.
+3. Подготовить сборку desktop приложения для Windows, затем выполнить ручной smoke-test на целевом ПК.
+4. Только после этого сообщить пользователю, что можно тестировать.
