@@ -59,7 +59,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("min-height:100vh", self.css)
 
     def test_chat_interaction_contract(self):
-        for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', 'newChat.addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
+        for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)
 
     def test_desktop_host_is_valid_python_and_points_to_local_ui(self):
