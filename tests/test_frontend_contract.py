@@ -1,0 +1,73 @@
+from html.parser import HTMLParser
+from pathlib import Path
+import ast
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ContractParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.elements = []
+        self.ids = set()
+        self.nav_panels = set()
+        self.external_urls = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.elements.append((tag, attrs))
+        if attrs.get("id"):
+            self.ids.add(attrs["id"])
+        if attrs.get("data-panel"):
+            self.nav_panels.add(attrs["data-panel"])
+        for key in ("src", "href"):
+            value = attrs.get(key, "")
+            if value.startswith(("http://", "https://")):
+                self.external_urls.append(value)
+
+
+class FrontendContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        cls.css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
+        cls.js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+        cls.parser = ContractParser()
+        cls.parser.feed(cls.html)
+
+    def test_primary_navigation_contract(self):
+        self.assertTrue({"chats", "plugins", "tools", "settings"} <= self.parser.nav_panels)
+        self.assertTrue({"conversation", "chatForm", "messageInput", "micButton", "newChat"} <= self.parser.ids)
+
+    def test_accessibility_basics(self):
+        self.assertIn('aria-live="polite"', self.html)
+        self.assertIn('aria-label="Сообщение"', self.html)
+        self.assertIn('aria-label="Голосовой ввод"', self.html)
+        self.assertIn('aria-label="Отправить"', self.html)
+
+    def test_assets_are_local_and_present(self):
+        self.assertFalse(self.parser.external_urls)
+        self.assertTrue((ROOT / "ui" / "styles.css").is_file())
+        self.assertTrue((ROOT / "ui" / "app.js").is_file())
+        self.assertIn('href="styles.css"', self.html)
+        self.assertIn('src="app.js"', self.html)
+
+    def test_responsive_layout_contract(self):
+        self.assertIn("@media(max-width:700px)", self.css)
+        self.assertIn("min-width:320px", self.css)
+        self.assertIn("min-height:100vh", self.css)
+
+    def test_chat_interaction_contract(self):
+        for token in ('addEventListener("submit"', 'input.value.trim()', 'textContent=text', 'newChat.addEventListener("click"'):
+            self.assertIn(token, self.js)
+
+    def test_desktop_host_is_valid_python_and_points_to_local_ui(self):
+        source = (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8")
+        ast.parse(source)
+        self.assertIn(' / "ui" / "index.html"', source)
+        self.assertIn("webview.create_window", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
