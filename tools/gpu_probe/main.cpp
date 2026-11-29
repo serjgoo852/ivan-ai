@@ -1,6 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <dxgi1_2.h>
+#include <dxgi1_4.h>
 #include <wrl/client.h>
 #include <cstdint>
 #include <iomanip>
@@ -55,6 +55,17 @@ int wmain() {
         DXGI_ADAPTER_DESC1 desc{};
         if (FAILED(adapter->GetDesc1(&desc))) continue;
 
+        ComPtr<IDXGIAdapter3> adapter3;
+        const bool supports_memory_budget = SUCCEEDED(adapter.As(&adapter3));
+        DXGI_QUERY_VIDEO_MEMORY_INFO local_memory{};
+        DXGI_QUERY_VIDEO_MEMORY_INFO non_local_memory{};
+        const bool has_local_memory = supports_memory_budget &&
+            SUCCEEDED(adapter3->QueryVideoMemoryInfo(
+                0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &local_memory));
+        const bool has_non_local_memory = supports_memory_budget &&
+            SUCCEEDED(adapter3->QueryVideoMemoryInfo(
+                0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &non_local_memory));
+
         if (!first) std::cout << ",";
         first = false;
         const bool software = (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
@@ -66,7 +77,19 @@ int wmain() {
                   << "\"dedicated_system_memory_bytes\":" << desc.DedicatedSystemMemory << ","
                   << "\"shared_system_memory_bytes\":" << desc.SharedSystemMemory << ","
                   << "\"software\":" << (software ? "true" : "false")
-                  << "}";
+                  << ",\"local_memory_budget_bytes\":";
+        if (has_local_memory) std::cout << local_memory.Budget;
+        else std::cout << "null";
+        std::cout << ",\"local_memory_usage_bytes\":";
+        if (has_local_memory) std::cout << local_memory.CurrentUsage;
+        else std::cout << "null";
+        std::cout << ",\"non_local_memory_budget_bytes\":";
+        if (has_non_local_memory) std::cout << non_local_memory.Budget;
+        else std::cout << "null";
+        std::cout << ",\"non_local_memory_usage_bytes\":";
+        if (has_non_local_memory) std::cout << non_local_memory.CurrentUsage;
+        else std::cout << "null";
+        std::cout << "}";
     }
     std::cout << "]}\n";
     return 0;

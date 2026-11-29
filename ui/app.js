@@ -79,6 +79,7 @@
           const h = status?.hardware;
           if (!h) { hardwareDetails.textContent = "Сведения о компьютере пока недоступны."; return; }
           const mb = value => value == null ? "не определено" : (Math.round(value / 1024) + " ГБ");
+          const gbFromBytes = value => value == null ? "не определено" : ((value / (1024 ** 3)).toFixed(1) + " ГБ");
           hardwareDetails.textContent = [
             "ОС: " + (h.os_name || "не определено") + " " + (h.os_version || ""),
             "Архитектура: " + (h.architecture || "не определено"),
@@ -89,7 +90,14 @@
             "Видеопамять: " + mb(h.gpu_vram_mb),
             "Графические адаптеры: " + (Array.isArray(h.gpu_adapters)
               ? (h.gpu_adapters.length
-                ? h.gpu_adapters.map(adapter => adapter.name + (adapter.software ? " (программный)" : "")).join("; ")
+                ? h.gpu_adapters.map(adapter => {
+                    const budget = adapter.local_memory_budget_bytes == null
+                      ? "локальный budget не определён"
+                      : "локальный budget " + gbFromBytes(adapter.local_memory_budget_bytes)
+                        + ", использование приложением " + gbFromBytes(adapter.local_memory_usage_bytes);
+                    return adapter.name + (adapter.software ? " (программный)" : "")
+                      + " — " + budget;
+                  }).join("; ")
                 : "не обнаружены")
               : "детектор недоступен или не включён в сборку"),
             "Инструкции CPU: " + (h.cpu_features ? Array.from(h.cpu_features).join(", ") : "пока не определены"),

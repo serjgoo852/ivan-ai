@@ -21,6 +21,10 @@ class GpuAdapter:
     dedicated_system_memory_bytes: int
     shared_system_memory_bytes: int
     software: bool
+    local_memory_budget_bytes: int | None = None
+    local_memory_usage_bytes: int | None = None
+    non_local_memory_budget_bytes: int | None = None
+    non_local_memory_usage_bytes: int | None = None
 
 
 def _valid_int(value: object) -> bool:
@@ -50,7 +54,15 @@ def parse_dxgi_output(output: str) -> tuple[GpuAdapter, ...] | None:
                 return None
             if not isinstance(software, bool) or not all(_valid_int(v) for v in numeric):
                 return None
-            adapters.append(GpuAdapter(name.strip(), *numeric, software))
+            optional_memory = (
+                record.get("local_memory_budget_bytes"),
+                record.get("local_memory_usage_bytes"),
+                record.get("non_local_memory_budget_bytes"),
+                record.get("non_local_memory_usage_bytes"),
+            )
+            if not all(value is None or _valid_int(value) for value in optional_memory):
+                return None
+            adapters.append(GpuAdapter(name.strip(), *numeric, software, *optional_memory))
         return tuple(adapters)
     except (KeyError, TypeError, ValueError, json.JSONDecodeError):
         return None

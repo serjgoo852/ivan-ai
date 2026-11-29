@@ -50,6 +50,15 @@ jobs:
             if ($null -eq $adapter.name -or $null -eq $adapter.vendor_id -or $null -eq $adapter.device_id) {
               throw "DXGI adapter record is incomplete"
             }
+            foreach ($field in @("local_memory_budget_bytes", "local_memory_usage_bytes", "non_local_memory_budget_bytes", "non_local_memory_usage_bytes")) {
+              if ($adapter.PSObject.Properties.Name -notcontains $field) {
+                throw "DXGI adapter record is missing $field"
+              }
+              $value = $adapter.$field
+              if ($null -ne $value -and ($value -is [bool] -or $value -isnot [ValueType])) {
+                throw "DXGI adapter field $field must be an integer or null"
+              }
+            }
           }
           Write-Host "DXGI adapter records: $($data.adapters.Count)"
       - name: Verify Windows desktop host imports
