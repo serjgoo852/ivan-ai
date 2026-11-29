@@ -7,6 +7,7 @@ download, install, or launch a model.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ceil
 import os
 import platform
 import shutil
@@ -40,6 +41,36 @@ class ModelProfile:
     min_available_ram_mb: int | None = None
     recommended: bool = False
     quality_rank: int = 0
+    # Optional explicit CPU-RAM estimate. Values must come from measured or
+    # documented model/runtime metadata; unknown values are never inferred.
+    weights_ram_mb: int | None = None
+    runtime_overhead_ram_mb: int = 0
+    context_tokens: int | None = None
+    kv_cache_bytes_per_token: int | None = None
+
+    def __post_init__(self) -> None:
+        estimate_fields = (
+            self.weights_ram_mb, self.context_tokens, self.kv_cache_bytes_per_token
+        )
+        if any(value is not None for value in estimate_fields) and not all(
+            value is not None for value in estimate_fields
+        ):
+            raise ValueError(
+                "RAM estimate requires weights, context tokens, and KV bytes per token."
+            )
+        if self.runtime_overhead_ram_mb < 0:
+            raise ValueError("Runtime RAM overhead cannot be negative.")
+        if any(value is not None and value < 0 for value in estimate_fields):
+            raise ValueError("RAM estimate values cannot be negative.")
+
+    @property
+    def estimated_ram_mb(self) -> int | None:
+        """Conservative CPU-RAM estimate, excluding the caller's safety reserve."""
+        if self.weights_ram_mb is None:
+            return None
+        kv_cache_bytes = self.context_tokens * self.kv_cache_bytes_per_token
+        kv_cache_mb = ceil(kv_cache_bytes / (1024 * 1024))
+        return self.weights_ram_mb + self.runtime_overhead_ram_mb + kv_cache_mb
 
 
 @dataclass(frozen=True)
@@ -170,11 +201,21 @@ def select_model_profile(
     for candidate in candidates:
         if hardware.architecture not in candidate.architectures:
             continue
-        if hardware.ram_total_mb < candidate.min_ram_mb:
+        estimated_ram = candidate.estimated_ram_mb
+        # The legacy minimum remains a hard floor. When an explicit estimate
+        # exists, require both total and currently available RAM to cover the
+        # estimate plus the OS/UI safety reserve.
+        required_total_ram = max(
+            candidate.min_ram_mb,
+            estimated_ram + reserve_ram_mb if estimated_ram is not None else 0,
+        )
+        required_available_ram = max(
+            candidate.min_available_ram_mb or 0,
+            estimated_ram + reserve_ram_mb if estimated_ram is not None else reserve_ram_mb,
+        )
+        if hardware.ram_total_mb < required_total_ram:
             continue
-        if hardware.ram_available_mb < max(
-            candidate.min_available_ram_mb or 0, reserve_ram_mb
-        ):
+        if hardware.ram_available_mb < required_available_ram:
             continue
         if hardware.disk_free_mb < candidate.min_disk_mb + reserve_disk_mb:
             continue
