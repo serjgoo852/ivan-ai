@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0037
-**Общий статус:** Последний HEAD main: `ab483e89e1de2a0f3bb6a464b9bdf73f322b4ad8`; последний кодовой commit `a86661a20e45c0a04ab8c4c1344abdf3ebb04279`. DXGI аппаратный snapshot включает dedicated/shared memory и local/non-local OS budget/CurrentUsage. ModelProfile RAM estimate учитывает веса, runtime overhead, context и KV cache на каждую parallel sequence. Basic checks run 46223077526 и Windows checks run 46223077539 на HEAD ab483e — success; 48 тестов прошли на обоих runners, Windows helper compiled/run, JSON validation и pywebview import — success. Последний Windows package run 46222633181 на production commit 51d03c6 — success; artifact ID 15293758908, 14,580,582 bytes, expires 2026-12-06. После него app production files не менялись; последующие изменения — smoke workflow/docs. Существующий manual local-model smoke workflow закрепляет llama.cpp v1.1.0 и Qwen3 test model, явно запускает CPU-only single-turn offline; сам smoke workflow ещё не запускался. Продуктовый runtime/model не утверждён и не подключён. Физический тест на ASUS X751SA не выполнен; TTS/ASR и полноценный installer не реализованы.
+**Контрольная точка:** 0038
+**Общий статус:** Последний проверенный кодовой/workflow commit `a86661a20e45c0a04ab8c4c1344abdf3ebb04279`; после него main содержит только документационные checkpoint commits. Basic checks run 46223185577 и Windows checks run 46223185596 на commit 10e561e — success; 48 тестов прошли на обоих runners, Windows helper compiled/run, JSON validation и pywebview import — success. DXGI аппаратный snapshot включает dedicated/shared memory и local/non-local OS budget/CurrentUsage. ModelProfile RAM estimate учитывает веса, runtime overhead, context и KV cache на каждую parallel sequence. Последний Windows package run 46222633181 на production commit 51d03c6 — success; artifact ID 15293758908, 14,580,582 bytes, expires 2026-12-06. После него app production files не менялись; последующие изменения — smoke workflow/docs. Существующий manual local-model smoke workflow закрепляет llama.cpp v1.1.0 и Qwen3 test model, явно запускает CPU-only single-turn offline; сам smoke workflow ещё не запускался. Продуктовый runtime/model не утверждён и не подключён. Физический тест на ASUS X751SA не выполнен; TTS/ASR и полноценный installer не реализованы.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -585,3 +585,10 @@
 - Package was not triggered for the docs-only HEAD. Last package artifact 15293758908 remains valid for current application code; app production paths have not changed since package commit 51d03c6.
 - Existing manual local model workflow has been hardened but not executed. Product runtime/model not approved; no user-device download and no physical Windows test.
 - Next: trigger the existing manual smoke workflow through GitHub Actions UI, inspect the artifact report, then decide on CPU profile and runtime integration.
+
+
+## Контрольная точка 0038 — verify documentation checkpoint CI (2026-11-29)
+
+- Проверки Basic run 46223185577 и Windows run 46223185596 на commit 10e561e — success. На обоих runners прошло 48 тестов; Windows также успешно выполнил DXGI helper build/run, C++ compile, JSON validation и pywebview import.
+- 10e561e был docs-only checkpoint commit; code/workflow commit остаётся a86661a. App production files не менялись после package commit 51d03c6; текущий Windows package artifact ID 15293758908 остаётся актуальным для приложения.
+- Manual local-model smoke workflow не запускался. Следующий этап требует ручного запуска workflow_dispatch из GitHub Actions UI; workflow уже закреплён и hardened, дубликат не нужен.

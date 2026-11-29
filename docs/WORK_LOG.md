@@ -735,3 +735,10 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Docs-only HEAD did not trigger a new package. Last Windows artifact ID 15293758908 remains applicable because app production paths did not change since commit 51d03c6.
 - Manual local model smoke workflow remains unexecuted; no model/runtime downloaded to user device; no physical Windows test.
 - Next: trigger the existing manual workflow in GitHub Actions UI, inspect smoke report, then decide whether CPU runtime/model is suitable for the next integration stage.
+
+
+## 2026-11-29 — контрольная точка 0038: verify documentation checkpoint CI
+
+- Basic checks run 46223185577 и Windows checks run 46223185596 на commit 10e561e — success, 48 tests на каждом runner. Windows DXGI helper build/run, C++ compile, JSON validation, pywebview import — success.
+- 10e561e — docs-only commit; code/workflow commit a86661a. Production app files не менялись после package commit 51d03c6; artifact ID 15293758908 остаётся актуальным.
+- Existing manual local-model smoke workflow still not run; next step is manual workflow_dispatch from GitHub Actions UI. No model/runtime installed on user device.
