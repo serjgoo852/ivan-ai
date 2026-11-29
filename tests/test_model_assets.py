@@ -16,7 +16,7 @@ from app.ivan_ai.model_assets import (
 
 class ModelAssetSpecTests(unittest.TestCase):
     def test_rejects_unsafe_filename(self):
-        for filename in ("../model.gguf", "folder/model.gguf", "..", ""):
+        for filename in ("../model.gguf", "folder/model.gguf", "..", "", "CON", "LPT1.txt", "bad:name.gguf", "trailing."):
             with self.subTest(filename=filename):
                 with self.assertRaises(ValueError):
                     ModelAssetSpec(filename, 4, "0" * 64, "Apache-2.0")
@@ -24,6 +24,8 @@ class ModelAssetSpecTests(unittest.TestCase):
     def test_rejects_invalid_size_hash_and_missing_license(self):
         with self.assertRaises(ValueError):
             ModelAssetSpec("model.gguf", 0, "0" * 64, "Apache-2.0")
+        with self.assertRaises(ValueError):
+            ModelAssetSpec("model.gguf", True, "0" * 64, "Apache-2.0")
         with self.assertRaises(ValueError):
             ModelAssetSpec("model.gguf", 4, "bad", "Apache-2.0")
         with self.assertRaises(ValueError):
