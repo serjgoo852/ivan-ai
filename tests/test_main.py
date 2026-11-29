@@ -102,10 +102,9 @@ class DesktopLifecycleTests(unittest.TestCase):
             fake_webview.start.side_effect = lambda **kwargs: window.events.closing.fire()
             with (
                 patch.object(main_module, "UI_FILE", ui_file),
-                patch.object(main_module, "webview", fake_webview),
                 patch.object(main_module, "IvanBridge", return_value=bridge),
             ):
-                main_module.main()
+                main_module.main(webview_module=fake_webview)
             provider.close.assert_called_once()
             self.assertIs(fake_webview.create_window.call_args.kwargs["js_api"], bridge)
 
@@ -120,11 +119,10 @@ class DesktopLifecycleTests(unittest.TestCase):
             fake_webview.start.side_effect = RuntimeError("GUI startup failed")
             with (
                 patch.object(main_module, "UI_FILE", ui_file),
-                patch.object(main_module, "webview", fake_webview),
                 patch.object(main_module, "IvanBridge", return_value=bridge),
             ):
                 with self.assertRaisesRegex(RuntimeError, "GUI startup failed"):
-                    main_module.main()
+                    main_module.main(webview_module=fake_webview)
             provider.close.assert_called_once()
 
 
