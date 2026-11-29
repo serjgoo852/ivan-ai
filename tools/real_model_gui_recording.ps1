@@ -37,6 +37,7 @@ try {
   Get-ChildItem -LiteralPath $runtimeDir -Filter "*.dll" -File | Copy-Item -Destination $managedDir -Force
   Copy-Item -LiteralPath (Resolve-Path $Model) -Destination (Join-Path $managedDir "Qwen3-1.7B-Q4_K_M.gguf") -Force
 
+  $env:IVAN_AI_DATA_ROOT = Join-Path $root "dist/IvanAI/_internal"
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/Qwen3-1.7B-Q4_K_M.gguf"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
