@@ -874,3 +874,19 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 ### Следующий шаг
 - Дождаться run 46246508517 и проверить build llama-server, help flags, GGUF metadata values, существующие 5/5 smoke checks, resource metrics и firewall cleanup; проверить basic checks 46246508622.
 - Если эти gates пройдут, добавить отдельный CI proof-of-concept: старт llama-server на случайном loopback порту с временным API key, readiness polling, OpenAI-compatible chat request, проверка отказа без ключа и контролируемое завершение процесса. Только после этого проектировать provider tests и менять приложение.
+
+
+## 2026-11-29 — контрольная точка 0048: local server POC прошёл; приняты требования Windows tools, диагностики и голоса
+
+- Изучены актуальные PROJECT_NOTEBOOK, WORK_LOG, ARCHITECTURE и LOCAL_MODEL_INTEGRATION_PLAN перед изменениями; обновляются существующие документы, дубликаты журналов не создаются.
+- Проверен smoke workflow run 46250317708 на commit 0055518bcdbda80059d7d3fd790ee2138e4f5fb7: job completed/success. Artifact 15306700599 опубликован.
+- По job steps подтверждены success для сборки llama.cpp CLI/server v1.1.0, проверки SHA GGUF, извлечения/валидации metadata, model comparison, server HTTP proof-of-concept и artifact upload.
+- Из job log: Qwen3-1.7B прошла 5/5 детерминированных русских заданий; peak working set 1,933,365,248 bytes (~1,844 MiB) на GitHub-hosted Windows runner. Qwen3-0.6B baseline прошла 4/5. Smoke test не является полной оценкой качества модели и не предсказывает производительность ASUS X751SA.
+- GGUF metadata подтверждает architecture qwen3, 28 layers, 16 attention heads, 8 KV heads, context_length 40960. Максимальное metadata значение не является настройкой рабочего контекста по умолчанию.
+- Server POC: /health readiness успешен; listener только 127.0.0.1; запрос без API key получил ожидаемый отказ 401/403; аутентифицированный /v1/chat/completions вернул непустой ответ 42; дочерний llama-server завершился. Это подтверждает CI proof-of-concept, но не интеграцию в приложение.
+- Windows checks run 46250317710 — success (включая test suite, DXGI probe, desktop host imports); basic checks run 46250317700 — success.
+- Приняты пользователем требования к отдельному Windows tools layer: работа с папками/файлами, приложениями, окнами и браузером через ограниченные инструменты и разрешения; опасные действия только после подтверждения; проверка фактического результата; локальные действия доступны offline.
+- Принято отдельное ручное обслуживание ПК: раздел «Обслуживание ПК», кнопки быстрой проверки и полной диагностики, отдельные проверки драйверов/Windows/дисков/состояния системы, история. Никаких длительных автоматических проверок при старте и фоновых изменений. Обновления драйверов только после проверки точного устройства, совместимости и официального источника и явного согласия пользователя.
+- Принят необязательный голосовой интерфейс: text-only, автоозвучка, воспроизведение по кнопке, полноценный голосовой диалог. ASR и TTS — отдельные компоненты; текст остаётся доступным; голос отключаемый. RHVoice не утверждён, только кандидат.
+- Обновлены существующие docs/PROJECT_NOTEBOOK.md, docs/WORK_LOG.md, docs/ARCHITECTURE.md. Код приложения, UI, зависимости, installer и пользовательский компьютер не менялись.
+- Следующий шаг: provider-level local runtime adapter и его unit/integration tests на CI. После этого — расширенная оценка русских диалогов. Windows automation, diagnostics и voice остаются отдельными этапами.
