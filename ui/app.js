@@ -66,6 +66,34 @@
     (sections[name] || ["Раздел готовится.", ""]) .forEach((text, index) => { if (!index) heading.textContent = text; else description.textContent = text; });
     panel.appendChild(description);
     if (name === "settings") {
+      const hardwareCard = document.createElement("section");
+      hardwareCard.className = "hardware-card";
+      const hardwareTitle = document.createElement("h2");
+      hardwareTitle.textContent = "Характеристики компьютера";
+      const hardwareDetails = document.createElement("p");
+      hardwareDetails.textContent = "Получение локальных данных…";
+      hardwareCard.append(hardwareTitle, hardwareDetails);
+      panel.appendChild(hardwareCard);
+      if (window.pywebview?.api?.app_status) {
+        window.pywebview.api.app_status().then(status => {
+          const h = status?.hardware;
+          if (!h) { hardwareDetails.textContent = "Сведения о компьютере пока недоступны."; return; }
+          const mb = value => value == null ? "не определено" : (Math.round(value / 1024) + " ГБ");
+          hardwareDetails.textContent = [
+            "ОС: " + (h.os_name || "не определено") + " " + (h.os_version || ""),
+            "Архитектура: " + (h.architecture || "не определено"),
+            "Логических процессоров: " + (h.cpu_cores ?? "не определено"),
+            "ОЗУ: " + mb(h.ram_total_mb) + " (доступно " + mb(h.ram_available_mb) + ")",
+            "Свободно на диске: " + mb(h.disk_free_mb),
+            "Видеокарта: " + (h.gpu_name || "пока не определена"),
+            "Видеопамять: " + mb(h.gpu_vram_mb),
+            "Инструкции CPU: " + (h.cpu_features ? Array.from(h.cpu_features).join(", ") : "пока не определены"),
+            "Локальная модель не установлена; автоматической загрузки и облачного переключения нет."
+          ].join("\n");
+        }).catch(() => { hardwareDetails.textContent = "Не удалось получить сведения о компьютере."; });
+      } else {
+        hardwareDetails.textContent = "Детектор оборудования доступен только в настольной версии.";
+      }
       const label = document.createElement("label"); label.className = "setting-row";
       const check = document.createElement("input"); check.type = "checkbox"; check.checked = !!state.compact;
       check.addEventListener("change", () => { state.compact = check.checked; document.body.classList.toggle("compact-messages", state.compact); persist(); });
