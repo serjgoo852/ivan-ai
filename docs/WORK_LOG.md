@@ -710,3 +710,11 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - PROJECT_SPEC обновлён до v1.2: реализация в процессе, но существующий код не является release-ready.
 - Не выполнено: runtime/model pinning, model loading, реальная скорость/качество, физический Windows test, GPU offload, TTS/ASR, installer. Не загружать runtime/model на пользовательское устройство автоматически.
 - Следующий шаг: pin llama.cpp release/commit после проверки лицензии и build dependencies; CPU-only build + small licensed model smoke test на CI/test environment, без установки на пользовательский компьютер.
+
+
+## 2026-11-29 — контрольная точка 0035: predictable CPU-only local model smoke command
+
+- В .github/workflows/local-model-smoke-test.yml добавлены явные llama-cli flags: --parallel 1, --n-gpu-layers 0, --single-turn, --offline. Это исключает неоднозначность по числу sequence/GPU offload, завершает один предопределённый prompt и блокирует runtime network access; Windows Firewall outbound block остаётся дополнительной независимой защитой.
+- Manual-only workflow не запускался; его tag v1.1.0 и Qwen3 Q4_0 hash ранее проверены, но product runtime/model не утверждены. Загрузка предусмотрена только на CI runner при ручном запуске.
+- Изменённый файл: .github/workflows/local-model-smoke-test.yml. CI workflow file update itself was committed with notebook/worklog/research docs.
+- Next: trigger existing workflow manually in GitHub Actions UI and inspect model output, process exit, elapsed time, peak working set and firewall cleanup. No downloads to the user's PC.

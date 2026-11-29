@@ -5,7 +5,7 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0034
+**Контрольная точка:** 0035
 **Общий статус:** Последний кодовый HEAD main: `51d03c604ab5a326813d4adfda03e1a671709728`; документационный checkpoint 0032 сохранён в main. Аппаратный snapshot включает DXGI dedicated/shared memory и local/non-local OS budget/CurrentUsage. ModelProfile RAM estimate включает веса, runtime overhead и KV cache; теперь KV cache масштабируется по context tokens на sequence × parallel_sequences. Basic checks run 46222633188 и Windows checks run 46222633207 на 51d03c6 — success; 48 тестов прошли на обоих runners. Windows DXGI helper compiled/run (2 adapter records), JSON contract validation и pywebview import — success. Windows package run 46222633181 — success; artifact ID 15293758908, 14,580,582 bytes, срок хранения до 2026-12-06. Физический запуск на ASUS X751SA не выполнялся. Local runtime/model profiles не подключены; текущая RAM-оценка — инфраструктура CPU-профиля, не готовый selector GPU offload. Проведено исследование llama.cpp/GGUF и создан отдельный документ; runtime не выбран и не загружался на пользовательское устройство. TTS/ASR и полноценный installer не реализованы.
 
 ## 1. Как пользоваться этой книжкой
@@ -130,7 +130,7 @@
 - [ ] Физический запуск на Windows 10 ноутбуке выполнять только в согласованном пользователем тестовом шаге. Не загружать runtime/model на пользовательское устройство автоматически.
 
 ### Ограничения, которые сохраняются
-- Local inference и локальный model runtime не подключены; llama.cpp остаётся кандидатом, версия не pinned; Qwen3 остаётся кандидатом, модель не загружалась.
+- Local inference и локальный model runtime не подключены; версия llama.cpp v1.1.0 закреплена только в manual CI smoke workflow, product runtime не утверждён; Qwen3 остаётся кандидатом, модель на пользовательский ПК не загружалась.
 - Реальные model profiles/registry отсутствуют; текущий ModelProfile — тестируемая схема оценки CPU RAM, а не автоматический выбор модели.
 - GPU budget проверен только на GitHub-hosted Windows runner; физический ASUS X751SA не тестировался.
 - Multi-GPU, GPU offload, model loading, скорость генерации и качество русских ответов не проверены.
@@ -559,3 +559,11 @@
 - Smoke workflow в этой сессии не запускался: он manual-only; не найден доступный штатный способ dispatch через подключённые GitHub действия. Никаких моделей/runtime на пользовательский ПК не скачивали. Не создавать дубликат workflow.
 - Смысл проверки ограничен: CPU CLI build + один локальный ответ при блокировке исходящего трафика. Это не доказывает интеграцию в Ivan AI, полную offline-функциональность, качество модели или скорость на ASUS X751SA.
 - Следующий шаг: запустить уже существующий manual workflow через GitHub Actions UI, затем изучить smoke-test report и измеренные CPU RAM/time/throughput. После этого решать, годится ли runtime/model для следующего этапа; не переносить модель в пользовательский пакет без отдельного решения.
+
+
+## Контрольная точка 0035 — make the manual CPU smoke run terminate predictably (2026-11-29)
+
+- В существующем .github/workflows/local-model-smoke-test.yml команда llama-cli дополнена явными параметрами --parallel 1, --n-gpu-layers 0, --single-turn и --offline. Это закрепляет один CPU sequence, исключает GPU layer offload в CPU-only smoke test, гарантирует завершение после одного ответа и запрещает runtime network access дополнительно к Windows Firewall outbound block.
+- Workflow остаётся workflow_dispatch only и не запускался в этой сессии. Runtime/model скачиваются только на GitHub-hosted Windows runner при ручном запуске; на пользовательский компьютер ничего не загружалось.
+- Документация уточняет: llama.cpp v1.1.0 закреплён только для тестового workflow, product runtime/version не утверждены.
+- Следующий шаг: вручную запустить workflow через GitHub Actions UI и изучить smoke report; проверить, что процесс завершился, выдал русский ответ, firewall rule снят и отчёт содержит elapsed time/peak working set.
