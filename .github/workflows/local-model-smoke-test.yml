@@ -101,7 +101,8 @@ jobs:
             @{ Name = "Qwen3-1.7B candidate"; Prefix = "model-1.7b"; File = "Qwen3-1.7B-Q4_K_M.gguf" }
           )
 
-          foreach ($model in $models) {
+          try {
+            foreach ($model in $models) {
             $modelPassed = $true
             $modelPeak = [int64]0
             $modelElapsed = 0.0
@@ -161,6 +162,7 @@ jobs:
             "Total elapsed seconds: $modelElapsed" | Tee-Object -FilePath smoke-test.txt -Append
             "Peak working set bytes: $modelPeak" | Tee-Object -FilePath smoke-test.txt -Append
             if ($model.Name -eq 'Qwen3-1.7B candidate') { $candidatePassed = $modelPassed }
+            }
           }
           finally {
             Remove-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
