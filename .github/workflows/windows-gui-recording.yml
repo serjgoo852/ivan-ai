@@ -8,6 +8,7 @@ on:
       - ".github/workflows/windows-gui-recording.yml"
       - "tools/ci_fake_local_server.py"
       - "tools/ci_local_provider_smoke.py"
+      - "run_ivan_ai.py"
 
 permissions:
   contents: read
@@ -47,13 +48,13 @@ jobs:
           python tools/ci_local_provider_smoke.py
       - name: Build Windows application
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview app/ivan_ai/main.py
+          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-data "fake-server-dist/IvanFakeLocalServer;ci-fake-server" --collect-all webview run_ivan_ai.py
       - name: Install FFmpeg recorder
         shell: pwsh
         run: |
           choco install ffmpeg -y --no-progress
           ffmpeg -hide_banner -version
-      - name: Launch app, exercise chat, and record Windows desktop
+      - name: Launch app, test local chat, and record Windows desktop
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
