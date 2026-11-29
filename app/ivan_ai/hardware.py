@@ -46,6 +46,7 @@ class ModelProfile:
     weights_ram_mb: int | None = None
     runtime_overhead_ram_mb: int = 0
     context_tokens: int | None = None
+    parallel_sequences: int = 1
     kv_cache_bytes_per_token: int | None = None
 
     def __post_init__(self) -> None:
@@ -60,6 +61,8 @@ class ModelProfile:
             )
         if self.runtime_overhead_ram_mb < 0:
             raise ValueError("Runtime RAM overhead cannot be negative.")
+        if self.parallel_sequences < 1:
+            raise ValueError("Parallel sequences must be at least one.")
         if any(value is not None and value < 0 for value in estimate_fields):
             raise ValueError("RAM estimate values cannot be negative.")
 
@@ -68,7 +71,10 @@ class ModelProfile:
         """Conservative CPU-RAM estimate, excluding the caller's safety reserve."""
         if self.weights_ram_mb is None:
             return None
-        kv_cache_bytes = self.context_tokens * self.kv_cache_bytes_per_token
+        # context_tokens is the context length per active sequence.
+        kv_cache_bytes = (
+            self.context_tokens * self.parallel_sequences * self.kv_cache_bytes_per_token
+        )
         kv_cache_mb = ceil(kv_cache_bytes / (1024 * 1024))
         return self.weights_ram_mb + self.runtime_overhead_ram_mb + kv_cache_mb
 

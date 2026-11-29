@@ -128,6 +128,26 @@ class ModelSelectionTests(unittest.TestCase):
         )
         self.assertEqual(result.profile, candidate)
 
+    def test_context_kv_cache_estimate_scales_with_parallel_sequences(self):
+        candidate = ModelProfile(
+            "two-sequence-profile", min_ram_mb=4096, min_disk_mb=1000,
+            architectures=frozenset({"x64"}),
+            weights_ram_mb=4096, runtime_overhead_ram_mb=512,
+            context_tokens=4096, parallel_sequences=2,
+            kv_cache_bytes_per_token=65536,
+        )
+        # Two active sequences double the 256 MiB single-sequence KV cache.
+        self.assertEqual(candidate.estimated_ram_mb, 5120)
+
+    def test_rejects_zero_parallel_sequences(self):
+        with self.assertRaises(ValueError):
+            ModelProfile(
+                "invalid-parallel", min_ram_mb=4096, min_disk_mb=1000,
+                architectures=frozenset({"x64"}),
+                weights_ram_mb=4096, context_tokens=4096,
+                parallel_sequences=0, kv_cache_bytes_per_token=1024,
+            )
+
     def test_context_aware_profile_is_rejected_when_available_ram_is_insufficient(self):
         candidate = ModelProfile(
             "measured-small", min_ram_mb=4096, min_disk_mb=1000,
