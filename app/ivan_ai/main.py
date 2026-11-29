@@ -40,7 +40,8 @@ def create_chat_provider(environ=None, app_root: Path = APP_ROOT):
         LOCAL_MODEL_ENV: source.get(LOCAL_MODEL_ENV, "").strip(),
         LOCAL_MODEL_SHA256_ENV: source.get(LOCAL_MODEL_SHA256_ENV, "").strip(),
     }
-    if not any(local_values.values()):
+    local_context_requested = bool(source.get(LOCAL_CONTEXT_SIZE_ENV, "").strip())
+    if not any(local_values.values()) and not local_context_requested:
         return OpenAICompatibleChatProvider(environ=source)
     if not all(local_values.values()):
         raise ChatProviderError(
@@ -63,7 +64,9 @@ def create_chat_provider(environ=None, app_root: Path = APP_ROOT):
 
 class IvanBridge:
     def __init__(self, chat_provider=None):
-        self.chat_provider = chat_provider or create_chat_provider()
+        self.chat_provider = (
+            chat_provider if chat_provider is not None else create_chat_provider()
+        )
         self._close_lock = threading.Lock()
         self._closed = False
 
