@@ -6,6 +6,7 @@ import sys
 import threading
 
 from .hardware import detect_hardware
+from .data_paths import get_managed_data_root
 
 from .providers import (
     ChatProviderError,
@@ -43,7 +44,7 @@ def _managed_asset_path(value: str, app_root: Path) -> Path:
     return candidate if candidate.is_absolute() else app_root / candidate
 
 
-def create_chat_provider(environ=None, app_root: Path = APP_ROOT):
+def create_chat_provider(environ=None, data_root: Path | None = None):
     """Select an explicitly configured local provider; otherwise preserve the existing adapter.
 
     A partial local configuration is an error. Once local mode is requested,
@@ -63,15 +64,17 @@ def create_chat_provider(environ=None, app_root: Path = APP_ROOT):
             "Для локальной модели задайте runtime, model и SHA-256 полностью."
         )
     try:
+        managed_root = Path(data_root) if data_root is not None else get_managed_data_root()
+        managed_root.mkdir(parents=True, exist_ok=True)
         context_size = int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048"))
         return LocalLlamaServerProvider(
-            runtime_exe=_managed_asset_path(local_values[LOCAL_RUNTIME_ENV], app_root),
-            model_path=_managed_asset_path(local_values[LOCAL_MODEL_ENV], app_root),
-            managed_root=app_root,
+            runtime_exe=_managed_asset_path(local_values[LOCAL_RUNTIME_ENV], managed_root),
+            model_path=_managed_asset_path(local_values[LOCAL_MODEL_ENV], managed_root),
+            managed_root=managed_root,
             model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
             context_size=context_size,
         )
-    except (TypeError, ValueError):
+    except (OSError, TypeError, ValueError):
         raise ChatProviderError(
             "Параметры локальной модели некорректны. Проверьте пути, SHA-256 и размер контекста."
         ) from None
