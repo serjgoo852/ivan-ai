@@ -480,3 +480,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Обновлён `.github/workflows/windows-gui-recording.yml`: добавлен Win32 `GetConsoleWindow` и скрытие консоли через `ShowWindow(..., 0)` перед запуском записи; перед отправкой Enter повторно вызывается `SetForegroundWindow` для окна приложения.
 - Commit: `19bda3f7e22d01358c8a28dcc5fa4497448dede6`. Изменение должно запустить новый GUI workflow через path-filter push.
 - Статус исправления: ожидает выполнения workflow и визуальной проверки MP4; функциональную отправку сообщения пока не подтверждать.
+
+
+## 2026-11-29 — контрольная точка 0016: GUI recording и актуальный статус ответа ИИ
+
+- GUI workflow [46199905386](https://github.com/serjgoo852/ivan-ai/actions/runs/46199905386) на commit `19bda3f7e22d01358c8a28dcc5fa4497448dede6` завершился success. Windows app build, GUI launch, recording и artifact upload успешны.
+- Artifact `15284928519` скачан и проверен: MP4 H.264, 1024×768, 15 fps, 40 секунд, 1,722,497 bytes. Диагностика: PID 588, HWND 197002 найден, приложение закрылось с exit code 0.
+- Визуальный кадр 20s подтверждает видимый интерфейс приложения; поле чата пустое. Кадр 28s показывает консоль runner поверх приложения. Попытка скрытия консоли в commit `19bda3f` не решила возврат консоли в кадр. Тестовый текст `GUI test 123` не подтверждён визуально; не считать отправку успешной.
+- Basic checks [46199920636](https://github.com/serjgoo852/ivan-ai/actions/runs/46199920636) и Windows checks [46199920649](https://github.com/serjgoo852/ivan-ai/actions/runs/46199920649) на commit `2e667a129f3a0e1a14ee7e39ce2bf73a11e6f6a5` завершились success.
+- Проверка исходника `ui/app.js` показала, что submit handler добавляет заранее заданный placeholder вместо вызова языковой модели. Следовательно, Иван ещё не формирует реальные ответы.
+- Следующий приоритет: реализовать LLM provider adapter и настройку провайдера/секрета без записи ключей в Git; добавить автоматический тест успешного получения содержательного ответа и ошибки отсутствующего ключа. После этого отдельно укрепить GUI recording automation.
+- Не проверены: целевой ASUS X751SA, установщик, реальная локальная модель, TTS/ASR, SQLite-память и пользовательская установка.
