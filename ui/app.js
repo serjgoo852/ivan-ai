@@ -74,13 +74,33 @@
     }
     conversation.appendChild(panel);
   }
-  form.addEventListener("submit", event => {
+  form.addEventListener("submit", async event => {
     event.preventDefault(); const text = input.value.trim(); if (!text) return;
     if (!activeChat()) { state.chats.push({id:makeId(),title:"Новый диалог",messages:[]}); state.activeId=state.chats[state.chats.length - 1].id; }
-    const chat = activeChat(); chat.messages.push({role:"user",text});
+    const chat = activeChat();
+    chat.messages.push({role:"user",text});
     if (chat.title === "Новый диалог") chat.title = text.length > 34 ? text.slice(0,34) + "…" : text;
-    chat.messages.push({role:"assistant",text:"Я пока работаю как интерфейсная основа. Языковая модель ещё не подключена, поэтому не могу сформировать содержательный ответ. Это следующий этап разработки."});
-    persist(); renderChat(); renderHistory(); activatePanel("chats"); input.value = ""; input.style.height = "auto";
+    const pending = {role:"assistant",text:"Иван думает…",pending:true};
+    chat.messages.push(pending);
+    persist(); renderChat(); renderHistory(); activatePanel("chats");
+    input.value = ""; input.style.height = "auto"; input.focus(); setStatus("Обрабатываю запрос…");
+    try {
+      if (!window.pywebview?.api?.chat) throw new Error("Связь с приложением недоступна.");
+      const messages = chat.messages.filter(item => !item.pending).map(item => ({role:item.role,content:item.text}));
+      const result = await window.pywebview.api.chat(messages);
+      const index = chat.messages.indexOf(pending);
+      if (index >= 0) {
+        chat.messages[index] = result?.ok
+          ? {role:"assistant",text:String(result.answer)}
+          : {role:"assistant",text:String(result?.error || "Не удалось получить ответ от ИИ-сервера.")};
+      }
+      setStatus(result?.ok ? "ИИ подключён" : "ИИ не настроен");
+    } catch (error) {
+      const index = chat.messages.indexOf(pending);
+      if (index >= 0) chat.messages[index] = {role:"assistant",text:error?.message || "Не удалось связаться с Иваном."};
+      setStatus("Ошибка подключения");
+    }
+    persist(); renderChat(); renderHistory();
   });
   input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,150) + "px"; });
   $("newChat").addEventListener("click", createChat);
