@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0039
-**Общий статус:** HEAD main `60d44cad6a87c55b0cb2c02a7ac91f534ae4f232` — документационные записи checkpoint 0040 сохранены. Workflow hardening находится в commit `484ac38a52afad6ac847899e139c5f1008493ce4`; повторный smoke run после изменения пока не удалось подтвердить через доступные сведения о запусках. Новый workflow проверяет три нумерованных русских пункта, собирает peak working set и контролирует удаление outbound firewall rule. Предыдущие smoke runs `46234419535` и `46234393225` завершились success по прежнему слабому критерию, но основной отчёт содержал незавершённый ответ и пустую RAM-метрику. Product runtime/model не подключён; пользовательский ПК не изменялся; физический ASUS X751SA не тестировался.
+**Контрольная точка:** 0041
+**Общий статус:** smoke workflow run `46235813752` на commit `484ac38a52afad6ac847899e139c5f1008493ce4` завершился success; `llama.cpp v1.1.0` собран для Windows x64 CPU, Qwen3-0.6B-Q4_0 checksum подтверждён, offline inference завершился с exit code 0 за 8.63 с, Peak Working Set — 882,540,544 bytes (841.66 MiB). Однако качество ответа неудовлетворительное: пункты формально нумерованы, но содержат смысловые ошибки/неестественный текст; текущий smoke validator проверяет структуру, а не семантику. Это CI runner Windows Server 2025, не ASUS пользователя. Product runtime/model не подключён; пользовательский ПК не изменялся; физический ASUS X751SA не тестировался.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -117,16 +117,15 @@
 
 ## 4. Следующие действия — выполнять по порядку
 
-### Текущий ближайший этап — локальный runtime и корректный профиль ресурсов
-- [x] DXGI helper получает dedicated/shared memory и local/non-local OS budget/CurrentUsage через IDXGIAdapter3; UI показывает бюджет и usage отдельно от dedicated VRAM.
-- [x] ModelProfile имеет явную CPU RAM estimate: weights + runtime overhead + KV cache; context length задаётся на sequence, KV cache масштабируется через parallel_sequences.
-- [x] Проверки Basic run 46222633188 и Windows run 46222633207 на 51d03c6 — success, 48 тестов на каждом.
-- [x] Windows package run 46222633181 на 51d03c6 — success; artifact ID 15293758908, size 14,580,582 bytes, expires 2026-12-06.
-- [x] Подготовлено docs/LOCAL_MODEL_RUNTIME_RESEARCH.md: llama.cpp/GGUF, Windows CPU baseline, GPU backends, контекст, parallel sequences, KV cache types и multi-GPU ограничения.
-- [x] Проверен существующий .github/workflows/local-model-smoke-test.yml: manual-only, llama.cpp v1.1.0, Qwen3-0.6B-Q4_0 с закреплённым SHA-256, Windows Firewall outbound block; новый workflow не нужен.
-- [ ] Запустить существующий manual-only local-model-smoke-test.yml через GitHub Actions UI; изучить отчёт. Workflow downloads only to CI runner and blocks llama-cli outbound traffic. Не создавать дубликат.
-- [ ] После smoke run изучить реальный runtime memory report, загрузочное время и token throughput; отдельно решить, подходит ли Qwen3 0.6B для функционального прототипа (не для релиза автоматически).
-- [ ] Отдельно спроектировать GPU offload per-device: weights, KV cache, compute buffers, dynamic DXGI budget headroom и safety margin. Не использовать CPU RAM estimate как GPU estimate.
+### Текущий ближайший этап — оценка качества модели и выбор дальнейшего runtime
+
+- [x] Существующий CPU-only smoke workflow выполнен: run 46235813752, job success; отчёт и stdout/stderr изучены из artifact 15300532138.
+- [x] Подтверждены сборка llama.cpp v1.1.0 на Windows x64, checksum модели Qwen3-0.6B-Q4_0, offline single-turn inference, exit code 0, elapsed 8.634 с, Peak Working Set 882,540,544 bytes (841.66 MiB), удаление outbound firewall rule.
+- [!] Qwen3-0.6B-Q4_0 не прошла даже базовую оценку качества: формально выдала три пункта, но ответ семантически слабый, с ошибками и нерелевантными формулировками. Текущий validator принимает такой ответ; его нельзя считать quality gate.
+- [ ] Исправить quality test: задать предметный русский prompt с однозначными проверяемыми фактами/ограничениями и валидировать содержательные маркеры, отсутствие нерелевантного текста и корректность формата. Отдельно сохранить human-review критерии; не пытаться выдавать поверхностный regex за полноценную оценку качества.
+- [ ] Сравнить несколько лицензированных instruct-моделей подходящего размера/квантования на одном CPU-only runner, с одинаковыми prompt, контекстом, generation limit и метриками; не утверждать модель для релиза по одному smoke test.
+- [ ] После выбора кандидата изучить runtime integration через llama.cpp library/controlled process, memory profiles и безопасный model registry; не добавлять runtime/model в продуктовый пакет до отдельного решения по лицензии, совместимости и размеру.
+- [ ] Отдельно спроектировать GPU offload per-device: weights, KV cache, compute buffers, dynamic DXGI budget headroom и safety margin.
 - [ ] Физический запуск на Windows 10 ноутбуке выполнять только в согласованном пользователем тестовом шаге. Не загружать runtime/model на пользовательское устройство автоматически.
 
 ### Ограничения, которые сохраняются
