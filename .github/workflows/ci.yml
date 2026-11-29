@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: "20"
       - name: Check Python syntax
-        run: python -m compileall -q app tests
+        run: python -m compileall -q app tests run_ivan_ai.py
       - name: Check JavaScript syntax
         run: node --check ui/app.js
       - name: Run consolidated tests
