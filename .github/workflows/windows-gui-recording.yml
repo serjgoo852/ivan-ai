@@ -33,7 +33,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path evidence | Out-Null
-          pyinstaller --noconfirm --clean --onefile --name IvanFakeLocalServer --distpath fake-server-dist --workpath fake-server-build --specpath fake-server-spec tools/ci_fake_local_server.py
+          pyinstaller --noconfirm --clean --name IvanFakeLocalServer --distpath fake-server-dist --workpath fake-server-build --specpath fake-server-spec tools/ci_fake_local_server.py
           $model = Join-Path (Get-Location) "evidence/ci-placeholder.gguf"
           [System.IO.File]::WriteAllBytes($model, [System.Text.Encoding]::UTF8.GetBytes("ivan-ai-ci-placeholder-model-v1"))
           $hash = (Get-FileHash -Algorithm SHA256 $model).Hash.ToLowerInvariant()
@@ -41,7 +41,7 @@ jobs:
           "CI-only fake server and placeholder model prepared. SHA-256: $hash" | Add-Content evidence/run-details.txt
       - name: Build Windows application
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-binary "fake-server-dist/IvanFakeLocalServer.exe;." --collect-all webview app/ivan_ai/main.py
+          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-data "fake-server-dist/IvanFakeLocalServer;ci-fake-server" --collect-all webview app/ivan_ai/main.py
       - name: Install FFmpeg recorder
         shell: pwsh
         run: |
@@ -98,7 +98,7 @@ jobs:
           $pidFile = Join-Path (Get-Location) "evidence/fake-server.pid"
           $requestFile = Join-Path (Get-Location) "evidence/fake-server-request.txt"
           Remove-Item $pidFile, $requestFile -Force -ErrorAction SilentlyContinue
-          $env:IVAN_AI_LOCAL_RUNTIME = "IvanFakeLocalServer.exe"
+          $env:IVAN_AI_LOCAL_RUNTIME = "ci-fake-server/IvanFakeLocalServer.exe"
           $env:IVAN_AI_LOCAL_MODEL = "ci-placeholder.gguf"
           $env:IVAN_AI_LOCAL_MODEL_SHA256 = $env:IVAN_CI_MODEL_SHA256
           $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
