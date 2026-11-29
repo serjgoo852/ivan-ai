@@ -88,13 +88,63 @@ class ChatProviderTests(unittest.TestCase):
 class LocalLlamaServerProviderTests(unittest.TestCase):
     def test_rejects_paths_outside_managed_directory(self):
         from app.ivan_ai.providers import LocalLlamaServerProvider
-        with self.assertRaisesRegex(ValueError, "inside the managed"):
+        with self.assertRaisesRegex(ValueError, "trusted root directory"):
             LocalLlamaServerProvider(
                 runtime_exe="/tmp/llama-server.exe",
                 model_path="/managed/model.gguf",
                 managed_root="/managed",
                 model_sha256="0" * 64,
             )
+
+
+    def test_runtime_can_be_in_immutable_bundle_while_model_stays_in_data_root(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bundle = root / "bundle"
+            data = root / "user-data"
+            bundle.mkdir()
+            data.mkdir()
+            runtime = bundle / "local-model" / "llama-server.exe"
+            model = data / "models" / "model.gguf"
+            runtime.parent.mkdir()
+            model.parent.mkdir()
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=model,
+                managed_root=data,
+                runtime_root=bundle,
+                model_sha256=hashlib.sha256(b"model").hexdigest(),
+            )
+            self.assertEqual(provider._runtime_exe, runtime.resolve())
+            self.assertEqual(provider._model_path, model.resolve())
+            self.assertEqual(provider._managed_root, data.resolve())
+
+    def test_runtime_outside_bundle_is_rejected_even_if_model_is_valid(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bundle = root / "bundle"
+            data = root / "data"
+            outside = root / "outside"
+            bundle.mkdir()
+            data.mkdir()
+            outside.mkdir()
+            with self.assertRaisesRegex(ValueError, "trusted root directory"):
+                LocalLlamaServerProvider(
+                    runtime_exe=outside / "llama-server.exe",
+                    model_path=data / "model.gguf",
+                    managed_root=data,
+                    runtime_root=bundle,
+                    model_sha256="0" * 64,
+                )
 
     def test_rejects_invalid_model_hash_and_context(self):
         from app.ivan_ai.providers import LocalLlamaServerProvider
