@@ -573,7 +573,8 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Workflow .github/workflows/local-model-smoke-test.yml дополнен Windows Firewall outbound block для исполняемого файла llama-cli на время inference; в отчёт добавлены код завершения, время и peak working set; правило снимается в finally.
 - Контрольная сумма Qwen3-0.6B Q4_0 сверена с карточкой модели Hugging Face (SHA256 da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4, 429 MB; Apache-2.0): https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF
 - Smoke-test workflow не запускался. Изоляция firewall для процесса не доказывает абсолютное отсутствие любых сетевых обращений всей среды; реальный офлайн inference, сборка, память и скорость ещё не подтверждены.
-- Коммиты: architecture 97ef2e66bd7c20558556bdedf37a783c3b9f88d0; spec d385db16adf09b3b8c07960e657d1ecb14eb71b5; workflow 638846a69d5f7874c45588abcf5b32ef5ec842ae; notebook pending.
+- Коммиты: architecture 97ef2e66bd7c20558556bdedf37a783c3b9f88d0; spec d385db16adf09b3b8c07960e657d1ecb14eb71b5; workflow 4596b69f7f308e1bdd3c0ca33509295b0deb64a1; notebook eabea1658169973b5004146f29dc4b01ce331cd0.
 
 ### Следующий шаг
 Проверить YAML и стандартные CI после последних коммитов. Перед ручным запуском smoke-test оценить доступную квоту Actions; после запуска изучить полный artifact и устранить найденные ошибки до подключения runtime к приложению.
+- Дополнительно исправлена передача аргумента prompt в PowerShell `Start-Process`: строка с пробелами теперь передаётся как один аргумент. Финальный workflow commit: `4596b69f7f308e1bdd3c0ca33509295b0deb64a1`. Новые Basic/Windows checks для этого коммита поставлены в очередь (runs 46211962881 и 46211962958); результат ещё не получен.
