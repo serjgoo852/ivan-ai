@@ -170,7 +170,7 @@ jobs:
 
           if ($peakWorkingSetBytes -le 0) { throw "Peak working set metric was not captured" }
           "Peak working set across model runs: $peakWorkingSetBytes bytes" | Tee-Object -FilePath smoke-test.txt -Append
-          if (-not $candidatePassed) { throw "Qwen3-1.7B candidate failed the deterministic Russian instruction/answer check" }
+          if (-not $candidatePassed) { throw "Qwen3-1.7B candidate failed one or more deterministic Russian instruction checks" }
           "PASS: Qwen3-1.7B candidate passed all $($tests.Count) deterministic Russian instruction checks; baseline result recorded separately; CPU-only; offline; outbound firewall block removed; memory metric captured. This is a smoke gate, not a full language-quality approval." | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Upload smoke test report
@@ -180,8 +180,6 @@ jobs:
           name: ivan-local-model-smoke-test
           path: |
             smoke-test.txt
-            model-0.6b-stdout.txt
-            model-0.6b-stderr.txt
-            model-1.7b-stdout.txt
-            model-1.7b-stderr.txt
+            model-*-stdout.txt
+            model-*-stderr.txt
           if-no-files-found: warn
