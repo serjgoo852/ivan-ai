@@ -255,8 +255,6 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             self.assertEqual(process.wait.call_count, 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
     def test_failed_shutdown_keeps_process_handle_for_retry(self):
@@ -298,3 +296,8 @@ if __name__ == "__main__":
             process.kill.side_effect = None
             provider.close()
             self.assertIsNone(provider._process)
+
+
+
+if __name__ == "__main__":
+    unittest.main()
