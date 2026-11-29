@@ -148,7 +148,7 @@ class OpenAICompatibleChatProvider:
 class LocalLlamaServerProvider:
     """Owns a loopback-only llama-server process and its chat lifecycle.
 
-    Runtime and model must live below managed_root. The model SHA-256 is
+    The runtime must live below runtime_root and the model below managed_root. The model SHA-256 is
     checked before launch. The server is started lazily on the first request;
     callers should invoke close() when the desktop window is closed.
     """
@@ -159,6 +159,7 @@ class LocalLlamaServerProvider:
         model_path,
         managed_root,
         model_sha256: str,
+        runtime_root=None,
         context_size: int = 2048,
         startup_timeout: float = 180.0,
         process_factory=None,
@@ -170,9 +171,10 @@ class LocalLlamaServerProvider:
         import time
         import urllib.request
 
-        self._runtime_exe = self._managed_path(runtime_exe, managed_root)
-        self._model_path = self._managed_path(model_path, managed_root)
         self._managed_root = __import__("pathlib").Path(managed_root).resolve()
+        self._runtime_root = __import__("pathlib").Path(runtime_root if runtime_root is not None else managed_root).resolve()
+        self._runtime_exe = self._managed_path(runtime_exe, self._runtime_root)
+        self._model_path = self._managed_path(model_path, self._managed_root)
         self._model_sha256 = model_sha256.lower()
         if len(self._model_sha256) != 64 or any(c not in "0123456789abcdef" for c in self._model_sha256):
             raise ValueError("A valid model SHA-256 is required")
@@ -196,7 +198,7 @@ class LocalLlamaServerProvider:
         root = Path(managed_root).resolve()
         candidate = Path(path).resolve()
         if not candidate.is_relative_to(root):
-            raise ValueError("Runtime and model paths must stay inside the managed application directory")
+            raise ValueError("Asset path must stay inside its trusted root directory")
         return candidate
 
     @staticmethod
@@ -243,7 +245,7 @@ class LocalLlamaServerProvider:
         options = {
             "args": command,
             "shell": False,
-            "cwd": str(self._runtime_exe.parent),
+            "cwd": str(self._managed_root),
             "stdin": subprocess.DEVNULL,
             "stdout": subprocess.DEVNULL,
             "stderr": subprocess.DEVNULL,
