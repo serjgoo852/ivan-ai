@@ -927,3 +927,23 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Изменения в этой контрольной точке — только документы. Код приложения, UI, зависимости, installer и пользовательский компьютер не менялись.
 - Provider пока не подключён к IvanBridge/UI и событию закрытия desktop-окна; runtime/model не входят в installer.
 - Следующий шаг: изучить текущий desktop host lifecycle и минимально интегрировать provider с гарантированным close при закрытии окна/ошибке инициализации; добавить тесты host lifecycle, прогнать Basic/Windows CI. Не менять UI и не включать cloud fallback. Не запускать на пользовательском ASUS без отдельного согласования.
+
+
+## 2026-11-29 — контрольная точка 0052: desktop host управляет lifecycle local provider
+
+- В `app/ivan_ai/main.py` реализован выбор provider по явной локальной конфигурации: `IVAN_AI_LOCAL_RUNTIME`, `IVAN_AI_LOCAL_MODEL`, `IVAN_AI_LOCAL_MODEL_SHA256`; необязательный `IVAN_AI_LOCAL_CONTEXT_SIZE` (default 2048). Относительные пути привязаны к APP_ROOT; provider проверяет, что runtime/model находятся внутри managed directory.
+- Если локальные настройки не заданы — используется прежний `OpenAICompatibleChatProvider`. Если задана неполная локальная конфигурация (включая только context size), выдаётся ошибка; автоматического cloud/remote fallback нет.
+- `IvanBridge.close()` стал идемпотентным. `main()` регистрирует его на pywebview `window.events.closing` и вызывает в `finally`, чтобы закрыть локальный процесс при штатном закрытии окна и после ошибки GUI startup.
+- Provider shutdown стал retry-safe: при неподтверждённом завершении дочернего процесса handle сохраняется, чтобы повторная попытка могла завершить процесс.
+- Добавлен `tests/test_main.py` с проверками выбора provider, отказа от неполной конфигурации/внешних путей, idempotent close, события закрытия окна и ошибки GUI startup. В `tests/test_providers.py` добавлен тест сохранения process handle и повторного shutdown.
+- Промежуточные CI ошибки зафиксированы:
+  - `46255214878`: 3 тестовых сбоя из-за старых process mocks, которые не отражали факт завершения процесса; mocks обновлены, добавлена проверка retry.
+  - `46255244858`: import error в Basic runner из-за top-level import pywebview; импорт перенесён внутрь main().
+  - `46255295897`: mock window event не поддерживал `+=` и frontend contract требовал литеральную строку `webview.create_window`; исправлены mock и entrypoint.
+  - Последующие CI runs на HEAD прошли.
+- Basic checks run `46255369615` на `b527018662d938cda7b68adba8e7fa7b64e9880b` — success, 63 tests.
+- Windows checks run `46255369571` на том же HEAD — success; включая все 63 tests, DXGI GPU probe build/run/validation и desktop host import.
+- Windows package run `46255366743` на `a9ae1a33ccfe4ba334944be56eefc452f78b92a5` — success; PyInstaller folder build, DXGI bundle/compile и packaged file validation. Artifact ID `15307244733`.
+- Кодовые commits: host integration `b03ed1ef177fca5851010426a804afc0fa0bd2de`; provider shutdown fix `c51705bad1b047261a09fa464baa56ff70e84fae`; host tests `0730f7fc47cb3bca22b2159b328f69e18d46c619`; final current HEAD `b527018662d938cda7b68adba8e7fa7b64e9880b`.
+- GUI integration с реальным pywebview окном и дочерним локальным test server ещё не выполнялась. Не подтверждено закрытие server process из packaged GUI; runtime/model не входят в production package и не устанавливались на пользовательский ПК.
+- Следующий шаг: обновить существующий Windows GUI recording workflow тестовым локальным server executable + model placeholder, записать MP4 реального окна/ответа/закрытия и подтвердить завершение child PID. Test runtime не включать в production artifact. После этого отдельно планировать упаковку настоящего llama.cpp/Qwen3 runtime/model.
