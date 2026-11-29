@@ -1091,3 +1091,9 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Исправлено в tools/local_provider_smoke.py: stdout и stderr явно переводятся в UTF-8 с errors='replace' при поддержке reconfigure(). Commit `9d66cdc301bfdeefa1337349dbbb87e3ace204ea`. Это устраняет зависимость русскоязычного вывода от системной кодовой страницы Windows; проверка ещё требует нового real-model run.
 - Smoke report artifact ID 15312571058 загружен, но GUI evidence artifact не появился: шаг upload GUI evidence сообщил, что real-model-gui-evidence/ отсутствует, поскольку предшествующий provider smoke step завершился ошибкой. Не выдавать старую видеозапись за результат этого прогона.
 - Следующий шаг: дождаться нового workflow run, вызванного commit 9d66cdc; проверить полный provider E2E, обе реплики БЕРЁЗА, transcript JSON, последующие GUI/MP4 шаги и graceful stop recorder. Затем повторно проверить Basic/Windows checks и обновить обе записи. Пользовательский компьютер и ASUS X751SA не затрагивались; установки не выполнялись; cloud fallback не используется.
+
+
+### Текущий статус после исправления (2026-11-29)
+- Новый real-model run 46266272560 на commit 9d66cdc301bfdeefa1337349dbbb87e3ace204ea создан автоматически; на последней проверке job всё ещё собирает llama.cpp (step 4), provider/multi-turn/GUI/video шаги pending. Ошибка кодировки пока не считается исправленной до фактического прохождения этого шага.
+- Basic Checks run 46266272608 на commit 9d66cdc завершился SUCCESS. На docs HEAD a0e53c8 Basic Checks run 46266325169 queued, Windows Checks run 46266325258 pending. Никаких новых GUI артефактов от повторного прогона пока нет.
+- Из артефакта предыдущего run 46265345551 подтверждено, что transcript JSON отсутствует: provider smoke упал до двухходового теста; smoke report содержит только результаты модели и локального HTTP server. GUI artifact не создан.
