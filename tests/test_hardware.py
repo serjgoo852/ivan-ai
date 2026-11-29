@@ -1,9 +1,11 @@
 import unittest
+from unittest.mock import patch
 
 from app.ivan_ai.hardware import (
     HardwareProfile,
     ModelProfile,
     normalize_architecture,
+    _native_machine,
     select_model_profile,
 )
 
@@ -15,6 +17,29 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(normalize_architecture("AArch64"), "arm64")
         self.assertEqual(normalize_architecture("i686"), "x86")
         self.assertEqual(normalize_architecture("mystery"), "unknown")
+
+
+class NativeArchitectureTests(unittest.TestCase):
+    def test_wow64_uses_native_architecture_environment_variable(self):
+        with patch("app.ivan_ai.hardware.os.name", "nt"), patch.dict(
+            "app.ivan_ai.hardware.os.environ",
+            {"PROCESSOR_ARCHITECTURE": "x86", "PROCESSOR_ARCHITEW6432": "AMD64"},
+            clear=True,
+        ), patch("app.ivan_ai.hardware.platform.machine", return_value="x86"):
+            self.assertEqual(_native_machine(), "AMD64")
+
+    def test_windows_uses_process_architecture_when_not_running_under_wow64(self):
+        with patch("app.ivan_ai.hardware.os.name", "nt"), patch.dict(
+            "app.ivan_ai.hardware.os.environ",
+            {"PROCESSOR_ARCHITECTURE": "ARM64"}, clear=True,
+        ), patch("app.ivan_ai.hardware.platform.machine", return_value="x86"):
+            self.assertEqual(_native_machine(), "ARM64")
+
+    def test_non_windows_uses_platform_machine(self):
+        with patch("app.ivan_ai.hardware.os.name", "posix"), patch(
+            "app.ivan_ai.hardware.platform.machine", return_value="aarch64"
+        ):
+            self.assertEqual(_native_machine(), "aarch64")
 
 
 class ModelSelectionTests(unittest.TestCase):
