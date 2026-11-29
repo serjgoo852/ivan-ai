@@ -1,0 +1,84 @@
+name: Ivan AI CPU runtime bundle
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/windows-runtime-bundle.yml"
+      - "tools/package_local_runtime.ps1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-windows-runtime-bundle
+  cancel-in-progress: true
+
+jobs:
+  build-runtime:
+    name: Build pinned llama.cpp CPU runtime
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Ivan AI
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Fetch pinned llama.cpp source
+        shell: pwsh
+        run: |
+          $commit = "171527522610996f5f0acf12334e185156ca8f44"
+          git init llama.cpp
+          git -C llama.cpp remote add origin https://github.com/ggml-org/llama.cpp.git
+          git -C llama.cpp fetch --depth 1 origin $commit
+          git -C llama.cpp checkout --detach FETCH_HEAD
+          $actual = (git -C llama.cpp rev-parse HEAD).Trim()
+          if ($actual -ne $commit) { throw "llama.cpp source commit mismatch: $actual" }
+          "Pinned llama.cpp source: $actual" | Tee-Object -FilePath runtime-build.txt
+
+      - name: Build portable CPU llama-server
+        shell: pwsh
+        run: |
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          cmake --build llama.cpp/build --config Release --target llama-server --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama-server build failed" }
+
+      - name: Package and smoke-test runtime bundle
+        shell: pwsh
+        run: |
+          .\tools\package_local_runtime.ps1 -BuildBin "$PWD/llama.cpp/build/bin/Release" -OutputDir "$PWD/dist/runtime-bundle" -SourceCommit "171527522610996f5f0acf12334e185156ca8f44" | Tee-Object -FilePath runtime-build.txt -Append
+          $zip = Join-Path $PWD "dist/runtime-bundle/ivan-llama-server-win-x64-cpu-v1.1.0.zip"
+          $verify = Join-Path $PWD "runtime-verify"
+          Expand-Archive -LiteralPath $zip -DestinationPath $verify -Force
+          $runtime = Join-Path $verify "llama-server.exe"
+          $manifest = Get-Content (Join-Path $verify "runtime-manifest.json") -Raw | ConvertFrom-Json
+          foreach ($file in $manifest.files) {
+            $path = Join-Path $verify $file.path
+            if (!(Test-Path $path -PathType Leaf)) { throw "Runtime bundle file missing: $($file.path)" }
+            if ((Get-Item $path).Length -ne $file.size_bytes) { throw "Runtime bundle size mismatch: $($file.path)" }
+            $hash = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($hash -ne $file.sha256) { throw "Runtime bundle hash mismatch: $($file.path)" }
+          }
+          $oldPath = $env:PATH
+          try {
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+            & $runtime --help 2>&1 | Out-File -FilePath runtime-help.txt -Encoding utf8
+            if ($LASTEXITCODE -ne 0) { throw "Extracted runtime did not launch in a clean PATH" }
+          }
+          finally {
+            $env:PATH = $oldPath
+          }
+          "PASS: extracted runtime archive file manifest and clean-PATH launch verified." | Tee-Object -FilePath runtime-build.txt -Append
+
+      - name: Upload CPU runtime bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-llama-server-win-x64-cpu-v1.1.0
+          path: |
+            dist/runtime-bundle/ivan-llama-server-win-x64-cpu-v1.1.0.zip
+            runtime-build.txt
+            runtime-help.txt
+          if-no-files-found: error
+          retention-days: 14
