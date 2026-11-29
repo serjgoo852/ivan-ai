@@ -260,6 +260,36 @@ class ModelAssetDownloadTests(unittest.TestCase):
                 "https://evil.example/model.gguf", ("huggingface.co",),
             )
 
+
+    def test_install_rejects_symlink_staging_file(self):
+        target = self.root / "real.part"
+        target.write_bytes(self.payload)
+        link = self.root / "linked.part"
+        try:
+            link.symlink_to(target)
+        except OSError as exc:
+            self.skipTest("Symlink creation is not permitted on this runner: {}".format(exc))
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            install_verified_model(link, self.root, self.spec)
+
+    def test_downloader_rejects_symlink_partial_file(self):
+        downloads = self.root / ".downloads"
+        downloads.mkdir()
+        target = self.root / "outside.part"
+        target.write_bytes(b"partial")
+        link = downloads / (self.spec.filename + ".part")
+        try:
+            link.symlink_to(target)
+        except OSError as exc:
+            self.skipTest("Symlink creation is not permitted on this runner: {}".format(exc))
+        with self.assertRaisesRegex(ModelDownloadError, "символической ссылкой"):
+            download_model_asset(
+                self.spec,
+                self.root,
+                opener=FakeOpener(FakeDownloadResponse(b"")),
+                reserve_bytes=0,
+            )
+
     def test_redirect_handler_rejects_untrusted_or_downgrade_redirect(self):
         from urllib.request import Request
         from app.ivan_ai.model_assets import _AllowlistedRedirectHandler
