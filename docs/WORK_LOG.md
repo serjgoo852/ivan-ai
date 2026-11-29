@@ -1338,3 +1338,11 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Runtime bundle run `46316618408` на commit `147544d3` стартовал: source fetch pinned commit SUCCESS; шаг `Build portable CPU llama-server` на момент записи ещё выполняется. Artifact не получен и автономность runtime пока не подтверждена. Следующие шаги packaging, clean-PATH smoke, manifest hash verification и artifact upload pending.
 - Split-root provider changes: `runtime_root` проверяет bundled runtime, `managed_root` проверяет пользовательскую модель; child process working directory теперь writable managed root. Basic/Windows checks на commit `451515e8` SUCCESS: 98 tests, syntax, DXGI build/run/compile/validation и desktop host import. Windows package run `46316294941` и GUI run `46316294908` SUCCESS на commit `059f20c8`.
 - Ограничение: runtime ещё не включён в Windows desktop package; текущий workflow только строит и проверяет отдельный artifact. Не устанавливать и не запускать на ASUS X751SA до отдельного разрешения. Полноценная интеграция runtime bundle в desktop package будет после проверки artifact и DLL dependencies.
+
+## 2026-11-30 — checkpoint 0071: runtime bundle diagnostics
+
+- HEAD: `d6686e2fc204a7c1a5b8c0dd43db3175817eed0c`. Первый runtime bundle run `46316618408` failed at clean-PATH `--help` smoke; root cause not yet known.
+- Commit `d6686e2f` adds failure diagnostics to `tools/package_local_runtime.ps1` (exit code, output, runtime directory listing); it does not yet fix the failure.
+- Current rerun `46318265197`, job `141520142122`: pinned source checkout succeeded; CPU build still in progress at checkpoint time. Packaging, clean-PATH verification and artifact upload pending.
+- Basic Checks `46318265211`, Windows Checks `46318265182`, and Windows package `46318265200` all SUCCESS on this HEAD. These do not prove runtime portability.
+- Next: inspect rerun logs. If successful, download and inspect archive, manifest, hashes, license, DLL set and clean-PATH launch before integration. Do not mark runtime ready or bundle it before verification. No changes to user's ASUS; no model download there.
