@@ -212,6 +212,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             provider._start_locked()
             options = process_factory.call_args.kwargs
             command = options["args"]
+            self.assertEqual(options["cwd"], str(root.resolve()))
             self.assertFalse(options["shell"])
             self.assertIn("127.0.0.1", command)
             self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
