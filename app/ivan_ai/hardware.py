@@ -73,6 +73,27 @@ def _windows_memory_mb() -> tuple[int | None, int | None]:
         return None, None
 
 
+def _windows_cpu_features() -> frozenset[str] | None:
+    """Return instruction sets exposed by Windows, or None if detection fails."""
+    if os.name != "nt":
+        return None
+    # Documented PF_* constants for IsProcessorFeaturePresent.
+    feature_ids = {
+        "sse2": 10, "sse3": 13, "ssse3": 36, "sse4.1": 37,
+        "sse4.2": 38, "avx": 39, "avx2": 40, "avx512f": 41,
+    }
+    try:
+        import ctypes
+        check = ctypes.windll.kernel32.IsProcessorFeaturePresent
+        check.argtypes = [ctypes.c_ulong]
+        check.restype = ctypes.c_int
+        return frozenset(
+            name for name, feature_id in feature_ids.items() if check(feature_id)
+        )
+    except (AttributeError, OSError, TypeError, ValueError):
+        return None
+
+
 def normalize_architecture(machine: str) -> str:
     value = machine.strip().lower()
     if value in {"amd64", "x86_64", "x64"}:
@@ -110,6 +131,7 @@ def detect_hardware(data_dir: str | Path | None = None) -> HardwareProfile:
         os_name=platform.system() or "unknown",
         os_version=platform.version() or platform.release() or "unknown",
         architecture=normalize_architecture(_native_machine()),
+        cpu_features=_windows_cpu_features(),
         cpu_cores=os.cpu_count(),
         ram_total_mb=total,
         ram_available_mb=available,
