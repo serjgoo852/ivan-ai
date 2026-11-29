@@ -36,6 +36,7 @@ class ModelProfile:
     required_cpu_features: frozenset[str] = frozenset()
     min_available_ram_mb: int | None = None
     recommended: bool = False
+    quality_rank: int = 0
 
 
 @dataclass(frozen=True)
@@ -161,9 +162,8 @@ def select_model_profile(
     eligible.sort(
         key=lambda item: (
             item.recommended,
-            item.min_ram_mb,
-            item.min_disk_mb,
-            len(item.required_cpu_features),
+            item.quality_rank,
+            item.recommended,
         ),
         reverse=True,
     )
