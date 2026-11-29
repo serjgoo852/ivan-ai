@@ -102,10 +102,19 @@ jobs:
           "@
           New-Item -ItemType Directory -Force -Path evidence | Out-Null
           $video = Join-Path (Get-Location) "evidence/ivan-ai-windows-gui.mp4"
+          $pidFile = Join-Path (Get-Location) "evidence/fake-server.pid"
+          $requestFile = Join-Path (Get-Location) "evidence/fake-server-request.txt"
           $diagnosticsFile = Join-Path (Get-Location) "evidence/ivan-diagnostics.txt"
-          Remove-Item $diagnosticsFile -Force -ErrorAction SilentlyContinue
+          Remove-Item $pidFile, $requestFile, $diagnosticsFile -Force -ErrorAction SilentlyContinue
+          $env:IVAN_AI_LOCAL_RUNTIME = "ci-fake-server/IvanFakeLocalServer.exe"
+          $env:IVAN_AI_LOCAL_MODEL = "ci-placeholder.gguf"
+          $env:IVAN_AI_LOCAL_MODEL_SHA256 = $env:IVAN_CI_MODEL_SHA256
+          $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
+          $env:IVAN_FAKE_SERVER_PID_FILE = $pidFile
+          $env:IVAN_FAKE_SERVER_REQUEST_FILE = $requestFile
           $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnosticsFile
-          "Starting Windows desktop capture and Ivan AI GUI lifecycle check. Local provider round-trip passed in the preceding smoke step." | Out-File evidence/run-details.txt
+          "Starting Windows desktop capture and packaged Ivan AI local-chat test." | Out-File evidence/run-details.txt
+          "Local runtime: $env:IVAN_AI_LOCAL_RUNTIME; model fixture: $env:IVAN_AI_LOCAL_MODEL" | Add-Content evidence/run-details.txt
           $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
           # Hide the runner PowerShell console before desktop capture so it cannot cover Ivan AI.
           $console = [IvanWindow]::GetConsoleWindow()
@@ -131,21 +140,42 @@ jobs:
           Write-Host "Found Ivan AI top-level window."
           [void][IvanWindow]::ShowWindow($window, 3)
           if (-not [IvanWindow]::SetForegroundWindow($window)) {
-            throw "Could not focus Ivan AI window; refusing to send keyboard shortcuts to another window."
+            throw "Could not focus Ivan AI window; refusing to send keyboard input to another window."
           }
           Start-Sleep -Seconds 2
+          $rect = New-Object IvanWindow+RECT
+          if (-not [IvanWindow]::GetWindowRect($window, [ref]$rect)) { throw "Could not read Ivan AI window bounds." }
+          $x = [int](($rect.Right - $rect.Left) * 0.55)
+          $y = [int](($rect.Bottom - $rect.Top) * 0.88)
+          $globalX = $rect.Left + $x
+          $globalY = $rect.Top + $y
+          [void][IvanWindow]::SetCursorPos($globalX, $globalY)
+          [IvanWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 150
+          [IvanWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+          [System.Windows.Forms.SendKeys]::SendWait("GUI test 123")
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          "Submitted local GUI chat request at composer position ($x,$y)." | Add-Content evidence/run-details.txt
+          Write-Host "Submitted local GUI chat request."
+          for ($i = 1; $i -le 5; $i++) {
+            Start-Sleep -Seconds 1
+            Write-Host "Waiting for local chat response ($i/5)."
+          }
           $app.Refresh()
           if ($app.HasExited) {
-            "Ivan AI process exited before close request; exit code $($app.ExitCode)." | Add-Content evidence/run-details.txt
+            "Ivan AI process exited before the GUI close request; exit code $($app.ExitCode)." | Add-Content evidence/run-details.txt
             if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
-            throw "Ivan AI exited before the GUI close request."
+            throw "Ivan AI exited unexpectedly after the chat request."
           }
-          "GUI window remained open without sending a chat request." | Add-Content evidence/run-details.txt
-          for ($i = 1; $i -le 3; $i++) {
-            Start-Sleep -Seconds 1
-            Write-Host "Recording Ivan AI window ($i/3)."
-          }
+          if (-not (Test-Path $pidFile)) { throw "Local provider did not start its CI fake server from the packaged app." }
+          if (-not (Test-Path $requestFile)) { throw "The CI fake server did not receive the GUI chat request." }
+          $receivedText = Get-Content $requestFile -Raw
+          if ($receivedText -ne "GUI test 123") { throw "Unexpected GUI request received by local server: $receivedText" }
+          $fakeServerPid = [int](Get-Content $pidFile -Raw)
+          "Packaged GUI sent expected request to local server PID $fakeServerPid." | Add-Content evidence/run-details.txt
+          Write-Host "Local fake server received the packaged GUI chat request."
           [void][IvanWindow]::SetForegroundWindow($window)
+          if (-not [IvanWindow]::SetForegroundWindow($window)) { throw "Could not focus Ivan AI window for close request." }
           [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
           for ($i = 1; $i -le 3; $i++) {
             Start-Sleep -Seconds 1
@@ -157,11 +187,21 @@ jobs:
             throw "Ivan AI did not exit after Alt+F4."
           }
           "Application exited after GUI close request; exit code $($app.ExitCode)." | Add-Content evidence/run-details.txt
+          if ($app.ExitCode -ne 0) {
+            if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
+            throw "Ivan AI exited with non-zero code $($app.ExitCode)."
+          }
+          $fakeServerProcess = Get-Process -Id $fakeServerPid -ErrorAction SilentlyContinue
+          if ($fakeServerProcess) {
+            Stop-Process -Id $fakeServerPid -Force -ErrorAction SilentlyContinue
+            throw "Local fake server PID $fakeServerPid was still running after Ivan AI closed."
+          }
+          "Local server PID $fakeServerPid exited after the GUI window closed." | Add-Content evidence/run-details.txt
           if (Test-Path $diagnosticsFile) {
             "Application lifecycle diagnostics:" | Add-Content evidence/run-details.txt
             Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt
           }
-          Write-Host "Ivan AI window closed successfully."
+          Write-Host "Ivan AI local chat and window close completed successfully."
           for ($i = 1; $i -le 20 -and -not $recorder.HasExited; $i++) {
             Start-Sleep -Seconds 1
             Write-Host "Finishing MP4 recording ($i/20)."
