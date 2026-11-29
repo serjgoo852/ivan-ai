@@ -742,3 +742,12 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Basic checks run 46223185577 и Windows checks run 46223185596 на commit 10e561e — success, 48 tests на каждом runner. Windows DXGI helper build/run, C++ compile, JSON validation, pywebview import — success.
 - 10e561e — docs-only commit; code/workflow commit a86661a. Production app files не менялись после package commit 51d03c6; artifact ID 15293758908 остаётся актуальным.
 - Existing manual local-model smoke workflow still not run; next step is manual workflow_dispatch from GitHub Actions UI. No model/runtime installed on user device.
+
+
+## 2026-11-29 — контрольная точка 0039: latest CI and workflow dispatch boundary
+
+- HEAD main `eb8050dd84ed23996e65cc70ba939c9b723f01a5` is docs-only. Basic checks run `46223311370` and Windows checks run `46223311367` both succeeded; logs confirm 48 tests on each runner. Windows DXGI helper build/run, C++ compile, JSON validation and pywebview imports passed.
+- Last package artifact `15293758908` remains valid for current app production code; no production app/dependency changes after package commit `51d03c6`.
+- Verified exact llama.cpp `v1.1.0` tagged CLI README: `--offline`, `--single-turn`, `--parallel`, `--n-gpu-layers` are supported by the pinned release. Existing manual smoke workflow remains unexecuted.
+- GitHub integration has no workflow-dispatch action, so this run cannot be triggered through the available connector. Direct UI link: https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml. Select `main` and click `Run workflow`; inspect report after completion. No duplicate workflow and no download to user's PC.
+- Next: actual smoke report; then decide whether CPU runtime/model can proceed to controlled integration. No physical ASUS X751SA test.
