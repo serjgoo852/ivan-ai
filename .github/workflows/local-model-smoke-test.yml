@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/local-model-smoke-test.yml"
       - "tools/real_model_gui_recording.ps1"
+      - "tools/local_provider_smoke.py"
 
 permissions:
   contents: read
@@ -362,4 +363,5 @@ jobs:
             model-*-stderr.txt
             server-runtime-stdout.txt
             server-runtime-stderr.txt
+            provider-conversation-smoke.json
           if-no-files-found: warn
