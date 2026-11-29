@@ -1,0 +1,157 @@
+"""Hardware capability snapshot and conservative local-model profile selection.
+
+Detection is deliberately read-only and dependency-free. Unknown GPU/CPU feature
+information is represented as unknown, never guessed. This module does not
+download, install, or launch a model.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+import platform
+import shutil
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class HardwareProfile:
+    os_name: str
+    os_version: str
+    architecture: str
+    cpu_cores: int | None
+    ram_total_mb: int | None
+    ram_available_mb: int | None
+    disk_free_mb: int | None
+    cpu_features: frozenset[str] | None = None
+    gpu_name: str | None = None
+    gpu_vram_mb: int | None = None
+
+
+@dataclass(frozen=True)
+class ModelProfile:
+    name: str
+    min_ram_mb: int
+    min_disk_mb: int
+    architectures: frozenset[str]
+    required_cpu_features: frozenset[str] = frozenset()
+    min_available_ram_mb: int | None = None
+    recommended: bool = False
+
+
+@dataclass(frozen=True)
+class Selection:
+    profile: ModelProfile | None
+    reason: str
+
+
+def _windows_memory_mb() -> tuple[int | None, int | None]:
+    if os.name != "nt":
+        return None, None
+    try:
+        import ctypes
+
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        status = MEMORYSTATUSEX()
+        status.dwLength = ctypes.sizeof(status)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None, None
+        return status.ullTotalPhys // (1024 * 1024), status.ullAvailPhys // (1024 * 1024)
+    except (AttributeError, OSError, TypeError, ValueError):
+        return None, None
+
+
+def normalize_architecture(machine: str) -> str:
+    value = machine.strip().lower()
+    if value in {"amd64", "x86_64", "x64"}:
+        return "x64"
+    if value in {"arm64", "aarch64"}:
+        return "arm64"
+    if value in {"x86", "i386", "i486", "i586", "i686"}:
+        return "x86"
+    return "unknown"
+
+
+def detect_hardware(data_dir: str | Path | None = None) -> HardwareProfile:
+    """Collect a local, best-effort snapshot without external dependencies."""
+    total, available = _windows_memory_mb()
+    disk_free = None
+    try:
+        target = Path(data_dir) if data_dir else Path.home()
+        disk_free = shutil.disk_usage(target).free // (1024 * 1024)
+    except (OSError, RuntimeError):
+        pass
+    return HardwareProfile(
+        os_name=platform.system() or "unknown",
+        os_version=platform.version() or platform.release() or "unknown",
+        architecture=normalize_architecture(platform.machine()),
+        cpu_cores=os.cpu_count(),
+        ram_total_mb=total,
+        ram_available_mb=available,
+        disk_free_mb=disk_free,
+        # CPU feature and GPU discovery are intentionally unknown until a
+        # verified platform-specific detector is implemented.
+    )
+
+
+def select_model_profile(
+    hardware: HardwareProfile,
+    candidates: list[ModelProfile],
+    *,
+    reserve_ram_mb: int = 2048,
+    reserve_disk_mb: int = 1024,
+) -> Selection:
+    """Choose the strongest eligible profile; never infer missing capabilities."""
+    if hardware.architecture == "unknown":
+        return Selection(None, "Не удалось определить архитектуру процессора.")
+    if hardware.ram_total_mb is None or hardware.disk_free_mb is None:
+        return Selection(None, "Недостаточно данных о памяти или свободном месте.")
+    if hardware.ram_available_mb is None:
+        return Selection(None, "Не удалось определить доступную оперативную память.")
+
+    eligible: list[ModelProfile] = []
+    for candidate in candidates:
+        if hardware.architecture not in candidate.architectures:
+            continue
+        if hardware.ram_total_mb < candidate.min_ram_mb:
+            continue
+        if hardware.ram_available_mb < max(
+            candidate.min_available_ram_mb or 0, reserve_ram_mb
+        ):
+            continue
+        if hardware.disk_free_mb < candidate.min_disk_mb + reserve_disk_mb:
+            continue
+        if candidate.required_cpu_features:
+            if hardware.cpu_features is None:
+                continue
+            if not candidate.required_cpu_features.issubset(hardware.cpu_features):
+                continue
+        eligible.append(candidate)
+
+    if not eligible:
+        return Selection(
+            None,
+            "Для этого компьютера не найден безопасный профиль локальной модели. "
+            "Облачный режим автоматически включён не будет.",
+        )
+    eligible.sort(
+        key=lambda item: (
+            item.recommended,
+            item.min_ram_mb,
+            item.min_disk_mb,
+            len(item.required_cpu_features),
+        ),
+        reverse=True,
+    )
+    return Selection(eligible[0], "Найден совместимый локальный профиль.")
