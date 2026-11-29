@@ -27,7 +27,7 @@ QWEN3_06B_Q4_0 = ModelAssetSpec(
     license_id="Apache-2.0",
     source_url=(
         "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/"
-        "resolve/main/Qwen3-0.6B-Q4_0.gguf"
+        "resolve/a41486f827d17edd055fe6b3b0ba3f8d427c0519/Qwen3-0.6B-Q4_0.gguf"
     ),
     allowed_hosts=HUGGING_FACE_DOWNLOAD_HOSTS,
 )
@@ -39,7 +39,7 @@ QWEN3_17B_Q4_K_M = ModelAssetSpec(
     license_id="Apache-2.0",
     source_url=(
         "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/"
-        "resolve/main/Qwen3-1.7B-Q4_K_M.gguf"
+        "resolve/daeb8e2d528a760970442092f6bf1e55c3b659eb/Qwen3-1.7B-Q4_K_M.gguf"
     ),
     allowed_hosts=HUGGING_FACE_DOWNLOAD_HOSTS,
 )
