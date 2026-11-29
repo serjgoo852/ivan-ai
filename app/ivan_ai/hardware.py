@@ -143,8 +143,9 @@ def detect_hardware(data_dir: str | Path | None = None, app_root: str | Path | N
         ram_total_mb=total,
         ram_available_mb=available,
         disk_free_mb=disk_free,
-        # CPU feature and GPU discovery are intentionally unknown until a
-        # verified platform-specific detector is implemented.
+        gpu_name=primary_gpu.name if primary_gpu else None,
+        gpu_vram_mb=(primary_gpu.dedicated_video_memory_bytes // (1024 * 1024)) if primary_gpu else None,
+        gpu_adapters=adapters,
     )
 
 
