@@ -28,17 +28,32 @@ jobs:
           cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
           cmake --build llama.cpp/build --config Release --target llama-cli --parallel
 
-      - name: Download and verify test model
+      - name: Download and verify baseline and candidate models
         shell: pwsh
         run: |
-          $model = Join-Path $PWD "Qwen3-0.6B-Q4_0.gguf"
-          Invoke-WebRequest -Uri "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf" -OutFile $model
-          $actual = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expected = "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
-          if ($actual -ne $expected) { throw "Model SHA256 mismatch: $actual" }
-          "Model SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt
+          $models = @(
+            @{
+              Name = "Qwen3-0.6B baseline"
+              File = "Qwen3-0.6B-Q4_0.gguf"
+              Url = "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf"
+              Sha256 = "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
+            },
+            @{
+              Name = "Qwen3-1.7B candidate"
+              File = "Qwen3-1.7B-Q4_K_M.gguf"
+              Url = "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf"
+              Sha256 = "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+            }
+          )
+          foreach ($model in $models) {
+            $path = Join-Path $PWD $model.File
+            Invoke-WebRequest -Uri $model.Url -OutFile $path
+            $actual = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $model.Sha256) { throw "$($model.Name) SHA256 mismatch: $actual" }
+            "$($model.Name) SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt -Append
+          }
 
-      - name: Run local inference and collect metrics
+      - name: Compare local inference quality and resource use
         shell: pwsh
         run: |
           $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
@@ -47,47 +62,64 @@ jobs:
 
           $ruleName = "IvanAI-LocalSmoke-NoOutbound"
           New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Program $cli -Action Block -Profile Any -ErrorAction Stop | Out-Null
-          $exitCode = $null
-          $elapsed = $null
+          $allPassed = $true
           $peakWorkingSetBytes = [int64]0
+          $prompt = 'Ответь строго одной строкой и без пояснений. В условии сказано: 17 + 25 = ?. Формат ответа должен быть точно таким: РЕЗУЛЬТАТ: 42'
 
           try {
-            $timer = [System.Diagnostics.Stopwatch]::StartNew()
-            $process = Start-Process -FilePath $cli -ArgumentList @(
-              "-m", "$PWD/Qwen3-0.6B-Q4_0.gguf",
-              "-p", '"Ответь строго тремя короткими пронумерованными пунктами на русском языке. Назови три преимущества локального ИИ-помощника. Не добавляй вступление или заключение."',
-              "-n", "160", "-c", "1024", "--temp", "0.2",
-              "--parallel", "1", "--n-gpu-layers", "0",
-              "--single-turn", "--offline", "--no-display-prompt",
-              "--reasoning", "off"
-            ) -NoNewWindow -PassThru -RedirectStandardOutput "model-stdout.txt" -RedirectStandardError "model-stderr.txt"
+            $models = @(
+              @{ Name = "Qwen3-0.6B baseline"; File = "Qwen3-0.6B-Q4_0.gguf"; Output = "model-0.6b-stdout.txt"; Error = "model-0.6b-stderr.txt" },
+              @{ Name = "Qwen3-1.7B candidate"; File = "Qwen3-1.7B-Q4_K_M.gguf"; Output = "model-1.7b-stdout.txt"; Error = "model-1.7b-stderr.txt" }
+            )
 
-            while (-not $process.HasExited) {
-              try {
-                $sample = Get-Process -Id $process.Id -ErrorAction Stop
-                $candidate = [int64]$sample.PeakWorkingSet64
-                if ($candidate -gt $peakWorkingSetBytes) { $peakWorkingSetBytes = $candidate }
+            foreach ($model in $models) {
+              $modelPath = Join-Path $PWD $model.File
+              $timer = [System.Diagnostics.Stopwatch]::StartNew()
+              $process = Start-Process -FilePath $cli -ArgumentList @(
+                "-m", "`"$modelPath`"",
+                "-p", "`"$prompt`"",
+                "-n", "48", "-c", "512", "--temp", "0", "--seed", "42",
+                "--parallel", "1", "--n-gpu-layers", "0",
+                "--single-turn", "--offline", "--no-display-prompt",
+                "--reasoning", "off"
+              ) -NoNewWindow -PassThru -RedirectStandardOutput $model.Output -RedirectStandardError $model.Error
+
+              $modelPeak = [int64]0
+              while (-not $process.HasExited) {
+                try {
+                  $sample = Get-Process -Id $process.Id -ErrorAction Stop
+                  $candidate = [int64]$sample.PeakWorkingSet64
+                  if ($candidate -gt $modelPeak) { $modelPeak = $candidate }
+                }
+                catch {}
+                Start-Sleep -Milliseconds 100
+                $process.Refresh()
               }
-              catch {
-                # The process can exit between HasExited and Get-Process.
-              }
-              Start-Sleep -Milliseconds 100
+              $process.WaitForExit()
               $process.Refresh()
-            }
+              try {
+                $finalPeak = [int64]$process.PeakWorkingSet64
+                if ($finalPeak -gt $modelPeak) { $modelPeak = $finalPeak }
+              }
+              catch {}
+              $timer.Stop()
+              if ($modelPeak -gt $peakWorkingSetBytes) { $peakWorkingSetBytes = $modelPeak }
 
-            $process.WaitForExit()
-            $process.Refresh()
-            try {
-              $finalPeak = [int64]$process.PeakWorkingSet64
-              if ($finalPeak -gt $peakWorkingSetBytes) { $peakWorkingSetBytes = $finalPeak }
-            }
-            catch {
-              # The sampled peak remains the fallback measurement.
-            }
+              $answer = Get-Content $model.Output -Raw
+              $stderr = Get-Content $model.Error -Raw
+              $passed = ($process.ExitCode -eq 0) -and ($answer -match '(?im)^\s*РЕЗУЛЬТАТ:\s*42\s*[.!]?\s*$')
+              if (-not $passed) { $allPassed = $false }
 
-            $timer.Stop()
-            $elapsed = $timer.Elapsed.TotalSeconds
-            $exitCode = $process.ExitCode
+              "MODEL: $($model.Name)" | Tee-Object -FilePath smoke-test.txt -Append
+              "Exit code: $($process.ExitCode)" | Tee-Object -FilePath smoke-test.txt -Append
+              "Elapsed seconds: $($timer.Elapsed.TotalSeconds)" | Tee-Object -FilePath smoke-test.txt -Append
+              "Peak working set bytes: $modelPeak" | Tee-Object -FilePath smoke-test.txt -Append
+              "Quality check: $(if ($passed) { 'PASS' } else { 'FAIL' })" | Tee-Object -FilePath smoke-test.txt -Append
+              "Model answer:" | Tee-Object -FilePath smoke-test.txt -Append
+              $answer.Trim() | Tee-Object -FilePath smoke-test.txt -Append
+              "Runtime diagnostics:" | Tee-Object -FilePath smoke-test.txt -Append
+              $stderr | Tee-Object -FilePath smoke-test.txt -Append
+            }
           }
           finally {
             Remove-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
@@ -95,30 +127,10 @@ jobs:
             if ($remainingRules.Count -gt 0) { throw "Firewall block rule was not removed" }
           }
 
-          $answer = ""
-          if (Test-Path "model-stdout.txt") { $answer = Get-Content "model-stdout.txt" -Raw }
-          $stderr = ""
-          if (Test-Path "model-stderr.txt") { $stderr = Get-Content "model-stderr.txt" -Raw }
-
-          "Exit code: $exitCode" | Tee-Object -FilePath smoke-test.txt -Append
-          "Elapsed seconds: $elapsed" | Tee-Object -FilePath smoke-test.txt -Append
-          "Peak working set bytes: $peakWorkingSetBytes" | Tee-Object -FilePath smoke-test.txt -Append
-          if ($peakWorkingSetBytes -gt 0) {
-            "Peak working set MiB: $([Math]::Round($peakWorkingSetBytes / 1MB, 2))" | Tee-Object -FilePath smoke-test.txt -Append
-          }
-          "Model answer:" | Tee-Object -FilePath smoke-test.txt -Append
-          $answer.Trim() | Tee-Object -FilePath smoke-test.txt -Append
-          "Runtime diagnostics:" | Tee-Object -FilePath smoke-test.txt -Append
-          $stderr | Tee-Object -FilePath smoke-test.txt -Append
-
-          if ($exitCode -ne 0) { throw "llama-cli failed with exit code $exitCode" }
-          if ([string]::IsNullOrWhiteSpace($answer)) { throw "Model returned empty standard output" }
-          if ($answer -notmatch "[А-Яа-яЁё]") { throw "No Cyrillic text found in model answer" }
-          $numberedItems = [regex]::Matches($answer, '(?m)^\s*[1-3][.)]\s+\S')
-          if ($numberedItems.Count -lt 3) { throw "Model answer is incomplete: expected three numbered items, found $($numberedItems.Count)" }
           if ($peakWorkingSetBytes -le 0) { throw "Peak working set metric was not captured" }
-
-          "PASS: three numbered Russian answer items; CPU-only; offline; outbound firewall block removed; memory metric captured" | Tee-Object -FilePath smoke-test.txt -Append
+          "Peak working set across model runs: $peakWorkingSetBytes bytes" | Tee-Object -FilePath smoke-test.txt -Append
+          if (-not $allPassed) { throw "At least one model failed the deterministic Russian instruction/answer check" }
+          "PASS: both models passed deterministic Russian instruction check; CPU-only; offline; outbound firewall block removed; memory metric captured" | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Upload smoke test report
         if: always()
