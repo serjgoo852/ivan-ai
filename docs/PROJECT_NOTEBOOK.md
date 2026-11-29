@@ -978,3 +978,9 @@
 - Артефакт smoke report ID 15312571058 сохранён. GUI artifact не создан: каталог `real-model-gui-evidence/` отсутствовал, поскольку provider step остановил workflow до packaged GUI. Видео из этого run нет; graceful FFmpeg stop остаётся непроверенным.
 - Следующая контрольная точка должна подтвердить: (1) provider полностью проходит; (2) Qwen3 отвечает ПРИНЯТО и вспоминает БЕРЁЗА из переданной истории; (3) JSON transcript действительно загружен; (4) packaged GUI запускается с реальной Qwen3, видео существует и проверено по длительности/кадрам; (5) приложение и child llama-server завершаются штатно. После этого зафиксировать Basic/Windows CI статусы.
 - Никаких изменений на ПК пользователя/ASUS X751SA; локальная установка запрещена без отдельного согласия; cloud fallback не использовать.
+
+
+### Дополнение к checkpoint 0059 — CI status
+- Новый real-model run 46266272560 на commit 9d66cdc301bfdeefa1337349dbbb87e3ace204ea пока выполняет Build llama.cpp (step 4); проверка UTF-8 исправления, multi-turn и GUI/video ещё pending. Не объявлять исправление подтверждённым до полного шага provider smoke.
+- Basic Checks run 46266272608 на commit 9d66cdc — SUCCESS. На docs HEAD a0e53c8 Basic Checks run 46266325169 queued, Windows Checks run 46266325258 pending.
+- Smoke artifact старого run 46265345551 проверен: JSON transcript отсутствует, provider тест остановился до БЕРЁЗА; GUI evidence artifact отсутствует. Только smoke report сохранён.
