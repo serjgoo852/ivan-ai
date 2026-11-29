@@ -687,3 +687,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Изменённые файлы: `app/ivan_ai/hardware.py`, `tests/test_hardware.py`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`. Кодовые commits: `26c23de09a221879d9131d910521566720fb609a`, `33f2ee7d7a48c2f46b7e9214f4ba88a7ff0d7e18`.
 - Физический тест на ASUS X751SA, реальные GPU budget/VRAM, local inference, GUI и полноценный installer не выполнялись. Dedicated VRAM не считать доступным OS budget.
 - Следующий этап: DXGI `IDXGIAdapter3::QueryVideoMemoryInfo` для local budget/usage; отдельно хранить dedicated VRAM и динамический budget, с fallback к unknown.
+
+
+## 2026-11-29 — контрольная точка 0032: DXGI OS video-memory budget and usage
+
+- DXGI helper теперь получает local и non-local memory Budget/CurrentUsage через IDXGIAdapter3::QueryVideoMemoryInfo; при отсутствии интерфейса/ошибке поля JSON — null. Это read-only query; reservation не меняется.
+- GpuAdapter и JSON parser расширены четырьмя optional integer/null полями; UI показывает local budget и usage процесса отдельно от dedicated VRAM; Windows workflow валидирует наличие и типы.
+- Basic checks run 46222405610 — success (46 tests); Windows checks run 46222405631 — success (46 tests, helper compile/run, 2 adapter records, JSON validation, pywebview import); Windows package run 46222405617 — success, artifact ID 15294418629, 14,580,829 bytes, SHA-256 5f27cf29632be11aaca101174678fbbac418343e769cc66b10be38ff2bcc08b8, expires 2026-12-06.
+- Code commit: 3ef5e2c780054f8aa981da1ab675ad22163e553a. Files: tools/gpu_probe/main.cpp, app/ivan_ai/gpu.py, tests/test_gpu.py, ui/app.js, .github/workflows/windows-checks.yml.
+- Budget is OS-provided budget assigned to this process; CurrentUsage is current usage of this process. Local and non-local segments are distinct. Dedicated VRAM is not interchangeable with either value. Microsoft references: https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiadapter3-queryvideomemoryinfo ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ns-dxgi1_4-dxgi_query_video_memory_info ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ne-dxgi1_4-dxgi_memory_segment_group.
+- Физический тест на Windows ноутбуке не выполнялся; GPU offload, local inference и реальные model profiles не реализованы.
+- Следующий шаг: определить реальную memory/offload policy для выбранного local runtime, связать ее с model metadata и существующими RAM/KV-cache оценками. Никаких скачиваний на пользовательское устройство без отдельного согласования.
