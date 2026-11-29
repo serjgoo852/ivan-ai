@@ -122,10 +122,6 @@ jobs:
           # Hide the runner PowerShell console before desktop capture so it cannot cover Ivan AI.
           $console = [IvanWindow]::GetConsoleWindow()
           if ($console -ne [IntPtr]::Zero) { [void][IvanWindow]::ShowWindow($console, 0) }
-          $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "15", "-i", "desktop", "-t", "18", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
-          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
-          Write-Host "Desktop recorder started; PID $($recorder.Id)."
-          Start-Sleep -Seconds 2
           $app = Start-Process -FilePath (Join-Path (Get-Location) "dist/IvanAI/IvanAI.exe") -PassThru
           Write-Host "Ivan AI process started; PID $($app.Id)."
           "Application PID: $($app.Id)" | Add-Content evidence/run-details.txt
@@ -161,6 +157,11 @@ jobs:
             if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
             throw "Packaged UI did not complete app_status handshake."
           }
+          # Start capture only after the WebView has rendered; avoid recording a blank startup window.
+          $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "15", "-i", "desktop", "-t", "18", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
+          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
+          Write-Host "Desktop recorder started after UI readiness; PID $($recorder.Id)."
+          Start-Sleep -Seconds 1
           Add-Type -AssemblyName System.Drawing
           $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
