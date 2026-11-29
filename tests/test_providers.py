@@ -47,7 +47,7 @@ class ChatProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(ChatProviderError, "ещё не настроен"):
             provider.complete([{"role": "user", "content": "Привет"}])
 
-    @patch("app.ivan_ai.providers.urlopen")
+    @patch("urllib.request.urlopen")
     def test_openai_compatible_request_returns_real_content(self, urlopen):
         body = {"choices": [{"message": {"content": "Здравствуйте. Я на связи."}}]}
         response = io.BytesIO(json.dumps(body).encode("utf-8"))
@@ -71,7 +71,7 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(payload["messages"][-1]["content"], "Привет")
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 45.0)
 
-    @patch("app.ivan_ai.providers.urlopen")
+    @patch("urllib.request.urlopen")
     def test_malformed_provider_response_is_reported_safely(self, urlopen):
         response = io.BytesIO(b'{"unexpected": true}')
         response.__enter__ = lambda: response
