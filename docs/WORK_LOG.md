@@ -1180,3 +1180,11 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - ASUS X751SA не затрагивался; никаких локальных установок, загрузки модели или cloud fallback.
 
 Следующий шаг: дождаться и проверить run 46276457762, затем при успехе осмотреть оба артефакта настоящей Qwen3; при ошибке — разобрать логи до исправлений.
+
+
+## 2026-11-30 — документация и аудит после исправления настроек
+
+- Обнаружены устаревшие фразы в README, ARCHITECTURE и PROJECT_SPEC: они утверждали, что локальный provider/runtime ещё не подключён. Фактически `LocalLlamaServerProvider` уже интегрирован в desktop host и прошёл CI smoke/E2E с Qwen3-1.7B на GitHub-hosted Windows runner (run 46273067606).
+- Обновлены README commit `8f1fe087d473c6f41234191d37d3f24dda92b6ba`, ARCHITECTURE commit `e03c967b0c026a205532a9874b0285f6fef17a21`, PROJECT_SPEC commit `6c54792f7050cd8394651540d206a6e5e1005a1d`. Требования local-first, отдельного согласия на внешние подключения и отсутствия скрытого cloud fallback оставлены без изменений. Уточнено, что runtime/model не входят в пользовательский пакет, Qwen3 не утверждена для production, installer и физический ASUS test не выполнены.
+- Real-model run 46276457762 на commit `6d77adaa`: build llama.cpp, download/hash verify, GGUF metadata checks — SUCCESS; на последней проверке выполнялся inference quality/resource comparison. HTTP/API-key, provider E2E и real-model GUI оставались pending. Не считать run завершённым.
+- Следующий шаг: дождаться и проверить run 46276457762, затем завершить проверку обоих журналов и перейти к безопасному плану поставки runtime/model.
