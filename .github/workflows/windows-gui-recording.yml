@@ -173,13 +173,15 @@ jobs:
           $rect = New-Object IvanWindow+RECT
           if (-not [IvanWindow]::GetWindowRect($window, [ref]$rect)) { throw "Could not read Ivan AI window bounds." }
           $x = [int](($rect.Right - $rect.Left) * 0.55)
-          $y = [int](($rect.Bottom - $rect.Top) * 0.88)
+          $y = [int](($rect.Bottom - $rect.Top) * 0.84)
           $globalX = $rect.Left + $x
           $globalY = $rect.Top + $y
           [void][IvanWindow]::SetCursorPos($globalX, $globalY)
           [IvanWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
           Start-Sleep -Milliseconds 150
           [IvanWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 250
+          [void][IvanWindow]::SetForegroundWindow($window)
           [System.Windows.Forms.SendKeys]::SendWait("GUI test 123")
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
           "Submitted local GUI chat request at composer position ($x,$y)." | Add-Content evidence/run-details.txt
