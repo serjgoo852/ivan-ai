@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "app/**"
+      - "run_ivan_ai.py"
       - "tools/**"
       - "ui/**"
       - "requirements.txt"
@@ -33,7 +34,7 @@ jobs:
           python -m pip install "pyinstaller>=6.10,<7"
       - name: Build Windows application folder
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview app/ivan_ai/main.py
+          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview run_ivan_ai.py
       - name: Build and bundle DXGI GPU probe
         uses: ilammy/msvc-dev-cmd@v1
       - name: Compile DXGI GPU probe into application bundle
