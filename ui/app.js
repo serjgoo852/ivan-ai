@@ -3,6 +3,8 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const form = $("chatForm"), input = $("messageInput"), conversation = $("conversation");
+  const sendButton = form.querySelector('button[type="submit"]');
+  let bridgeReady = false;
   const historyList = $("chatHistory"), titleNode = $("topTitle");
   const STORAGE_KEY = "ivan-ai.chat-state.v1";
   const WELCOME = '<div class="welcome" id="welcome"><div class="welcome-mark">И</div><h1>Я Иван.</h1><p>Пока я только начинаю. Будем постепенно добавлять мне новые способности.</p><div class="starter-note"><span class="spark">✳</span><span>Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.</span></div></div>';
@@ -19,6 +21,18 @@
   }
   function activeChat() { return state.chats.find(chat => chat.id === state.activeId); }
   function setStatus(message) { const node = $("connectionLabel"); if (node) node.textContent = message; }
+  function refreshBridgeStatus() {
+    if (!window.pywebview?.api?.app_status) return;
+    window.pywebview.api.app_status().then(status => setStatus(status.mode)).catch(() => setStatus("Ошибка связи"));
+  }
+  function markBridgeReady() {
+    bridgeReady = Boolean(window.pywebview?.api?.chat);
+    if (sendButton) sendButton.disabled = !bridgeReady;
+    if (bridgeReady) refreshBridgeStatus();
+  }
+  if (sendButton) sendButton.disabled = true;
+  window.addEventListener("pywebviewready", markBridgeReady);
+  if (window.pywebview?.api?.chat) markBridgeReady();
   function safeText(node, value) { node.textContent = String(value ?? ""); }
   function renderHistory() {
     historyList.replaceChildren();
@@ -116,7 +130,12 @@
     conversation.appendChild(panel);
   }
   form.addEventListener("submit", async event => {
-    event.preventDefault(); const text = input.value.trim(); if (!text) return;
+    event.preventDefault();
+    if (!bridgeReady || !window.pywebview?.api?.chat) {
+      setStatus("Ожидаю подключения к Ивану");
+      return;
+    }
+    const text = input.value.trim(); if (!text) return;
     if (!activeChat()) { state.chats.push({id:makeId(),title:"Новый диалог",messages:[]}); state.activeId=state.chats[state.chats.length - 1].id; }
     const chat = activeChat();
     chat.messages.push({role:"user",text});
@@ -149,6 +168,5 @@
   $("micButton").addEventListener("click", () => setStatus("Голосовой ввод появится на отдельном этапе"));
   if (state.activeId && !activeChat()) state.activeId = null;
   if (!state.activeId && state.chats.length) state.activeId = state.chats[state.chats.length - 1].id;
-  renderHistory(); renderChat(); setStatus("Локальная основа");
-  if (window.pywebview?.api?.app_status) window.pywebview.api.app_status().then(status => setStatus(status.mode)).catch(() => {});
+  renderHistory(); renderChat(); setStatus("Подключение к Ивану…");
 })();
