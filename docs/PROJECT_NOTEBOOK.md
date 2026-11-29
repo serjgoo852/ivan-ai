@@ -5,7 +5,7 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0057
+**Контрольная точка:** 0058
 **Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью. LocalLlamaServerProvider подключён к desktop host по явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует, прежний OpenAI-compatible provider остаётся default без local settings. Исправлена PyInstaller package entrypoint; UI ждёт `pywebviewready`. Basic checks (63 tests), Windows checks, production Windows folder build и packaged GUI local-chat/close test прошли. Fake-server packaged GUI test подтверждён и его MP4 просмотрен. Настоящий packaged GUI с llama.cpp v1.1.0 + Qwen3-1.7B Q4_K_M успешно прошёл в CI run 46262675658: ответ 42 виден на скриншоте/видео, app exit 0 и child llama-server завершён. Candidate прошёл 5/5 коротких русских проверок; peak working set ~1.93 GB, скорость ~8.1–8.3 tok/s на GitHub CPU runner. Улучшение видеозаписи до graceful stop находится на проверке run 46264401252. Реальные llama.cpp/Qwen3 ещё не входят в production package. Финальный installer не создан. Пользовательский компьютер и ASUS X751SA не менялись.
 
 ## 1. Как пользоваться этой книжкой
@@ -959,3 +959,12 @@
 - Запись о checkpoint 0057 также внесена в docs/WORK_LOG.md (commit a5c9ca6d525219fd27e05b4d27fb57255433ff07).
 - Следующее действие: отследить новый workflow run, вызванный изменением workflow; проверить multi-turn transcript, реальную GUI-видеозапись и завершение дочернего llama-server; затем расширить русскую оценку модели.
 - Никаких действий на компьютере пользователя; Qwen3 остаётся кандидатом, cloud fallback запрещён.
+
+
+## 2026-11-29 — контрольная точка 0058: новый real-model прогон запущен
+
+- После изменения workflow commit c0638c94fbf7b48f4b5cf64b77d023cdda81227f старый run 46264401252 автоматически завершён со статусом cancelled на шаге сборки llama.cpp. Это ожидаемое действие concurrency cancel-in-progress; проверка graceful FFmpeg stop в старом запуске не состоялась.
+- Новый real-model workflow run 46265345551 (commit c0638c94fbf7b48f4b5cf64b77d023cdda81227f) запущен. Последний статус: in_progress, шаг Build llama.cpp CPU CLI and server; последующие шаги ещё pending. Не объявлять новый тест успешным до окончания.
+- На последнем docs commit 7c1de574d358ec72ba3e2dc1c082dea1b6708051: Basic Checks run 46265390377 SUCCESS; Windows Checks run 46265390430 SUCCESS.
+- Новая проверка включает multi-turn сценарий БЕРЁЗА и сохранение provider-conversation-smoke.json в артефакт. Transcript, реальное поведение MP4 recorder и выход дочернего llama-server пока не подтверждены.
+- Следующий шаг: следить за run 46265345551; после завершения получить оба артефакта, проверить JSON, MP4 длительность/кадры, exit code приложения и завершение child process. Изменения только в GitHub; компьютер пользователя не затрагивался.
