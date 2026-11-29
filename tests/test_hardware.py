@@ -9,6 +9,7 @@ from app.ivan_ai.hardware import (
     normalize_architecture,
     _native_machine,
     _windows_cpu_features,
+    detect_hardware,
     select_model_profile,
 )
 
@@ -149,6 +150,43 @@ class ModelSelectionTests(unittest.TestCase):
         )
         self.assertIsNone(result.profile)
         self.assertIn("Облачный режим", result.reason)
+
+
+class HardwareGpuIntegrationTests(unittest.TestCase):
+    def test_detect_hardware_uses_first_physical_adapter_and_keeps_all_adapters(self):
+        from app.ivan_ai.gpu import GpuAdapter
+
+        adapters = (
+            GpuAdapter("Microsoft Basic Render Driver", 0, 0, 0, 0, 4096, True),
+            GpuAdapter("NVIDIA Test GPU", 4318, 1234, 2 * 1024**3, 0, 8 * 1024**3, False),
+            GpuAdapter("AMD Test GPU", 4098, 5678, 4 * 1024**3, 0, 8 * 1024**3, False),
+        )
+        with patch("app.ivan_ai.hardware._windows_memory_mb", return_value=(16384, 8192)), patch(
+            "app.ivan_ai.hardware.detect_gpu_adapters", return_value=adapters
+        ) as probe, patch(
+            "app.ivan_ai.hardware._windows_cpu_features", return_value=frozenset({"sse2"})
+        ), patch("app.ivan_ai.hardware.shutil.disk_usage", return_value=SimpleNamespace(free=20 * 1024**3)):
+            profile = detect_hardware(app_root=Path("bundle-root"))
+
+        probe.assert_called_once_with(Path("bundle-root"))
+        self.assertEqual(profile.gpu_name, "NVIDIA Test GPU")
+        self.assertEqual(profile.gpu_vram_mb, 2048)
+        self.assertEqual(profile.gpu_adapters, adapters)
+
+    def test_software_adapter_alone_is_not_reported_as_physical_gpu(self):
+        from app.ivan_ai.gpu import GpuAdapter
+
+        adapters = (GpuAdapter("Microsoft Basic Render Driver", 0, 0, 0, 0, 4096, True),)
+        with patch("app.ivan_ai.hardware._windows_memory_mb", return_value=(8192, 4096)), patch(
+            "app.ivan_ai.hardware.detect_gpu_adapters", return_value=adapters
+        ), patch("app.ivan_ai.hardware._windows_cpu_features", return_value=frozenset()), patch(
+            "app.ivan_ai.hardware.shutil.disk_usage", return_value=SimpleNamespace(free=10 * 1024**3)
+        ):
+            profile = detect_hardware()
+
+        self.assertIsNone(profile.gpu_name)
+        self.assertIsNone(profile.gpu_vram_mb)
+        self.assertEqual(profile.gpu_adapters, adapters)
 
 
 if __name__ == "__main__":
