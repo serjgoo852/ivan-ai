@@ -16,3 +16,5 @@
 .setting-row input{accent-color:#d2b579}
 .compact-messages .message-bubble{padding:7px 11px;font-size:12px}
 @media(max-width:700px){.chat-history{max-height:28vh}.history-open{padding:7px 4px;font-size:10px}.history-delete{width:18px;flex-basis:18px}.feature-panel{padding:20px}.new-chat{display:block;width:48px;padding:0;text-align:center;font-size:0}.new-chat::first-letter{font-size:18px}.nav-item:not(.active){display:flex}.nav-item{font-size:0;justify-content:center;padding:0}.nav-item span{font-size:16px}.sidebar{width:72px;flex-basis:72px}.brand{padding-bottom:18px}.sidebar-bottom .nav-item{display:flex}}
+
+.hardware-card{margin-top:22px;padding:18px;border:1px solid #30343e;border-radius:12px;background:#171a21}.hardware-card h2{font-size:15px;font-weight:600;margin:0 0 12px}.hardware-card p{white-space:pre-line;font-size:12px;line-height:1.8;color:#aeb4c0}
