@@ -698,3 +698,15 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Budget is OS-provided budget assigned to this process; CurrentUsage is current usage of this process. Local and non-local segments are distinct. Dedicated VRAM is not interchangeable with either value. Microsoft references: https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiadapter3-queryvideomemoryinfo ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ns-dxgi1_4-dxgi_query_video_memory_info ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ne-dxgi1_4-dxgi_memory_segment_group.
 - Физический тест на Windows ноутбуке не выполнялся; GPU offload, local inference и реальные model profiles не реализованы.
 - Следующий шаг: определить реальную memory/offload policy для выбранного local runtime, связать ее с model metadata и существующими RAM/KV-cache оценками. Никаких скачиваний на пользовательское устройство без отдельного согласования.
+
+
+## 2026-11-29 — контрольная точка 0033: parallel-sequence KV cache and local runtime research
+
+- ModelProfile получил parallel_sequences (default 1); context_tokens — контекст на sequence. KV cache estimate теперь учитывает context_tokens × parallel_sequences × kv_cache_bytes_per_token. Проверены удвоение для двух последовательностей и отказ при нуле.
+- Basic checks run 46222633188 — success (48 tests); Windows checks run 46222633207 — success (48 tests, DXGI helper compile/run, 2 adapter records, JSON validation, pywebview import); Windows package run 46222633181 — success.
+- Artifact ID 15293758908, name IvanAI-Windows-folder-51d03c604ab5a326813d4adfda03e1a671709728, size 14,580,582 bytes, SHA-256 efff9e2c27ba637bed8c021c9a8506527d763c861cc6e84c163043806c92fe35, expires 2026-12-06.
+- Code commit 51d03c604ab5a326813d4adfda03e1a671709728; changed app/ivan_ai/hardware.py and tests/test_hardware.py.
+- Создан docs/LOCAL_MODEL_RUNTIME_RESEARCH.md на основе официальных llama.cpp build/CLI/multi-GPU docs и GGUF spec. Вывод: CPU baseline first; GPU offload требует отдельного per-device resource model; KV bytes/token должны быть точными для model/runtime/cache types; context/parallel sequences влияют на KV memory.
+- PROJECT_SPEC обновлён до v1.2: реализация в процессе, но существующий код не является release-ready.
+- Не выполнено: runtime/model pinning, model loading, реальная скорость/качество, физический Windows test, GPU offload, TTS/ASR, installer. Не загружать runtime/model на пользовательское устройство автоматически.
+- Следующий шаг: pin llama.cpp release/commit после проверки лицензии и build dependencies; CPU-only build + small licensed model smoke test на CI/test environment, без установки на пользовательский компьютер.

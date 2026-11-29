@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0032
-**Общий статус:** Последний кодовый HEAD main: `3ef5e2c780054f8aa981da1ab675ad22163e553a`; документационные commits 0031 также в main. DXGI helper теперь запрашивает local/non-local memory budget и CurrentUsage через IDXGIAdapter3::QueryVideoMemoryInfo; значения доступны как необязательные поля каждого GpuAdapter и показываются в Settings. При недоступности интерфейса поля остаются null. Dedicated VRAM отдельно сохраняется и не подменяется OS budget. В checkpoint 0031 добавлена RAM-оценка модели: веса + runtime overhead + KV cache для заданного context length по явным bytes/token metadata. Basic checks run 46222405610 и Windows checks run 46222405631 на 3ef5e2c — success; 46 тестов прошли на обоих runners, Windows дополнительно скомпилировал/запустил DXGI helper (2 adapter records), проверил JSON поля и pywebview import. Windows package run 46222405617 — success; artifact ID 15294418629, 14,580,829 bytes, срок хранения до 2026-12-06. Физический запуск на ASUS X751SA не выполнялся. GPU memory budget на реальном ПК не подтверждён; model runtime/offload и реальные model profiles не подключены. TTS/ASR и полноценный installer не реализованы. Не скачивать/устанавливать модели на пользовательское устройство без отдельного согласования.
+**Контрольная точка:** 0033
+**Общий статус:** Последний кодовый HEAD main: `51d03c604ab5a326813d4adfda03e1a671709728`; документационный checkpoint 0032 сохранён в main. Аппаратный snapshot включает DXGI dedicated/shared memory и local/non-local OS budget/CurrentUsage. ModelProfile RAM estimate включает веса, runtime overhead и KV cache; теперь KV cache масштабируется по context tokens на sequence × parallel_sequences. Basic checks run 46222633188 и Windows checks run 46222633207 на 51d03c6 — success; 48 тестов прошли на обоих runners. Windows DXGI helper compiled/run (2 adapter records), JSON contract validation и pywebview import — success. Windows package run 46222633181 — success; artifact ID 15293758908, 14,580,582 bytes, срок хранения до 2026-12-06. Физический запуск на ASUS X751SA не выполнялся. Local runtime/model profiles не подключены; текущая RAM-оценка — инфраструктура CPU-профиля, не готовый selector GPU offload. Проведено исследование llama.cpp/GGUF и создан отдельный документ; runtime не выбран и не загружался на пользовательское устройство. TTS/ASR и полноценный installer не реализованы.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -117,25 +117,22 @@
 
 ## 4. Следующие действия — выполнять по порядку
 
-### Текущий ближайший этап — GPU memory budget и профиль локальной модели
-- [x] Проверить актуальные CI на HEAD 3990b6e: Basic и Windows checks завершились success (runs 46221913519 и 46221913535).
-- [x] Добавить расчёт RAM-оценки кандидата по явным model metadata: веса, runtime overhead, context tokens и KV-cache bytes/token.
-- [x] Добавить тесты на вычисление KV cache, округление вверх, достаточность total/available RAM и отказ при неполных/отрицательных metadata.
-- [x] Basic checks run 46222184526 и Windows checks run 46222184531 на commit 33f2ee7 — success; 44 теста прошли.
-- [x] Windows package run 46222168118 на 26c23de — success; artifact ID 15294487439 (14,580,612 bytes), includes updated hardware.py and DXGI helper.
-- [x] Добавить DXGI IDXGIAdapter3::QueryVideoMemoryInfo для local/non-local memory budget и CurrentUsage; при неподдержке — null, без подстановки dedicated VRAM.
-- [x] Добавить необязательные поля в GpuAdapter, строгую проверку JSON int/null, отображение budget/usage в Settings и проверку контракта в Windows workflow.
-- [x] Basic checks run 46222405610 и Windows checks run 46222405631 на 3ef5e2c — success, 46 тестов; DXGI helper compiled and ran; JSON validation и pywebview import success.
-- [x] Windows package run 46222405617 на 3ef5e2c — success; artifact ID 15294418629 (14,580,829 bytes), expires 2026-12-06.
-- [ ] Использовать GPU budget при выборе профиля только после определения конкретного runtime/backend, offload policy и его фактического потребления памяти. Dedicated VRAM, OS budget и CurrentUsage — разные величины.
-- [ ] На основе подтверждённых metadata/runtime профилей определить CPU RAM, GPU budget, context/KV cache и безопасные резервы. Не использовать вымышленные значения или размер GGUF как единственную оценку.
-- [ ] Только после отдельного согласования провести физическую проверку на Windows 10 ноутбуке. Не устанавливать модель/runtime на устройство автоматически.
+### Текущий ближайший этап — локальный runtime и корректный профиль ресурсов
+- [x] DXGI helper получает dedicated/shared memory и local/non-local OS budget/CurrentUsage через IDXGIAdapter3; UI показывает бюджет и usage отдельно от dedicated VRAM.
+- [x] ModelProfile имеет явную CPU RAM estimate: weights + runtime overhead + KV cache; context length задаётся на sequence, KV cache масштабируется через parallel_sequences.
+- [x] Проверки Basic run 46222633188 и Windows run 46222633207 на 51d03c6 — success, 48 тестов на каждом.
+- [x] Windows package run 46222633181 на 51d03c6 — success; artifact ID 15293758908, size 14,580,582 bytes, expires 2026-12-06.
+- [x] Подготовлено docs/LOCAL_MODEL_RUNTIME_RESEARCH.md: llama.cpp/GGUF, Windows CPU baseline, GPU backends, контекст, parallel sequences, KV cache types и multi-GPU ограничения.
+- [ ] Выбрать и зафиксировать конкретную версию llama.cpp только после проверки лицензии, совместимости Windows 10 x64, размера и способа поставки; сначала build/smoke test на CI, без установки на пользовательский ПК.
+- [ ] Определить CPU-only profile schema и проверить реальный runtime memory report на маленькой тестовой модели; не использовать размер GGUF как оценку RAM.
+- [ ] Отдельно спроектировать GPU offload per-device: weights, KV cache, compute buffers, dynamic DXGI budget headroom и safety margin. Не использовать CPU RAM estimate как GPU estimate.
+- [ ] Физический запуск на Windows 10 ноутбуке выполнять только в согласованном пользователем тестовом шаге. Не загружать runtime/model на пользовательское устройство автоматически.
 
 ### Ограничения, которые сохраняются
-- Local inference и локальный model runtime не подключены; кандидаты llama.cpp/Qwen3 не утверждены и не загружались.
-- Никакие реальные model profiles пока не зарегистрированы: новый расчёт — инфраструктура и контракт, не автоматический выбор конкретной модели.
-- DXGI проверен на GitHub-hosted Windows runner, но не на физическом ASUS X751SA.
-- GPU backend/offload не выбирается: текущий DXGI probe сообщает dedicated/shared memory, но не OS local-memory budget.
+- Local inference и локальный model runtime не подключены; llama.cpp остаётся кандидатом, версия не pinned; Qwen3 остаётся кандидатом, модель не загружалась.
+- Реальные model profiles/registry отсутствуют; текущий ModelProfile — тестируемая схема оценки CPU RAM, а не автоматический выбор модели.
+- GPU budget проверен только на GitHub-hosted Windows runner; физический ASUS X751SA не тестировался.
+- Multi-GPU, GPU offload, model loading, скорость генерации и качество русских ответов не проверены.
 - Desktop UI не проверен визуально на физическом Windows; полноценный Windows Setup EXE не создан.
 - TTS/ASR, локальная память SQLite, инструменты Windows, plugin host, лицензирование и обновление остаются отдельными этапами.
 
@@ -540,3 +537,15 @@
 - Microsoft API semantics: Budget — OS-provided budget assigned to this process; CurrentUsage — this process's current usage. Local and non-local are separate segment groups. This is not a measurement of total system usage or guaranteed free physical VRAM. References: https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiadapter3-queryvideomemoryinfo ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ns-dxgi1_4-dxgi_query_video_memory_info ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ne-dxgi1_4-dxgi_memory_segment_group.
 - Физический Windows laptop test не выполнялся; runner success не подтверждает корректность на ASUS X751SA или другом пользовательском GPU. Не реализованы GPU offload selection, local inference, TTS/ASR и installer.
 - Следующий шаг: связать аппаратный snapshot с реальным model/runtime profile только после изучения llama.cpp metadata и выбранной offload policy; отдельно рассчитать KV cache и CPU/GPU memory budget, без загрузки модели на устройство.
+
+
+## Контрольная точка 0033 — parallel-sequence KV cache and local runtime research (2026-11-29)
+
+- В ModelProfile добавлено поле parallel_sequences (default 1). context_tokens трактуется как контекст на одну активную последовательность; оценка KV cache = context_tokens × parallel_sequences × kv_cache_bytes_per_token, с округлением вверх до MiB. Значение parallel_sequences меньше 1 отклоняется.
+- Добавлены тесты удвоения KV cache для двух параллельных последовательностей и отказа при parallel_sequences=0. Basic checks run 46222633188 — success, 48 tests. Windows checks run 46222633207 — success, 48 tests; DXGI helper build/run, JSON validation, pywebview import — success.
+- Windows package run 46222633181 — success. Artifact IvanAI-Windows-folder-51d03c604ab5a326813d4adfda03e1a671709728, ID 15293758908, size 14,580,582 bytes, SHA-256 efff9e2c27ba637bed8c021c9a8506527d763c861cc6e84c163043806c92fe35, expires 2026-12-06.
+- Code commit 51d03c604ab5a326813d4adfda03e1a671709728; changed files app/ivan_ai/hardware.py and tests/test_hardware.py.
+- Исследованы официальные llama.cpp build/CLI/multi-GPU docs и GGUF spec; создан docs/LOCAL_MODEL_RUNTIME_RESEARCH.md. Вывод: начать с CPU baseline; GPU offload оценивать отдельно по runtime/backend, per-device budgets, n_gpu_layers, KV placement, context, parallel sequences, K/V cache types, scratch buffers и safety margin. --fit является дополнительным механизмом runtime, а не заменой собственному безопасному выбору.
+- PROJECT_SPEC обновлён до v1.2: реализация идёт, но текущий код не считается релизно готовым. Текущие компоненты и ограничения указаны в Notebook.
+- Физический Windows laptop test, local inference, реальная скорость/качество, GPU offload, TTS/ASR и installer не проверены/не реализованы. Модель/runtime на пользовательское устройство не загружались.
+- Следующий шаг: pinned llama.cpp CPU build + smoke test на CI с маленькой лицензированной тестовой моделью; после измерений определить CPU profile и затем отдельно GPU profile. Сначала лицензия и сборка, без автоматической установки на ПК пользователя.
