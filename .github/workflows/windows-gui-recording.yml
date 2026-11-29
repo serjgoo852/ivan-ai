@@ -41,7 +41,7 @@ jobs:
           "CI-only fake server and placeholder model prepared. SHA-256: $hash" | Add-Content evidence/run-details.txt
       - name: Build Windows application
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-data "fake-server-dist/IvanFakeLocalServer;ci-fake-server" --collect-all webview app/ivan_ai/main.py
+          pyinstaller --noconfirm --clean --console --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-data "fake-server-dist/IvanFakeLocalServer;ci-fake-server" --collect-all webview app/ivan_ai/main.py
       - name: Install FFmpeg recorder
         shell: pwsh
         run: |
@@ -117,6 +117,9 @@ jobs:
           $startInfo.FileName = Join-Path (Get-Location) "dist/IvanAI/IvanAI.exe"
           $startInfo.WorkingDirectory = Join-Path (Get-Location) "dist/IvanAI"
           $startInfo.UseShellExecute = $false
+          $startInfo.CreateNoWindow = $true
+          $startInfo.RedirectStandardOutput = $true
+          $startInfo.RedirectStandardError = $true
           Get-ChildItem Env: | ForEach-Object { $startInfo.Environment[$_.Name] = $_.Value }
           $startInfo.Environment["IVAN_AI_LOCAL_RUNTIME"] = $localRuntime
           $startInfo.Environment["IVAN_AI_LOCAL_MODEL"] = $localModel
@@ -165,6 +168,12 @@ jobs:
           $app.Refresh()
           if ($app.HasExited) {
             "Ivan AI process exited before the GUI close request; exit code $($app.ExitCode)." | Add-Content evidence/run-details.txt
+            $stdoutText = $app.StandardOutput.ReadToEnd()
+            $stderrText = $app.StandardError.ReadToEnd()
+            $stdoutText | Set-Content evidence/ivan-stdout.txt
+            $stderrText | Set-Content evidence/ivan-stderr.txt
+            if ($stderrText) { "Application stderr: $stderrText" | Add-Content evidence/run-details.txt; Write-Host $stderrText }
+            if ($stdoutText) { "Application stdout: $stdoutText" | Add-Content evidence/run-details.txt; Write-Host $stdoutText }
             "Application diagnostics:" | Add-Content evidence/run-details.txt
             Get-Content $diagnosticsFile | Tee-Object -FilePath evidence/run-details.txt -Append | ForEach-Object { Write-Host $_ }
             $crashEvents = Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
