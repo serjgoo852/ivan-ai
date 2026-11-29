@@ -1020,3 +1020,12 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 3. Если упал — изучить точный step/log, исправить helper и обновить оба журнала, не заявляя успех.
 4. Только после реального GUI proof переходить к расширенной оценке русского диалога и управляемой поставке runtime/model. Не трогать пользовательский ПК и ASUS X751SA.
 
+
+
+### Обновление CI после записи checkpoint 0054 (2026-11-29)
+- Basic checks run 46262675596 на workflow commit eb9388c: success.
+- Basic checks run 46262790099 на docs checkpoint b05b396: success.
+- Basic checks run 46262894276 и Windows checks run 46262894291 на текущем docs HEAD ea4b5145: оба success.
+- Windows checks run 46262790078 на b05b396: success. Более ранние дублирующие Windows runs 46262675581 и 46262760606 отменены concurrency после следующих push; это cancelled, не failures.
+- Production Windows folder package run 46262641040 на d0fa84ad: success; это обычная сборка приложения, не пакет с GGUF/runtime.
+- Local model smoke run 46262675658 на eb9388c всё ещё in_progress на этапе Build llama.cpp CPU CLI and server. Этапы скачивания модели, packaged GUI, MP4 и проверки реального child shutdown пока не запускались/не подтверждены. Не делать вывод об успехе до завершения.
