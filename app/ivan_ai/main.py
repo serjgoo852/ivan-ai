@@ -21,6 +21,21 @@ LOCAL_RUNTIME_ENV = "IVAN_AI_LOCAL_RUNTIME"
 LOCAL_MODEL_ENV = "IVAN_AI_LOCAL_MODEL"
 LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
 LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
+DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
+
+
+def _write_diagnostic(message: str) -> None:
+    """Write opt-in, secret-free diagnostics for CI or explicit troubleshooting."""
+    path = os.environ.get(DIAGNOSTICS_ENV, "").strip()
+    if not path:
+        return
+    try:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as stream:
+            stream.write(message.rstrip() + "\\n")
+    except OSError:
+        pass
 
 
 def _managed_asset_path(value: str, app_root: Path) -> Path:
@@ -100,18 +115,28 @@ class IvanBridge:
         with self._close_lock:
             if self._closed:
                 return
+            _write_diagnostic("IvanBridge.close invoked.")
             close = getattr(self.chat_provider, "close", None)
-            if callable(close):
-                close()
+            try:
+                if callable(close):
+                    close()
+            except Exception as exc:
+                _write_diagnostic(f"IvanBridge.close failed: {type(exc).__name__}: {exc}")
+                raise
             self._closed = True
+            _write_diagnostic("IvanBridge.close completed.")
 
     def chat(self, messages: list[dict[str, str]]) -> dict[str, object]:
+        _write_diagnostic(f"IvanBridge.chat invoked; provider={type(self.chat_provider).__name__}.")
         try:
             answer = self.chat_provider.complete(messages)
+            _write_diagnostic("IvanBridge.chat completed successfully.")
             return {"ok": True, "answer": answer}
         except ChatProviderError as exc:
+            _write_diagnostic(f"IvanBridge.chat provider error: {exc}")
             return {"ok": False, "error": str(exc)}
-        except Exception:
+        except Exception as exc:
+            _write_diagnostic(f"IvanBridge.chat unexpected error type: {type(exc).__name__}.")
             return {"ok": False, "error": "Внутренняя ошибка Ивана. Подробности не записаны в чат."}
 
 
@@ -134,7 +159,12 @@ def main(webview_module=None) -> None:
         )
         # The blocking closing event stops the local runtime before the GUI exits.
         window.events.closing += bridge.close
+        _write_diagnostic("Desktop window created; entering pywebview event loop.")
         webview.start(debug=False)
+        _write_diagnostic("pywebview event loop returned.")
+    except BaseException as exc:
+        _write_diagnostic(f"Desktop host exception: {type(exc).__name__}: {exc}")
+        raise
     finally:
         # Safety net for normal loop exit and startup/runtime exceptions.
         bridge.close()
