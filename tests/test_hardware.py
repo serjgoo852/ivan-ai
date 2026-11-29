@@ -1,0 +1,86 @@
+import unittest
+
+from app.ivan_ai.hardware import (
+    HardwareProfile,
+    ModelProfile,
+    normalize_architecture,
+    select_model_profile,
+)
+
+
+class ArchitectureTests(unittest.TestCase):
+    def test_normalizes_common_architecture_names(self):
+        self.assertEqual(normalize_architecture("AMD64"), "x64")
+        self.assertEqual(normalize_architecture("x86_64"), "x64")
+        self.assertEqual(normalize_architecture("AArch64"), "arm64")
+        self.assertEqual(normalize_architecture("i686"), "x86")
+        self.assertEqual(normalize_architecture("mystery"), "unknown")
+
+
+class ModelSelectionTests(unittest.TestCase):
+    def setUp(self):
+        self.small = ModelProfile(
+            "small-cpu", min_ram_mb=4096, min_disk_mb=1000,
+            architectures=frozenset({"x64"}),
+        )
+        self.large = ModelProfile(
+            "large-cpu", min_ram_mb=8192, min_disk_mb=3000,
+            architectures=frozenset({"x64"}),
+            recommended=True,
+        )
+
+    def hardware(self, **overrides):
+        values = dict(
+            os_name="Windows", os_version="10", architecture="x64",
+            cpu_cores=4, ram_total_mb=16384, ram_available_mb=10000,
+            disk_free_mb=20000, cpu_features=frozenset(),
+        )
+        values.update(overrides)
+        return HardwareProfile(**values)
+
+    def test_selects_largest_profile_that_fits_safe_budgets(self):
+        result = select_model_profile(self.hardware(), [self.small, self.large])
+        self.assertEqual(result.profile, self.large)
+
+    def test_falls_back_to_small_profile_when_large_does_not_fit(self):
+        hw = self.hardware(ram_total_mb=6144, ram_available_mb=3500)
+        result = select_model_profile(hw, [self.small, self.large])
+        self.assertEqual(result.profile, self.small)
+
+    def test_rejects_unknown_cpu_features_for_feature_specific_build(self):
+        avx = ModelProfile(
+            "avx2", 4096, 1000, frozenset({"x64"}),
+            required_cpu_features=frozenset({"avx2"}),
+        )
+        result = select_model_profile(
+            self.hardware(cpu_features=None), [avx, self.small]
+        )
+        self.assertEqual(result.profile, self.small)
+
+    def test_rejects_unsupported_architecture(self):
+        result = select_model_profile(
+            self.hardware(architecture="arm64"), [self.small]
+        )
+        self.assertIsNone(result.profile)
+
+    def test_refuses_to_guess_when_memory_is_unknown(self):
+        result = select_model_profile(
+            self.hardware(ram_available_mb=None), [self.small]
+        )
+        self.assertIsNone(result.profile)
+
+    def test_requires_extra_ram_and_disk_reserve(self):
+        hw = self.hardware(ram_available_mb=2047, disk_free_mb=2023)
+        result = select_model_profile(hw, [self.small])
+        self.assertIsNone(result.profile)
+
+    def test_never_selects_when_no_profile_fits(self):
+        result = select_model_profile(
+            self.hardware(ram_total_mb=2048), [self.small]
+        )
+        self.assertIsNone(result.profile)
+        self.assertIn("Облачный режим", result.reason)
+
+
+if __name__ == "__main__":
+    unittest.main()
