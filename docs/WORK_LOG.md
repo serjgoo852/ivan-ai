@@ -718,3 +718,11 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Manual-only workflow не запускался; его tag v1.1.0 и Qwen3 Q4_0 hash ранее проверены, но product runtime/model не утверждены. Загрузка предусмотрена только на CI runner при ручном запуске.
 - Изменённый файл: .github/workflows/local-model-smoke-test.yml. CI workflow file update itself was committed with notebook/worklog/research docs.
 - Next: trigger existing workflow manually in GitHub Actions UI and inspect model output, process exit, elapsed time, peak working set and firewall cleanup. No downloads to the user's PC.
+
+
+## 2026-11-29 — контрольная точка 0036: CI validation after smoke workflow hardening
+
+- HEAD a86661a20e45c0a04ab8c4c1344abdf3ebb04279. Basic checks run 46222978150 — success, 48 tests. Windows checks run 46222978185 — success, 48 tests; DXGI helper build/run, 2 adapter records, C++ compile, JSON validation, pywebview import — success.
+- Изменён только .github/workflows/local-model-smoke-test.yml и документы; app production files не изменялись. Manual workflow дополнен --parallel 1, --n-gpu-layers 0, --single-turn, --offline; firewall outbound block остаётся.
+- Manual smoke workflow не запускался; новый Windows package не запускался, так как приложение не менялось. Последний package artifact ID 15293758908 на production commit 51d03c6 остаётся актуальным для текущего production code.
+- Runtime/model не установлены на пользовательский ПК. Следующий шаг — ручной запуск существующего workflow в GitHub Actions UI и анализ отчёта, а не создание дубликата workflow.

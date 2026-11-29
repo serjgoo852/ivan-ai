@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0035
-**Общий статус:** Последний кодовый HEAD main: `51d03c604ab5a326813d4adfda03e1a671709728`; документационный checkpoint 0032 сохранён в main. Аппаратный snapshot включает DXGI dedicated/shared memory и local/non-local OS budget/CurrentUsage. ModelProfile RAM estimate включает веса, runtime overhead и KV cache; теперь KV cache масштабируется по context tokens на sequence × parallel_sequences. Basic checks run 46222633188 и Windows checks run 46222633207 на 51d03c6 — success; 48 тестов прошли на обоих runners. Windows DXGI helper compiled/run (2 adapter records), JSON contract validation и pywebview import — success. Windows package run 46222633181 — success; artifact ID 15293758908, 14,580,582 bytes, срок хранения до 2026-12-06. Физический запуск на ASUS X751SA не выполнялся. Local runtime/model profiles не подключены; текущая RAM-оценка — инфраструктура CPU-профиля, не готовый selector GPU offload. Проведено исследование llama.cpp/GGUF и создан отдельный документ; runtime не выбран и не загружался на пользовательское устройство. TTS/ASR и полноценный installer не реализованы.
+**Контрольная точка:** 0036
+**Общий статус:** Последний HEAD main: `a86661a20e45c0a04ab8c4c1344abdf3ebb04279`. DXGI аппаратный snapshot включает dedicated/shared memory и local/non-local OS budget/CurrentUsage. ModelProfile RAM estimate учитывает веса, runtime overhead, context и KV cache на каждую parallel sequence. Basic checks run 46222978150 и Windows checks run 46222978185 на a86661a — success; 48 тестов прошли на обоих runners, Windows helper compiled/run, JSON validation и pywebview import — success. Последний Windows package run 46222633181 на production commit 51d03c6 — success; artifact ID 15293758908, 14,580,582 bytes, expires 2026-12-06. После него app production files не менялись; последующие изменения — workflow/docs. Существующий manual local-model smoke workflow закрепляет llama.cpp v1.1.0 и Qwen3 test model, теперь явно запускает CPU-only single-turn offline; сам smoke workflow ещё не запускался. Продуктовый runtime/model не утверждён и не подключён. Физический тест на ASUS X751SA не выполнен; TTS/ASR и полноценный installer не реализованы.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -567,3 +567,12 @@
 - Workflow остаётся workflow_dispatch only и не запускался в этой сессии. Runtime/model скачиваются только на GitHub-hosted Windows runner при ручном запуске; на пользовательский компьютер ничего не загружалось.
 - Документация уточняет: llama.cpp v1.1.0 закреплён только для тестового workflow, product runtime/version не утверждены.
 - Следующий шаг: вручную запустить workflow через GitHub Actions UI и изучить smoke report; проверить, что процесс завершился, выдал русский ответ, firewall rule снят и отчёт содержит elapsed time/peak working set.
+
+
+## Контрольная точка 0036 — CI validation after smoke workflow hardening (2026-11-29)
+
+- В checkpoint 0035 изменён только .github/workflows/local-model-smoke-test.yml и документация; приложение app/** не менялось. Workflow теперь явно задаёт --parallel 1, --n-gpu-layers 0, --single-turn и --offline в дополнение к Windows Firewall outbound block.
+- Basic checks run 46222978150 на HEAD a86661a — success, 48 tests. Windows checks run 46222978185 — success, 48 tests; Python/JS syntax, DXGI helper build/run (2 adapter records), C++ compile, JSON validation и pywebview import — success.
+- Commit a86661a20e45c0a04ab8c4c1344abdf3ebb04279 содержит workflow + notebook/worklog/research doc updates. Новый Windows package не запускался, так как app production files не менялись; последний artifact 15293758908 остаётся соответствующим последнему production code.
+- Existing local-model smoke workflow remains manual-only and has not been run. No model/runtime was downloaded to the user's PC. Product runtime remains unapproved; test workflow's v1.1.0 pin is only for CI smoke testing.
+- Следующий шаг: запустить manual workflow через GitHub Actions UI и изучить smoke report (exit, русская генерация, elapsed time, peak working set, firewall cleanup). До этого не утверждать runtime/model и не включать их в пользовательский пакет.
