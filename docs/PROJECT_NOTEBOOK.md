@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0042
-**Общий статус:** smoke run `46235813752` подтвердил CPU/offline runtime и memory metrics, но Qwen3-0.6B показала слабое качество русского ответа. Подготовлено сравнение baseline Qwen3-0.6B Q4_0 с кандидатом Qwen3-1.7B Q4_K_M; workflow runs `46241241966` и `46241249724` на HEAD `5a7ac660fc9bd40f9ac08a43959186ca282b6238` выполняются. Новый тест проверяет детерминированное вычисление и точный формат ответа, записывает результаты каждой модели и использует кандидата 1.7B как quality gate. Модель Qwen3-1.7B GGUF Apache-2.0, файл Q4_K_M около 1.28 GB. Product runtime/model не подключён; пользовательский ПК не изменялся; физический ASUS X751SA не тестировался.
+**Контрольная точка:** 0043
+**Общий статус:** smoke run 46235813752 подтвердил CPU/offline runtime и memory metrics, но Qwen3-0.6B показала слабое качество русского ответа. Сравнение Qwen3-0.6B и Qwen3-1.7B не завершено: запуски 46241241966 и 46241249724 оставались на шаге сборки llama.cpp. В workflow внесена стабилизация: ограничение параллельной сборки до 2 задач, concurrency group для единственного актуального smoke run и исправлены пути публикации stdout/stderr артефактов. Новый run 46241770394 на commit 82ab5adc5c8eb1c5ea1a1cb90b2e533cae852e3f запущен; на момент обновления находится в процессе. Basic/Windows checks на предыдущем docs commit 88533d628ae5a4f8e83dd70eb2aa072b718ad564 прошли успешно. Product runtime/model не подключён; пользовательский ПК не изменялся; физический ASUS X751SA не тестировался.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -615,3 +615,16 @@
 - Официальные основания: PowerShell Process API предоставляет PeakWorkingSet64 в байтах; llama.cpp v1.1.0 CLI поддерживает `--reasoning off`. Ссылки: https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.peakworkingset64 ; https://github.com/ggml-org/llama.cpp/blob/v1.1.0/tools/cli/README.md
 - Продуктовый runtime/model не подключён. Никаких runtime/model downloads на пользовательский ПК не выполнялось. Физический тест ASUS X751SA остаётся отдельным будущим этапом.
 - Следующий шаг: дождаться нового smoke workflow, проверить три пункта ответа, peak working set, exit code и firewall cleanup; затем скорректировать тест, если он выявит проблему.
+
+## Контрольная точка 0043 — стабилизация model comparison workflow (2026-11-29)
+
+- Повторная проверка GitHub Actions подтвердила, что runs 46241241966 и 46241249724 оставались in_progress на шаге Build llama.cpp CPU CLI; скачивание моделей и inference ещё не начинались. Артефакты отсутствовали. Причина задержки по логам пока не подтверждена; не объявлять это доказанным дефектом CMake.
+- Проверен текущий workflow: сборка использовала неограниченный --parallel; upload-artifact указывал старые имена model-stdout.txt и model-stderr.txt, тогда как новые сравнения записывают model-0.6b-stdout.txt, model-0.6b-stderr.txt, model-1.7b-stdout.txt, model-1.7b-stderr.txt. Это подтверждённая ошибка конфигурации артефакта.
+- В существующий workflow внесены минимальные изменения: сборка ограничена --parallel 2; добавлен concurrency group ivan-ai-local-model-smoke-test с отменой устаревшего запуска в рамках этой группы; пути артефакта исправлены на фактические имена файлов. Коммит: 82ab5adc5c8eb1c5ea1a1cb90b2e533cae852e3f.
+- Новый smoke run 46241770394 стартовал на Windows x64 runner; на момент записи job был in_progress, checkout выполнялся. Результат сборки/инференса ещё не известен.
+- Basic checks 46241249747 и Windows checks 46241286162 завершились success на предшествующем commit 88533d628ae5a4f8e83dd70eb2aa072b718ad564; эти результаты не подтверждают ещё не завершённый новый smoke workflow.
+- Пользовательские файлы, Windows-компьютер и приложение не менялись; модели скачиваются только на CI runner. Product runtime/model не интегрирован. ASUS X751SA физически не тестировался.
+
+### Следующий шаг
+- Дождаться run 46241770394; проверить build, checksum обоих GGUF, результаты inference, elapsed time, PeakWorkingSet и firewall cleanup. Убедиться, что артефакт содержит все пять файлов с актуальными именами.
+- Если сборка снова зависнет, получить точные логи шага и только после диагностики менять build configuration. Не запускать дополнительные дубликаты.
