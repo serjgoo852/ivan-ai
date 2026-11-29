@@ -4,12 +4,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
-
-from app.ivan_ai.providers import LocalLlamaServerProvider
+import sys
 
 
 def main() -> None:
     root = Path.cwd().resolve()
+    sys.path.insert(0, str(root))
+    from app.ivan_ai.providers import LocalLlamaServerProvider
+
     runtime = root / "fake-server-dist" / "IvanFakeLocalServer" / "IvanFakeLocalServer.exe"
     model = root / "evidence" / "ci-placeholder.gguf"
     expected_hash = os.environ["IVAN_CI_MODEL_SHA256"]
