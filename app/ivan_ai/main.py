@@ -86,6 +86,7 @@ class IvanBridge:
         self._closed = False
 
     def app_status(self) -> dict[str, object]:
+        _write_diagnostic("IvanBridge.app_status invoked.")
         config = self.chat_provider.configuration()
         hardware = detect_hardware()
         hardware_data = asdict(hardware)
@@ -100,6 +101,7 @@ class IvanBridge:
             message = "Готов к диалогу" if config["configured"] else (
                 "Укажите настройки совместимого ИИ-сервера в окружении Windows."
             )
+        _write_diagnostic("IvanBridge.app_status completed.")
         return {
             "name": "Иван",
             "hardware": hardware_data,
@@ -141,6 +143,7 @@ class IvanBridge:
 
 
 def main(webview_module=None) -> None:
+    _write_diagnostic(f"Desktop UI file: {UI_FILE}; exists={UI_FILE.is_file()}.")
     if not UI_FILE.is_file():
         raise FileNotFoundError(f"Interface file not found: {UI_FILE}")
     if webview_module is None:
