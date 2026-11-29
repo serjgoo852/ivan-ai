@@ -51,7 +51,7 @@ class ModelSelectionTests(unittest.TestCase):
         self.large = ModelProfile(
             "large-cpu", min_ram_mb=8192, min_disk_mb=3000,
             architectures=frozenset({"x64"}),
-            recommended=True,
+            recommended=True, quality_rank=1,
         )
 
     def hardware(self, **overrides):
@@ -71,6 +71,20 @@ class ModelSelectionTests(unittest.TestCase):
         hw = self.hardware(ram_total_mb=6144, ram_available_mb=3500)
         result = select_model_profile(hw, [self.small, self.large])
         self.assertEqual(result.profile, self.small)
+
+    def test_explicit_quality_rank_beats_larger_resource_footprint(self):
+        efficient = ModelProfile(
+            "better-fit", 4096, 1000, frozenset({"x64"}), quality_rank=3
+        )
+        oversized = ModelProfile(
+            "bigger-not-better", 8192, 5000, frozenset({"x64"}), quality_rank=1
+        )
+        result = select_model_profile(self.hardware(), [oversized, efficient])
+        self.assertEqual(result.profile, efficient)
+
+    def test_rejects_negative_resource_reserves(self):
+        with self.assertRaises(ValueError):
+            select_model_profile(self.hardware(), [self.small], reserve_ram_mb=-1)
 
     def test_rejects_unknown_cpu_features_for_feature_specific_build(self):
         avx = ModelProfile(
