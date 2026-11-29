@@ -5,7 +5,7 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0061
+**Контрольная точка:** 0062
 **Общий статус:** Иван AI имеет работающий desktop shell и проверенный локальный inference path. `LocalLlamaServerProvider` интегрирован в desktop host при явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует. Qwen3-1.7B Q4_K_M прошла 5/5 коротких русских smoke checks и multi-turn recall «БЕРЁЗА»; packaged GUI с реальной локальной моделью прошёл в GitHub Windows CI run 46268214830, приложение и child llama-server штатно завершились. Recorder lifecycle улучшен и MP4 16 s просмотрено. На commit `aaa53ef` Basic/Windows/package/real-model workflows SUCCESS; после двух обновлений журналов на HEAD `42fd8e92` Basic run 46271502540 SUCCESS и Windows run 46271502539 SUCCESS. Все эти GUI/model проверки выполнены на GitHub-hosted Windows runner, не на ASUS X751SA. Важное различие: llama.cpp/Qwen3 пока не включены в production package; автономный installer не создан; физическая Windows 10 проверка и оценка производительности целевого ноутбука не выполнялись.
 
 ## 1. Как пользоваться этой книжкой
