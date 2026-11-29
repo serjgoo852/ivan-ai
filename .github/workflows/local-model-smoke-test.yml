@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".github/workflows/local-model-smoke-test.yml"
+      - "tools/real_model_gui_recording.ps1"
 
 permissions:
   contents: read
@@ -16,8 +17,8 @@ concurrency:
 jobs:
   local-inference:
     name: Windows x64 CPU local inference
-    runs-on: windows-latest
-    timeout-minutes: 35
+    runs-on: windows-2022
+    timeout-minutes: 55
     steps:
       - name: Checkout Ivan AI
         uses: actions/checkout@v4
@@ -325,6 +326,29 @@ jobs:
             --model "Qwen3-1.7B-Q4_K_M.gguf" `
             --managed-root "." `
             --sha256 "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+      - name: Install FFmpeg recorder
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          ffmpeg -hide_banner -version
+
+      - name: Run packaged desktop with real Qwen3 and record video
+        shell: pwsh
+        run: |
+          ./tools/real_model_gui_recording.ps1 `
+            -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            -Model "Qwen3-1.7B-Q4_K_M.gguf" `
+            -Sha256 "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+
+      - name: Upload real-model GUI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Real-Qwen3-GUI-${{ github.run_id }}
+          path: real-model-gui-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload smoke test report
         if: always()
         uses: actions/upload-artifact@v4
