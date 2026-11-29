@@ -172,5 +172,88 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             process.wait.assert_called_once()
 
 
+    def test_startup_timeout_stops_the_process(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider, ChatProviderError
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = Mock()
+            process.poll.return_value = None
+            provider = LocalLlamaServerProvider(
+                runtime, model, root, hashlib.sha256(b"model").hexdigest(),
+                startup_timeout=0,
+                process_factory=lambda **kwargs: process,
+                port_factory=lambda: 43124,
+            )
+            with self.assertRaisesRegex(ChatProviderError, "не запустился"):
+                provider.complete([{"role": "user", "content": "Проверка"}])
+            process.terminate.assert_called_once()
+            process.wait.assert_called_once()
+
+    def test_process_exit_during_startup_is_reported(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider, ChatProviderError
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = Mock()
+            process.poll.return_value = 2
+            provider = LocalLlamaServerProvider(
+                runtime, model, root, hashlib.sha256(b"model").hexdigest(),
+                process_factory=lambda **kwargs: process,
+                port_factory=lambda: 43125,
+            )
+            with self.assertRaisesRegex(ChatProviderError, "завершился во время запуска"):
+                provider.complete([{"role": "user", "content": "Проверка"}])
+
+    def test_shutdown_uses_kill_after_graceful_timeout(self):
+        import hashlib
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = Mock()
+            process.poll.return_value = None
+            process.wait.side_effect = [
+                subprocess.TimeoutExpired("llama-server", 10),
+                None,
+            ]
+            response = io.BytesIO(b"{}")
+            response.status = 200
+            response.__enter__ = lambda: response
+            response.__exit__ = lambda *args: False
+            provider = LocalLlamaServerProvider(
+                runtime, model, root, hashlib.sha256(b"model").hexdigest(),
+                process_factory=lambda **kwargs: process,
+                urlopen_fn=lambda *args, **kwargs: response,
+                port_factory=lambda: 43126,
+            )
+            provider._start_locked()
+            provider.close()
+            process.terminate.assert_called_once()
+            process.kill.assert_called_once()
+            self.assertEqual(process.wait.call_count, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
