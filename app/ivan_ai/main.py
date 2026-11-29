@@ -1,36 +1,107 @@
 """Minimal desktop host and secure bridge for Ivan AI."""
 from pathlib import Path
 from dataclasses import asdict
+import os
 import sys
+import threading
 
 from .hardware import detect_hardware
 
 import webview
-from .providers import ChatProviderError, OpenAICompatibleChatProvider
+from .providers import (
+    ChatProviderError,
+    LocalLlamaServerProvider,
+    OpenAICompatibleChatProvider,
+)
 
 APP_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
 UI_FILE = APP_ROOT / "ui" / "index.html"
 
 
+LOCAL_RUNTIME_ENV = "IVAN_AI_LOCAL_RUNTIME"
+LOCAL_MODEL_ENV = "IVAN_AI_LOCAL_MODEL"
+LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
+LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
+
+
+def _managed_asset_path(value: str, app_root: Path) -> Path:
+    candidate = Path(value).expanduser()
+    return candidate if candidate.is_absolute() else app_root / candidate
+
+
+def create_chat_provider(environ=None, app_root: Path = APP_ROOT):
+    """Select an explicitly configured local provider; otherwise preserve the existing adapter.
+
+    A partial local configuration is an error. Once local mode is requested,
+    startup/chat errors are surfaced and never trigger a remote/cloud fallback.
+    """
+    source = os.environ if environ is None else environ
+    local_values = {
+        LOCAL_RUNTIME_ENV: source.get(LOCAL_RUNTIME_ENV, "").strip(),
+        LOCAL_MODEL_ENV: source.get(LOCAL_MODEL_ENV, "").strip(),
+        LOCAL_MODEL_SHA256_ENV: source.get(LOCAL_MODEL_SHA256_ENV, "").strip(),
+    }
+    if not any(local_values.values()):
+        return OpenAICompatibleChatProvider(environ=source)
+    if not all(local_values.values()):
+        raise ChatProviderError(
+            "Для локальной модели задайте runtime, model и SHA-256 полностью."
+        )
+    try:
+        context_size = int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048"))
+        return LocalLlamaServerProvider(
+            runtime_exe=_managed_asset_path(local_values[LOCAL_RUNTIME_ENV], app_root),
+            model_path=_managed_asset_path(local_values[LOCAL_MODEL_ENV], app_root),
+            managed_root=app_root,
+            model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
+            context_size=context_size,
+        )
+    except (TypeError, ValueError):
+        raise ChatProviderError(
+            "Параметры локальной модели некорректны. Проверьте пути, SHA-256 и размер контекста."
+        ) from None
+
+
 class IvanBridge:
-    def __init__(self):
-        self.chat_provider = OpenAICompatibleChatProvider()
+    def __init__(self, chat_provider=None):
+        self.chat_provider = chat_provider or create_chat_provider()
+        self._close_lock = threading.Lock()
+        self._closed = False
 
     def app_status(self) -> dict[str, object]:
         config = self.chat_provider.configuration()
         hardware = detect_hardware()
         hardware_data = asdict(hardware)
         hardware_data["cpu_features"] = sorted(hardware.cpu_features) if hardware.cpu_features is not None else None
+        if config.get("local"):
+            mode = "Локальная модель готова" if config["configured"] else "Локальная модель не найдена"
+            message = "Готов к локальному диалогу" if config["configured"] else (
+                "Проверьте наличие локального runtime и файла модели в каталоге приложения."
+            )
+        else:
+            mode = "ИИ подключён" if config["configured"] else "Ожидает настройки ИИ"
+            message = "Готов к диалогу" if config["configured"] else (
+                "Укажите настройки совместимого ИИ-сервера в окружении Windows."
+            )
         return {
             "name": "Иван",
             "hardware": hardware_data,
             "version": "0.2.0",
-            "mode": "ИИ подключён" if config["configured"] else "Ожидает настройки ИИ",
+            "mode": mode,
             "chat_configured": config["configured"],
             "model": config["model"],
-            "message": "Готов к диалогу" if config["configured"] else
-                "Укажите настройки совместимого ИИ-сервера в окружении Windows.",
+            "message": message,
         }
+
+    def close(self) -> None:
+        """Release owned provider resources; safe to call from both close event and finally."""
+        with self._close_lock:
+            if self._closed:
+                return
+            close = getattr(self.chat_provider, "close", None)
+            if callable(close):
+                close()
+            self._closed = True
 
     def chat(self, messages: list[dict[str, str]]) -> dict[str, object]:
         try:
@@ -45,12 +116,19 @@ class IvanBridge:
 def main() -> None:
     if not UI_FILE.is_file():
         raise FileNotFoundError(f"Interface file not found: {UI_FILE}")
-    webview.create_window(
-        "Иван", UI_FILE.as_uri(), js_api=IvanBridge(),
-        width=1180, height=780, min_size=(760, 560),
-        background_color="#17191f",
-    )
-    webview.start(debug=False)
+    bridge = IvanBridge()
+    try:
+        window = webview.create_window(
+            "Иван", UI_FILE.as_uri(), js_api=bridge,
+            width=1180, height=780, min_size=(760, 560),
+            background_color="#17191f",
+        )
+        # The blocking closing event stops the local runtime before the GUI exits.
+        window.events.closing += bridge.close
+        webview.start(debug=False)
+    finally:
+        # Safety net for normal loop exit and startup/runtime exceptions.
+        bridge.close()
 
 
 if __name__ == "__main__":
