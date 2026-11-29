@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ivan-ai-local-model-smoke-test
+  cancel-in-progress: true
+
 jobs:
   local-inference:
     name: Windows x64 CPU local inference
@@ -26,7 +30,7 @@ jobs:
         run: |
           git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
           cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
-          cmake --build llama.cpp/build --config Release --target llama-cli --parallel
+          cmake --build llama.cpp/build --config Release --target llama-cli --parallel 2
 
       - name: Download and verify baseline and candidate models
         shell: pwsh
@@ -139,6 +143,8 @@ jobs:
           name: ivan-local-model-smoke-test
           path: |
             smoke-test.txt
-            model-stdout.txt
-            model-stderr.txt
+            model-0.6b-stdout.txt
+            model-0.6b-stderr.txt
+            model-1.7b-stdout.txt
+            model-1.7b-stderr.txt
           if-no-files-found: warn
