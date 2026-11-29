@@ -287,14 +287,18 @@ class LocalLlamaServerProvider:
         return provider.complete(messages)
 
     def close(self):
-        import subprocess
         with self._lock:
             process = self._process
-            self._process = None
-            self._chat_provider = None
-            self._base_url = None
-            self._api_key = None
-            if process is None or process.poll() is not None:
+            if process is None:
+                self._chat_provider = None
+                self._base_url = None
+                self._api_key = None
+                return
+            if process.poll() is not None:
+                self._process = None
+                self._chat_provider = None
+                self._base_url = None
+                self._api_key = None
                 return
             try:
                 process.terminate()
@@ -304,7 +308,30 @@ class LocalLlamaServerProvider:
                     process.kill()
                     process.wait(timeout=5)
                 except Exception:
-                    raise ChatProviderError("Не удалось гарантированно остановить локальный движок ИИ.") from None
+                    # Keep the process handle so a later close attempt can retry.
+                    if process.poll() is None:
+                        raise ChatProviderError(
+                            "Не удалось гарантированно остановить локальный движок ИИ."
+                        ) from None
+            if process.poll() is None:
+                # Do not discard ownership until the OS confirms process exit.
+                raise ChatProviderError(
+                    "Не удалось гарантированно остановить локальный движок ИИ."
+                )
+            self._process = None
+            self._chat_provider = None
+            self._base_url = None
+            self._api_key = None
+
+    def configuration(self) -> dict[str, object]:
+        return {
+            "configured": self._runtime_exe.is_file() and self._model_path.is_file(),
+            "base_url_set": True,
+            "model_set": True,
+            "api_key_set": True,
+            "model": self._model_path.name,
+            "local": True,
+        }
 
     def status(self) -> ProviderStatus:
         with self._lock:
