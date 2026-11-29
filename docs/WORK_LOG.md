@@ -627,3 +627,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 
 ### Следующий шаг
 Изучить варианты GPU/VRAM detection через штатные Windows API, их покрытие Windows 10/11 и возможность корректно сообщать unknown для интегрированной/дискретной графики и нескольких адаптеров. Не добавлять тяжёлую зависимость или shell-out без обоснования; сначала исследование API и тестовая стратегия.
+
+
+## 2026-11-29 — контрольная точка 0027: исследование Windows GPU/VRAM API
+
+- Изучена документация Microsoft DXGI: IDXGIFactory::EnumAdapters* перечисляет доступные адаптеры; необходимо учитывать несколько GPU и отличать software/WARP adapters от физических адаптеров.
+- IDXGIAdapter3::QueryVideoMemoryInfo возвращает OS memory budget и usage процесса для local/non-local segment. Это не эквивалент полного физического объёма VRAM; не сводить разные показатели в одно поле.
+- В docs/ARCHITECTURE.md зафиксированы источники и стратегия: DXGI как предпочтительная основа, несколько адаптеров, software adapter filtering, unknown при недостоверных данных; не использовать WMI/реестр как единственный источник VRAM и не писать непротестированный COM/ctypes код.
+- В этой точке код не менялся, GPU detection не реализован и CI не запускался. Исследовательские источники: Microsoft Learn DXGI adapter enumeration; IDXGIAdapter3::QueryVideoMemoryInfo; DXGI_QUERY_VIDEO_MEMORY_INFO.
+
+### Следующий шаг
+Подготовить минимальный проверяемый прототип DXGI enumeration для Windows 10/11 (предпочтительно небольшой native helper либо проверенная обёртка), который возвращает список адаптеров, vendor/device IDs, dedicated/shared memory и тип адаптера, с явным unknown при ошибке. Проверить лицензии/размер и тестировать на Windows runner; не добавлять в основной runtime до подтверждения.
