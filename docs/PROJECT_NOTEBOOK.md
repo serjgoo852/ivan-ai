@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0054
-**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью. LocalLlamaServerProvider подключён к desktop host по явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует, прежний OpenAI-compatible provider остаётся default без local settings. Исправлена PyInstaller package entrypoint; UI ждёт `pywebviewready`. Basic checks (63 tests), Windows checks, production Windows folder build и packaged GUI local-chat/close test прошли. Fake-server packaged GUI test подтверждён и его MP4 просмотрен. Подготовлен новый CI этап packaged GUI с настоящим llama.cpp/Qwen3 и MP4 evidence; run ещё выполняется, результат не подтверждён. Реальные llama.cpp/Qwen3 ещё не входят в production package. Финальный installer не создан. Пользовательский компьютер и ASUS X751SA не менялись.
+**Контрольная точка:** 0055
+**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью. LocalLlamaServerProvider подключён к desktop host по явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует, прежний OpenAI-compatible provider остаётся default без local settings. Исправлена PyInstaller package entrypoint; UI ждёт `pywebviewready`. Basic checks (63 tests), Windows checks, production Windows folder build и packaged GUI local-chat/close test прошли. Fake-server packaged GUI test подтверждён и его MP4 просмотрен. Настоящий packaged GUI с llama.cpp v1.1.0 + Qwen3-1.7B Q4_K_M успешно прошёл в CI run 46262675658: ответ 42 виден на скриншоте/видео, app exit 0 и child llama-server завершён. Candidate прошёл 5/5 коротких русских проверок; peak working set ~1.93 GB, скорость ~8.1–8.3 tok/s на GitHub CPU runner. Улучшение видеозаписи до graceful stop находится на проверке run 46264401252. Реальные llama.cpp/Qwen3 ещё не входят в production package. Финальный installer не создан. Пользовательский компьютер и ASUS X751SA не менялись.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -914,3 +914,27 @@
 - Windows checks run 46262790078 на b05b396: success. Более ранние дублирующие Windows runs 46262675581 и 46262760606 отменены concurrency после следующих push; это cancelled, не failures.
 - Production Windows folder package run 46262641040 на d0fa84ad: success; это обычная сборка приложения, не пакет с GGUF/runtime.
 - Local model smoke run 46262675658 на eb9388c всё ещё in_progress на этапе Build llama.cpp CPU CLI and server. Этапы скачивания модели, packaged GUI, MP4 и проверки реального child shutdown пока не запускались/не подтверждены. Не делать вывод об успехе до завершения.
+
+
+## 2026-11-29 — контрольная точка 0055: первый успешный packaged GUI с настоящей Qwen3
+
+### Реальный запуск модели и интерфейса
+- Local model smoke workflow run: 46262675658, commit eb9388c205d218782aa224284073bb1c08909982; conclusion SUCCESS. Все 14 основных шагов завершились success: сборка llama.cpp v1.1.0, загрузка/проверка SHA-256 GGUF, метаданные Qwen3, CPU/offline inference, loopback HTTP/API key, LocalLlamaServerProvider E2E, packaged GUI с настоящей моделью, MP4 evidence и upload artifacts.
+- Candidate Qwen3-1.7B Q4_K_M: SHA-256 d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5; GGUF architecture qwen3, 28 blocks, context metadata 40960; runtime launch in this test used context 2048 and CPU-only (--n-gpu-layers 0).
+- Deterministic Russian checks: candidate passed 5/5 (arithmetic, French capital, word count, cardinal direction, English-to-Russian translation). 0.6B baseline passed 4/5 (direction response missed expected exact format). Candidate mean recorded generation speed approx. 8.1–8.3 tokens/s, total five-task elapsed 23.46 s, peak working set 1,931,444,224 bytes (~1.93 GB). 0.6B baseline peak ~0.82 GB and ~22–23 tokens/s. These are GitHub-hosted Windows CPU runner metrics only, not a projection for ASUS X751SA.
+- llama-server bound to 127.0.0.1 only; request without key rejected HTTP 401/403; authenticated request returned non-empty answer; provider E2E completed and closed. Runtime logs show unauthorized request rejected and authenticated local answer; provider close() completed.
+- Packaged GUI helper launched IvanAI.exe with actual llama.cpp v1.1.0 and Qwen3-1.7B Q4_K_M inside test-only dist/IvanAI/_internal/local-model. Russian UI prompt «Ответь только числом: сколько будет 17 + 25?» returned visible answer «42». After Alt+F4, packaged app exited code 0 and llama-server child PID 6012 was confirmed exited. Diagnostics show app_status, chat completed successfully, bridge close completed, pywebview event loop returned.
+- Evidence artifact IvanAI-Real-Qwen3-GUI-46262675658, artifact ID 15310519190, original MP4 H.264 1024×768, 12 fps, 240 seconds (recorder initially used fixed duration); after frame inspection, shared with user a 26-second trimmed MP4 containing launch/chat/answer/close. Screenshot ivan-after-real-chat.png visibly shows the actual Russian prompt and response 42. The companion smoke report artifact ID 15310199762 contains per-model stdout/stderr, GGUF metadata and memory/time metrics. GUI artifact expires 2026-12-06; smoke report artifact expires 2027-02-27.
+- Important qualification: successful real-model GUI test was run on GitHub-hosted Windows CI. No local installation or testing on user's PC/ASUS X751SA; Qwen3 remains a candidate pending broader Russian dialogue and hardware resource evaluation.
+
+### Video capture improvement after reviewing first recording
+- First full MP4 was valid but lasted the full 240-second safety cap even though the desktop app had already closed around the first 25 seconds; remaining footage showed the hosted runner desktop/log window. User received a trimmed 26-second copy showing the actual app session.
+- Updated tools/real_model_gui_recording.ps1 in commit 01b88deb2493dbf702e6ae13e8ce5a8a2707e8c8 to launch FFmpeg with redirected stdin and send graceful q when the app closes (with cleanup fallback). This should make future recordings end with the actual test rather than a long idle desktop. Verification is pending in local model run 46264401252.
+- On commit 01b88deb: Basic Checks run 46264401250 completed SUCCESS; Windows checks run 46264401232, Windows package run 46264401291 and local model run 46264401252 were queued/in progress at the time of this note. Do not mark the improved recorder verified until its run and artifact are checked.
+
+### Next work
+1. Confirm run 46264401252 succeeds and inspect its new MP4 duration/content; ensure graceful FFmpeg stop produced a valid short recording.
+2. Extend the real LocalLlamaServerProvider smoke with a short two-turn Russian conversation/context-retention check (e.g. remember a simple code word, then recall it), then rerun the real-model workflow and save video/evidence where GUI behavior changes.
+3. Expand deterministic Russian evaluation beyond the current five short tasks; retain CPU/offline firewall gate and report time/peak working set. Avoid claiming full language quality from the small suite.
+4. Only after broader tests, design a user-controlled model/runtime download and resource preflight. Do not install on user's PC or test ASUS X751SA without explicit separate agreement; no cloud fallback.
+
