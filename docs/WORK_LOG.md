@@ -836,3 +836,16 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Не менялись app/**, runtime dependencies и пользовательский компьютер. Модели скачиваются только на CI runner; физический ASUS X751SA не тестировался.
 
 Следующий шаг: дождаться 46242676670, проверить все результаты/артефакты, затем статус Windows checks актуального HEAD. Не считать Qwen3-1.7B одобренной до более содержательной оценки русского качества и проверки на реальном устройстве.
+
+
+## 2026-11-29 — контрольная точка 0045: Qwen3-1.7B выбрана для следующего прототипа
+
+- Smoke run 46244128649 завершился success на commit c7b908934fc179002e0238b5a9f8b4ce1591906e; artifact 15303663109 скачан и изучен (21 файл).
+- Qwen3-1.7B Q4_K_M прошла все 5/5 exact-match русских задач; exit code 0 для каждого задания; total elapsed 24.4982124 s; Peak Working Set 1,933,103,104 bytes (~1,843.6 MiB); generation rate около 11.3 tokens/s на GitHub Windows CPU runner.
+- Qwen3-0.6B прошла 4/5: на задаче направления выдала «РЕЗУЛЬТ: востоке», пропустив букву «АТ» в обязательном префиксе; baseline total elapsed 13.0805683 s; peak working set 822,362,112 bytes (~784.3 MiB); около 33.6 tokens/s.
+- Все пять проверок Qwen3-1.7B и все процессы завершились успешно. Workflow подтвердил удаление outbound firewall rule. Запуск был CPU-only/offline.
+- Basic checks run 46244129233 — success; Windows checks run 46244128681 — success; оба на том же commit c7b908934fc179002e0238b5a9f8b4ce1591906e.
+- По решению пользователя Qwen3-1.7B Q4_K_M назначена основным кандидатом для следующего прототипирования Ivan AI. Это не финальный quality approval: пять коротких задач — только smoke gate.
+- Следующий этап: более широкий русский диалоговый набор, аудит GGUF metadata/context и runtime settings, проект безопасной интеграции; физический тест ASUS X751SA после отдельного согласования. Не переносить runner RAM/speed на ноутбук.
+- Не менялись app/**, runtime dependencies и пользовательский компьютер. Модель/runtime не добавлялись в установщик.
+- Artifact/run: https://github.com/serjgoo852/ivan-ai/actions/runs/46244128649
