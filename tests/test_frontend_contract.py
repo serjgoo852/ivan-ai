@@ -73,6 +73,13 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('row.className = "message-row"', self.js)
         self.assertIn('" assistant-row" : ""', self.js)
 
+    def test_settings_show_actual_provider_status(self):
+        self.assertIn("Подключение ИИ определяется текущей конфигурацией", self.js)
+        self.assertIn("status?.mode", self.js)
+        self.assertIn("status?.model", self.js)
+        self.assertNotIn("Настоящая модель, голос и сетевые подключения пока не активированы", self.js)
+        self.assertNotIn("Локальная модель не установлена; автоматической загрузки и облачного переключения нет.", self.js)
+
     def test_chat_interaction_contract(self):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)
