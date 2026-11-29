@@ -34,17 +34,19 @@ def main() -> None:
         context_size=2048,
         process_factory=process_factory,
     )
-    answer = provider.complete([{"role": "user", "content": "GUI test 123"}])
-    if answer != "Локальный тестовый сервер Ивана ответил.":
-        raise RuntimeError(f"Unexpected local provider response: {answer!r}")
-    if not request_file.is_file() or request_file.read_text(encoding="utf-8") != "GUI test 123":
-        raise RuntimeError("The fake local server did not receive the expected user message.")
-    if not processes:
-        raise RuntimeError("Local provider did not create its server process.")
+    try:
+        answer = provider.complete([{"role": "user", "content": "GUI test 123"}])
+        if answer != "Локальный тестовый сервер Ивана ответил.":
+            raise RuntimeError(f"Unexpected local provider response: {answer!r}")
+        if not request_file.is_file() or request_file.read_text(encoding="utf-8") != "GUI test 123":
+            raise RuntimeError("The fake local server did not receive the expected user message.")
+        if not processes:
+            raise RuntimeError("Local provider did not create its server process.")
+    finally:
+        provider.close()
 
     process = processes[0]
     pid = process.pid
-    provider.close()
     if process.poll() is None:
         raise RuntimeError(f"Local server process {pid} remained alive after provider.close().")
 
