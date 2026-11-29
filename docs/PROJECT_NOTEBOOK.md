@@ -5,7 +5,7 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0056
+**Контрольная точка:** 0057
 **Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью. LocalLlamaServerProvider подключён к desktop host по явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует, прежний OpenAI-compatible provider остаётся default без local settings. Исправлена PyInstaller package entrypoint; UI ждёт `pywebviewready`. Basic checks (63 tests), Windows checks, production Windows folder build и packaged GUI local-chat/close test прошли. Fake-server packaged GUI test подтверждён и его MP4 просмотрен. Настоящий packaged GUI с llama.cpp v1.1.0 + Qwen3-1.7B Q4_K_M успешно прошёл в CI run 46262675658: ответ 42 виден на скриншоте/видео, app exit 0 и child llama-server завершён. Candidate прошёл 5/5 коротких русских проверок; peak working set ~1.93 GB, скорость ~8.1–8.3 tok/s на GitHub CPU runner. Улучшение видеозаписи до graceful stop находится на проверке run 46264401252. Реальные llama.cpp/Qwen3 ещё не входят в production package. Финальный installer не создан. Пользовательский компьютер и ASUS X751SA не менялись.
 
 ## 1. Как пользоваться этой книжкой
@@ -949,3 +949,13 @@
 - Следующий шаг: дождаться результата run 46264401252, проверить короткую MP4 запись; затем включить multi-turn script в существующий local-model workflow, сохранить transcript в artifact, повторить реальный Qwen3 provider smoke и оценить ответы. Не создавать workflow-дубликаты.
 - Никаких изменений на пользовательском компьютере и ASUS X751SA не выполнялось. Qwen3-1.7B остаётся кандидатом; облачный fallback запрещён.
 
+
+
+## Контрольная точка 0057 — автоматизирована проверка многошагового диалога
+
+- Состояние run 46264401252 / job 141351008683 на момент перепроверки: API всё ещё возвращает in_progress на сборке llama.cpp, последующие шаги pending; скачивание логов завершилось 404 BlobNotFound. Не считать старый run завершённым или успешным; улучшенная MP4-запись остаётся непроверенной.
+- В существующий .github/workflows/local-model-smoke-test.yml включён tools/local_provider_smoke.py в push.paths и provider-conversation-smoke.json в артефакт smoke report. Commit: c0638c94fbf7b48f4b5cf64b77d023cdda81227f.
+- Скрипт tools/local_provider_smoke.py уже проверяет arithmetic, acknowledgement и recall слова БЕРЁЗА на двух последовательных запросах, передавая assistant acknowledgement в messages; JSON transcript формируется после успешной проверки. Изменение workflow обеспечивает запуск этого сценария при изменении скрипта. Реальное прохождение ещё не подтверждено.
+- Запись о checkpoint 0057 также внесена в docs/WORK_LOG.md (commit a5c9ca6d525219fd27e05b4d27fb57255433ff07).
+- Следующее действие: отследить новый workflow run, вызванный изменением workflow; проверить multi-turn transcript, реальную GUI-видеозапись и завершение дочернего llama-server; затем расширить русскую оценку модели.
+- Никаких действий на компьютере пользователя; Qwen3 остаётся кандидатом, cloud fallback запрещён.
