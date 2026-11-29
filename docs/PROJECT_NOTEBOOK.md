@@ -984,3 +984,17 @@
 - Новый real-model run 46266272560 на commit 9d66cdc301bfdeefa1337349dbbb87e3ace204ea пока выполняет Build llama.cpp (step 4); проверка UTF-8 исправления, multi-turn и GUI/video ещё pending. Не объявлять исправление подтверждённым до полного шага provider smoke.
 - Basic Checks run 46266272608 на commit 9d66cdc — SUCCESS. На docs HEAD a0e53c8 Basic Checks run 46266325169 queued, Windows Checks run 46266325258 pending.
 - Smoke artifact старого run 46265345551 проверен: JSON transcript отсутствует, provider тест остановился до БЕРЁЗА; GUI evidence artifact отсутствует. Только smoke report сохранён.
+
+
+## Контрольная точка 0060 — реальный локальный Qwen3 прошёл provider и packaged GUI
+
+- Workflow run 46266272560 (commit 9d66cdc301bfdeefa1337349dbbb87e3ace204ea) завершён SUCCESS. UTF-8 stdout/stderr fix проверен на Windows: русские ответы выводятся без UnicodeEncodeError.
+- Qwen3-1.7B Q4_K_M прошла 5/5 коротких русских deterministic checks. CPU-only показатели на GitHub runner: ~11.8–12 tok/s, 22.78 s суммарно на пять заданий, peak working set ~1.93 GB. Не использовать эти цифры как оценку ASUS X751SA; локальный ноутбук не тестировался.
+- Проверен настоящий multi-turn context: «ПРИНЯТО» → передача полного message history → recall «БЕРЁЗА». JSON transcript включён в artifact 15311584978.
+- Локальный сервер: loopback-only 127.0.0.1, no-key request rejected, authorized chat returned «42», server process завершён. Никакого cloud fallback.
+- Packaged Windows GUI реально запущен с Qwen3-1.7B; UI показал результат «17 + 25 = 42». app exit code 0; IvanBridge.close completed; child llama-server PID 6944 exited. GUI/video artifact 15311694727; исходное MP4 27.33 s, H.264 1024×768. Короткий clip на 12 s подготовлен из участка с готовым окном и ответом.
+- Video recorder ещё требует улучшения: исходная запись начинается до открытия GUI (видна консоль runner) и заканчивается уже после закрытия окна (виден desktop runner). Содержимое теста доказано, но следующий capture следует запускать только после готовности окна и остановить сразу после ответа, чтобы не записывать лишние кадры.
+- В tests/test_providers.py обнаружен пропущенный unittest: test_failed_shutdown_keeps_process_handle_for_retry был расположен ниже module main guard. Перемещён внутрь LocalLlamaServerProviderTests в commit e6cc2ad2383587afcb3205017a06a097f088c306. Windows log подтвердил test_failed_shutdown_keeps_process_handle_for_retry ... ok; всего 64 tests.
+- На commit e6cc2ad Basic Checks 46267817689 и Windows Checks 46267817692 оба SUCCESS.
+- docs/WORK_LOG.md содержит соответствующую контрольную точку 0060 (commit 946906276ae638593aa450690c2d1eeeabb26da9).
+- Следующий этап: усовершенствовать recorder lifecycle без изменения provider/model behavior; только затем повторить GUI run, если требуется лучшее видео. Сохранить строгие запреты: не трогать пользовательский компьютер/ASUS X751SA без отдельного согласия, не устанавливать приложения, не использовать облачный fallback.
