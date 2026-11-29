@@ -53,6 +53,14 @@ class ProviderSelectionTests(unittest.TestCase):
                 "IVAN_AI_MODEL": "remote-model",
             })
 
+    def test_context_only_local_setting_is_treated_as_incomplete_configuration(self):
+        with self.assertRaisesRegex(ChatProviderError, "задайте runtime, model и SHA-256"):
+            main_module.create_chat_provider(environ={
+                main_module.LOCAL_CONTEXT_SIZE_ENV: "2048",
+                "IVAN_AI_BASE_URL": "https://remote.example/v1",
+                "IVAN_AI_MODEL": "remote-model",
+            })
+
     def test_local_paths_outside_application_root_are_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
