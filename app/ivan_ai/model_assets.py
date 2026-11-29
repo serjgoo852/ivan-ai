@@ -59,6 +59,7 @@ class ModelAssetSpec:
                 or not parsed.hostname
                 or parsed.username is not None
                 or parsed.password is not None
+                or parsed.port not in (None, 443)
                 or parsed.hostname.lower() not in hosts
             ):
                 raise ValueError("source_url must be HTTPS and use an explicitly allowed host")
@@ -157,6 +158,7 @@ class _AllowlistedRedirectHandler(HTTPRedirectHandler):
             or not parsed.hostname
             or parsed.username is not None
             or parsed.password is not None
+            or parsed.port not in (None, 443)
             or parsed.hostname.lower() not in self._allowed_hosts
         ):
             raise ModelDownloadError("Сервер загрузки перенаправил запрос на недоверенный адрес.")
@@ -212,7 +214,11 @@ def download_model_asset(
         return install_verified_model(staged, root, spec)
 
     parsed = urlsplit(spec.source_url)
-    if parsed.scheme != "https" or parsed.hostname.lower() not in {h.lower() for h in spec.allowed_hosts}:
+    if (
+        parsed.scheme != "https"
+        or parsed.port not in (None, 443)
+        or parsed.hostname.lower() not in {h.lower() for h in spec.allowed_hosts}
+    ):
         raise ValueError("Model source is not in the HTTPS host allowlist")
     request = Request(spec.source_url, headers={"Accept-Encoding": "identity"})
     if offset:
@@ -230,8 +236,13 @@ def download_model_asset(
         status = getattr(response, "status", response.getcode())
         if status == 206:
             content_range = response.headers.get("Content-Range", "")
-            match = re.fullmatch(r"bytes (\\d+)-(\\d+)/(\\d+)", content_range.strip())
-            if not match or int(match.group(1)) != offset or int(match.group(3)) != spec.size_bytes:
+            match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", content_range.strip())
+            if (
+                not match
+                or int(match.group(1)) != offset
+                or int(match.group(2)) != spec.size_bytes - 1
+                or int(match.group(3)) != spec.size_bytes
+            ):
                 raise ModelDownloadError("Источник вернул некорректный диапазон данных для продолжения загрузки.")
             mode = "ab" if offset else "wb"
         elif status == 200:
