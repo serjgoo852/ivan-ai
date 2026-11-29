@@ -83,6 +83,19 @@ def normalize_architecture(machine: str) -> str:
     return "unknown"
 
 
+def _native_machine() -> str:
+    """Return OS-native architecture, including for 32-bit Python on 64-bit Windows."""
+    if os.name == "nt":
+        # Under WOW64, platform.machine() may describe the 32-bit process.
+        native = os.environ.get("PROCESSOR_ARCHITEW6432")
+        if native:
+            return native
+        process_arch = os.environ.get("PROCESSOR_ARCHITECTURE")
+        if process_arch:
+            return process_arch
+    return platform.machine()
+
+
 def detect_hardware(data_dir: str | Path | None = None) -> HardwareProfile:
     """Collect a local, best-effort snapshot without external dependencies."""
     total, available = _windows_memory_mb()
@@ -95,7 +108,7 @@ def detect_hardware(data_dir: str | Path | None = None) -> HardwareProfile:
     return HardwareProfile(
         os_name=platform.system() or "unknown",
         os_version=platform.version() or platform.release() or "unknown",
-        architecture=normalize_architecture(platform.machine()),
+        architecture=normalize_architecture(_native_machine()),
         cpu_cores=os.cpu_count(),
         ram_total_mb=total,
         ram_available_mb=available,
