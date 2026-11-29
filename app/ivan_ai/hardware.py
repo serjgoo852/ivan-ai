@@ -127,6 +127,8 @@ def select_model_profile(
     reserve_disk_mb: int = 1024,
 ) -> Selection:
     """Choose the strongest eligible profile; never infer missing capabilities."""
+    if reserve_ram_mb < 0 or reserve_disk_mb < 0:
+        raise ValueError("Resource reserves cannot be negative.")
     if hardware.architecture == "unknown":
         return Selection(None, "Не удалось определить архитектуру процессора.")
     if hardware.ram_total_mb is None or hardware.disk_free_mb is None:
