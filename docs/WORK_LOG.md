@@ -615,3 +615,15 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 
 ### Следующий шаг
 Исследовать надёжный и безопасный способ определения CPU instruction set на поддерживаемых Windows без ложных positives. Добавить тесты через изолированные функции и mocks; не включать обязательные сторонние зависимости и не выбирать модель до измерения runtime/context/KV-cache requirements.
+
+
+## 2026-11-29 — контрольная точка 0026: Windows CPU feature detection
+
+- Добавлен `_windows_cpu_features()` в `app/ivan_ai/hardware.py`, использующий штатную Win32-функцию `IsProcessorFeaturePresent` для SSE2/SSE3/SSSE3/SSE4.1/SSE4.2/AVX/AVX2/AVX-512F. Не подтверждённые системой признаки не выставляются; ошибка API и non-Windows дают `None`.
+- `detect_hardware()` подключён к детектору; внешние зависимости не добавлялись.
+- Добавлены mock-тесты для выборочного набора поддерживаемых признаков и unknown вне Windows.
+- Итоговый commit `03a7c14e23686050d698cfb48e370ec82ac3a2b9`: Basic checks run 46213141445 — success; Windows checks run 46213141411 — success. Windows package run 46213133547 — success на предыдущем production commit `30c988eb8118844ba34ac5a422f97cad98edf03d`; последний commit добавлял тесты.
+- Проверки прошли на GitHub-hosted CI. На физическом ПК пользователя не запускалось. Реальные CPU flags, GPU/VRAM и совместимость модели на целевом железе не подтверждены. Local-model smoke-test не запускался.
+
+### Следующий шаг
+Изучить варианты GPU/VRAM detection через штатные Windows API, их покрытие Windows 10/11 и возможность корректно сообщать unknown для интегрированной/дискретной графики и нескольких адаптеров. Не добавлять тяжёлую зависимость или shell-out без обоснования; сначала исследование API и тестовая стратегия.
