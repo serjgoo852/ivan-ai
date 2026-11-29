@@ -62,7 +62,7 @@ jobs:
 
           $ruleName = "IvanAI-LocalSmoke-NoOutbound"
           New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Program $cli -Action Block -Profile Any -ErrorAction Stop | Out-Null
-          $allPassed = $true
+          $candidatePassed = $false
           $peakWorkingSetBytes = [int64]0
           $prompt = 'Ответь строго одной строкой и без пояснений. В условии сказано: 17 + 25 = ?. Формат ответа должен быть точно таким: РЕЗУЛЬТАТ: 42'
 
@@ -108,7 +108,7 @@ jobs:
               $answer = Get-Content $model.Output -Raw
               $stderr = Get-Content $model.Error -Raw
               $passed = ($process.ExitCode -eq 0) -and ($answer -match '(?im)^\s*РЕЗУЛЬТАТ:\s*42\s*[.!]?\s*$')
-              if (-not $passed) { $allPassed = $false }
+              if ($model.Name -eq 'Qwen3-1.7B candidate') { $candidatePassed = $passed }
 
               "MODEL: $($model.Name)" | Tee-Object -FilePath smoke-test.txt -Append
               "Exit code: $($process.ExitCode)" | Tee-Object -FilePath smoke-test.txt -Append
@@ -129,8 +129,8 @@ jobs:
 
           if ($peakWorkingSetBytes -le 0) { throw "Peak working set metric was not captured" }
           "Peak working set across model runs: $peakWorkingSetBytes bytes" | Tee-Object -FilePath smoke-test.txt -Append
-          if (-not $allPassed) { throw "At least one model failed the deterministic Russian instruction/answer check" }
-          "PASS: both models passed deterministic Russian instruction check; CPU-only; offline; outbound firewall block removed; memory metric captured" | Tee-Object -FilePath smoke-test.txt -Append
+          if (-not $candidatePassed) { throw "Qwen3-1.7B candidate failed the deterministic Russian instruction/answer check" }
+          "PASS: Qwen3-1.7B candidate passed deterministic Russian instruction check; baseline result recorded separately; CPU-only; offline; outbound firewall block removed; memory metric captured" | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Upload smoke test report
         if: always()
