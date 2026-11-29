@@ -684,3 +684,16 @@
 - Официальная карточка Qwen3 сообщает training context 32,768 tokens; это максимум модели, не рекомендуемый default. Для первого физического теста рассматривать 2K/4K, parallel=1, после фактического аппаратного аудита.
 - Никаких изменений app/**, requirements, UI, runtime binaries или пользовательского ПК не было. Новый integration plan пока не запускался как код и не проходил CI.
 - Следующий шаг: расширить существующий CI evaluation suite с короткими детерминированными проверками и отдельными transcript-задачами для ручной оценки; затем проверить metadata выбранного GGUF и server flags именно llama.cpp v1.1.0. Не подключать runtime к UI до proof-of-concept и unit/integration tests.
+
+
+## Контрольная точка 0047 — расширение проверки GGUF и server runtime (2026-11-29)
+
+- Проверена официальная документация llama.cpp именно на tag v1.1.0, а не только текущая master-документация. В pinned server README подтверждены OpenAI-compatible chat endpoint, default host 127.0.0.1, флаги --host/--port/--api-key/--ctx-size/--reasoning/--chat-template-kwargs, а также получение chat template из metadata модели по умолчанию. Ссылка: https://github.com/ggml-org/llama.cpp/blob/v1.1.0/tools/server/README.md.
+- В существующий .github/workflows/local-model-smoke-test.yml добавлено построение обоих бинарников llama-cli и llama-server из v1.1.0; проверка наличия llama-server.exe и его --help с ожидаемыми флагами; установка официального gguf-py из того же checkout; извлечение metadata именно скачанного Qwen3-1.7B-Q4_K_M.gguf и проверка architecture=qwen3, block_count=28, attention heads=16, KV heads=8, context_length=32768. Metadata JSON и server-help включены в артефакт.
+- Workflow commit: 4feb0f9de8a3176bfdb05dc66013aa6d7dbcd147. Новый smoke run 46246508517 и basic checks run 46246508622 автоматически стартовали на этом commit; на момент checkpoint job smoke был in_progress на checkout, поэтому сборка, metadata validation и inference ещё не подтверждены.
+- В workflow не добавлялся запуск сервера с открытым сетевым портом; текущий этап только собирает бинарник, проверяет CLI и metadata. Фактический loopback HTTP round-trip, API-key enforcement и остановка процесса остаются отдельным следующим тестом.
+- Production app, dependencies, UI, installer и пользовательский компьютер не менялись. Модель/runtime скачиваются только на GitHub-hosted runner. Физический ASUS X751SA не тестировался.
+
+### Следующий шаг
+- Дождаться run 46246508517 и проверить build llama-server, help flags, GGUF metadata values, существующие 5/5 smoke checks, resource metrics и firewall cleanup; проверить basic checks 46246508622.
+- Если эти gates пройдут, добавить отдельный CI proof-of-concept: старт llama-server на случайном loopback порту с временным API key, readiness polling, OpenAI-compatible chat request, проверка отказа без ключа и контролируемое завершение процесса. Только после этого проектировать provider tests и менять приложение.
