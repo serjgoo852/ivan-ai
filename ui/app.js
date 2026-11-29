@@ -156,7 +156,8 @@
           ? {role:"assistant",text:String(result.answer)}
           : {role:"assistant",text:String(result?.error || "Не удалось получить ответ от ИИ-сервера.")};
       }
-      setStatus(result?.ok ? "ИИ подключён" : "ИИ не настроен");
+      if (result?.ok) refreshBridgeStatus();
+      else setStatus("Ошибка запроса");
     } catch (error) {
       const index = chat.messages.indexOf(pending);
       if (index >= 0) chat.messages[index] = {role:"assistant",text:error?.message || "Не удалось связаться с Иваном."};
