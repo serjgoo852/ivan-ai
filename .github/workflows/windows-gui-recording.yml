@@ -151,6 +151,15 @@ jobs:
             Start-Sleep -Seconds 1
             Write-Host "Waiting for local chat response ($i/5)."
           }
+          $app.Refresh()
+          if ($app.HasExited) {
+            "Ivan AI process exited before the GUI close request; exit code $($app.ExitCode)." | Add-Content evidence/run-details.txt
+            throw "Ivan AI exited unexpectedly after the chat request."
+          }
+          $window = [IvanWindow]::FindForPid([uint32]$app.Id)
+          if ($window -eq [IntPtr]::Zero) {
+            throw "Ivan AI window disappeared before the GUI close request."
+          }
           [void][IvanWindow]::SetForegroundWindow($window)
           [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
           for ($i = 1; $i -le 2; $i++) {
