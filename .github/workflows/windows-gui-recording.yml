@@ -110,7 +110,7 @@ jobs:
           # Hide the runner PowerShell console before desktop capture so it cannot cover Ivan AI.
           $console = [IvanWindow]::GetConsoleWindow()
           if ($console -ne [IntPtr]::Zero) { [void][IvanWindow]::ShowWindow($console, 0) }
-          $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "15", "-i", "desktop", "-t", "25", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
+          $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "15", "-i", "desktop", "-t", "18", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
           $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
           Write-Host "Desktop recorder started; PID $($recorder.Id)."
           Start-Sleep -Seconds 2
@@ -118,7 +118,7 @@ jobs:
           Write-Host "Ivan AI process started; PID $($app.Id)."
           "Application PID: $($app.Id)" | Add-Content evidence/run-details.txt
           $window = [IntPtr]::Zero
-          for ($i = 0; $i -lt 20 -and $window -eq [IntPtr]::Zero; $i++) {
+          for ($i = 0; $i -lt 15 -and $window -eq [IntPtr]::Zero; $i++) {
             Start-Sleep -Seconds 1
             $window = [IvanWindow]::FindForPid([uint32]$app.Id)
           }
@@ -131,7 +131,7 @@ jobs:
           Write-Host "Found Ivan AI top-level window."
           [void][IvanWindow]::ShowWindow($window, 3)
           [void][IvanWindow]::SetForegroundWindow($window)
-          Start-Sleep -Seconds 3
+          Start-Sleep -Seconds 2
           $rect = New-Object IvanWindow+RECT
           [void][IvanWindow]::GetWindowRect($window, [ref]$rect)
           "Window rect: $($rect.Left),$($rect.Top) - $($rect.Right),$($rect.Bottom)" | Add-Content evidence/run-details.txt
@@ -147,10 +147,16 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
           "Typed and submitted harmless test text using PID-discovered window and relative composer position ($x,$y)." | Add-Content evidence/run-details.txt
           Write-Host "Submitted GUI test message; waiting for local response."
-          Start-Sleep -Seconds 5
+          for ($i = 1; $i -le 5; $i++) {
+            Start-Sleep -Seconds 1
+            Write-Host "Waiting for local chat response ($i/5)."
+          }
           [void][IvanWindow]::SetForegroundWindow($window)
           [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
-          Start-Sleep -Seconds 2
+          for ($i = 1; $i -le 2; $i++) {
+            Start-Sleep -Seconds 1
+            Write-Host "Waiting for window close ($i/2)."
+          }
           $app.Refresh()
           Write-Host "GUI close request sent; checking application and local server processes."
           if (-not $app.HasExited) {
@@ -172,7 +178,11 @@ jobs:
           }
           "Local test server PID $fakeServerPid exited after Ivan AI window close." | Add-Content evidence/run-details.txt
           Write-Host "Local test server PID $fakeServerPid exited after window close."
-          if (-not $recorder.HasExited) { Wait-Process -Id $recorder.Id -Timeout 50 -ErrorAction SilentlyContinue }
+          for ($i = 1; $i -le 20 -and -not $recorder.HasExited; $i++) {
+            Start-Sleep -Seconds 1
+            Write-Host "Finishing MP4 recording ($i/20)."
+            $recorder.Refresh()
+          }
           if (-not (Test-Path $video)) { throw "MP4 recording was not created." }
           $probe = & ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=noprint_wrappers=1 $video
           $probe | Tee-Object -FilePath evidence/video-probe.txt
