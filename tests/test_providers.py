@@ -147,7 +147,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             runtime.write_bytes(b"runtime")
             model.write_bytes(b"model")
             process = Mock()
-            process.poll.return_value = None
+            process.poll.side_effect = [None, None, 0]
             process_factory = Mock(return_value=process)
             response = io.BytesIO(b'{}')
             response.status = 200
@@ -185,7 +185,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             runtime.write_bytes(b"runtime")
             model.write_bytes(b"model")
             process = Mock()
-            process.poll.return_value = None
+            process.poll.side_effect = [None, 0]
             provider = LocalLlamaServerProvider(
                 runtime, model, root, hashlib.sha256(b"model").hexdigest(),
                 startup_timeout=0,
@@ -233,7 +233,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             runtime.write_bytes(b"runtime")
             model.write_bytes(b"model")
             process = Mock()
-            process.poll.return_value = None
+            process.poll.side_effect = [None, None, 0]
             process.wait.side_effect = [
                 subprocess.TimeoutExpired("llama-server", 10),
                 None,
@@ -257,3 +257,44 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_failed_shutdown_keeps_process_handle_for_retry(self):
+        import hashlib
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider, ChatProviderError
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = Mock()
+            process.poll.side_effect = lambda: None
+            process.wait.side_effect = [
+                subprocess.TimeoutExpired("llama-server", 10),
+                subprocess.TimeoutExpired("llama-server", 5),
+            ]
+            process.kill.side_effect = OSError("kill failed")
+            response = io.BytesIO(b"{}")
+            response.status = 200
+            response.__enter__ = lambda: response
+            response.__exit__ = lambda *args: False
+            provider = LocalLlamaServerProvider(
+                runtime, model, root, hashlib.sha256(b"model").hexdigest(),
+                process_factory=lambda **kwargs: process,
+                urlopen_fn=lambda *args, **kwargs: response,
+                port_factory=lambda: 43127,
+            )
+            provider._start_locked()
+            with self.assertRaisesRegex(ChatProviderError, "гарантированно остановить"):
+                provider.close()
+            self.assertIs(provider._process, process)
+            process.poll.side_effect = [None, 0]
+            process.wait.side_effect = None
+            process.kill.side_effect = None
+            provider.close()
+            self.assertIsNone(provider._process)
