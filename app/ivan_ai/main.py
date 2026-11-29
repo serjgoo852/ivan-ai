@@ -1,6 +1,9 @@
 """Minimal desktop host and secure bridge for Ivan AI."""
 from pathlib import Path
+from dataclasses import asdict
 import sys
+
+from .hardware import detect_hardware
 
 import webview
 from .providers import ChatProviderError, OpenAICompatibleChatProvider
@@ -15,8 +18,10 @@ class IvanBridge:
 
     def app_status(self) -> dict[str, object]:
         config = self.chat_provider.configuration()
+        hardware = detect_hardware()
         return {
             "name": "Иван",
+            "hardware": asdict(hardware),
             "version": "0.2.0",
             "mode": "ИИ подключён" if config["configured"] else "Ожидает настройки ИИ",
             "chat_configured": config["configured"],
