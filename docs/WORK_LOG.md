@@ -638,3 +638,20 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 
 ### Следующий шаг
 Подготовить минимальный проверяемый прототип DXGI enumeration для Windows 10/11 (предпочтительно небольшой native helper либо проверенная обёртка), который возвращает список адаптеров, vendor/device IDs, dedicated/shared memory и тип адаптера, с явным unknown при ошибке. Проверить лицензии/размер и тестировать на Windows runner; не добавлять в основной runtime до подтверждения.
+
+
+## 2026-11-29 — контрольная точка 0028: DXGI GPU probe и исправление тестовой изоляции
+
+
+- После checkpoint 0027 добавлен нативный tools/gpu_probe/main.cpp: DXGI перечисляет адаптеры и возвращает JSON с именем, vendor/device IDs, dedicated video/system memory, shared system memory и software flag.
+- Добавлен app/ivan_ai/gpu.py: запускается только фиксированный bundled executable без shell/network, с timeout; JSON полностью валидируется; при отсутствии helper, ошибке, timeout или некорректном выводе GPU-данные остаются unknown.
+- hardware.py подключает GPU probe, отделяет программные адаптеры и выбирает первый физический адаптер как primary. В Settings UI показывается список всех адаптеров.
+- Windows package workflow собирает и включает gpu_probe.exe в _internal/tools/gpu_probe. Windows checks компилируют и запускают helper, проверяют JSON контракт.
+- Кодовые коммиты DXGI: 915d5f10bb85ac2d5ffd6138377361e0d96c018c, 7ce9903ec648644e53564f4a9eca864f9b777d8a, 39fd33a1ea3d511451da8699021881e701eda6e0, 5808225019c949141fe61feb7657705de66868ed, 706d7d3638d92cc3d9b3dd2c7978956423a058cf, d1eb5695720374d556448ff58c50295fcb6d2301, c12ecbeb93fe315959e5cbedffebb66afa41c47f.
+- docs/PROJECT_SPEC.md дополнили будущей лицензией: месячная/годовая/бессрочная; подпись ключей; секрет подписи не попадает в пользовательскую сборку; локальная проверка для offline; реализацию не начинать до отдельного этапа. Commit c906dd450f2ba9d4e298cc2e9b7dd760c8ca1413.
+- GitHub Actions на c906dd4 завершились failure: тесты подменяли os.name в общем модуле os, что влияло на pathlib и приводило к попытке создать WindowsPath на Linux или PosixPath на Windows. Синтаксические проверки прошли; тестовый набор остановился до компиляции DXGI.
+- Исправлено в tests/test_gpu.py: теперь подменяется только ссылка app.ivan_ai.gpu.os через SimpleNamespace, не глобальный os.name. Commit 056a498b51052cd82025607131ed688d0665f0e4.
+- На момент записи Basic checks run 46218673036 и Windows checks run 46218673023 для 056a498 ожидают выполнения. Результат ещё не подтверждён.
+- Физический запуск на ASUS X751SA/другом ПК не выполнялся. Детектор CPU flags и DXGI helper не считать подтверждёнными на пользовательском устройстве.
+- Local-model smoke-test workflow остаётся manual-only и не запускался; llama.cpp/Qwen3 — предварительные кандидаты, не подключены к приложению. Не скачивать/устанавливать runtime или модель на ПК пользователя без отдельного согласованного шага.
+- Следующий шаг: дождаться обоих CI на 056a498; если успешны — зафиксировать checkpoint 0028 окончательно и проверить Windows package workflow на актуальном коде. Затем безопасно продолжить валидацию GPU snapshot и только после этого вернуться к отдельному manual-only local inference smoke-test.
