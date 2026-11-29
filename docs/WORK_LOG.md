@@ -849,3 +849,15 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Следующий этап: более широкий русский диалоговый набор, аудит GGUF metadata/context и runtime settings, проект безопасной интеграции; физический тест ASUS X751SA после отдельного согласования. Не переносить runner RAM/speed на ноутбук.
 - Не менялись app/**, runtime dependencies и пользовательский компьютер. Модель/runtime не добавлялись в установщик.
 - Artifact/run: https://github.com/serjgoo852/ivan-ai/actions/runs/46244128649
+
+
+## 2026-11-29 — контрольная точка 0046: аудит интеграции Qwen3
+
+- Повторно восстановлен актуальный контекст проекта по PROJECT_NOTEBOOK, WORK_LOG и LOCAL_MODEL_RUNTIME_RESEARCH. Подтверждён checkpoint 0045: Qwen3-1.7B Q4_K_M прошла 5/5 smoke checks на GitHub-hosted Windows CPU runner.
+- Проверены реальные исходники main.py и providers.py: pywebview desktop host использует OpenAICompatibleChatProvider через IvanBridge.chat; локального model runtime пока нет. Проверены requirements, текущие тесты, UI и единственный workflow local-model-smoke-test.yml.
+- Добавлен docs/LOCAL_MODEL_INTEGRATION_PLAN.md, commit 09fd6b731d7e8d8ff07cda3e0fec1ece31cf0307. Описаны Qwen3 candidate/SHA, KV-cache estimate, ограничения CI metrics, предлагаемая изоляция llama-server subprocess и security/lifecycle requirements.
+- Предварительная архитектура: app-managed llama-server, bind только 127.0.0.1, временный API key, readiness timeout, корректное завершение процесса, никакого облачного fallback. Пока только план; код приложения не менялся.
+- Зафиксирован расчёт F16 KV cache 112 KiB/token при 28 layers, 8 KV heads, head dim 128: 2K≈224 MiB, 4K≈448 MiB, 8K≈896 MiB, 32K≈3,584 MiB. Требуется подтвердить фактическую GGUF metadata и cache types.
+- Исправлен устаревший заголовок PROJECT_NOTEBOOK, который ошибочно показывал checkpoint 0043 при наличии checkpoint 0045 в конце файла.
+- Проверки кода/CI для нового плана не запускались: изменялась только документация. App, dependencies, установщик и пользовательский компьютер не менялись.
+- Следующий шаг: расширить существующий локальный evaluation workflow и получить transcripts для качественной ручной оценки; отдельно проверить GGUF metadata и llama.cpp v1.1.0 server flags до написания runtime provider.
