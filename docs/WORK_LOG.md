@@ -751,3 +751,22 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Verified exact llama.cpp `v1.1.0` tagged CLI README: `--offline`, `--single-turn`, `--parallel`, `--n-gpu-layers` are supported by the pinned release. Existing manual smoke workflow remains unexecuted.
 - GitHub integration has no workflow-dispatch action, so this run cannot be triggered through the available connector. Direct UI link: https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml. Select `main` and click `Run workflow`; inspect report after completion. No duplicate workflow and no download to user's PC.
 - Next: actual smoke report; then decide whether CPU runtime/model can proceed to controlled integration. No physical ASUS X751SA test.
+
+
+## 2026-11-29 — контрольная точка 0040: исправление качества local model smoke validation
+
+### Выполнено
+- Проанализированы оба smoke run `46234419535` и `46234393225`; оба завершились success по прежнему критерию. Основной лог показал: модель Qwen3 загрузилась с совпавшим SHA-256, llama.cpp CPU CLI собрался, inference завершился с exit code 0 и занял `4.8137462` секунды при установленном outbound firewall block.
+- Обнаружено, что старый тест ошибочно принимал незавершённый текст reasoning за ответ, поскольку проверял только наличие кириллицы. Поле `Peak working set bytes` было пустым.
+- В существующем `.github/workflows/local-model-smoke-test.yml` добавлен `--reasoning off`, prompt на три коротких нумерованных пункта, строгая проверка трёх пунктов в stdout, выборка `PeakWorkingSet64` во время выполнения и после завершения, обязательная проверка ненулевой RAM-метрики, проверка удаления firewall rule.
+- Сохранён manual `workflow_dispatch`; добавлен узкий `push.paths` trigger только при изменении этого workflow-файла, чтобы повторный тест запускался автоматически после его корректировки. Дубликат workflow не создавался.
+- Изменение workflow сохранено commit `484ac38a52afad6ac847899e139c5f1008493ce4`; запись контрольной точки в PROJECT_NOTEBOOK сохранена commit `dcfa81824358c10192c7518430b5fe0e370db4b1`.
+
+### Проверка и ограничения
+- Точный upstream CLI README для llama.cpp tag `v1.1.0` подтверждает поддержку `--reasoning off` и ранее использованных CPU/offline flags.
+- На момент этой записи новые status checks для workflow hardening ещё не были доступны; повторный smoke run не подтверждён. Код теста пока не считать проверенным.
+- PeakWorkingSet64 — максимальный физический working set процесса в байтах; измерение относится к GitHub-hosted Windows runner, а не к ноутбуку пользователя.
+- Product runtime/model по-прежнему не подключён; пользовательский ПК не изменялся; физический ASUS X751SA не тестировался.
+
+### Следующий шаг
+- Проверить автоматический smoke run, вызванный изменением workflow, и изучить artifact: ожидаются три завершённых русских пункта, ненулевая peak working set, exit code 0 и подтверждённое удаление firewall rule. При failure — исправить существующий workflow и повторить узкий тест.
