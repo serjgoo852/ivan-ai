@@ -11,7 +11,6 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import os
 
 
 def main() -> None:
