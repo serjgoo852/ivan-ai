@@ -1,10 +1,11 @@
-import unittest
-from unittest.mock import patch
-from pathlib import Path
 import json
 import subprocess
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from app.ivan_ai.gpu import parse_dxgi_output, detect_gpu_adapters, GpuAdapter
+from app.ivan_ai.gpu import detect_gpu_adapters, parse_dxgi_output
 
 
 class DxgiOutputTests(unittest.TestCase):
@@ -38,24 +39,27 @@ class DxgiOutputTests(unittest.TestCase):
 
 class DxgiExecutionTests(unittest.TestCase):
     def test_non_windows_never_launches_probe(self):
-        with patch("app.ivan_ai.gpu.os.name", "posix"), patch(
+        app_root = Path(".")
+        with patch("app.ivan_ai.gpu.os", SimpleNamespace(name="posix")), patch(
             "app.ivan_ai.gpu.subprocess.run"
         ) as run:
-            self.assertIsNone(detect_gpu_adapters(Path(".")))
+            self.assertIsNone(detect_gpu_adapters(app_root))
             run.assert_not_called()
 
     def test_missing_binary_returns_unknown(self):
-        with patch("app.ivan_ai.gpu.os.name", "nt"), patch.object(
+        app_root = Path(".")
+        with patch("app.ivan_ai.gpu.os", SimpleNamespace(name="nt")), patch.object(
             Path, "is_file", return_value=False
         ), patch("app.ivan_ai.gpu.subprocess.run") as run:
-            self.assertIsNone(detect_gpu_adapters(Path(".")))
+            self.assertIsNone(detect_gpu_adapters(app_root))
             run.assert_not_called()
 
     def test_timeout_returns_unknown(self):
-        with patch("app.ivan_ai.gpu.os.name", "nt"), patch.object(
+        app_root = Path(".")
+        with patch("app.ivan_ai.gpu.os", SimpleNamespace(name="nt")), patch.object(
             Path, "is_file", return_value=True
         ), patch("app.ivan_ai.gpu.subprocess.run", side_effect=subprocess.TimeoutExpired("probe", 3)):
-            self.assertIsNone(detect_gpu_adapters(Path(".")))
+            self.assertIsNone(detect_gpu_adapters(app_root))
 
 
 if __name__ == "__main__":
