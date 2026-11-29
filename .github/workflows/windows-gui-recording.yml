@@ -183,8 +183,15 @@ jobs:
           Start-Sleep -Milliseconds 250
           [void][IvanWindow]::SetForegroundWindow($window)
           [System.Windows.Forms.SendKeys]::SendWait("GUI test 123")
-          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-          "Submitted local GUI chat request at composer position ($x,$y)." | Add-Content evidence/run-details.txt
+          $sendX = [int](($rect.Right - $rect.Left) * 0.95)
+          $sendY = [int](($rect.Bottom - $rect.Top) * 0.90)
+          $globalSendX = $rect.Left + $sendX
+          $globalSendY = $rect.Top + $sendY
+          [void][IvanWindow]::SetCursorPos($globalSendX, $globalSendY)
+          [IvanWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 150
+          [IvanWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+          "Typed GUI test text and clicked submit button at ($sendX,$sendY)." | Add-Content evidence/run-details.txt
           Write-Host "Submitted local GUI chat request."
           for ($i = 1; $i -le 5; $i++) {
             Start-Sleep -Seconds 1
