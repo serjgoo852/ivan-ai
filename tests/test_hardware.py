@@ -114,6 +114,60 @@ class ModelSelectionTests(unittest.TestCase):
         result = select_model_profile(self.hardware(), [oversized, efficient])
         self.assertEqual(result.profile, efficient)
 
+    def test_context_kv_cache_and_runtime_are_included_in_ram_estimate(self):
+        candidate = ModelProfile(
+            "measured-small", min_ram_mb=4096, min_disk_mb=1000,
+            architectures=frozenset({"x64"}),
+            weights_ram_mb=4096, runtime_overhead_ram_mb=512,
+            context_tokens=4096, kv_cache_bytes_per_token=65536,
+        )
+        # 4096 MB weights + 512 MB runtime + 256 MB KV cache.
+        self.assertEqual(candidate.estimated_ram_mb, 4864)
+        result = select_model_profile(
+            self.hardware(ram_available_mb=7000), [candidate], reserve_ram_mb=2048
+        )
+        self.assertEqual(result.profile, candidate)
+
+    def test_context_aware_profile_is_rejected_when_available_ram_is_insufficient(self):
+        candidate = ModelProfile(
+            "measured-small", min_ram_mb=4096, min_disk_mb=1000,
+            architectures=frozenset({"x64"}),
+            weights_ram_mb=4096, runtime_overhead_ram_mb=512,
+            context_tokens=4096, kv_cache_bytes_per_token=65536,
+        )
+        result = select_model_profile(
+            self.hardware(ram_available_mb=6911), [candidate], reserve_ram_mb=2048
+        )
+        self.assertIsNone(result.profile)
+
+    def test_context_aware_profile_requires_total_ram_for_estimate_and_reserve(self):
+        candidate = ModelProfile(
+            "measured-small", min_ram_mb=4096, min_disk_mb=1000,
+            architectures=frozenset({"x64"}),
+            weights_ram_mb=4096, runtime_overhead_ram_mb=512,
+            context_tokens=4096, kv_cache_bytes_per_token=65536,
+        )
+        result = select_model_profile(
+            self.hardware(ram_total_mb=6911, ram_available_mb=7000),
+            [candidate], reserve_ram_mb=2048,
+        )
+        self.assertIsNone(result.profile)
+
+    def test_rejects_partial_model_ram_estimate_metadata(self):
+        with self.assertRaises(ValueError):
+            ModelProfile(
+                "incomplete", min_ram_mb=4096, min_disk_mb=1000,
+                architectures=frozenset({"x64"}), weights_ram_mb=4096,
+            )
+
+    def test_rejects_negative_model_ram_estimate_metadata(self):
+        with self.assertRaises(ValueError):
+            ModelProfile(
+                "invalid", min_ram_mb=4096, min_disk_mb=1000,
+                architectures=frozenset({"x64"}), weights_ram_mb=-1,
+                context_tokens=4096, kv_cache_bytes_per_token=1024,
+            )
+
     def test_rejects_negative_resource_reserves(self):
         with self.assertRaises(ValueError):
             select_model_profile(self.hardware(), [self.small], reserve_ram_mb=-1)
