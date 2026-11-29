@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0052
-**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа, не финально одобренной моделью. Контрольная точка 0052: LocalLlamaServerProvider подключён к выбору provider в desktop host по явной локальной конфигурации; закрытие привязано к событию окна и страховочному finally. Неполная локальная конфигурация завершается ошибкой без cloud fallback; без локальной конфигурации сохраняется прежний OpenAI-compatible provider. Basic checks (63 теста), Windows checks и сборка Windows application folder завершились success. Реальный GUI запуск локального provider и проверка завершения процесса в упакованном приложении ещё не выполнены. Пользовательский компьютер и production installer не менялись.
+**Контрольная точка:** 0053
+**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью. LocalLlamaServerProvider подключён к desktop host по явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует, прежний OpenAI-compatible provider остаётся default без local settings. Исправлена PyInstaller package entrypoint; UI ждёт `pywebviewready`. Basic checks (63 tests), Windows checks, production Windows folder build и packaged GUI local-chat/close test прошли. В GUI CI test использовались только fake server и placeholder model; реальные llama.cpp/Qwen3 ещё не входят в production package. Финальный installer не создан. Пользовательский компьютер и ASUS X751SA не менялись.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -831,3 +831,45 @@
 - После успешного GUI test зафиксировать MP4/artifact и перейти к отдельному этапу поставки настоящего llama.cpp runtime и Qwen3 model. Не устанавливать и не запускать их на пользовательском ASUS без отдельного согласования.
 
 Пользовательский компьютер, production installer и UI в checkpoint 0052 не менялись.
+
+## 10. Текущая контрольная точка 0053 — packaged GUI local chat и lifecycle подтверждены (2026-11-29)
+
+### Что изменено
+- Исправлена PyInstaller entrypoint: добавлены `run_ivan_ai.py` и `app/__init__.py`. Сборка больше не запускает `app/ivan_ai/main.py` как standalone script, что ранее вызывало `attempted relative import with no known parent package`.
+- Обновлены `.github/workflows/windows-package.yml` и `.github/workflows/windows-gui-recording.yml`; Basic/Windows CI дополнительно компилируют `run_ivan_ai.py`.
+- В `ui/app.js` добавлено ожидание `pywebviewready`; send button отключён до готовности Python API. Это исправляет ранний вызов API до его инъекции в WebView.
+- В `app/ivan_ai/main.py` добавлена opt-in диагностика через `IVAN_AI_DIAGNOSTICS_FILE`. Записываются lifecycle события, но не содержимое пользовательских сообщений/ответов.
+- Добавлен `tools/ci_local_provider_smoke.py` и CI-only fake local server/model fixture. В GUI workflow fake server и placeholder включаются только в тестовую сборку; production package их не содержит.
+
+### Подтверждённые проверки
+- HEAD main: `98f534340ac6e405dd3c1d0ee498b020d8eadd6e`.
+- Basic checks `46259303215`: success, 63 tests.
+- Windows checks `46259303222`: success, 63 tests; DXGI probe build/run/output и desktop host import success.
+- Windows package `46258880498`: success; artifact `15309352545` (Windows application folder, около 14.6 MB). Это не финальный installer.
+- Windows GUI recording `46259303211`: success; artifact `15309596851`.
+- Отдельный `LocalLlamaServerProvider` smoke прошёл: authenticated chat, проверка полученного запроса и подтверждённое завершение child process при `close()`.
+- Реальный packaged GUI test: приложение PID `4676`; fake local server PID `4336`; GUI отправил `GUI test 123`, получил ответ и показал его в окне; Alt+F4 закрыл приложение с exit code 0; child PID `4336` завершился.
+- Diagnostics подтверждают `UI_FILE exists=True`, `app_status` invoked/completed, `IvanBridge.chat` вызван с `LocalLlamaServerProvider` и завершился успешно, `IvanBridge.close` invoked/completed, event loop returned.
+- MP4: 18 sec, H.264, 1024×768, 15 fps, 827,880 bytes. Видео проверено; ответ виден на кадре 16. Artifact содержит также screenshot до отправки и текстовые diagnostics.
+
+### Ошибки, исправленные на этом этапе
+- Runner shutdown в ранних GUI runs — переход на windows-2022 и heartbeat output.
+- Console-mode сборка мешала определению GUI окна по PID — финальный GUI build использует windowed mode.
+- Неверный PyInstaller entrypoint — исправлен package-aware root entrypoint.
+- Ранний вызов pywebview API — исправлен через `pywebviewready`.
+- Ошибка GUI test automation: клик ниже textarea и Enter в textarea не отправлял форму; финальный test нажимает кнопку отправки. Run `46259303211` прошёл.
+- Исторические failed runs не удалять и не засчитывать; итоговые success runs перечислены выше.
+
+### Что ещё не сделано
+- В packaged GUI использовался CI fake server и placeholder model. Настоящий llama.cpp/Qwen3 runtime/model ещё не включены в production package.
+- Qwen3-1.7B Q4_K_M не прошла полную качественную оценку; остаётся кандидатом.
+- Финальный `IvanAI_Setup.exe` не создан.
+- Нет теста на физическом ASUS X751SA; пользовательский компьютер не менялся.
+
+### Следующий шаг
+1. Спроектировать поставку настоящего llama.cpp v1.1.0 и Qwen3-1.7B Q4_K_M с SHA-256 verification, проверкой места на диске и явным согласием на загрузку/установку.
+2. Повторить packaged GUI chat/close test с настоящим llama-server и GGUF, а не CI fake server.
+3. Провести расширенную оценку русских диалогов и отдельно оценить resource limits; показатели GitHub runner не переносить на ASUS X751SA.
+4. После этих проверок переходить к финальному installer. Не устанавливать runtime/model на пользовательский ПК и не запускать физический тест ASUS без отдельного согласования.
+
+Пользовательский компьютер, ASUS X751SA и production installer в checkpoint 0053 не менялись.
