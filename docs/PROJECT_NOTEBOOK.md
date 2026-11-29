@@ -1185,3 +1185,12 @@
 - Basic Checks и Windows Checks на commit `7a009c6b` SUCCESS; на commit `88e61324` Basic Checks и Windows Checks SUCCESS. Model assets tests включены в полный Windows suite; итоговый Windows Checks на commit `290f626b` SUCCESS (83 tests).
 
 Текущий следующий шаг: завершить run 46314754180, скачать и осмотреть короткий MP4; затем обновить верхний статус notebook и продолжить downloader design. Никаких моделей не загружалось на ASUS X751SA.
+
+### Дополнение к checkpoint 0068 — короткая запись GUI подтверждена
+
+- Run `46314754180` на commit `d64bd80f644fbfea2d1109522a31a43d95b69412` сначала завершился ошибкой в изолированном `ci_local_provider_smoke.py`: дочерний тестовый fake server завершился во время запуска. Повторный запуск только failed job (`141509415361`) прошёл SUCCESS без изменения кода; smoke прошёл, затем packaged GUI recording также прошёл. Это отмечено как разовый нестабильный запуск CI, не скрыто.
+- Финальный GUI artifact `15331906182` скачан и осмотрен. MP4 H.264, 1024×768, 9.0 s, 180,652 bytes, SHA-256 `edf22f1995c4aa4107fd66876506dbe98c29748d63a0d4d07edbeae29e0c8f3f`. Видеокадры на 2, 5, 7 и 8 секунде проверены: UI виден с начала записи, в финальном кадре остаётся открытый Иван с отправленным `GUI test 123` и ответом «Локальный тестовый сервер Ивана ответил.»; runner desktop/консоль после закрытия приложения в видео не попали.
+- Diagnostics run 46314754180: `LocalLlamaServerProvider` chat completed successfully, app_status refreshed after chat, close completed, pywebview loop returned. Fake server PID 5028 завершился после закрытия окна; app exit code 0; запрос точно получен fake server. Короткая запись подтверждена.
+- Basic Checks run `46314821957` и Windows Checks run `46314821958` на актуальном docs HEAD `8a749615` — SUCCESS. Windows run включает 83 tests, syntax, DXGI build/run/compile/validation и desktop host imports. GUI run `46314754180` SUCCESS после rerun failed job.
+
+Текущий status: permanent data root и offline model verification/install primitives готовы; preliminary catalog создан; настоящая Qwen3 packaged E2E проверена; fake-server GUI harness согласован с data root и выдаёт короткую визуально проверенную запись. Не готовы: сетевой downloader, resume/redirect policy, UI согласия/выбора/удаления моделей, полноценный installer, профиль под ASUS X751SA. Никаких изменений на компьютере пользователя не делалось.
