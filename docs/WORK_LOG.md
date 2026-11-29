@@ -1053,3 +1053,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 3. Expand deterministic Russian evaluation beyond the current five short tasks; retain CPU/offline firewall gate and report time/peak working set. Avoid claiming full language quality from the small suite.
 4. Only after broader tests, design a user-controlled model/runtime download and resource preflight. Do not install on user's PC or test ASUS X751SA without explicit separate agreement; no cloud fallback.
 
+
+
+## 2026-11-29 — контрольная точка 0056: подготовлен следующий этап проверки диалога
+
+- В tools/local_provider_smoke.py (commit c8dbaa638bb2ba031ed2c3319c567bb5ee07fc14) добавлена проверка многошагового русского диалога: модель получает условное слово БЕРЁЗА, подтверждает его, затем должна воспроизвести его из переданной истории сообщений. Скрипт сохраняет transcript JSON без секретов. Это пока подготовленный тест, НЕ подтверждённый реальным запуском модели.
+- На commit c8dbaa63 Basic Checks run 46264829959, Windows Checks run 46264829924 и Windows Package run 46264829901 завершились SUCCESS.
+- Обновление graceful FFmpeg stop в tools/real_model_gui_recording.ps1 (commit 01b88deb2493dbf702e6ae13e8ce5a8a2707e8c8) ещё ожидает полного real-model run 46264401252. На момент этой записи job остаётся на шаге Build llama.cpp CPU CLI and server; новые видео и multi-turn проверки ещё не запускались.
+- Изменённый multi-turn smoke script пока не добавлен в paths trigger и JSON transcript пока не включён в artifact list существующего workflow. Не считать его выполненным; после завершения run 46264401252 добавить trigger и artifact path, затем запустить real-model workflow.
+- Следующий шаг: дождаться результата run 46264401252, проверить короткую MP4 запись; затем включить multi-turn script в существующий local-model workflow, сохранить transcript в artifact, повторить реальный Qwen3 provider smoke и оценить ответы. Не создавать workflow-дубликаты.
+- Никаких изменений на пользовательском компьютере и ASUS X751SA не выполнялось. Qwen3-1.7B остаётся кандидатом; облачный fallback запрещён.
+
