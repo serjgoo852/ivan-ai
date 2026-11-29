@@ -6,8 +6,8 @@ This is an evidence register, not an approved installer manifest. A model must n
 
 | Model file | Published file size | SHA-256 | License | Current evidence | Status |
 |---|---:|---|---|---|---|
-| Qwen3-0.6B-Q4_0.gguf | 429 MB | `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4` | Apache-2.0 | 4/5 deterministic Russian checks in completed CI baseline; exact output-format check failed | Baseline only; not a production recommendation |
-| Qwen3-1.7B-Q4_K_M.gguf | 1.28 GB | `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5` | Apache-2.0 | 5/5 deterministic Russian checks and real LocalLlamaServerProvider E2E on GitHub-hosted Windows runner | Leading technical candidate; not approved for target hardware |
+| Qwen3-0.6B-Q4_0.gguf | 428,970,080 bytes (429 MB) | `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4` | Apache-2.0 | 4/5 deterministic Russian checks in completed CI baseline; exact output-format check failed | Baseline only; not a production recommendation |
+| Qwen3-1.7B-Q4_K_M.gguf | 1,282,439,264 bytes (1.28 GB) | `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5` | Apache-2.0 | 5/5 deterministic Russian checks and real LocalLlamaServerProvider E2E on GitHub-hosted Windows runner | Leading technical candidate; not approved for target hardware |
 
 Sources:
 - [ggml-org/Qwen3-0.6B-GGUF model card](https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF) — repository license and model metadata.
@@ -40,3 +40,15 @@ The completed real-model run `46278931754` recorded the peak working set of the 
 | Qwen3-1.7B Q4_K_M | 1,931,599,872 bytes | 5/5 |
 
 These figures are **not** whole desktop-application memory measurements, minimum system RAM requirements, or measurements on the user's ASUS X751SA. They must not be used as device compatibility claims. The 1.7B model also passed the real packaged-GUI arithmetic smoke test, local provider lifecycle, loopback-only server binding, API-key rejection/acceptance, and clean shutdown. This remains a smoke gate, not a full language-quality approval.
+
+
+## Pinned download manifest
+
+The exact file sizes and hashes are pinned in `app/ivan_ai/model_manifest.py`. The two entries are still candidates only; importing the manifest does not download anything, and no UI currently invokes the downloader.
+
+The source is the ggml-org Hugging Face repository. The redirect allowlist follows the current official Hub download documentation and includes the documented US/EU Xet and CDN hosts. Hugging Face explicitly notes that these hosts may change; update the allowlist from the official documentation / machine-readable metadata before a future release rather than silently broadening it to arbitrary hosts.
+
+- Qwen3-0.6B pointer metadata: size 428,970,080 bytes and SHA-256 `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`.
+- Qwen3-1.7B pointer metadata: size 1,282,439,264 bytes and SHA-256 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`.
+- Official download redirect host guidance: `https://huggingface.co/docs/hub/models-downloading`; machine-readable metadata: `https://huggingface.co/.well-known/meta.json`.
+
