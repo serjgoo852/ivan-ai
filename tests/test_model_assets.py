@@ -1,5 +1,6 @@
 """Tests for preflight and atomic installation of verified model files."""
 import hashlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,9 @@ from collections import namedtuple
 from app.ivan_ai.model_assets import (
     ModelAssetSpec,
     check_model_storage,
+    DownloadCancelled,
+    ModelDownloadError,
+    download_model_asset,
     install_verified_model,
     verify_model_file,
 )
@@ -108,6 +112,171 @@ class ModelAssetInstallTests(unittest.TestCase):
         destination.write_bytes(self.payload)
         with self.assertRaisesRegex(ValueError, "separate file"):
             install_verified_model(destination, self.root, self.spec)
+
+
+
+class FakeDownloadResponse(io.BytesIO):
+    def __init__(self, payload, status=200, headers=None):
+        super().__init__(payload)
+        self.status = status
+        self.headers = headers or {}
+
+    def getcode(self):
+        return self.status
+
+
+class FakeOpener:
+    def __init__(self, response):
+        self.response = response
+        self.request = None
+        self.timeout = None
+
+    def open(self, request, timeout):
+        self.request = request
+        self.timeout = timeout
+        return self.response
+
+
+class ModelAssetDownloadTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.payload = b"small model fixture"
+        self.spec = ModelAssetSpec(
+            "download-test.gguf",
+            len(self.payload),
+            hashlib.sha256(self.payload).hexdigest(),
+            "Apache-2.0",
+            "https://huggingface.co/example/model/resolve/main/download-test.gguf",
+            ("huggingface.co", "cdn-lfs.huggingface.co"),
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_download_verifies_and_promotes_file_with_progress(self):
+        response = FakeDownloadResponse(
+            self.payload,
+            headers={"Content-Length": str(len(self.payload))},
+        )
+        opener = FakeOpener(response)
+        progress = []
+        result = download_model_asset(
+            self.spec, self.root, opener=opener, reserve_bytes=0,
+            progress_callback=lambda current, total: progress.append((current, total)),
+        )
+        self.assertEqual(result.read_bytes(), self.payload)
+        self.assertEqual(opener.request.full_url, self.spec.source_url)
+        self.assertEqual(opener.request.get_header("Accept-encoding"), "identity")
+        self.assertEqual(progress[-1], (len(self.payload), len(self.payload)))
+        self.assertFalse((self.root / ".downloads" / (self.spec.filename + ".part")).exists())
+
+    def test_download_resumes_partial_file_with_http_range(self):
+        downloads = self.root / ".downloads"
+        downloads.mkdir()
+        staged = downloads / (self.spec.filename + ".part")
+        split = 5
+        staged.write_bytes(self.payload[:split])
+        response = FakeDownloadResponse(
+            self.payload[split:],
+            status=206,
+            headers={
+                "Content-Range": "bytes {}-{}/{}".format(split, len(self.payload) - 1, len(self.payload)),
+                "Content-Length": str(len(self.payload) - split),
+            },
+        )
+        opener = FakeOpener(response)
+        result = download_model_asset(self.spec, self.root, opener=opener, reserve_bytes=0)
+        self.assertEqual(opener.request.get_header("Range"), "bytes={}-".format(split))
+        self.assertEqual(result.read_bytes(), self.payload)
+
+    def test_server_ignoring_range_restarts_partial_download(self):
+        downloads = self.root / ".downloads"
+        downloads.mkdir()
+        staged = downloads / (self.spec.filename + ".part")
+        staged.write_bytes(b"old partial")
+        response = FakeDownloadResponse(
+            self.payload,
+            status=200,
+            headers={"Content-Length": str(len(self.payload))},
+        )
+        result = download_model_asset(self.spec, self.root, opener=FakeOpener(response), reserve_bytes=0)
+        self.assertEqual(result.read_bytes(), self.payload)
+
+    def test_cancel_keeps_partial_data_for_resume(self):
+        downloads = self.root / ".downloads"
+        downloads.mkdir()
+        staged = downloads / (self.spec.filename + ".part")
+        staged.write_bytes(b"partial")
+        response = FakeDownloadResponse(
+            self.payload[len(b"partial"):],
+            status=206,
+            headers={
+                "Content-Range": "bytes {}-{}/{}".format(
+                    len(b"partial"), len(self.payload) - 1, len(self.payload)
+                ),
+                "Content-Length": str(len(self.payload) - len(b"partial")),
+            },
+        )
+        cancel = type("Cancel", (), {"is_set": lambda self: True})()
+        with self.assertRaises(DownloadCancelled):
+            download_model_asset(self.spec, self.root, opener=FakeOpener(response), cancel_event=cancel, reserve_bytes=0)
+        self.assertEqual(staged.read_bytes(), b"partial")
+        self.assertFalse((self.root / self.spec.filename).exists())
+
+    def test_incomplete_download_keeps_partial_file(self):
+        partial = self.payload[:4]
+        response = FakeDownloadResponse(
+            partial,
+            status=200,
+            headers={"Content-Length": str(len(self.payload))},
+        )
+        with self.assertRaises(ModelDownloadError):
+            download_model_asset(self.spec, self.root, opener=FakeOpener(response), reserve_bytes=0)
+        staged = self.root / ".downloads" / (self.spec.filename + ".part")
+        self.assertEqual(staged.read_bytes(), partial)
+        self.assertFalse((self.root / self.spec.filename).exists())
+
+    def test_bad_hash_removes_corrupt_partial_and_does_not_install(self):
+        response = FakeDownloadResponse(
+            b"x" * len(self.payload),
+            headers={"Content-Length": str(len(self.payload))},
+        )
+        with self.assertRaisesRegex(ModelDownloadError, "SHA-256"):
+            download_model_asset(self.spec, self.root, opener=FakeOpener(response), reserve_bytes=0)
+        staged = self.root / ".downloads" / (self.spec.filename + ".part")
+        self.assertFalse(staged.exists())
+        self.assertFalse((self.root / self.spec.filename).exists())
+
+    def test_source_must_be_https_and_allowlisted(self):
+        with self.assertRaises(ValueError):
+            ModelAssetSpec(
+                "unsafe.gguf", 4, "0" * 64, "Apache-2.0",
+                "http://huggingface.co/model.gguf", ("huggingface.co",),
+            )
+        with self.assertRaises(ValueError):
+            ModelAssetSpec(
+                "unsafe.gguf", 4, "0" * 64, "Apache-2.0",
+                "https://evil.example/model.gguf", ("huggingface.co",),
+            )
+
+    def test_redirect_handler_rejects_untrusted_or_downgrade_redirect(self):
+        from urllib.request import Request
+        from app.ivan_ai.model_assets import _AllowlistedRedirectHandler
+        handler = _AllowlistedRedirectHandler(("huggingface.co", "cdn-lfs.huggingface.co"))
+        request = Request(self.spec.source_url)
+        allowed = handler.redirect_request(
+            request, None, 302, "Found", {}, "https://cdn-lfs.huggingface.co/file"
+        )
+        self.assertIsNotNone(allowed)
+        with self.assertRaises(ModelDownloadError):
+            handler.redirect_request(
+                request, None, 302, "Found", {}, "https://evil.example/file"
+            )
+        with self.assertRaises(ModelDownloadError):
+            handler.redirect_request(
+                request, None, 302, "Found", {}, "http://huggingface.co/file"
+            )
 
 
 if __name__ == "__main__":
