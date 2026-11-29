@@ -108,6 +108,7 @@ jobs:
           $requestFile = Join-Path (Get-Location) "evidence/fake-server-request.txt"
           $diagnosticsFile = Join-Path (Get-Location) "evidence/ivan-diagnostics.txt"
           Remove-Item $pidFile, $requestFile, $diagnosticsFile -Force -ErrorAction SilentlyContinue
+          $env:IVAN_AI_DATA_ROOT = Join-Path (Get-Location) "dist/IvanAI/_internal"
           $env:IVAN_AI_LOCAL_RUNTIME = "ci-fake-server/IvanFakeLocalServer.exe"
           $env:IVAN_AI_LOCAL_MODEL = "ci-placeholder.gguf"
           $env:IVAN_AI_LOCAL_MODEL_SHA256 = $env:IVAN_CI_MODEL_SHA256
