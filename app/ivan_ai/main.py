@@ -112,13 +112,14 @@ class IvanBridge:
             return {"ok": False, "error": "Внутренняя ошибка Ивана. Подробности не записаны в чат."}
 
 
-def main() -> None:
+def main(webview_module=None) -> None:
     if not UI_FILE.is_file():
         raise FileNotFoundError(f"Interface file not found: {UI_FILE}")
-    try:
-        import webview as webview_module
-    except ImportError as exc:
-        raise RuntimeError("pywebview is required to launch the desktop application.") from exc
+    if webview_module is None:
+        try:
+            import webview as webview_module
+        except ImportError as exc:
+            raise RuntimeError("pywebview is required to launch the desktop application.") from exc
     bridge = IvanBridge()
     try:
         window = webview_module.create_window(
