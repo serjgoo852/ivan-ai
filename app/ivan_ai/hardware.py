@@ -12,6 +12,8 @@ import platform
 import shutil
 from pathlib import Path
 
+from .gpu import GpuAdapter, detect_gpu_adapters
+
 
 @dataclass(frozen=True)
 class HardwareProfile:
@@ -25,6 +27,7 @@ class HardwareProfile:
     cpu_features: frozenset[str] | None = None
     gpu_name: str | None = None
     gpu_vram_mb: int | None = None
+    gpu_adapters: tuple[GpuAdapter, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -118,9 +121,13 @@ def _native_machine() -> str:
     return platform.machine()
 
 
-def detect_hardware(data_dir: str | Path | None = None) -> HardwareProfile:
+def detect_hardware(data_dir: str | Path | None = None, app_root: str | Path | None = None) -> HardwareProfile:
     """Collect a local, best-effort snapshot without external dependencies."""
     total, available = _windows_memory_mb()
+    root = Path(app_root) if app_root is not None else Path(__file__).resolve().parents[2]
+    adapters = detect_gpu_adapters(root)
+    physical_adapters = tuple(item for item in adapters or () if not item.software)
+    primary_gpu = physical_adapters[0] if physical_adapters else None
     disk_free = None
     try:
         target = Path(data_dir) if data_dir else Path.home()
