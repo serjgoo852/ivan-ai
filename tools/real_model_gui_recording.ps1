@@ -80,7 +80,15 @@ public static class IvanRealModelWindow {
   $console = [IvanRealModelWindow]::GetConsoleWindow()
   if ($console -ne [IntPtr]::Zero) { [void][IvanRealModelWindow]::ShowWindow($console, 0) }
   $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "12", "-i", "desktop", "-t", "240", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
-  $recorder = Start-Process -FilePath $ffmpeg -ArgumentList $recorderArgs -PassThru -WindowStyle Hidden
+  $recorderInfo = [System.Diagnostics.ProcessStartInfo]::new()
+  $recorderInfo.FileName = $ffmpeg
+  $recorderInfo.UseShellExecute = $false
+  $recorderInfo.CreateNoWindow = $true
+  $recorderInfo.RedirectStandardInput = $true
+  foreach ($argument in $recorderArgs) { [void]$recorderInfo.ArgumentList.Add([string]$argument) }
+  $recorder = [System.Diagnostics.Process]::new()
+  $recorder.StartInfo = $recorderInfo
+  if (-not $recorder.Start()) { throw "Could not start FFmpeg desktop recorder." }
   Start-Sleep -Seconds 2
 
   $appPath = Join-Path $root "dist/IvanAI/IvanAI.exe"
@@ -182,12 +190,12 @@ public static class IvanRealModelWindow {
   Write-Report "PASS: packaged Ivan AI closed with exit code 0; llama-server child PID $childPid exited."
   if (Test-Path $diagnostics) { Get-Content $diagnostics | Add-Content $report }
 
-  for ($i = 0; $i -lt 260; $i++) {
-    $recorder.Refresh()
-    if ($recorder.HasExited) { break }
-    Start-Sleep -Seconds 1
+  if (-not $recorder.HasExited) {
+    $recorder.StandardInput.WriteLine("q")
+    $recorder.StandardInput.Flush()
+    if (-not $recorder.WaitForExit(30000)) { throw "MP4 recorder did not finalize after the desktop test." }
   }
-  if (-not $recorder.HasExited) { Stop-Process -Id $recorder.Id -Force -ErrorAction SilentlyContinue; throw "MP4 recorder did not finish." }
+  if ($recorder.ExitCode -ne 0) { throw "FFmpeg recorder exited with code $($recorder.ExitCode)." }
   if (!(Test-Path $video)) { throw "MP4 recording was not created." }
   $probe = & $ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=noprint_wrappers=1 $video
   if ($LASTEXITCODE -ne 0) { throw "ffprobe could not validate the real-model GUI MP4." }
@@ -210,10 +218,19 @@ finally {
     if ($remaining) { Stop-Process -Id $childPid -Force -ErrorAction SilentlyContinue }
   }
   if ($recorder) {
-    $recorder.Refresh()
-    if (-not $recorder.HasExited -and (Test-Path $video)) {
-      # The recorder is normally allowed to finish its fixed-length capture.
-      Write-Report "Recorder process remained active at cleanup; MP4 validation above determines evidence validity."
+    try {
+      if (-not $recorder.HasExited) {
+        $recorder.StandardInput.WriteLine("q")
+        $recorder.StandardInput.Flush()
+        if (-not $recorder.WaitForExit(30000)) {
+          Stop-Process -Id $recorder.Id -Force -ErrorAction SilentlyContinue
+          Write-Report "WARNING: FFmpeg recorder required forced cleanup; inspect MP4 validity."
+        }
+      }
     }
+    catch {
+      Write-Report "WARNING: FFmpeg recorder cleanup reported: $($_.Exception.Message)"
+    }
+    $recorder.Dispose()
   }
 }
