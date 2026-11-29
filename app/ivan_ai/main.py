@@ -33,7 +33,7 @@ def _write_diagnostic(message: str) -> None:
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("a", encoding="utf-8") as stream:
-            stream.write(message.rstrip() + "\\n")
+            stream.write(message.rstrip() + "\n")
     except OSError:
         pass
 
