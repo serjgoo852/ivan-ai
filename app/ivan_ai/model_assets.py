@@ -12,6 +12,10 @@ import os
 from pathlib import Path
 import re
 import shutil
+from typing import Callable
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -28,6 +32,8 @@ class ModelAssetSpec:
     size_bytes: int
     sha256: str
     license_id: str
+    source_url: str = ""
+    allowed_hosts: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if (
@@ -45,6 +51,17 @@ class ModelAssetSpec:
             raise ValueError("sha256 must contain exactly 64 hexadecimal characters")
         if not isinstance(self.license_id, str) or not self.license_id.strip():
             raise ValueError("license_id is required")
+        if self.source_url or self.allowed_hosts:
+            parsed = urlsplit(self.source_url)
+            hosts = {host.lower() for host in self.allowed_hosts}
+            if (
+                parsed.scheme != "https"
+                or not parsed.hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.hostname.lower() not in hosts
+            ):
+                raise ValueError("source_url must be HTTPS and use an explicitly allowed host")
 
 
 def check_model_storage(
@@ -119,3 +136,154 @@ def install_verified_model(
         # The atomic rename already succeeded; the file remains verifiable.
         pass
     return destination
+
+class DownloadCancelled(RuntimeError):
+    """Raised when a user cancels a model download; the partial file is retained."""
+
+
+class ModelDownloadError(RuntimeError):
+    """A safe, user-displayable model download failure."""
+
+
+class _AllowlistedRedirectHandler(HTTPRedirectHandler):
+    def __init__(self, allowed_hosts: tuple[str, ...]):
+        super().__init__()
+        self._allowed_hosts = {host.lower() for host in allowed_hosts}
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlsplit(newurl)
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.hostname.lower() not in self._allowed_hosts
+        ):
+            raise ModelDownloadError("Сервер загрузки перенаправил запрос на недоверенный адрес.")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def download_model_asset(
+    spec: ModelAssetSpec,
+    managed_root: str | Path,
+    *,
+    cancel_event=None,
+    progress_callback: Callable[[int, int], None] | None = None,
+    opener=None,
+    timeout: float = 30.0,
+    reserve_bytes: int = _DEFAULT_FREE_SPACE_RESERVE,
+) -> Path:
+    """Download an allowlisted HTTPS model with resume and verified promotion.
+
+    This function performs no consent UI; the caller must invoke it only after
+    the user explicitly accepts the model, license, size, and destination.
+    Interrupted downloads remain as a .part file and can be resumed later.
+    """
+    if not spec.source_url or not spec.allowed_hosts:
+        raise ValueError("A fixed HTTPS source URL and host allowlist are required")
+    root = Path(managed_root).expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    check_model_storage(root, spec.size_bytes, reserve_bytes=reserve_bytes)
+
+    downloads_dir = root / ".downloads"
+    downloads_dir.mkdir(parents=True, exist_ok=True)
+    downloads_root = downloads_dir.resolve()
+    if not downloads_root.is_relative_to(root):
+        raise ValueError("Download staging directory must stay inside managed storage")
+    staged = (downloads_root / (spec.filename + ".part")).resolve()
+    if not staged.is_relative_to(root):
+        raise ValueError("Staged model path must stay inside managed storage")
+    destination = (root / spec.filename).resolve()
+    if not destination.is_relative_to(root):
+        raise ValueError("Model destination must stay inside managed storage")
+    if destination.exists():
+        raise FileExistsError("A model file already exists; explicit replacement is required")
+
+    offset = staged.stat().st_size if staged.is_file() else 0
+    if offset > spec.size_bytes:
+        staged.unlink(missing_ok=True)
+        raise ModelDownloadError("Частичный файл больше ожидаемого размера; загрузка сброшена.")
+    if offset == spec.size_bytes:
+        try:
+            verify_model_file(staged, spec)
+        except (OSError, ValueError):
+            staged.unlink(missing_ok=True)
+            raise ModelDownloadError("Готовый частичный файл не прошёл проверку; загрузите модель заново.") from None
+        return install_verified_model(staged, root, spec)
+
+    parsed = urlsplit(spec.source_url)
+    if parsed.scheme != "https" or parsed.hostname.lower() not in {h.lower() for h in spec.allowed_hosts}:
+        raise ValueError("Model source is not in the HTTPS host allowlist")
+    request = Request(spec.source_url, headers={"Accept-Encoding": "identity"})
+    if offset:
+        request.add_header("Range", "bytes={}-".format(offset))
+    active_opener = opener or build_opener(_AllowlistedRedirectHandler(spec.allowed_hosts))
+
+    try:
+        response = active_opener.open(request, timeout=timeout)
+    except HTTPError as exc:
+        raise ModelDownloadError("Сервер загрузки вернул HTTP {}.".format(exc.code)) from None
+    except (URLError, TimeoutError, OSError):
+        raise ModelDownloadError("Не удалось подключиться к источнику модели. Частичная загрузка сохранена.") from None
+
+    with response:
+        status = getattr(response, "status", response.getcode())
+        if status == 206:
+            content_range = response.headers.get("Content-Range", "")
+            match = re.fullmatch(r"bytes (\\d+)-(\\d+)/(\\d+)", content_range.strip())
+            if not match or int(match.group(1)) != offset or int(match.group(3)) != spec.size_bytes:
+                raise ModelDownloadError("Источник вернул некорректный диапазон данных для продолжения загрузки.")
+            mode = "ab" if offset else "wb"
+        elif status == 200:
+            offset = 0
+            mode = "wb"
+        else:
+            raise ModelDownloadError("Источник модели вернул неожиданный HTTP статус {}.".format(status))
+
+        content_length = response.headers.get("Content-Length")
+        if content_length is not None:
+            try:
+                declared_length = int(content_length)
+            except ValueError:
+                raise ModelDownloadError("Источник модели сообщил некорректный размер ответа.") from None
+            if declared_length != spec.size_bytes - offset:
+                raise ModelDownloadError("Размер ответа источника не совпадает с манифестом модели.")
+
+        downloaded = offset
+        with staged.open(mode) as stream:
+            while True:
+                if cancel_event is not None and cancel_event.is_set():
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                    raise DownloadCancelled("Загрузка модели отменена; частичный файл сохранён.")
+                try:
+                    chunk = response.read(1024 * 1024)
+                except OSError:
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                    raise ModelDownloadError("Соединение прервано; частичная загрузка сохранена.") from None
+                if not chunk:
+                    break
+                downloaded += len(chunk)
+                if downloaded > spec.size_bytes:
+                    stream.close()
+                    staged.unlink(missing_ok=True)
+                    raise ModelDownloadError("Источник передал больше данных, чем указано в манифесте.")
+                stream.write(chunk)
+                if progress_callback is not None:
+                    progress_callback(downloaded, spec.size_bytes)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+    if downloaded != spec.size_bytes:
+        raise ModelDownloadError(
+            "Загрузка неполная: получено {} из {} байт. Частичный файл сохранён для продолжения.".format(
+                downloaded, spec.size_bytes
+            )
+        )
+    try:
+        verify_model_file(staged, spec)
+    except (OSError, ValueError):
+        staged.unlink(missing_ok=True)
+        raise ModelDownloadError("Загруженная модель не прошла проверку размера или SHA-256.") from None
+    return install_verified_model(staged, root, spec)
