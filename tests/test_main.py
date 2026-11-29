@@ -1,0 +1,132 @@
+"""Desktop host provider selection and shutdown lifecycle tests."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from app.ivan_ai import main as main_module
+from app.ivan_ai.providers import (
+    ChatProviderError,
+    LocalLlamaServerProvider,
+    OpenAICompatibleChatProvider,
+)
+
+
+class ProviderSelectionTests(unittest.TestCase):
+    def test_keeps_existing_openai_compatible_provider_when_local_mode_is_not_requested(self):
+        provider = main_module.create_chat_provider(environ={
+            "IVAN_AI_BASE_URL": "https://example.invalid/v1",
+            "IVAN_AI_MODEL": "existing-model",
+        })
+        self.assertIsInstance(provider, OpenAICompatibleChatProvider)
+        self.assertEqual(provider.configuration()["model"], "existing-model")
+
+    def test_explicit_local_configuration_selects_managed_local_provider(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "runtime" / "llama-server.exe"
+            model = root / "models" / "qwen.gguf"
+            runtime.parent.mkdir()
+            model.parent.mkdir()
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = main_module.create_chat_provider(
+                environ={
+                    main_module.LOCAL_RUNTIME_ENV: "runtime/llama-server.exe",
+                    main_module.LOCAL_MODEL_ENV: "models/qwen.gguf",
+                    main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
+                    main_module.LOCAL_CONTEXT_SIZE_ENV: "2048",
+                },
+                app_root=root,
+            )
+            self.assertIsInstance(provider, LocalLlamaServerProvider)
+            self.assertTrue(provider.configuration()["local"])
+            self.assertTrue(provider.configuration()["configured"])
+            self.assertEqual(provider.configuration()["model"], "qwen.gguf")
+
+    def test_partial_local_configuration_fails_without_remote_fallback(self):
+        with self.assertRaisesRegex(ChatProviderError, "задайте runtime, model и SHA-256"):
+            main_module.create_chat_provider(environ={
+                main_module.LOCAL_RUNTIME_ENV: "runtime/llama-server.exe",
+                "IVAN_AI_BASE_URL": "https://remote.example/v1",
+                "IVAN_AI_MODEL": "remote-model",
+            })
+
+    def test_local_paths_outside_application_root_are_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with self.assertRaisesRegex(ChatProviderError, "Параметры локальной модели некорректны"):
+                main_module.create_chat_provider(
+                    environ={
+                        main_module.LOCAL_RUNTIME_ENV: str(root.parent / "llama-server.exe"),
+                        main_module.LOCAL_MODEL_ENV: "model.gguf",
+                        main_module.LOCAL_MODEL_SHA256_ENV: "0" * 64,
+                    },
+                    app_root=root,
+                )
+
+
+class DesktopLifecycleTests(unittest.TestCase):
+    def test_bridge_close_is_idempotent(self):
+        provider = Mock()
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        bridge.close()
+        bridge.close()
+        provider.close.assert_called_once()
+
+    def test_main_closes_provider_on_window_close_and_finally(self):
+        class Event:
+            def __init__(self):
+                self.callback = None
+
+            def __iadd__(self, callback):
+                self.callback = callback
+                return self
+
+            def fire(self):
+                return self.callback()
+
+        class Window:
+            def __init__(self):
+                self.events = type("Events", (), {"closing": Event()})()
+
+        with tempfile.TemporaryDirectory() as folder:
+            ui_file = Path(folder) / "index.html"
+            ui_file.write_text("<html></html>", encoding="utf-8")
+            provider = Mock()
+            bridge = main_module.IvanBridge(chat_provider=provider)
+            window = Window()
+            fake_webview = Mock()
+            fake_webview.create_window.return_value = window
+            fake_webview.start.side_effect = lambda **kwargs: window.events.closing.fire()
+            with (
+                patch.object(main_module, "UI_FILE", ui_file),
+                patch.object(main_module, "webview", fake_webview),
+                patch.object(main_module, "IvanBridge", return_value=bridge),
+            ):
+                main_module.main()
+            provider.close.assert_called_once()
+            self.assertIs(fake_webview.create_window.call_args.kwargs["js_api"], bridge)
+
+    def test_main_closes_provider_if_gui_start_raises(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ui_file = Path(folder) / "index.html"
+            ui_file.write_text("<html></html>", encoding="utf-8")
+            provider = Mock()
+            bridge = main_module.IvanBridge(chat_provider=provider)
+            fake_webview = Mock()
+            fake_webview.create_window.return_value = Mock()
+            fake_webview.start.side_effect = RuntimeError("GUI startup failed")
+            with (
+                patch.object(main_module, "UI_FILE", ui_file),
+                patch.object(main_module, "webview", fake_webview),
+                patch.object(main_module, "IvanBridge", return_value=bridge),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "GUI startup failed"):
+                    main_module.main()
+            provider.close.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
