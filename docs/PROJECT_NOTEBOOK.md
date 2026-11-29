@@ -873,3 +873,35 @@
 4. После этих проверок переходить к финальному installer. Не устанавливать runtime/model на пользовательский ПК и не запускать физический тест ASUS без отдельного согласования.
 
 Пользовательский компьютер, ASUS X751SA и production installer в checkpoint 0053 не менялись.
+
+
+## 2026-11-29 — контрольная точка 0054: подготовлен packaged GUI-тест с настоящей Qwen3 и обязательной MP4-записью
+
+### Восстановление и проверка предыдущего результата
+- Перед продолжением прочитаны оба существующих журнала и текущие workflow/provider/desktop host. HEAD до этой работы: 5963783483a76800bf446085b44a106c9057dcc9, checkpoint 0053.
+- Повторный запуск fake GUI smoke не выполнялся: он уже прошёл на run 46259303211.
+- Из GitHub Actions artifact 15309596851 скачан и распакован прежний MP4. Файл проверен через ffprobe: H.264, 1024×768, 18 секунд. Последний кадр просмотрен: в окне виден ответ «Локальный тестовый сервер Ивана ответил». Это запись интерфейса и fake server, не настоящей Qwen3. Видео приложено пользователю в текущем чате как ivan-ai-windows-gui.mp4.
+
+### Новая работа
+- Добавлен tools/real_model_gui_recording.ps1 (commit d0fa84ad84e3908e12a7780be5a977994c3f0ac4). Скрипт предназначен для CI: проверяет SHA-256 настоящего GGUF, собирает packaged Ivan AI, помещает llama-server и его DLL, а также Qwen3-1.7B Q4_K_M в managed _internal/local-model, задаёт явную локальную конфигурацию без cloud fallback, запускает desktop GUI, вводит русское сообщение, ждёт успешного возврата LocalLlamaServerProvider, проверяет child process, закрывает окно и проверяет завершение сервера. Создаёт MP4 и скриншоты до/после чата, проверяет видео ffprobe.
+- Расширен существующий .github/workflows/local-model-smoke-test.yml (commit eb9388c205d218782aa224284073bb1c08909982): runner закреплён на windows-2022, timeout увеличен до 55 минут, добавлен trigger по helper script, FFmpeg и шаг packaged GUI с настоящим runtime/model, artifact IvanAI-Real-Qwen3-GUI-<run_id> сохраняет видео и диагностику 7 дней. Новый workflow не создавался.
+- Модель используется только на GitHub-hosted CI. Runtime/model не добавляются в production Windows package и не устанавливаются на компьютер пользователя.
+
+### Статус проверок на момент записи
+- Новые изменения пока не имеют подтверждённого результата CI. Создание script и workflow — факт; успешное выполнение real-model GUI, получение русского ответа, MP4 и закрытие child process ещё НЕ подтверждены. Не считать checkpoint завершённым до анализа run и артефакта.
+- Существующие Basic/Windows checks на HEAD 0053 были success; после нового workflow commit требуется проверить новые запуски.
+
+### Ошибки/ограничения, которые нужно проверить в первом запуске
+- PowerShell GUI automation и clipboard Unicode в Windows runner.
+- Наличие всех DLL, необходимых llama-server.exe, после копирования в managed directory.
+- PyInstaller onedir path: sys._MEIPASS должен совпасть с dist/IvanAI/_internal, чтобы runtime/model paths оставались внутри managed root.
+- Реальный запуск Qwen3 может занять время; provider startup timeout остаётся 180 секунд, ожидание GUI chat — 4 минуты.
+- MP4 фиксированной длительности до 240 секунд; проверить, что в кадрах действительно виден ответ модели, а не только факт успешного Python call.
+- В случае любой ошибки сохранить diagnostics и MP4, исправить helper/workflow, повторить только необходимые проверки и записать неудачный run.
+
+### Следующий шаг
+1. Получить run, автоматически созданный после workflow commit eb9388c, и проверить Basic/Windows/local-model workflow statuses.
+2. Если local-model job прошёл, скачать artifact, проверить MP4/скриншот после чата и подтвердить, что на экране реальный ответ Qwen3; проверить run-details, diagnostics и завершение PID llama-server.
+3. Если упал — изучить точный step/log, исправить helper и обновить оба журнала, не заявляя успех.
+4. Только после реального GUI proof переходить к расширенной оценке русского диалога и управляемой поставке runtime/model. Не трогать пользовательский ПК и ASUS X751SA.
+
