@@ -902,3 +902,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - CI runs 46253240358 (Windows checks) и 46253240325 (basic checks) запущены на commit 8734924a5da1941da4b4f912f4cc6143046f2fe2. На момент записи в обоих ещё выполнялась установка зависимостей; результаты тестов не подтверждены.
 - Это промежуточный isolated provider, не завершённая интеграция: IvanBridge/UI его пока не используют; close() пока не подключён к событию закрытия окна; runtime/model не входят в установщик и не загружались на ПК пользователя.
 - Следующий шаг: дождаться CI. При успехе добавить tests на startup timeout, process early-exit, graceful shutdown timeout/kill fallback и затем выполнить контролируемое реальное round-trip тестирование provider с llama-server на CI. После этих gates — интеграция с desktop host и window-close lifecycle.
+
+
+## 2026-11-29 — контрольная точка 0050: provider integration gate и lifecycle tests
+
+- Добавлен tools/local_provider_smoke.py и шаг в существующий .github/workflows/local-model-smoke-test.yml для реального end-to-end запуска LocalLlamaServerProvider с llama-server v1.1.0 и Qwen3-1.7B GGUF. Проверяются chat response, provider running status и close(). Нового workflow не создавали.
+- Commit script: 8a6250c48273c28d695802a07d5a8d16c65cd5e2; workflow commit: f2eb99fa0aa48966e3173433c11348d7caea79cb.
+- Добавлены unit tests для startup timeout, early process exit и kill fallback после timeout graceful shutdown. Commit tests: 154424938c53c42d9f77812b8e83bfbeeab9e1cc.
+- Basic checks run 46253474172 на test commit 1544249 — success. Windows checks run 46253474139 на том же commit — pending runner на момент записи. Ранее Windows run 46253240358 на commit 8734924 — success для исходного набора provider tests.
+- Local model smoke run 46253417091 на workflow commit f2eb99f выполняется; на последней проверке job строил llama.cpp CLI/server. Реальный provider round-trip step ещё не выполнялся.
+- Текущий provider остаётся изолированным: не подключён к IvanBridge/UI; process close не подключён к событию закрытия окна. Пользовательский компьютер и installer не менялись.
+- Следующий шаг: дождаться двух CI gates, проверить реальный provider smoke log и затем интегрировать provider в desktop host, включая гарантированное завершение процесса при закрытии окна. Не подключать облачный fallback.
