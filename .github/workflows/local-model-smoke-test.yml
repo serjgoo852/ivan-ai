@@ -317,6 +317,14 @@ jobs:
           if (-not $passed) { throw "Local server proof-of-concept did not pass" }
           "PASS: llama-server process shut down and exited." | Tee-Object -FilePath smoke-test.txt -Append
 
+      - name: Exercise LocalLlamaServerProvider end to end
+        shell: pwsh
+        run: |
+          python tools/local_provider_smoke.py `
+            --runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            --model "Qwen3-1.7B-Q4_K_M.gguf" `
+            --managed-root "." `
+            --sha256 "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
       - name: Upload smoke test report
         if: always()
         uses: actions/upload-artifact@v4
