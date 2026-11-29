@@ -148,18 +148,20 @@
 
 ### Постоянное хранилище локальных моделей
 
-- UI и ресурсы приложения читаются из каталога сборки; скачиваемые runtime и GGUF-модели хранятся отдельно в постоянном per-user data root. Для Windows базовый путь — `%LOCALAPPDATA%/IvanAI`; `sys._MEIPASS` никогда не используется как место для загружаемых пользовательских файлов.
-- Относительные `IVAN_AI_LOCAL_RUNTIME` и `IVAN_AI_LOCAL_MODEL` разрешаются внутри managed data root и дополнительно проверяются `LocalLlamaServerProvider` на нахождение под корнем. Для CI/portable harness допускается только явный override `IVAN_AI_DATA_ROOT`; это не включает удалённый provider и не создаёт cloud fallback.
-- Модельный менеджер пока не реализован: нет автоматической загрузки, resume, атомарной установки, каталога профилей и UI согласия. Появление каталога данных не означает, что приложение уже загружает модель или готово к пользовательской установке.
+- UI и bundled runtime читаются из каталога сборки. Загружаемые GGUF-модели хранятся отдельно в постоянном per-user data root; для Windows базовый путь — `%LOCALAPPDATA%/IvanAI`. `sys._MEIPASS` допустим только как read-only источник ресурсов/runtime текущего процесса, но никогда как место для загружаемых пользовательских файлов.
+- `LocalLlamaServerProvider` поддерживает два доверенных корня: runtime должен находиться внутри `runtime_root` (в production это каталог bundled application), модель — внутри `managed_root` (постоянный data root). Рабочий каталог дочернего процесса — writable managed root, а не каталог приложения. Для тестов можно передать отдельный `bundle_root`; в обычном desktop запуске runtime root — `APP_ROOT`.
+- Относительный `IVAN_AI_LOCAL_RUNTIME` разрешается внутри bundle root; `IVAN_AI_LOCAL_MODEL` — внутри managed data root. Явный `IVAN_AI_DATA_ROOT` остаётся override для model storage/CI harness; он не включает удалённый provider и не создаёт cloud fallback.
+- Менеджер теперь содержит pinned manifest, HTTPS downloader, redirect allowlist, Range resume, progress/cancel hooks, exact byte/hash verification и atomic promotion. Однако он пока не вызывается приложением: UI согласия/выбора/прогресса/отмены и runtime bundle ещё не реализованы.
 - Удаление приложения и удаление скачанных моделей должны быть раздельными и явно показанными пользователю действиями; нельзя молча удалять пользовательские модели при обновлении desktop bundle.
 
 
-### Проверка и атомарная установка model assets
+### Проверка и установка model assets
 
-- `app/ivan_ai/model_assets.py` содержит offline primitives для проверки model manifest metadata, предварительной оценки свободного места, потоковой SHA-256 проверки и атомарного переноса staged-файла в постоянный managed data root.
-- `ModelAssetSpec` требует безопасное кроссплатформенное имя файла, положительный точный размер, SHA-256 и непустую лицензию. `install_verified_model` принимает только staged-файл внутри managed root, проверяет размер и хеш, запрещает молча перезаписывать существующий файл и только затем выполняет `os.replace`.
-- Это не downloader: сетевой запрос, redirects, resume, progress, отмена, лицензия/согласие UI и runtime archive extraction ещё не реализованы. Функции не вызываются автоматически из старта приложения; модель не загружается без отдельного пользовательского действия.
-- Для download preflight используется требуемый размер плюс резерв свободного места по умолчанию 512 MiB. Ошибочный staged-файл остаётся на месте, но не становится доступным для запуска; provider дополнительно проверяет SHA-256 перед запуском.
+- `app/ivan_ai/model_assets.py` содержит preflight свободного места, потоковую SHA-256 проверку, allowlisted HTTPS download, Range resume, progress callback, cancellation with partial retention и атомарный перенос staged-файла в постоянный managed data root.
+- `ModelAssetSpec` требует безопасное кроссплатформенное имя, точный размер, SHA-256 и лицензию. Сетевой источник обязан быть HTTPS/443 и иметь exact hostname в manifest allowlist; redirect на неизвестный host или downgrade на HTTP запрещён.
+- `install_verified_model` принимает только staged-файл внутри managed root, проверяет точный размер и hash, запрещает symlink staging и молча перезаписывать существующий файл; только после проверки выполняется `os.replace`.
+- Для download preflight используется требуемый размер плюс резерв свободного места по умолчанию 512 MiB. Прерванный partial сохраняется для resume; bad hash/oversized file не продвигается в финальную модель.
+- Функция downloader пока не вызывается приложением: UI согласия/выбора модели, license acknowledgement, progress/cancel presentation, model removal и runtime archive extraction ещё не реализованы. Импорт manifest не выполняет сетевых запросов.
 
 
 ### Model manifest and resumable download boundary
