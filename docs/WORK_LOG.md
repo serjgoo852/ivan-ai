@@ -1073,3 +1073,12 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Сам скрипт tools/local_provider_smoke.py уже выполняет арифметический round-trip, подтверждение кодового слова БЕРЁЗА, передачу предыдущего ответа в историю и проверку recall; теперь он запускается существующим шагом Exercise LocalLlamaServerProvider end to end. Успех multi-turn пока НЕ подтверждён: требуется новый реальный прогон.
 - Изменение workflow запускает новый push workflow и по concurrency group должно отменить зависший старый запуск. Следующий шаг — определить новый run ID, проверить завершение, скачать smoke report и GUI artifact, прочитать JSON transcript и проверить MP4.
 - Изменения выполнены только в GitHub-репозитории. Пользовательский компьютер и ASUS X751SA не затрагивались; локальная установка не выполнялась. Qwen3 остаётся кандидатом; облачный fallback отсутствует.
+
+
+## 2026-11-29 — контрольная точка 0058: новый real-model прогон запущен
+
+- После изменения workflow commit c0638c94fbf7b48f4b5cf64b77d023cdda81227f старый run 46264401252 автоматически завершён со статусом cancelled на шаге сборки llama.cpp. Это ожидаемое действие concurrency cancel-in-progress; проверка graceful FFmpeg stop в старом запуске не состоялась.
+- Новый real-model workflow run 46265345551 (commit c0638c94fbf7b48f4b5cf64b77d023cdda81227f) запущен. Последний статус: in_progress, шаг Build llama.cpp CPU CLI and server; последующие шаги ещё pending. Не объявлять новый тест успешным до окончания.
+- На последнем docs commit 7c1de574d358ec72ba3e2dc1c082dea1b6708051: Basic Checks run 46265390377 SUCCESS; Windows Checks run 46265390430 SUCCESS.
+- Новая проверка включает multi-turn сценарий БЕРЁЗА и сохранение provider-conversation-smoke.json в артефакт. Transcript, реальное поведение MP4 recorder и выход дочернего llama-server пока не подтверждены.
+- Следующий шаг: следить за run 46265345551; после завершения получить оба артефакта, проверить JSON, MP4 длительность/кадры, exit code приложения и завершение child process. Изменения только в GitHub; компьютер пользователя не затрагивался.
