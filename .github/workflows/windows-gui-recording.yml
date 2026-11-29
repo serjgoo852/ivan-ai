@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/windows-gui-recording.yml"
+      - "app/**"
+      - "ui/**"
       - "tools/ci_fake_local_server.py"
       - "tools/ci_local_provider_smoke.py"
       - "run_ivan_ai.py"
@@ -142,6 +144,31 @@ jobs:
           if (-not [IvanWindow]::SetForegroundWindow($window)) {
             throw "Could not focus Ivan AI window; refusing to send keyboard input to another window."
           }
+          $uiReady = $false
+          for ($i = 1; $i -le 15; $i++) {
+            if (Test-Path $diagnosticsFile) {
+              $diagnosticText = Get-Content $diagnosticsFile -Raw
+              if ($diagnosticText -match "IvanBridge.app_status completed") {
+                $uiReady = $true
+                break
+              }
+            }
+            Start-Sleep -Seconds 1
+            Write-Host "Waiting for packaged UI readiness ($i/15)."
+          }
+          if (-not $uiReady) {
+            if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
+            throw "Packaged UI did not complete app_status handshake."
+          }
+          Add-Type -AssemblyName System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save("evidence/gui-before-chat.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+          "Packaged UI completed app_status handshake; screenshot captured." | Add-Content evidence/run-details.txt
           Start-Sleep -Seconds 2
           $rect = New-Object IvanWindow+RECT
           if (-not [IvanWindow]::GetWindowRect($window, [ref]$rect)) { throw "Could not read Ivan AI window bounds." }
