@@ -80,6 +80,10 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn("Настоящая модель, голос и сетевые подключения пока не активированы", self.js)
         self.assertNotIn("Локальная модель не установлена; автоматической загрузки и облачного переключения нет.", self.js)
 
+    def test_successful_chat_restores_actual_provider_status(self):
+        self.assertIn("if (result?.ok) refreshBridgeStatus();", self.js)
+        self.assertNotIn('setStatus(result?.ok ? "ИИ подключён" : "ИИ не настроен");', self.js)
+
     def test_chat_interaction_contract(self):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)
