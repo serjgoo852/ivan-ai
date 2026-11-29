@@ -5,7 +5,7 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0033
+**Контрольная точка:** 0034
 **Общий статус:** Последний кодовый HEAD main: `51d03c604ab5a326813d4adfda03e1a671709728`; документационный checkpoint 0032 сохранён в main. Аппаратный snapshot включает DXGI dedicated/shared memory и local/non-local OS budget/CurrentUsage. ModelProfile RAM estimate включает веса, runtime overhead и KV cache; теперь KV cache масштабируется по context tokens на sequence × parallel_sequences. Basic checks run 46222633188 и Windows checks run 46222633207 на 51d03c6 — success; 48 тестов прошли на обоих runners. Windows DXGI helper compiled/run (2 adapter records), JSON contract validation и pywebview import — success. Windows package run 46222633181 — success; artifact ID 15293758908, 14,580,582 bytes, срок хранения до 2026-12-06. Физический запуск на ASUS X751SA не выполнялся. Local runtime/model profiles не подключены; текущая RAM-оценка — инфраструктура CPU-профиля, не готовый selector GPU offload. Проведено исследование llama.cpp/GGUF и создан отдельный документ; runtime не выбран и не загружался на пользовательское устройство. TTS/ASR и полноценный installer не реализованы.
 
 ## 1. Как пользоваться этой книжкой
@@ -123,8 +123,9 @@
 - [x] Проверки Basic run 46222633188 и Windows run 46222633207 на 51d03c6 — success, 48 тестов на каждом.
 - [x] Windows package run 46222633181 на 51d03c6 — success; artifact ID 15293758908, size 14,580,582 bytes, expires 2026-12-06.
 - [x] Подготовлено docs/LOCAL_MODEL_RUNTIME_RESEARCH.md: llama.cpp/GGUF, Windows CPU baseline, GPU backends, контекст, parallel sequences, KV cache types и multi-GPU ограничения.
-- [ ] Выбрать и зафиксировать конкретную версию llama.cpp только после проверки лицензии, совместимости Windows 10 x64, размера и способа поставки; сначала build/smoke test на CI, без установки на пользовательский ПК.
-- [ ] Определить CPU-only profile schema и проверить реальный runtime memory report на маленькой тестовой модели; не использовать размер GGUF как оценку RAM.
+- [x] Проверен существующий .github/workflows/local-model-smoke-test.yml: manual-only, llama.cpp v1.1.0, Qwen3-0.6B-Q4_0 с закреплённым SHA-256, Windows Firewall outbound block; новый workflow не нужен.
+- [ ] Запустить существующий manual-only local-model-smoke-test.yml через GitHub Actions UI; изучить отчёт. Workflow downloads only to CI runner and blocks llama-cli outbound traffic. Не создавать дубликат.
+- [ ] После smoke run изучить реальный runtime memory report, загрузочное время и token throughput; отдельно решить, подходит ли Qwen3 0.6B для функционального прототипа (не для релиза автоматически).
 - [ ] Отдельно спроектировать GPU offload per-device: weights, KV cache, compute buffers, dynamic DXGI budget headroom и safety margin. Не использовать CPU RAM estimate как GPU estimate.
 - [ ] Физический запуск на Windows 10 ноутбуке выполнять только в согласованном пользователем тестовом шаге. Не загружать runtime/model на пользовательское устройство автоматически.
 
@@ -549,3 +550,12 @@
 - PROJECT_SPEC обновлён до v1.2: реализация идёт, но текущий код не считается релизно готовым. Текущие компоненты и ограничения указаны в Notebook.
 - Физический Windows laptop test, local inference, реальная скорость/качество, GPU offload, TTS/ASR и installer не проверены/не реализованы. Модель/runtime на пользовательское устройство не загружались.
 - Следующий шаг: pinned llama.cpp CPU build + smoke test на CI с маленькой лицензированной тестовой моделью; после измерений определить CPU profile и затем отдельно GPU profile. Сначала лицензия и сборка, без автоматической установки на ПК пользователя.
+
+
+## Контрольная точка 0034 — audit existing local inference smoke workflow (2026-11-29)
+
+- Проверен существующий workflow .github/workflows/local-model-smoke-test.yml; новый workflow не создавался. Он запускается вручную (workflow_dispatch), собирает llama.cpp CPU x64 из тега v1.1.0, загружает Qwen3-0.6B-Q4_0 только на Windows CI runner, проверяет SHA-256 da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4, блокирует outbound для llama-cli через Windows Firewall и проверяет непустой кириллический ответ.
+- Проверка внешних источников: llama.cpp v1.1.0 — официальный релиз от 2026-11-26; Qwen3-0.6B-GGUF модельная страница указывает Apache-2.0, файл Q4_0 около 429 MB и совпадающий SHA-256. Это только smoke-test pair, не утверждённая модель для продукта.
+- Smoke workflow в этой сессии не запускался: он manual-only; не найден доступный штатный способ dispatch через подключённые GitHub действия. Никаких моделей/runtime на пользовательский ПК не скачивали. Не создавать дубликат workflow.
+- Смысл проверки ограничен: CPU CLI build + один локальный ответ при блокировке исходящего трафика. Это не доказывает интеграцию в Ivan AI, полную offline-функциональность, качество модели или скорость на ASUS X751SA.
+- Следующий шаг: запустить уже существующий manual workflow через GitHub Actions UI, затем изучить smoke-test report и измеренные CPU RAM/time/throughput. После этого решать, годится ли runtime/model для следующего этапа; не переносить модель в пользовательский пакет без отдельного решения.
