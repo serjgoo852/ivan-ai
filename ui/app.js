@@ -87,6 +87,11 @@
             "Свободно на диске: " + mb(h.disk_free_mb),
             "Видеокарта: " + (h.gpu_name || "пока не определена"),
             "Видеопамять: " + mb(h.gpu_vram_mb),
+            "Графические адаптеры: " + (Array.isArray(h.gpu_adapters)
+              ? (h.gpu_adapters.length
+                ? h.gpu_adapters.map(adapter => adapter.name + (adapter.software ? " (программный)" : "")).join("; ")
+                : "не обнаружены")
+              : "детектор недоступен или не включён в сборку"),
             "Инструкции CPU: " + (h.cpu_features ? Array.from(h.cpu_features).join(", ") : "пока не определены"),
             "Локальная модель не установлена; автоматической загрузки и облачного переключения нет."
           ].join("\n");
