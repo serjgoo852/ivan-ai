@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0048
-**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа. Контрольная точка 0048: Windows CI успешно собрал llama-server v1.1.0, проверил GGUF metadata и 5/5 русских smoke checks; loopback HTTP round-trip, API-key rejection, chat response и shutdown подтверждены. Basic и Windows checks также success. Product runtime/provider, Windows automation, голос и обслуживание ПК ещё не реализованы. Пользовательский компьютер и приложение не менялись.
+**Контрольная точка:** 0049
+**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа. Контрольная точка 0048: Windows CI успешно собрал llama-server v1.1.0, проверил GGUF metadata и 5/5 русских smoke checks; loopback HTTP round-trip, API-key rejection, chat response и shutdown подтверждены. Basic и Windows checks также success. Изолированный LocalLlamaServerProvider добавлен, CI tests ожидают результата; provider ещё не подключён к IvanBridge/UI. Windows automation, голос и обслуживание ПК ещё не реализованы. Пользовательский компьютер и приложение не менялись.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -727,3 +727,17 @@
 - Отдельно расширить русскую оценку (свободные диалоги, суммаризация, многошаговые инструкции, устойчивость контекста) и не путать smoke gate с качественным одобрением.
 - Голосовой pipeline и Windows tools layer проектировать отдельными модулями после стабилизации локального provider; Windows diagnostics — ручной запуск из UI.
 - Физический тест на ASUS X751SA проводить только после подтверждения фактической конфигурации RAM (включая ожидаемый 8 GB модуль после его установки), CPU/GPU и свободного диска; CI runner показатели не использовать как прогноз для ноутбука.
+
+
+## Контрольная точка 0049 — первый изолированный локальный provider (2026-11-29)
+
+- После повторного чтения актуального состояния main добавлен LocalLlamaServerProvider в существующий app/ivan_ai/providers.py; прежний OpenAICompatibleChatProvider и контракт IvanBridge.chat() не переписывались.
+- Новый provider принимает только runtime/model paths внутри managed application directory; требует корректный SHA-256 модели и проверяет его до запуска; использует контекст 2048 по умолчанию (настраиваемый в проверенном диапазоне 512–40960).
+- Запуск сервера выполняется без shell, с --host 127.0.0.1, временным API key, CPU-only (--n-gpu-layers 0), reasoning off и readiness polling с timeout. stdout/stderr не сохраняют prompt, ответ или токен.
+- Добавлен управляемый lifecycle: lazy start при первом запросе, OpenAI-compatible completion через loopback и close() с terminate/wait/kill fallback.
+- Добавлены unit tests на запрет путей вне managed directory, валидацию SHA/context, блокировку запуска при несовпадении model hash, loopback-only команду, отсутствие shell и завершение процесса.
+- Commits: provider 15d3383522fb1850d956cda8a0ecd5925aaebe61; tests 8734924a5da1941da4b4f912f4cc6143046f2fe2.
+- Windows checks run 46253240358 и basic checks run 46253240325 запущены на HEAD 8734924a5da1941da4b4f912f4cc6143046f2fe2; на момент записи оба ещё выполняются. Тесты не считать пройденными до завершения и изучения результатов.
+- Важно: provider пока изолированный класс, он НЕ подключён к IvanBridge, не запускается в desktop app и не управляется закрытием окна. Runtime/model не добавлены в пакет и не загружались на пользовательский ASUS. UI и requirements не менялись.
+- Открытые проверки/ограничения: CI tests; readiness timeout и forced-kill ветки требуют дополнительных тестов; проверка process-tree cleanup на Windows; физический запуск с реальным llama-server и GGUF; корректное закрытие provider из desktop host; расширенная оценка русских диалогов.
+- Следующий шаг: получить завершение двух CI runs. Если они успешны — добавить lifecycle/timeout tests и затем безопасно подключить provider к desktop host только при наличии поставляемых runtime/model paths; при этом сохранить существующий интерфейс и не допускать cloud fallback.
