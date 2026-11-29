@@ -6,7 +6,7 @@
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
 **Контрольная точка:** 0050
-**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа. Контрольная точка 0048: Windows CI успешно собрал llama-server v1.1.0, проверил GGUF metadata и 5/5 русских smoke checks; loopback HTTP round-trip, API-key rejection, chat response и shutdown подтверждены. Basic и Windows checks также success. Изолированный LocalLlamaServerProvider добавлен, базовый CI на commit 1544249 прошёл; Windows CI ожидает runner, реальный provider round-trip smoke run 46253417091 ещё выполняется; provider ещё не подключён к IvanBridge/UI. Windows automation, голос и обслуживание ПК ещё не реализованы. Пользовательский компьютер и приложение не менялись.
+**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа, не финально одобренной моделью. Контрольная точка 0051: LocalLlamaServerProvider прошёл реальный end-to-end smoke на GitHub-hosted Windows x64 runner (run 46253417091, success): старт llama-server, аутентифицированный чат, running status и close(). Qwen3-1.7B прошла 5/5 коротких детерминированных русских smoke checks; это не полная оценка качества. Basic и Windows checks на commit 572cb39 завершились success (runs 46253626279 и 46253626254). Provider всё ещё не подключён к IvanBridge/UI и закрытию desktop-окна. Пользовательский компьютер, production app и installer не менялись.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -754,3 +754,34 @@
 - Предыдущие Windows checks run 46253240358 на commit 8734924a5da1941da4b4f912f4cc6143046f2fe2 завершились success, включая provider unit tests, Python compile, DXGI probe и desktop host import.
 - Provider всё ещё не подключён к IvanBridge/UI; runtime/model не входят в app package и не устанавливались на пользовательский ASUS. Закрытие provider пока не привязано к событию закрытия окна.
 - Следующий шаг: дождаться Windows lifecycle CI и local model smoke run. При успехе изучить лог интеграционного шага, затем подключить provider к desktop host с управляемым startup/close lifecycle, без cloud fallback; отдельно проверить отсутствие оставшегося процесса после закрытия окна.
+
+
+## 8. Текущая контрольная точка 0051 — provider smoke подтверждён; следующий этап интеграции (2026-11-29)
+
+### Подтверждённые результаты
+- Повторно проверены актуальные main, PROJECT_NOTEBOOK и WORK_LOG перед продолжением. HEAD main: `572cb39e50f3ba8cf9dc4b7e1e567e91b86314bc`.
+- Local model smoke run `46253417091` на workflow commit `f2eb99fa0aa48966e3173433c11348d7caea79cb`: completed / success; job `141316569519`; artifact `15307800946`.
+- По job steps успешно завершились сборка llama.cpp CLI/server v1.1.0, загрузка и проверка модели, GGUF metadata validation, сравнение модели, loopback HTTP/API-key/shutdown test, реальный `LocalLlamaServerProvider` end-to-end test и upload artifact.
+- Qwen3-1.7B Q4_K_M: 5/5 коротких детерминированных русских smoke checks. Из лога: prompt 38.6 tokens/s, generation 16.4 tokens/s, peak working set 1,933,209,600 bytes (~1,843.7 MiB) на GitHub-hosted Windows CPU runner. Эти показатели нельзя переносить на ASUS X751SA и не считать полной оценкой качества русского диалога.
+- Baseline Qwen3-0.6B: 4/5; результат сохранён отдельно. Workflow выполнялся CPU-only; предупреждение об отсутствии GPU ожидаемо для CPU runner.
+- Server proof: listener только на `127.0.0.1`; запрос без API key отклонён HTTP 401/403; аутентифицированный chat вернул `42`; сервер завершил процесс.
+- Provider proof: `LocalLlamaServerProvider` стартовал llama-server, выполнил аутентифицированный локальный запрос, статус сообщил running, `close()` завершил сервер. Все три утверждения явно присутствуют в успешном job log.
+- Basic checks run `46253626279` и Windows checks run `46253626254` на commit `572cb39e50f3ba8cf9dc4b7e1e567e91b86314bc`: completed / success. Windows run тем самым подтверждает выполнение тестового набора, включая lifecycle tests, на актуальном HEAD.
+- Windows checks run `46253474139` на commit `1544249` завершился cancelled, а не success; его не засчитывать. Более поздний Windows checks run на `572cb39` — success. Basic checks run `46253474172` на `1544249` — success.
+- Smoke artifact: https://github.com/serjgoo852/ivan-ai/actions/runs/46253417091/artifacts/15307800946
+
+### Ограничения и открытые пункты
+- Smoke gate подтверждает технический локальный round-trip и lifecycle provider в CI, но не полноценное качество модели, работу на физическом ASUS X751SA, производительность на нём или готовность к выпуску.
+- `LocalLlamaServerProvider` пока изолирован: не подключён к `IvanBridge`, UI и событию закрытия desktop-окна. Runtime/model не включены в installer и не устанавливались на пользовательский ПК.
+- Не доказана очистка всего process tree в реальном desktop lifecycle; текущий CI provider test подтверждает завершение процесса, которым управляет provider.
+- Полноценная русская диалоговая оценка, package/runtime delivery, Windows GUI close test и физический тест ноутбука остаются невыполненными.
+- Предыдущая запись checkpoint 0050 отражала состояние до завершения run 46253417091. Её отметки pending superseded результатами этой контрольной точки; история не удаляется. Run 46253474139 позднее оказался cancelled, это не failure и не success.
+
+### Следующий шаг — интеграция в desktop host, без UI-переделки
+1. Повторно изучить текущие `app/ivan_ai/main.py`, `app/ivan_ai/providers.py`, provider tests и существующий desktop host/window-close lifecycle.
+2. Определить минимальный безопасный способ выбора provider и конфигурации managed runtime/model paths. Не включать cloud fallback и не менять текущий provider default без отдельного обоснования.
+3. Подключить создание/закрытие локального provider к lifecycle desktop host так, чтобы процесс закрывался при нормальном закрытии окна и при ошибке старта/инициализации.
+4. Добавить unit/integration tests на host lifecycle и отсутствие оставшегося процесса; прогнать Basic и Windows CI.
+5. Только после CI перейти к отдельной GUI проверке; не устанавливать runtime/model и не запускать тесты на ASUS X751SA без отдельного согласования.
+
+Пользовательский компьютер, production app и installer в этой сессии не менялись.
