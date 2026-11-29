@@ -79,18 +79,6 @@ public static class IvanRealModelWindow {
   $ffprobe = (Get-Command ffprobe.exe -ErrorAction Stop).Source
   $console = [IvanRealModelWindow]::GetConsoleWindow()
   if ($console -ne [IntPtr]::Zero) { [void][IvanRealModelWindow]::ShowWindow($console, 0) }
-  $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "12", "-i", "desktop", "-t", "240", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
-  $recorderInfo = [System.Diagnostics.ProcessStartInfo]::new()
-  $recorderInfo.FileName = $ffmpeg
-  $recorderInfo.UseShellExecute = $false
-  $recorderInfo.CreateNoWindow = $true
-  $recorderInfo.RedirectStandardInput = $true
-  foreach ($argument in $recorderArgs) { [void]$recorderInfo.ArgumentList.Add([string]$argument) }
-  $recorder = [System.Diagnostics.Process]::new()
-  $recorder.StartInfo = $recorderInfo
-  if (-not $recorder.Start()) { throw "Could not start FFmpeg desktop recorder." }
-  Start-Sleep -Seconds 2
-
   $appPath = Join-Path $root "dist/IvanAI/IvanAI.exe"
   $app = Start-Process -FilePath $appPath -PassThru
   Write-Report "Packaged Ivan AI PID: $($app.Id)"
@@ -115,6 +103,21 @@ public static class IvanRealModelWindow {
     Start-Sleep -Seconds 1
   }
   if (-not $uiReady) { throw "Packaged UI did not complete app_status handshake." }
+
+  # Start capture only after the packaged window is ready and foregrounded.
+  # This avoids recording the runner console and the pre-launch desktop.
+  Start-Sleep -Seconds 1
+  $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "12", "-i", "desktop", "-t", "240", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
+  $recorderInfo = [System.Diagnostics.ProcessStartInfo]::new()
+  $recorderInfo.FileName = $ffmpeg
+  $recorderInfo.UseShellExecute = $false
+  $recorderInfo.CreateNoWindow = $true
+  $recorderInfo.RedirectStandardInput = $true
+  foreach ($argument in $recorderArgs) { [void]$recorderInfo.ArgumentList.Add([string]$argument) }
+  $recorder = [System.Diagnostics.Process]::new()
+  $recorder.StartInfo = $recorderInfo
+  if (-not $recorder.Start()) { throw "Could not start FFmpeg desktop recorder." }
+  Start-Sleep -Seconds 1
 
   Add-Type -AssemblyName System.Drawing
   $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -175,6 +178,15 @@ public static class IvanRealModelWindow {
   $graphics.Dispose()
   $bitmap.Dispose()
 
+  # Stop while the answer is still visible; close the app only after MP4 is finalized.
+  Start-Sleep -Seconds 1
+  if (-not $recorder.HasExited) {
+    $recorder.StandardInput.WriteLine("q")
+    $recorder.StandardInput.Flush()
+    if (-not $recorder.WaitForExit(30000)) { throw "MP4 recorder did not finalize after the desktop test." }
+  }
+  if ($recorder.ExitCode -ne 0) { throw "FFmpeg recorder exited with code $($recorder.ExitCode)." }
+  if (!(Test-Path $video)) { throw "MP4 recording was not created." }
   if (-not [IvanRealModelWindow]::SetForegroundWindow($window)) { throw "Could not focus Ivan AI window for close request." }
   [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
   for ($i = 1; $i -le 30; $i++) {
@@ -190,13 +202,6 @@ public static class IvanRealModelWindow {
   Write-Report "PASS: packaged Ivan AI closed with exit code 0; llama-server child PID $childPid exited."
   if (Test-Path $diagnostics) { Get-Content $diagnostics | Add-Content $report }
 
-  if (-not $recorder.HasExited) {
-    $recorder.StandardInput.WriteLine("q")
-    $recorder.StandardInput.Flush()
-    if (-not $recorder.WaitForExit(30000)) { throw "MP4 recorder did not finalize after the desktop test." }
-  }
-  if ($recorder.ExitCode -ne 0) { throw "FFmpeg recorder exited with code $($recorder.ExitCode)." }
-  if (!(Test-Path $video)) { throw "MP4 recording was not created." }
   $probe = & $ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=noprint_wrappers=1 $video
   if ($LASTEXITCODE -ne 0) { throw "ffprobe could not validate the real-model GUI MP4." }
   $probe | Tee-Object -FilePath (Join-Path $evidence "video-probe.txt")
