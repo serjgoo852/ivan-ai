@@ -58,6 +58,24 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("min-width:320px", self.css)
         self.assertIn("min-height:100vh", self.css)
 
+    def test_chat_messages_stack_vertically_in_one_conversation(self):
+        # Both message roles share the same conversation flow: user right, assistant left.
+        self.assertRegex(
+            self.css,
+            r"\\.conversation\\{[^}]*flex-direction:column[^}]*align-items:stretch",
+        )
+        self.assertRegex(
+            self.css,
+            r"\\.message-row\\{[^}]*justify-content:flex-end[^}]*flex:0 0 auto",
+        )
+        self.assertRegex(
+            self.css,
+            r"\\.assistant-row\\{justify-content:flex-start",
+        )
+        self.assertIn('id="conversation"', self.html)
+        self.assertIn('class="message-row"', self.js)
+        self.assertIn('classList.add("assistant-row")', self.js)
+
     def test_chat_interaction_contract(self):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)
