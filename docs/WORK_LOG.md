@@ -913,3 +913,17 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Local model smoke run 46253417091 на workflow commit f2eb99f выполняется; на последней проверке job строил llama.cpp CLI/server. Реальный provider round-trip step ещё не выполнялся.
 - Текущий provider остаётся изолированным: не подключён к IvanBridge/UI; process close не подключён к событию закрытия окна. Пользовательский компьютер и installer не менялись.
 - Следующий шаг: дождаться двух CI gates, проверить реальный provider smoke log и затем интегрировать provider в desktop host, включая гарантированное завершение процесса при закрытии окна. Не подключать облачный fallback.
+
+
+## 2026-11-29 — контрольная точка 0051: подтверждён реальный LocalLlamaServerProvider smoke
+
+- Проверены текущие документы и состояние main перед продолжением. HEAD main: `572cb39e50f3ba8cf9dc4b7e1e567e91b86314bc`.
+- Local model smoke run `46253417091` на commit `f2eb99fa0aa48966e3173433c11348d7caea79cb` завершился completed/success; job `141316569519`; artifact `15307800946`.
+- Job steps: успешно собраны llama.cpp CLI/server v1.1.0; проверены GGUF/model; прошли 5/5 candidate smoke checks; успешно выполнены loopback HTTP/API-key/shutdown и реальный `LocalLlamaServerProvider` end-to-end test; artifact загружен.
+- В логе provider test: стартовал llama-server, выполнен authenticated local chat request, provider status подтвердил running, `close()` завершил server process. Server proof отдельно подтвердил bind только на `127.0.0.1`, отказ без API key (401/403), ответ `42` с корректным ключом и остановку процесса.
+- Qwen3-1.7B Q4_K_M прошла 5/5 коротких детерминированных русских проверок; prompt 38.6 tokens/s, generation 16.4 tokens/s, peak working set 1,933,209,600 bytes (~1,843.7 MiB) на GitHub-hosted Windows CPU runner. Qwen3-0.6B baseline прошла 4/5. Smoke gate не является полной оценкой качества языка и не прогнозирует производительность ASUS X751SA.
+- Basic checks `46253626279` и Windows checks `46253626254` на commit `572cb39e50f3ba8cf9dc4b7e1e567e91b86314bc` завершились completed/success. Это актуальное подтверждение Windows CI, включая lifecycle tests.
+- Уточнение истории checkpoint 0050: Windows run `46253474139` на `1544249` завершился cancelled, не success; поздний Windows run на `572cb39` прошёл. Basic run `46253474172` на `1544249` прошёл. Ранее pending-состояние smoke run 46253417091 было актуальным на момент записи, но теперь заменено подтверждённым success; старую запись не удалять.
+- Изменения в этой контрольной точке — только документы. Код приложения, UI, зависимости, installer и пользовательский компьютер не менялись.
+- Provider пока не подключён к IvanBridge/UI и событию закрытия desktop-окна; runtime/model не входят в installer.
+- Следующий шаг: изучить текущий desktop host lifecycle и минимально интегрировать provider с гарантированным close при закрытии окна/ошибке инициализации; добавить тесты host lifecycle, прогнать Basic/Windows CI. Не менять UI и не включать cloud fallback. Не запускать на пользовательском ASUS без отдельного согласования.
