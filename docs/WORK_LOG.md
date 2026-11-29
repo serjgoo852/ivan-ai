@@ -890,3 +890,15 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Принят необязательный голосовой интерфейс: text-only, автоозвучка, воспроизведение по кнопке, полноценный голосовой диалог. ASR и TTS — отдельные компоненты; текст остаётся доступным; голос отключаемый. RHVoice не утверждён, только кандидат.
 - Обновлены существующие docs/PROJECT_NOTEBOOK.md, docs/WORK_LOG.md, docs/ARCHITECTURE.md. Код приложения, UI, зависимости, installer и пользовательский компьютер не менялись.
 - Следующий шаг: provider-level local runtime adapter и его unit/integration tests на CI. После этого — расширенная оценка русских диалогов. Windows automation, diagnostics и voice остаются отдельными этапами.
+
+
+## 2026-11-29 — контрольная точка 0049: добавлен изолированный LocalLlamaServerProvider
+
+- Перепроверены текущие provider contracts, тесты, desktop host, requirements и workflow. Подтверждено, что приложение пока использует OpenAICompatibleChatProvider и не запускает локальную модель.
+- Добавлен отдельный LocalLlamaServerProvider в app/ivan_ai/providers.py. Он ограничивает runtime/model paths управляемой директорией, проверяет SHA-256 GGUF перед запуском, запускает llama-server без shell только на 127.0.0.1, создаёт временный API key, ждёт /health, направляет чат через существующий OpenAI-compatible контракт и предоставляет close() с terminate/wait/kill fallback.
+- Сервер запускается лениво при первом запросе; контекст по умолчанию 2048, GPU offload пока отключён. stdout/stderr направлены в DEVNULL, чтобы не сохранять prompts/answers/token.
+- Добавлены unit tests на managed paths, SHA/context validation, отказ при hash mismatch до запуска процесса, loopback-only command, shell=False и shutdown.
+- Commits: provider 15d3383522fb1850d956cda8a0ecd5925aaebe61; tests 8734924a5da1941da4b4f912f4cc6143046f2fe2.
+- CI runs 46253240358 (Windows checks) и 46253240325 (basic checks) запущены на commit 8734924a5da1941da4b4f912f4cc6143046f2fe2. На момент записи в обоих ещё выполнялась установка зависимостей; результаты тестов не подтверждены.
+- Это промежуточный isolated provider, не завершённая интеграция: IvanBridge/UI его пока не используют; close() пока не подключён к событию закрытия окна; runtime/model не входят в установщик и не загружались на ПК пользователя.
+- Следующий шаг: дождаться CI. При успехе добавить tests на startup timeout, process early-exit, graceful shutdown timeout/kill fallback и затем выполнить контролируемое реальное round-trip тестирование provider с llama-server на CI. После этих gates — интеграция с desktop host и window-close lifecycle.
