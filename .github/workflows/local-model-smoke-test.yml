@@ -25,12 +25,21 @@ jobs:
       - name: Set up build tools
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build llama.cpp CPU CLI
+      - name: Build llama.cpp CPU CLI and server
         shell: pwsh
         run: |
           git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
           cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
-          cmake --build llama.cpp/build --config Release --target llama-cli --parallel 2
+          cmake --build llama.cpp/build --config Release --target llama-cli llama-server --parallel 2
+          $server = Join-Path $PWD "llama.cpp/build/bin/Release/llama-server.exe"
+          if (!(Test-Path $server)) { throw "llama-server.exe not found at $server" }
+          & $server --help 2>&1 | Out-File -FilePath server-help.txt -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "llama-server --help failed with exit code $LASTEXITCODE" }
+          $help = Get-Content server-help.txt -Raw
+          foreach ($flag in @('--host', '--port', '--api-key', '--ctx-size', '--reasoning', '--chat-template-kwargs')) {
+            if ($help -notmatch [regex]::Escape($flag)) { throw "Pinned llama-server help does not expose expected flag $flag" }
+          }
+          "PASS: llama-server v1.1.0 built; expected local-server flags verified." | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Download and verify baseline and candidate models
         shell: pwsh
@@ -56,6 +65,38 @@ jobs:
             if ($actual -ne $model.Sha256) { throw "$($model.Name) SHA256 mismatch: $actual" }
             "$($model.Name) SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt -Append
           }
+
+      - name: Inspect candidate GGUF metadata
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate candidate GGUF architecture metadata
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -e ./llama.cpp/gguf-py
+          python ./llama.cpp/gguf-py/gguf/scripts/gguf_dump.py Qwen3-1.7B-Q4_K_M.gguf --json --no-tensors > qwen3-1.7b-metadata.json
+          @'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("qwen3-1.7b-metadata.json").read_text(encoding="utf-8"))
+          fields = report["metadata"]
+          expected = {
+              "general.architecture": "qwen3",
+              "qwen3.block_count": 28,
+              "qwen3.attention.head_count": 16,
+              "qwen3.attention.head_count_kv": 8,
+              "qwen3.context_length": 32768,
+          }
+          actual = {key: fields.get(key, {}).get("value") for key in expected}
+          print(json.dumps(actual, ensure_ascii=False, indent=2))
+          mismatches = {key: (expected[key], actual[key]) for key in expected if actual[key] != expected[key]}
+          if mismatches:
+              raise SystemExit(f"GGUF metadata mismatch: {mismatches}")
+          print("PASS: candidate GGUF architecture metadata matches the expected Qwen3-1.7B profile.")
+          '@ | Set-Content -Path validate_gguf_metadata.py -Encoding utf8
+          python validate_gguf_metadata.py | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Compare local inference quality and resource use
         shell: pwsh
@@ -182,6 +223,8 @@ jobs:
           name: ivan-local-model-smoke-test
           path: |
             smoke-test.txt
+            server-help.txt
+            qwen3-1.7b-metadata.json
             model-*-stdout.txt
             model-*-stderr.txt
           if-no-files-found: warn
