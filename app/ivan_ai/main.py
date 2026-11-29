@@ -117,19 +117,21 @@ def main(webview_module=None) -> None:
         raise FileNotFoundError(f"Interface file not found: {UI_FILE}")
     if webview_module is None:
         try:
-            import webview as webview_module
+            import webview
         except ImportError as exc:
             raise RuntimeError("pywebview is required to launch the desktop application.") from exc
+    else:
+        webview = webview_module
     bridge = IvanBridge()
     try:
-        window = webview_module.create_window(
+        window = webview.create_window(
             "Иван", UI_FILE.as_uri(), js_api=bridge,
             width=1180, height=780, min_size=(760, 560),
             background_color="#17191f",
         )
         # The blocking closing event stops the local runtime before the GUI exits.
         window.events.closing += bridge.close
-        webview_module.start(debug=False)
+        webview.start(debug=False)
     finally:
         # Safety net for normal loop exit and startup/runtime exceptions.
         bridge.close()
