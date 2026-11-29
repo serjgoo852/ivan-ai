@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0051
-**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа, не финально одобренной моделью. Контрольная точка 0051: LocalLlamaServerProvider прошёл реальный end-to-end smoke на GitHub-hosted Windows x64 runner (run 46253417091, success): старт llama-server, аутентифицированный чат, running status и close(). Qwen3-1.7B прошла 5/5 коротких детерминированных русских smoke checks; это не полная оценка качества. Basic и Windows checks на commit 572cb39 завершились success (runs 46253626279 и 46253626254). Provider всё ещё не подключён к IvanBridge/UI и закрытию desktop-окна. Пользовательский компьютер, production app и installer не менялись.
+**Контрольная точка:** 0052
+**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа, не финально одобренной моделью. Контрольная точка 0052: LocalLlamaServerProvider подключён к выбору provider в desktop host по явной локальной конфигурации; закрытие привязано к событию окна и страховочному finally. Неполная локальная конфигурация завершается ошибкой без cloud fallback; без локальной конфигурации сохраняется прежний OpenAI-compatible provider. Basic checks (63 теста), Windows checks и сборка Windows application folder завершились success. Реальный GUI запуск локального provider и проверка завершения процесса в упакованном приложении ещё не выполнены. Пользовательский компьютер и production installer не менялись.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -785,3 +785,49 @@
 5. Только после CI перейти к отдельной GUI проверке; не устанавливать runtime/model и не запускать тесты на ASUS X751SA без отдельного согласования.
 
 Пользовательский компьютер, production app и installer в этой сессии не менялись.
+
+## 9. Текущая контрольная точка 0052 — подключение local provider к desktop host (2026-11-29)
+
+### Что изменено
+- В `app/ivan_ai/main.py` добавлен выбор provider:
+  - если заданы все `IVAN_AI_LOCAL_RUNTIME`, `IVAN_AI_LOCAL_MODEL`, `IVAN_AI_LOCAL_MODEL_SHA256`, создаётся `LocalLlamaServerProvider`;
+  - необязательный `IVAN_AI_LOCAL_CONTEXT_SIZE`, по умолчанию 2048;
+  - относительные пути разрешаются от `APP_ROOT`, абсолютные пути допустимы только внутри managed application directory (проверка остаётся в provider);
+  - если локальная конфигурация частичная (включая один только context size), запуск прекращается с понятной ошибкой; автоматического cloud/remote fallback нет;
+  - если локальная конфигурация не задана вообще, сохраняется прежний `OpenAICompatibleChatProvider`.
+- `IvanBridge.close()` добавлен как идемпотентный метод; `main()` регистрирует его на `window.events.closing` и повторно вызывает в `finally` после выхода из GUI loop или ошибки старта. Provider не запускается до первого сообщения пользователя (lazy start).
+- В `LocalLlamaServerProvider.close()` исправлено управление ошибкой shutdown: ссылка на дочерний процесс не теряется, если завершение не подтверждено; последующий вызов может повторить попытку остановки.
+- `pywebview` импортируется лениво только при запуске desktop app. Это сохраняет возможность запускать базовый test suite в среде, где GUI dependency не установлена; в приложении импорт остаётся обязательным.
+- Добавлен `tests/test_main.py`: проверка выбора local/default provider, запрета неполной конфигурации и внешних путей, idempotent close, закрытия при событии окна и при ошибке старта GUI. В `tests/test_providers.py` добавлена проверка сохранения process handle после неудачной остановки и повторного закрытия.
+- Изменены только `app/ivan_ai/main.py`, `app/ivan_ai/providers.py`, `tests/test_main.py`, `tests/test_providers.py`; UI и требования продукта не менялись.
+
+### Коммиты
+- Desktop host integration: `b03ed1ef177fca5851010426a804afc0fa0bd2de`.
+- Retry-safe provider shutdown: `c51705bad1b047261a09fa464baa56ff70e84fae`.
+- Новые host tests: `0730f7fc47cb3bca22b2159b328f69e18d46c619`.
+- Последующие исправления тестируемости/lazy import/event mocks/static contract и полной проверки локальной конфигурации: `5ca0f14c66be14535e6db7fe9e030ecc8628ed5a`, `452d6c84c7fbf5937255d2415dd20530313dcf9c`, `7f91b3678d1815290f46aee8a7e5c082c9d2b81f`, `9d44e94daba881bbba853324f9efa39ce3407767`, `02173991f60408d1f5b06331287504068d630aff`, `a9ae1a33ccfe4ba334944be56eefc452f78b92a5`, `b527018662d938cda7b68adba8e7fa7b64e9880b`.
+- Текущий HEAD main: `b527018662d938cda7b68adba8e7fa7b64e9880b`.
+
+### Подтверждённые проверки
+- Basic checks run `46255369615` на HEAD `b527018`: completed/success; Python syntax, JavaScript syntax и **63 unit/contract tests** прошли.
+- Windows checks run `46255369571` на HEAD `b527018`: completed/success; зависимости, Python/JS syntax, весь test suite, DXGI GPU probe compile/run/output validation и desktop host import прошли.
+- Windows package run `46255366743` на commit `a9ae1a3`: completed/success; PyInstaller application folder, DXGI tool bundling/compile и packaged file verification прошли. Artifact ID `15307244733` (IvanAI-Windows-folder). Этот артефакт подтверждает сборку application folder, но не содержит поставляемую LLM/runtime, если это отдельно не перечислено в package workflow.
+- Ранее завершённые промежуточные ошибки не скрыты:
+  - run `46255214878`: 3 ошибки в тестах shutdown — mocks не отражали завершение процесса после wait; тестовые process mocks исправлены, добавлен retry test.
+  - run `46255244858`: Basic suite не мог импортировать новый `test_main`, потому что pywebview не устанавливался в Basic runner; импорт pywebview перенесён внутрь desktop entrypoint.
+  - run `46255295897`: один mock window не предоставлял event с `+=`, и существующий frontend contract ожидал литеральный `webview.create_window`; исправлены fake event и entrypoint, сохранив lazy import.
+  - Эти промежуточные runs — failure; последующие Basic/Windows runs на HEAD `b527018` прошли. Не считать промежуточные ошибки успешными и не стирать их из истории.
+
+### Что ещё не доказано
+- Реальное упакованное GUI приложение ещё не запускалось с выбранным local provider; тесты host lifecycle используют fake pywebview window/provider, а отдельный provider smoke на CI ранее проверил настоящий llama-server процесс вне GUI.
+- Не проверено, что закрытие реального pywebview окна в packaged app гарантированно завершает именно дочерний локальный сервер. Не создана MP4 запись нового GUI close test.
+- Runtime и Qwen3 model не включены в продуктовый пакет, не устанавливались на пользовательский ПК; физический ASUS X751SA не тестировался.
+- Qwen3-1.7B остаётся кандидатом; 5/5 smoke checks не являются полной оценкой качества русского диалога.
+
+### Следующий шаг
+- Использовать существующий `.github/workflows/windows-gui-recording.yml`, не создавать дублирующий workflow.
+- Подготовить изолированный test-only local server executable и маленький временный model placeholder в CI, чтобы запустить упакованное приложение с явно выбранным LocalLlamaServerProvider без скачивания 1.3 GB модели.
+- Записать MP4 GUI с реальным окном Ivan AI, отправкой тестового сообщения, ответом локального test server и закрытием окна; проверить по PID, что child process завершился. Test-only runtime не должен попасть в production package.
+- После успешного GUI test зафиксировать MP4/artifact и перейти к отдельному этапу поставки настоящего llama.cpp runtime и Qwen3 model. Не устанавливать и не запускать их на пользовательском ASUS без отдельного согласования.
+
+Пользовательский компьютер, production installer и UI в checkpoint 0052 не менялись.
