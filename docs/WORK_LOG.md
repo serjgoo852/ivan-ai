@@ -1346,3 +1346,10 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Current rerun `46318265197`, job `141520142122`: pinned source checkout succeeded; CPU build still in progress at checkpoint time. Packaging, clean-PATH verification and artifact upload pending.
 - Basic Checks `46318265211`, Windows Checks `46318265182`, and Windows package `46318265200` all SUCCESS on this HEAD. These do not prove runtime portability.
 - Next: inspect rerun logs. If successful, download and inspect archive, manifest, hashes, license, DLL set and clean-PATH launch before integration. Do not mark runtime ready or bundle it before verification. No changes to user's ASUS; no model download there.
+
+
+## 2026-11-30 — временная пауза Ivan Windows
+
+- По просьбе пользователя работа над Ivan Windows / Ivan AI приостановлена; приоритет переключён на PRIZORA.
+- Не продолжать кодовые изменения и сборки Ivan AI до отдельного возобновления. Сохранить незакрытый runtime bundle check `46318265197`; перед продолжением проверить его статус и перечитать checkpoint 0072 в PROJECT_NOTEBOOK.
+- Текущие изменения не откатывать; пользовательский ASUS не трогать.
