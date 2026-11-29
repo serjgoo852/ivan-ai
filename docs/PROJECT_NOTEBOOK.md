@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0049
-**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа. Контрольная точка 0048: Windows CI успешно собрал llama-server v1.1.0, проверил GGUF metadata и 5/5 русских smoke checks; loopback HTTP round-trip, API-key rejection, chat response и shutdown подтверждены. Basic и Windows checks также success. Изолированный LocalLlamaServerProvider добавлен, CI tests ожидают результата; provider ещё не подключён к IvanBridge/UI. Windows automation, голос и обслуживание ПК ещё не реализованы. Пользовательский компьютер и приложение не менялись.
+**Контрольная точка:** 0050
+**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом для прототипа. Контрольная точка 0048: Windows CI успешно собрал llama-server v1.1.0, проверил GGUF metadata и 5/5 русских smoke checks; loopback HTTP round-trip, API-key rejection, chat response и shutdown подтверждены. Basic и Windows checks также success. Изолированный LocalLlamaServerProvider добавлен, базовый CI на commit 1544249 прошёл; Windows CI ожидает runner, реальный provider round-trip smoke run 46253417091 ещё выполняется; provider ещё не подключён к IvanBridge/UI. Windows automation, голос и обслуживание ПК ещё не реализованы. Пользовательский компьютер и приложение не менялись.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -741,3 +741,16 @@
 - Важно: provider пока изолированный класс, он НЕ подключён к IvanBridge, не запускается в desktop app и не управляется закрытием окна. Runtime/model не добавлены в пакет и не загружались на пользовательский ASUS. UI и requirements не менялись.
 - Открытые проверки/ограничения: CI tests; readiness timeout и forced-kill ветки требуют дополнительных тестов; проверка process-tree cleanup на Windows; физический запуск с реальным llama-server и GGUF; корректное закрытие provider из desktop host; расширенная оценка русских диалогов.
 - Следующий шаг: получить завершение двух CI runs. Если они успешны — добавить lifecycle/timeout tests и затем безопасно подключить provider к desktop host только при наличии поставляемых runtime/model paths; при этом сохранить существующий интерфейс и не допускать cloud fallback.
+
+
+## Контрольная точка 0050 — реальный provider integration gate добавлен (2026-11-29)
+
+- В существующий .github/workflows/local-model-smoke-test.yml добавлен end-to-end шаг Exercise LocalLlamaServerProvider end to end. Он использует собранный в том же workflow llama-server v1.1.0 и скачанный GGUF Qwen3-1.7B с проверенным SHA-256; запускает реальный provider, отправляет chat request, проверяет ответ с 42, состояние running и закрытие процесса.
+- Добавлен tools/local_provider_smoke.py — узкий интеграционный runner для CI. Он не загружает модель сам и не меняет пользовательский ПК.
+- В tests/test_providers.py дополнительно добавлены проверки startup timeout, завершения процесса до readiness и kill fallback после тайм-аута graceful shutdown.
+- Commits: integration script 8a6250c48273c28d695802a07d5a8d16c65cd5e2; workflow  f2eb99fa0aa48966e3173433c11348d7caea79cb; lifecycle tests 154424938c53c42d9f77812b8e83bfbeeab9e1cc.
+- Basic checks run 46253474172 на commit 154424938c53c42d9f77812b8e83bfbeeab9e1cc завершился success. Windows checks run 46253474139 на том же commit ожидает runner; Windows-результат дополнительных lifecycle tests пока не подтверждён.
+- Local model smoke run 46253417091 на commit f2eb99fa0aa48966e3173433c11348d7caea79cb выполняется; на последней проверке job был на сборке llama.cpp CPU CLI/server. Реальный end-to-end provider step ещё не запускался. Не считать его успешным заранее.
+- Предыдущие Windows checks run 46253240358 на commit 8734924a5da1941da4b4f912f4cc6143046f2fe2 завершились success, включая provider unit tests, Python compile, DXGI probe и desktop host import.
+- Provider всё ещё не подключён к IvanBridge/UI; runtime/model не входят в app package и не устанавливались на пользовательский ASUS. Закрытие provider пока не привязано к событию закрытия окна.
+- Следующий шаг: дождаться Windows lifecycle CI и local model smoke run. При успехе изучить лог интеграционного шага, затем подключить provider к desktop host с управляемым startup/close lifecycle, без cloud fallback; отдельно проверить отсутствие оставшегося процесса после закрытия окна.
