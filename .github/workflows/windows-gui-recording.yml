@@ -104,7 +104,7 @@ jobs:
           $localModel = "ci-placeholder.gguf"
           $localModelHash = $env:IVAN_CI_MODEL_SHA256
           "Starting Windows desktop capture and Ivan AI GUI launch with CI-only LocalLlamaServerProvider." | Out-File evidence/run-details.txt
-          "Local runtime: $env:IVAN_AI_LOCAL_RUNTIME; model fixture: $env:IVAN_AI_LOCAL_MODEL" | Add-Content evidence/run-details.txt
+          "Local runtime: $localRuntime; model fixture: $localModel" | Add-Content evidence/run-details.txt
           $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
           # Hide the runner PowerShell console before desktop capture so it cannot cover Ivan AI.
           $console = [IvanWindow]::GetConsoleWindow()
@@ -117,6 +117,7 @@ jobs:
           $startInfo.FileName = Join-Path (Get-Location) "dist/IvanAI/IvanAI.exe"
           $startInfo.WorkingDirectory = Join-Path (Get-Location) "dist/IvanAI"
           $startInfo.UseShellExecute = $false
+          Get-ChildItem Env: | ForEach-Object { $startInfo.Environment[$_.Name] = $_.Value }
           $startInfo.Environment["IVAN_AI_LOCAL_RUNTIME"] = $localRuntime
           $startInfo.Environment["IVAN_AI_LOCAL_MODEL"] = $localModel
           $startInfo.Environment["IVAN_AI_LOCAL_MODEL_SHA256"] = $localModelHash
