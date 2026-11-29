@@ -1082,3 +1082,12 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - На последнем docs commit 7c1de574d358ec72ba3e2dc1c082dea1b6708051: Basic Checks run 46265390377 SUCCESS; Windows Checks run 46265390430 SUCCESS.
 - Новая проверка включает multi-turn сценарий БЕРЁЗА и сохранение provider-conversation-smoke.json в артефакт. Transcript, реальное поведение MP4 recorder и выход дочернего llama-server пока не подтверждены.
 - Следующий шаг: следить за run 46265345551; после завершения получить оба артефакта, проверить JSON, MP4 длительность/кадры, exit code приложения и завершение child process. Изменения только в GitHub; компьютер пользователя не затрагивался.
+
+
+## 2026-11-29 — контрольная точка 0059: исправлена кодировка вывода provider smoke
+
+- Реальный run 46265345551 завершился FAILURE не из-за llama.cpp, Qwen3 или HTTP-сервера. Сборка llama.cpp прошла; GGUF SHA-256 и метаданные подтверждены; Qwen3-1.7B прошла 5/5 коротких детерминированных русских проверок; локальный llama-server успешно ответил «42», слушал только 127.0.0.1, отклонил запрос без API key и штатно завершился.
+- Точная причина сбоя шага Exercise LocalLlamaServerProvider end to end: `UnicodeEncodeError: 'charmap' codec can't encode characters` при print() русскоязычного ответа на Windows runner с кодировкой stdout cp1252. Provider уже выполнил авторизованный локальный запрос и вернул арифметический ответ; скрипт упал при выводе текста до начала двухходовой проверки. Поэтому multi-turn БЕРЁЗА НЕ ПРОВЕРЕНА, transcript JSON не создан, packaged GUI/MP4 шаги пропущены.
+- Исправлено в tools/local_provider_smoke.py: stdout и stderr явно переводятся в UTF-8 с errors='replace' при поддержке reconfigure(). Commit `9d66cdc301bfdeefa1337349dbbb87e3ace204ea`. Это устраняет зависимость русскоязычного вывода от системной кодовой страницы Windows; проверка ещё требует нового real-model run.
+- Smoke report artifact ID 15312571058 загружен, но GUI evidence artifact не появился: шаг upload GUI evidence сообщил, что real-model-gui-evidence/ отсутствует, поскольку предшествующий provider smoke step завершился ошибкой. Не выдавать старую видеозапись за результат этого прогона.
+- Следующий шаг: дождаться нового workflow run, вызванного commit 9d66cdc; проверить полный provider E2E, обе реплики БЕРЁЗА, transcript JSON, последующие GUI/MP4 шаги и graceful stop recorder. Затем повторно проверить Basic/Windows checks и обновить обе записи. Пользовательский компьютер и ASUS X751SA не затрагивались; установки не выполнялись; cloud fallback не используется.
