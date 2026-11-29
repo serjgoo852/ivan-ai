@@ -1078,3 +1078,17 @@
 
 ### Следующий шаг
 Дождаться run 46276457762. При успехе проверить smoke report и MP4 настоящей Qwen3, затем обновить оба журнала финальными результатами. После этого продолжить безопасную поставку runtime/model: лицензии, профили оборудования, согласие на загрузку, SHA-256, установка/удаление и обновление. Не трогать ASUS X751SA без отдельного согласия.
+
+
+## Контрольная точка 0066 — повторный real-Qwen3 E2E и исправление статуса после ответа (2026-11-30)
+
+- Real-model workflow run 46276457762 на commit 6d77adaae24dc2234cd59b7cc24c72e17f087015 завершился SUCCESS. Все шаги прошли: сборка llama.cpp v1.1.0, загрузка и SHA-256 проверка Qwen3-0.6B/Qwen3-1.7B, GGUF metadata validation, CPU inference comparison, loopback/API-key/shutdown, LocalLlamaServerProvider E2E, packaged desktop с настоящей Qwen3 и MP4 recording.
+- Артефакты run: GUI/video ID 15316242558; smoke report ID 15316227557. MP4 H.264, 1024×768, 13.916667 s, 120544 bytes; SHA-256 3c4df6bd462bf5e7587182ecb0751a17b43538b00ab71da38018ecea8c82b640. Скриншот после ответа осмотрен: вопрос справа, ответ Ивана слева ниже; ответ модели 17 + 25 = 42 / Ответ: 42. Diagnostics подтверждают LocalLlamaServerProvider, chat success, app exit 0, child llama-server PID 6460 завершился.
+- Smoke report: Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских проверок; Qwen3-0.6B прошла 4/5, ошибка — точный формат ответа по направлению света (РЕЗУЛЬТ вместо ожидаемого РЕЗУЛЬТАТ). Multi-turn transcript: ПРИНЯТО → recall БЕРЁЗА. Server ответил 42, слушал только 127.0.0.1, запрос без API key отклонён, авторизованный прошёл, shutdown успешен. Peak working set процесса llama-cli на CI runner: 1,931,722,752 bytes; это метрика отдельного CLI-процесса на GitHub runner, не суммарная память приложения/ОС и не оценка ASUS X751SA.
+- Package artifact run 46276457756, ID 15316700587, скачан и проверен: ZIP 14,606,021 bytes, 152 files, 27,579,901 bytes uncompressed. В составе нет local-model, GGUF, Qwen3 или llama-server.exe; это подтверждает, что runtime/model не попали в обычный package. Полноценного installer по-прежнему нет.
+- При просмотре реального post-chat screenshot/video найден UI status bug: после успешного ответа JS заменял provider-specific status на общий текст ИИ подключён. Исправлено в ui/app.js commit ebbf252a3ec2736f68e738b2ae34201ba7651bac: при успехе повторно запрашивается app_status и отображается фактический mode; при ошибке показывается Ошибка запроса. Добавлен test test_successful_chat_restores_actual_provider_status, commit 6f73dec08cbcf6f348cd7d4d0a7efa46be4559ba.
+- На commit 6f73dec0: Basic Checks run 46277622428 SUCCESS; Windows Checks run 46277622445 SUCCESS. Повторные Windows package run 46277618858, fake-server GUI run 46277618982 и real-model run 46277618820 на commit ebbf252a ещё выполняются на момент записи; real-model run пока собирает llama.cpp. Их результаты не объявлять заранее.
+- ASUS X751SA не затрагивался. Никаких установок/загрузок на ПК пользователя и cloud fallback не выполнялось.
+
+### Следующий шаг
+Дождаться run 46277618820 и осмотреть его real-Qwen3 post-chat screenshot: после ответа статус должен оставаться Локальная модель готова. Проверить также package и GUI workflows на commit ebbf252a. Затем обновить оба журнала финальными результатами и перейти к проектированию согласованной поставки runtime/model, не устанавливая ничего на ASUS без отдельного согласия.
