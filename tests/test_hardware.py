@@ -1,11 +1,14 @@
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
+import sys
 
 from app.ivan_ai.hardware import (
     HardwareProfile,
     ModelProfile,
     normalize_architecture,
     _native_machine,
+    _windows_cpu_features,
     select_model_profile,
 )
 
@@ -40,6 +43,33 @@ class NativeArchitectureTests(unittest.TestCase):
             "app.ivan_ai.hardware.platform.machine", return_value="aarch64"
         ):
             self.assertEqual(_native_machine(), "aarch64")
+
+
+class CpuFeatureDetectionTests(unittest.TestCase):
+    def test_windows_returns_only_features_reported_by_os(self):
+        class FakeFunction:
+            argtypes = None
+            restype = None
+
+            def __call__(self, feature_id):
+                return feature_id in {10, 39, 40}
+
+        fake_ctypes = SimpleNamespace(
+            c_ulong=int, c_int=int,
+            windll=SimpleNamespace(
+                kernel32=SimpleNamespace(IsProcessorFeaturePresent=FakeFunction())
+            ),
+        )
+        with patch("app.ivan_ai.hardware.os.name", "nt"), patch.dict(
+            sys.modules, {"ctypes": fake_ctypes}
+        ):
+            self.assertEqual(
+                _windows_cpu_features(), frozenset({"sse2", "avx", "avx2"})
+            )
+
+    def test_non_windows_reports_features_as_unknown(self):
+        with patch("app.ivan_ai.hardware.os.name", "posix"):
+            self.assertIsNone(_windows_cpu_features())
 
 
 class ModelSelectionTests(unittest.TestCase):
