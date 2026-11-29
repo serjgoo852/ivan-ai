@@ -34,5 +34,23 @@ jobs:
         run: node --check ui/app.js
       - name: Run test suite
         run: python -m unittest discover -s tests -v
+      - name: Build and run DXGI GPU probe
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Compile DXGI GPU probe
+        shell: cmd
+        run: cl /nologo /EHsc /std:c++17 tools\\gpu_probe\\main.cpp /link dxgi.lib /OUT:gpu_probe.exe
+      - name: Validate DXGI probe output
+        shell: pwsh
+        run: |
+          $output = & .\\gpu_probe.exe
+          if ($LASTEXITCODE -ne 0) { throw "DXGI probe failed with exit code $LASTEXITCODE" }
+          $data = $output | ConvertFrom-Json
+          if ($null -eq $data.adapters) { throw "DXGI output has no adapters array" }
+          foreach ($adapter in $data.adapters) {
+            if ($null -eq $adapter.name -or $null -eq $adapter.vendor_id -or $null -eq $adapter.device_id) {
+              throw "DXGI adapter record is incomplete"
+            }
+          }
+          Write-Host "DXGI adapter records: $($data.adapters.Count)"
       - name: Verify Windows desktop host imports
         run: python -c "import webview; print('pywebview import OK:', webview.__version__ if hasattr(webview, '__version__') else 'version not exposed')"
