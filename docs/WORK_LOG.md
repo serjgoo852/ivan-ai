@@ -655,3 +655,13 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Физический запуск на ASUS X751SA/другом ПК не выполнялся. Детектор CPU flags и DXGI helper не считать подтверждёнными на пользовательском устройстве.
 - Local-model smoke-test workflow остаётся manual-only и не запускался; llama.cpp/Qwen3 — предварительные кандидаты, не подключены к приложению. Не скачивать/устанавливать runtime или модель на ПК пользователя без отдельного согласованного шага.
 - Следующий шаг: дождаться обоих CI на 056a498; если успешны — зафиксировать checkpoint 0028 окончательно и проверить Windows package workflow на актуальном коде. Затем безопасно продолжить валидацию GPU snapshot и только после этого вернуться к отдельному manual-only local inference smoke-test.
+
+
+## 2026-11-29 — контрольная точка 0029: интеграционные тесты аппаратного GPU-профиля
+
+- Проверены app/ivan_ai/gpu.py, hardware.py, tools/gpu_probe/main.cpp, main.py и Windows workflows. Frozen root через sys._MEIPASS согласуется с путём helper в _internal/tools/gpu_probe/gpu_probe.exe; detect_hardware передаёт root детектору.
+- В tests/test_hardware.py добавлены два integration tests: выбор первого физического GPU из списка физических и программных; сохранение полного списка; расчёт dedicated VRAM; отсутствие primary GPU, если присутствует только software adapter.
+- Commit 23f524df7ed62931414685a63cb5de4266bec0ac выявил NameError Path в тесте. Исправлен import pathlib.Path в commit 2eb9c70972ab3d77147af2ee5792cdc304a72f47.
+- Basic checks run 46219264064 на 2eb9c70 — success, все 39 тестов прошли.
+- Windows checks run 46219264055 на 2eb9c70 были in_progress на момент записи. Проверить завершение.
+- Следующий шаг: получить подтверждённый результат Windows checks, затем проверить Windows package artifact на актуальном коде. Физический запуск на пользовательском устройстве не выполнялся.
