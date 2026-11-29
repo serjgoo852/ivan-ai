@@ -15,6 +15,8 @@ import shutil
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_WINDOWS_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 _DEFAULT_FREE_SPACE_RESERVE = 512 * 1024 * 1024
 
 
@@ -32,11 +34,12 @@ class ModelAssetSpec:
             not self.filename
             or self.filename in {".", ".."}
             or Path(self.filename).name != self.filename
-            or "/" in self.filename
-            or "\\" in self.filename
+            or not _FILENAME_RE.fullmatch(self.filename)
+            or self.filename.endswith(".")
+            or self.filename.split(".", 1)[0].upper() in _WINDOWS_RESERVED_NAMES
         ):
-            raise ValueError("filename must be a single safe file name")
-        if not isinstance(self.size_bytes, int) or self.size_bytes <= 0:
+            raise ValueError("filename must be a single safe cross-platform file name")
+        if isinstance(self.size_bytes, bool) or not isinstance(self.size_bytes, int) or self.size_bytes <= 0:
             raise ValueError("size_bytes must be a positive integer")
         if not isinstance(self.sha256, str) or not _SHA256_RE.fullmatch(self.sha256.lower()):
             raise ValueError("sha256 must contain exactly 64 hexadecimal characters")
