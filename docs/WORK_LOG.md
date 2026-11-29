@@ -663,5 +663,16 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - В tests/test_hardware.py добавлены два integration tests: выбор первого физического GPU из списка физических и программных; сохранение полного списка; расчёт dedicated VRAM; отсутствие primary GPU, если присутствует только software adapter.
 - Commit 23f524df7ed62931414685a63cb5de4266bec0ac выявил NameError Path в тесте. Исправлен import pathlib.Path в commit 2eb9c70972ab3d77147af2ee5792cdc304a72f47.
 - Basic checks run 46219264064 на 2eb9c70 — success, все 39 тестов прошли.
-- Windows checks run 46219264055 на 2eb9c70 были in_progress на момент записи. Проверить завершение.
+- Windows checks run 46219264055 на 2eb9c70 были отменены после нового push. Итоговые Basic checks run 46219333963 и Windows checks run 46219334017 на docs commit 8180d0a — success.
 - Следующий шаг: получить подтверждённый результат Windows checks, затем проверить Windows package artifact на актуальном коде. Физический запуск на пользовательском устройстве не выполнялся.
+
+
+## 2026-11-29 — контрольная точка 0030: успешные Windows checks и Windows package artifact
+
+- Для HEAD 8180d0ac9cd011e87e3258d794ef8d2e9dc4c605: Basic checks run 46219333963 — success; Windows checks run 46219334017 — success.
+- Windows job выполнил 39 тестов, собрал и запустил DXGI helper, проверил JSON adapter records (2 записи на GitHub-hosted runner), подтвердил импорт pywebview. Не считать это физическим тестом на ноутбуке пользователя.
+- Windows package run 46214202971 на c12ecbeb93fe315959e5cbedffebb66afa41c47f — success: PyInstaller app folder, compile/copy DXGI helper, verify packaged files и upload artifact — все успешно.
+- Artifact ID 15291347487, имя IvanAI-Windows-folder-c12ecbeb93fe315959e5cbedffebb66afa41c47f, размер около 14.6 MB, срок хранения до 2026-12-06.
+- Последующие коммиты после c12ecbe изменяли только tests/docs, production paths для package workflow (app/**, tools/**, ui/**, requirements) не менялись. Поэтому artifact содержит тот же production code, что и HEAD на этой контрольной точке, но SHA artifact остаётся c12ecbe.
+- Не проверено: реальное отображение UI на Windows ноутбуке; реальная GPU/VRAM на ASUS X751SA; локальный inference. Никаких установок/запусков на пользовательском устройстве не было.
+- Следующий шаг: организовать контролируемую проверку на физическом Windows 10 ноутбуке с участием пользователя, затем оценить model selection с учётом RAM/VRAM/context/KV cache до подключения модели.
