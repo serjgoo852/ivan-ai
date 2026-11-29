@@ -726,3 +726,12 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Изменён только .github/workflows/local-model-smoke-test.yml и документы; app production files не изменялись. Manual workflow дополнен --parallel 1, --n-gpu-layers 0, --single-turn, --offline; firewall outbound block остаётся.
 - Manual smoke workflow не запускался; новый Windows package не запускался, так как приложение не менялось. Последний package artifact ID 15293758908 на production commit 51d03c6 остаётся актуальным для текущего production code.
 - Runtime/model не установлены на пользовательский ПК. Следующий шаг — ручной запуск существующего workflow в GitHub Actions UI и анализ отчёта, а не создание дубликата workflow.
+
+
+## 2026-11-29 — контрольная точка 0037: final documentation CI status
+
+- Main HEAD: `ab483e89e1de2a0f3bb6a464b9bdf73f322b4ad8`; latest code/workflow commit before docs-only update: `a86661a20e45c0a04ab8c4c1344abdf3ebb04279`.
+- Basic checks run 46223077526 — success, 48 tests. Windows checks run 46223077539 — success, 48 tests; DXGI helper build/run, C++ compile, JSON validation and pywebview import all passed.
+- Docs-only HEAD did not trigger a new package. Last Windows artifact ID 15293758908 remains applicable because app production paths did not change since commit 51d03c6.
+- Manual local model smoke workflow remains unexecuted; no model/runtime downloaded to user device; no physical Windows test.
+- Next: trigger the existing manual workflow in GitHub Actions UI, inspect smoke report, then decide whether CPU runtime/model is suitable for the next integration stage.
