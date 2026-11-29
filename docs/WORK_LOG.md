@@ -1230,3 +1230,16 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 3. Сделать первый запуск: показать обнаруженные характеристики, выбрать подходящий CPU model profile, показать размер/лицензию/хеш/путь и требуемое место; скачать только после явного согласия; проверять SHA-256; поддержать возобновление/откат/удаление.
 4. Собрать отдельный installer/update flow, не смешивать runtime/model с маленьким базовым пакетом без решения по размеру и лицензиям.
 5. Прогнать CI и затем отдельно, с согласием пользователя, read-only hardware check на ASUS X751SA; не устанавливать ничего до подтверждения совместимости и отдельного разрешения.
+
+
+## 2026-11-30 — постоянный каталог данных модели (checkpoint 0067)
+
+- Добавлен `app/ivan_ai/data_paths.py`: Windows `%LOCALAPPDATA%/IvanAI` с fallback `%USERPROFILE%/AppData/Local/IvanAI`; Unix-подобные системы — абсолютный `XDG_DATA_HOME/IvanAI` или `~/.local/share/IvanAI`. Есть `create=False` для безопасного разрешения пути без создания.
+- `create_chat_provider` разделяет immutable bundle/UI root и persistent managed data root. Локальные runtime/model paths разрешаются под managed root, а не под PyInstaller `sys._MEIPASS`. В тестах можно передать `data_root`; portable/CI harness может явно задать `IVAN_AI_DATA_ROOT`.
+- `tools/real_model_gui_recording.ps1` теперь задаёт `IVAN_AI_DATA_ROOT` на `dist/IvanAI/_internal`, сохраняя изолированный packaged GUI тест с временными моделью и runtime.
+- Добавлены path tests для Windows LOCALAPPDATA, USERPROFILE fallback, XDG absolute/relative и защиты от path traversal; добавлен integration test явного data root.
+- Проверки на актуальном коде `d4d812efa2ef9b4b925cd5f90013cc12dad4404c`: Basic Checks 46278945407 SUCCESS; Windows Checks 46278945512 SUCCESS; Windows package 46278931839 SUCCESS. В Windows job успешно завершились Python/JS syntax, весь test suite, DXGI build/compile/validation и desktop host import.
+- Real-model run 46278931754 запущен после изменения harness; на момент записи находится на сборке llama.cpp, последующие шаги ещё не выполнялись. Предыдущий успешный real-Qwen3 E2E — 46276457762. Новый запуск не считать успешным до полного завершения и осмотра MP4/скриншотов.
+- ASUS X751SA не затрагивался. Установка/загрузка модели на пользовательский ПК не выполнялась. Cloud fallback не добавлялся.
+
+Следующие действия: проверить артефакты run 46278931754; затем создать документированный каталог model profiles и менеджер загрузки с явным согласием, проверкой места/лицензии/SHA-256 и атомарной установкой.
