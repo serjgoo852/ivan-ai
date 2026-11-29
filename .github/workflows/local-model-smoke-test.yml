@@ -68,32 +68,64 @@ jobs:
           New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Program $cli -Action Block -Profile Any -ErrorAction Stop | Out-Null
           $candidatePassed = $false
           $peakWorkingSetBytes = [int64]0
-          $prompt = 'Ответь строго одной строкой и без пояснений. В условии сказано: 17 + 25 = ?. Формат ответа должен быть точно таким: РЕЗУЛЬТАТ: 42'
+          $tests = @(
+            @{
+              Name = "Arithmetic"
+              Prompt = 'Ответь строго одной строкой и без пояснений. Сколько будет 17 + 25? Формат: РЕЗУЛЬТАТ: 42'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*42\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Capital"
+              Prompt = 'Ответь строго одним словом на русском языке. Столица Франции. Формат: РЕЗУЛЬТАТ: Париж'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*Париж\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Word count"
+              Prompt = 'Ответь строго одной строкой. Сколько слов в выражении кот спит? Формат: РЕЗУЛЬТАТ: 2'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*2\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Direction"
+              Prompt = 'Ответь строго одним словом на русском языке. В какой стороне света восходит Солнце? Формат: РЕЗУЛЬТАТ: востоке'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*востоке\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Translation"
+              Prompt = 'Переведи английское слово apple на русский. Ответь строго одним словом. Формат: РЕЗУЛЬТАТ: яблоко'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*яблоко\s*[.!]?\s*$'
+            }
+          )
 
-          try {
-            $models = @(
-              @{ Name = "Qwen3-0.6B baseline"; File = "Qwen3-0.6B-Q4_0.gguf"; Output = "model-0.6b-stdout.txt"; Error = "model-0.6b-stderr.txt" },
-              @{ Name = "Qwen3-1.7B candidate"; File = "Qwen3-1.7B-Q4_K_M.gguf"; Output = "model-1.7b-stdout.txt"; Error = "model-1.7b-stderr.txt" }
-            )
+          $models = @(
+            @{ Name = "Qwen3-0.6B baseline"; Prefix = "model-0.6b" ; File = "Qwen3-0.6B-Q4_0.gguf" },
+            @{ Name = "Qwen3-1.7B candidate"; Prefix = "model-1.7b"; File = "Qwen3-1.7B-Q4_K_M.gguf" }
+          )
 
-            foreach ($model in $models) {
+          foreach ($model in $models) {
+            $modelPassed = $true
+            $modelPeak = [int64]0
+            $modelElapsed = 0.0
+            foreach ($test in $tests) {
+              $safeName = $test.Name.ToLowerInvariant().Replace(' ', '-')
+              $stdout = "$($model.Prefix)-$safeName-stdout.txt"
+              $stderrFile = "$($model.Prefix)-$safeName-stderr.txt"
               $modelPath = Join-Path $PWD $model.File
               $timer = [System.Diagnostics.Stopwatch]::StartNew()
               $process = Start-Process -FilePath $cli -ArgumentList @(
                 "-m", "`"$modelPath`"",
-                "-p", "`"$prompt`"",
+                "-p", "`"$($test.Prompt)`"",
                 "-n", "48", "-c", "512", "--temp", "0", "--seed", "42",
                 "--parallel", "1", "--n-gpu-layers", "0",
                 "--single-turn", "--offline", "--no-display-prompt",
                 "--reasoning", "off"
-              ) -NoNewWindow -PassThru -RedirectStandardOutput $model.Output -RedirectStandardError $model.Error
+              ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderrFile
 
-              $modelPeak = [int64]0
+              $testPeak = [int64]0
               while (-not $process.HasExited) {
                 try {
                   $sample = Get-Process -Id $process.Id -ErrorAction Stop
                   $candidate = [int64]$sample.PeakWorkingSet64
-                  if ($candidate -gt $modelPeak) { $modelPeak = $candidate }
+                  if ($candidate -gt $testPeak) { $testPeak = $candidate }
                 }
                 catch {}
                 Start-Sleep -Milliseconds 100
@@ -103,27 +135,32 @@ jobs:
               $process.Refresh()
               try {
                 $finalPeak = [int64]$process.PeakWorkingSet64
-                if ($finalPeak -gt $modelPeak) { $modelPeak = $finalPeak }
+                if ($finalPeak -gt $testPeak) { $testPeak = $finalPeak }
               }
               catch {}
               $timer.Stop()
-              if ($modelPeak -gt $peakWorkingSetBytes) { $peakWorkingSetBytes = $modelPeak }
+              $modelElapsed += $timer.Elapsed.TotalSeconds
+              if ($testPeak -gt $modelPeak) { $modelPeak = $testPeak }
+              if ($testPeak -gt $peakWorkingSetBytes) { $peakWorkingSetBytes = $testPeak }
 
-              $answer = Get-Content $model.Output -Raw
-              $stderr = Get-Content $model.Error -Raw
-              $passed = ($process.ExitCode -eq 0) -and ($answer -match '(?im)^\s*РЕЗУЛЬТАТ:\s*42\s*[.!]?\s*$')
-              if ($model.Name -eq 'Qwen3-1.7B candidate') { $candidatePassed = $passed }
-
-              "MODEL: $($model.Name)" | Tee-Object -FilePath smoke-test.txt -Append
+              $answer = Get-Content $stdout -Raw
+              $passed = ($process.ExitCode -eq 0) -and ($answer -match $test.Expected)
+              if (-not $passed) { $modelPassed = $false }
+              "MODEL: $($model.Name) | TEST: $($test.Name)" | Tee-Object -FilePath smoke-test.txt -Append
               "Exit code: $($process.ExitCode)" | Tee-Object -FilePath smoke-test.txt -Append
               "Elapsed seconds: $($timer.Elapsed.TotalSeconds)" | Tee-Object -FilePath smoke-test.txt -Append
-              "Peak working set bytes: $modelPeak" | Tee-Object -FilePath smoke-test.txt -Append
-              "Quality check: $(if ($passed) { 'PASS' } else { 'FAIL' })" | Tee-Object -FilePath smoke-test.txt -Append
-              "Model answer:" | Tee-Object -FilePath smoke-test.txt -Append
+              "Peak working set bytes: $testPeak" | Tee-Object -FilePath smoke-test.txt -Append
+              "Instruction check: $(if ($passed) { 'PASS' } else { 'FAIL' })" | Tee-Object -FilePath smoke-test.txt -Append
+              "Model output:" | Tee-Object -FilePath smoke-test.txt -Append
               $answer.Trim() | Tee-Object -FilePath smoke-test.txt -Append
               "Runtime diagnostics:" | Tee-Object -FilePath smoke-test.txt -Append
-              $stderr | Tee-Object -FilePath smoke-test.txt -Append
+              (Get-Content $stderrFile -Raw) | Tee-Object -FilePath smoke-test.txt -Append
             }
+            "MODEL SUMMARY: $($model.Name)" | Tee-Object -FilePath smoke-test.txt -Append
+            "Tests passed: $(if ($modelPassed) { $tests.Count } else { 'NOT ALL' }) / $($tests.Count)" | Tee-Object -FilePath smoke-test.txt -Append
+            "Total elapsed seconds: $modelElapsed" | Tee-Object -FilePath smoke-test.txt -Append
+            "Peak working set bytes: $modelPeak" | Tee-Object -FilePath smoke-test.txt -Append
+            if ($model.Name -eq 'Qwen3-1.7B candidate') { $candidatePassed = $modelPassed }
           }
           finally {
             Remove-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
@@ -134,7 +171,7 @@ jobs:
           if ($peakWorkingSetBytes -le 0) { throw "Peak working set metric was not captured" }
           "Peak working set across model runs: $peakWorkingSetBytes bytes" | Tee-Object -FilePath smoke-test.txt -Append
           if (-not $candidatePassed) { throw "Qwen3-1.7B candidate failed the deterministic Russian instruction/answer check" }
-          "PASS: Qwen3-1.7B candidate passed deterministic Russian instruction check; baseline result recorded separately; CPU-only; offline; outbound firewall block removed; memory metric captured" | Tee-Object -FilePath smoke-test.txt -Append
+          "PASS: Qwen3-1.7B candidate passed all $($tests.Count) deterministic Russian instruction checks; baseline result recorded separately; CPU-only; offline; outbound firewall block removed; memory metric captured. This is a smoke gate, not a full language-quality approval." | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Upload smoke test report
         if: always()
