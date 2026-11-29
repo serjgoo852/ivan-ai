@@ -114,8 +114,15 @@ class DesktopLifecycleTests(unittest.TestCase):
             ui_file.write_text("<html></html>", encoding="utf-8")
             provider = Mock()
             bridge = main_module.IvanBridge(chat_provider=provider)
+            class Event:
+                def __iadd__(self, callback):
+                    self.callback = callback
+                    return self
+
+            fake_window = Mock()
+            fake_window.events.closing = Event()
             fake_webview = Mock()
-            fake_webview.create_window.return_value = Mock()
+            fake_webview.create_window.return_value = fake_window
             fake_webview.start.side_effect = RuntimeError("GUI startup failed")
             with (
                 patch.object(main_module, "UI_FILE", ui_file),
