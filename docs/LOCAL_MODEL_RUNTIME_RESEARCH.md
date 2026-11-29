@@ -93,3 +93,12 @@ Dedicated video memory — физическая характеристика а�
 - It downloads ggml-org/Qwen3-0.6B-GGUF/Qwen3-0.6B-Q4_0.gguf to the GitHub-hosted Windows runner only, checks SHA-256 da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4, then blocks outbound traffic for llama-cli with Windows Firewall and checks for non-empty Cyrillic output. The CLI invocation explicitly sets --parallel 1, --n-gpu-layers 0, --single-turn and --offline: CPU-only, one sequence, one response then exit, and no runtime network access. Model page lists Apache-2.0 and Q4_0 file size around 429 MB: https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF ; file checksum details: https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/blob/main/Qwen3-0.6B-Q4_0.gguf.
 - This is a smoke-test only. It does not validate Ivan AI integration, full offline app behavior, GUI, user-device speed, or final model quality. Do not describe the runtime as product-approved based on this workflow.
 - Next: trigger the existing workflow manually in GitHub Actions and inspect the report; no model/runtime has been downloaded to the user's PC.
+
+
+## Candidate decision — 2026-11-29
+
+- User selected Qwen3-1.7B Q4_K_M as the primary candidate for the next Ivan AI prototype stage after smoke run 46244128649 passed 5/5 deterministic Russian checks. Model file SHA-256: `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`.
+- Same-run baseline Qwen3-0.6B passed 4/5; its direction answer missed the exact required output prefix. Candidate 1.7B peak working set was 1,933,103,104 bytes (~1,843.6 MiB) and total five-task elapsed time 24.498 s on a GitHub-hosted Windows CPU runner.
+- Status is **selected for next prototype evaluation**, not product/release approval. Five deterministic prompts do not establish broad conversational quality. Do not add to installer or download to user's PC yet.
+- Next gates: expand Russian conversational/instruction tests; inspect actual GGUF metadata and supported context; define runtime lifecycle, offline/network boundaries and memory budget; then, with separate user approval, test on ASUS X751SA. CI runner metrics are not device metrics.
+- Artifact and logs: https://github.com/serjgoo852/ivan-ai/actions/runs/46244128649
