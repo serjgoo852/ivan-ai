@@ -59,9 +59,37 @@ class ProviderSelectionTests(unittest.TestCase):
                 main_module.LOCAL_MODEL_ENV: "local-model/qwen.gguf",
                 main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
                 main_module.DATA_ROOT_ENV: str(root),
-            })
+            }, bundle_root=root)
             self.assertIsInstance(provider, LocalLlamaServerProvider)
             self.assertEqual(provider._managed_root, root.resolve())
+
+
+    def test_packaged_runtime_can_live_in_bundle_while_model_uses_user_data_root(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bundle = root / "bundle"
+            data = root / "user-data"
+            bundle.mkdir()
+            data.mkdir()
+            runtime = bundle / "local-model" / "llama-server.exe"
+            model = data / "models" / "qwen.gguf"
+            runtime.parent.mkdir()
+            model.parent.mkdir()
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = main_module.create_chat_provider(
+                environ={
+                    main_module.LOCAL_RUNTIME_ENV: "local-model/llama-server.exe",
+                    main_module.LOCAL_MODEL_ENV: "models/qwen.gguf",
+                    main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
+                },
+                data_root=data,
+                bundle_root=bundle,
+            )
+            self.assertIsInstance(provider, LocalLlamaServerProvider)
+            self.assertEqual(provider._runtime_exe, runtime.resolve())
+            self.assertEqual(provider._model_path, model.resolve())
 
     def test_partial_local_configuration_fails_without_remote_fallback(self):
         with self.assertRaisesRegex(ChatProviderError, "задайте runtime, model и SHA-256"):
