@@ -29,3 +29,14 @@ Before an executable profile can be added to `app/ivan_ai/hardware.py`, collect 
 - exact runtime release, model URL, file size, SHA-256, and license notices.
 
 Qwen3-1.7B Q4_K_M remains the stronger CI candidate, not a final production model. No model is downloaded or installed on the user's ASUS X751SA by this catalog.
+
+## Additional verified CI measurements (2026-11-30)
+
+The completed real-model run `46278931754` recorded the peak working set of the separate `llama-cli` inference process on a GitHub-hosted Windows runner:
+
+| Candidate | Peak llama-cli working set | Short Russian instruction checks |
+|---|---:|---:|
+| Qwen3-0.6B Q4_0 | 820,506,624 bytes | 4/5 |
+| Qwen3-1.7B Q4_K_M | 1,931,599,872 bytes | 5/5 |
+
+These figures are **not** whole desktop-application memory measurements, minimum system RAM requirements, or measurements on the user's ASUS X751SA. They must not be used as device compatibility claims. The 1.7B model also passed the real packaged-GUI arithmetic smoke test, local provider lifecycle, loopback-only server binding, API-key rejection/acceptance, and clean shutdown. This remains a smoke gate, not a full language-quality approval.
