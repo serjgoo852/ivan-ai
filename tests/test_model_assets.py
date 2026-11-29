@@ -65,7 +65,8 @@ class ModelAssetInstallTests(unittest.TestCase):
         staged.parent.mkdir()
         staged.write_bytes(self.payload)
         result = install_verified_model(staged, self.root, self.spec)
-        self.assertEqual(result, self.root / "qwen-test.gguf")
+        self.assertEqual(result.name, "qwen-test.gguf")
+        self.assertEqual(result.parent, self.root.resolve())
         self.assertEqual(result.read_bytes(), self.payload)
         self.assertFalse(staged.exists())
 
