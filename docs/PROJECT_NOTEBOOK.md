@@ -1005,6 +1005,14 @@
 
 
 
+### Исправление чата — checkpoint 0062 (2026-11-29)
+- [x] Исправлено фактическое горизонтальное размещение user/assistant bubbles: общий контейнер переписки теперь вертикальный flex-column; сообщения не сжимаются в соседние колонки.
+- [x] Добавлен regression test для вертикального потока и сторон выравнивания.
+- [x] Basic Checks run 46273080766 SUCCESS; Windows Checks run 46273080775 SUCCESS; Windows package run 46273067485 SUCCESS.
+- [x] Fake-server GUI lifecycle run 46273067464 SUCCESS (chat bridge, app exit 0, child server exited); его video artifact 15315410842 просмотрен, но видео не подтверждает пост-chat layout из-за чёрных/runner кадров. Не выдавать его за визуальную приёмку.
+- [ ] Real Qwen3 GUI повторная проверка с исправленным CSS: run 46273067606, на момент записи собирает llama.cpp; post-chat screenshot/video ещё не проверены.
+- Изменения кода: CSS commit 003502de322dde1166da261ad02a3dbc8b4a6e56; regression test commit 43727f431663352fb525aafec9464a9cbc148f57; trigger `ui/**` для реального model GUI workflow добавлен commit 550fb09801806990e82343c47dbcdbc009215b69.
+
 ### Решение по интерфейсу чата (зафиксировано 2026-11-29)
 - Сообщения пользователя выравниваются справа.
 - Ответы Ивана выравниваются слева и появляются ниже сообщения пользователя, на которое отвечают; переписка идёт последовательно сверху вниз.
