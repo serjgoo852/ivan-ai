@@ -32,7 +32,16 @@ $oldPath = $env:PATH
 try {
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
     $help = & $server --help 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) { throw "llama-server --help failed in a clean PATH" }
+    $helpExitCode = $LASTEXITCODE
+    if ($helpExitCode -ne 0) {
+        Write-Output "CLEAN_PATH_HELP_EXIT_CODE=$helpExitCode"
+        Write-Output "CLEAN_PATH_HELP_OUTPUT_BEGIN"
+        Write-Output $help
+        Write-Output "CLEAN_PATH_HELP_OUTPUT_END"
+        Write-Output "RUNTIME_DIRECTORY_CONTENTS:"
+        Get-ChildItem -LiteralPath $runtimeDir -File | Select-Object Name, Length | Format-Table | Out-String | Write-Output
+        throw "llama-server --help failed in a clean PATH"
+    }
     foreach ($flag in @("--host", "--port", "--api-key", "--ctx-size")) {
         if ($help -notmatch [regex]::Escape($flag)) {
             throw "Bundled runtime does not expose required flag $flag"
