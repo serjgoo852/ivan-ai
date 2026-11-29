@@ -7,6 +7,7 @@ size and SHA-256 have been verified.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from http.client import HTTPException
 import hashlib
 import os
 from pathlib import Path
@@ -118,7 +119,10 @@ def install_verified_model(
     atomic. Existing final files are never silently overwritten.
     """
     root = Path(managed_root).expanduser().resolve()
-    source = Path(staged_file).expanduser().resolve()
+    source_input = Path(staged_file).expanduser()
+    if source_input.is_symlink():
+        raise ValueError("Staged model file must not be a symbolic link")
+    source = source_input.resolve()
     destination = (root / spec.filename).resolve()
     if not root.is_dir():
         raise FileNotFoundError("Managed model directory does not exist")
@@ -192,7 +196,10 @@ def download_model_asset(
     downloads_root = downloads_dir.resolve()
     if not downloads_root.is_relative_to(root):
         raise ValueError("Download staging directory must stay inside managed storage")
-    staged = (downloads_root / (spec.filename + ".part")).resolve()
+    staged_input = downloads_root / (spec.filename + ".part")
+    if staged_input.is_symlink():
+        raise ModelDownloadError("Файл частичной загрузки не должен быть символической ссылкой.")
+    staged = staged_input.resolve()
     if not staged.is_relative_to(root):
         raise ValueError("Staged model path must stay inside managed storage")
     destination = (root / spec.filename).resolve()
@@ -269,7 +276,7 @@ def download_model_asset(
                     raise DownloadCancelled("Загрузка модели отменена; частичный файл сохранён.")
                 try:
                     chunk = response.read(1024 * 1024)
-                except OSError:
+                except (OSError, HTTPException):
                     stream.flush()
                     os.fsync(stream.fileno())
                     raise ModelDownloadError("Соединение прервано; частичная загрузка сохранена.") from None
