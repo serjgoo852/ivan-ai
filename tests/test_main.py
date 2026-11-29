@@ -38,7 +38,7 @@ class ProviderSelectionTests(unittest.TestCase):
                     main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
                     main_module.LOCAL_CONTEXT_SIZE_ENV: "2048",
                 },
-                app_root=root,
+                data_root=root,
             )
             self.assertIsInstance(provider, LocalLlamaServerProvider)
             self.assertTrue(provider.configuration()["local"])
@@ -71,7 +71,7 @@ class ProviderSelectionTests(unittest.TestCase):
                         main_module.LOCAL_MODEL_ENV: "model.gguf",
                         main_module.LOCAL_MODEL_SHA256_ENV: "0" * 64,
                     },
-                    app_root=root,
+                    data_root=root,
                 )
 
 
