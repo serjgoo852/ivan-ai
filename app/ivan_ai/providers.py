@@ -143,3 +143,174 @@ class OpenAICompatibleChatProvider:
         if not isinstance(answer, str) or not answer.strip():
             raise ChatProviderError("ИИ-сервер вернул пустой ответ.")
         return answer.strip()
+
+
+class LocalLlamaServerProvider:
+    """Owns a loopback-only llama-server process and its chat lifecycle.
+
+    Runtime and model must live below managed_root. The model SHA-256 is
+    checked before launch. The server is started lazily on the first request;
+    callers should invoke close() when the desktop window is closed.
+    """
+
+    def __init__(
+        self,
+        runtime_exe,
+        model_path,
+        managed_root,
+        model_sha256: str,
+        context_size: int = 2048,
+        startup_timeout: float = 180.0,
+        process_factory=None,
+        urlopen_fn=None,
+        sleep_fn=None,
+        port_factory=None,
+    ):
+        import subprocess
+        import time
+        import urllib.request
+
+        self._runtime_exe = self._managed_path(runtime_exe, managed_root)
+        self._model_path = self._managed_path(model_path, managed_root)
+        self._managed_root = __import__("pathlib").Path(managed_root).resolve()
+        self._model_sha256 = model_sha256.lower()
+        if len(self._model_sha256) != 64 or any(c not in "0123456789abcdef" for c in self._model_sha256):
+            raise ValueError("A valid model SHA-256 is required")
+        if context_size < 512 or context_size > 40960:
+            raise ValueError("context_size must be between 512 and 40960")
+        self._context_size = context_size
+        self._startup_timeout = startup_timeout
+        self._process_factory = process_factory or subprocess.Popen
+        self._urlopen = urlopen_fn or urllib.request.urlopen
+        self._sleep = sleep_fn or time.sleep
+        self._port_factory = port_factory or self._find_free_loopback_port
+        self._process = None
+        self._base_url = None
+        self._api_key = None
+        self._chat_provider = None
+        self._lock = __import__("threading").RLock()
+
+    @staticmethod
+    def _managed_path(path, managed_root):
+        from pathlib import Path
+        root = Path(managed_root).resolve()
+        candidate = Path(path).resolve()
+        if not candidate.is_relative_to(root):
+            raise ValueError("Runtime and model paths must stay inside the managed application directory")
+        return candidate
+
+    @staticmethod
+    def _find_free_loopback_port():
+        import socket
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.bind(("127.0.0.1", 0))
+            return listener.getsockname()[1]
+
+    def _verify_model(self):
+        import hashlib
+        if not self._runtime_exe.is_file():
+            raise ChatProviderError("Локальный движок llama-server не найден.")
+        if not self._model_path.is_file():
+            raise ChatProviderError("Файл локальной модели не найден.")
+        digest = hashlib.sha256()
+        with self._model_path.open("rb") as model:
+            for chunk in iter(lambda: model.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != self._model_sha256:
+            raise ChatProviderError("Контрольная сумма локальной модели не совпадает. Запуск отменён.")
+
+    def _start_locked(self):
+        import secrets
+        import subprocess
+        import time
+        from urllib.error import URLError
+        from urllib.request import Request
+
+        if self._process is not None and self._process.poll() is None:
+            return
+        self._verify_model()
+        port = int(self._port_factory())
+        if not 1 <= port <= 65535:
+            raise ChatProviderError("Не удалось выбрать локальный порт.")
+        self._api_key = secrets.token_urlsafe(32)
+        self._base_url = f"http://127.0.0.1:{port}"
+        command = [
+            str(self._runtime_exe), "--model", str(self._model_path),
+            "--host", "127.0.0.1", "--port", str(port),
+            "--api-key", self._api_key, "--ctx-size", str(self._context_size),
+            "--n-gpu-layers", "0", "--reasoning", "off",
+        ]
+        options = {
+            "args": command,
+            "shell": False,
+            "cwd": str(self._runtime_exe.parent),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+        if hasattr(subprocess, "CREATE_NO_WINDOW"):
+            options["creationflags"] = subprocess.CREATE_NO_WINDOW
+        try:
+            self._process = self._process_factory(**options)
+        except OSError:
+            self._process = None
+            raise ChatProviderError("Не удалось запустить локальный движок ИИ.") from None
+
+        deadline = time.monotonic() + self._startup_timeout
+        while time.monotonic() < deadline:
+            if self._process.poll() is not None:
+                self._process = None
+                raise ChatProviderError("Локальный движок ИИ завершился во время запуска.")
+            try:
+                request = Request(self._base_url + "/health")
+                with self._urlopen(request, timeout=2) as response:
+                    if getattr(response, "status", 200) == 200:
+                        env = {
+                            "IVAN_AI_BASE_URL": self._base_url + "/v1",
+                            "IVAN_AI_MODEL": "local-model",
+                            "IVAN_AI_API_KEY": self._api_key,
+                        }
+                        self._chat_provider = OpenAICompatibleChatProvider(
+                            environ=env, timeout=120.0
+                        )
+                        return
+            except Exception:
+                pass
+            self._sleep(0.5)
+        self.close()
+        raise ChatProviderError("Локальный движок ИИ не запустился за отведённое время.")
+
+    def complete(self, messages: list[dict[str, str]]) -> str:
+        with self._lock:
+            self._start_locked()
+            provider = self._chat_provider
+        return provider.complete(messages)
+
+    def close(self):
+        import subprocess
+        with self._lock:
+            process = self._process
+            self._process = None
+            self._chat_provider = None
+            self._base_url = None
+            self._api_key = None
+            if process is None or process.poll() is not None:
+                return
+            try:
+                process.terminate()
+                process.wait(timeout=10)
+            except Exception:
+                try:
+                    process.kill()
+                    process.wait(timeout=5)
+                except Exception:
+                    raise ChatProviderError("Не удалось гарантированно остановить локальный движок ИИ.") from None
+
+    def status(self) -> ProviderStatus:
+        with self._lock:
+            running = self._process is not None and self._process.poll() is None
+            return ProviderStatus(
+                name="llama.cpp",
+                available=running,
+                detail="Локальная модель запущена" if running else "Локальная модель ещё не запущена",
+            )
