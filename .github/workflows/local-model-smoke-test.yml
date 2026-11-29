@@ -45,7 +45,7 @@ jobs:
           New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Program $cli -Action Block -Profile Any -ErrorAction Stop | Out-Null
           try {
             $start = Get-Date
-            $process = Start-Process -FilePath $cli -ArgumentList @("-m", "$PWD/Qwen3-0.6B-Q4_0.gguf", "-p", "Ответь по-русски кратко: назови три преимущества локального ИИ-помощника.", "-n", "80", "-c", "1024", "--temp", "0.2", "--no-display-prompt") -NoNewWindow -PassThru -Wait -RedirectStandardOutput "model-stdout.txt" -RedirectStandardError "model-stderr.txt"
+            $process = Start-Process -FilePath $cli -ArgumentList @("-m", "$PWD/Qwen3-0.6B-Q4_0.gguf", "-p", '"Ответь по-русски кратко: назови три преимущества локального ИИ-помощника."', "-n", "80", "-c", "1024", "--temp", "0.2", "--no-display-prompt") -NoNewWindow -PassThru -Wait -RedirectStandardOutput "model-stdout.txt" -RedirectStandardError "model-stderr.txt"
             $elapsed = ((Get-Date) - $start).TotalSeconds
             $exitCode = $process.ExitCode
             $output = @(Get-Content "model-stdout.txt", "model-stderr.txt" -ErrorAction SilentlyContinue)
