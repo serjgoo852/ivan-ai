@@ -5,7 +5,7 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0029 (в работе)
+**Контрольная точка:** 0030
 **Общий статус:** После checkpoint 0027 реализован изолированный DXGI GPU probe (tools/gpu_probe/main.cpp), Python-обёртка app/ivan_ai/gpu.py с фиксированным путём к bundled executable, timeout, проверкой JSON и безопасным unknown при ошибке; hardware.py подключает список адаптеров и отображает все найденные GPU в настройках. Windows package workflow включает сборку helper. Последняя контрольная точка GPU интеграции: commit 2eb9c70972ab3d77147af2ee5792cdc304a72f47. Добавлены два интеграционных теста аппаратного профиля; после первого запуска исправлен отсутствующий импорт Path. CI на c906dd450f2ba9d4e298cc2e9b7dd760c8ca1413 падал из-за тестовой подмены глобального os.name, а не из-за подтверждённого сбоя DXGI. Basic checks и Windows checks на 056a498 ожидают завершения (runs 46218673036 и 46218673023). DXGI не проверен на физическом ПК пользователя; local inference, модель и установщик не готовы. Последний документационный commit фиксирует будущую лицензию, реализацию отложили. Платные сервисы не подключались.
 
 ## 1. Как пользоваться этой книжкой
@@ -525,6 +525,17 @@
 - Проверено соответствие frozen package paths: main.py использует sys._MEIPASS как APP_ROOT; PyInstaller размещает helper в _internal/tools/gpu_probe/gpu_probe.exe; hardware.detect_hardware передаёт root в detect_gpu_adapters. По прочитанному коду пути согласованы. Это статическая проверка; запуск собранного GUI на физическом ПК не выполнялся.
 - Добавлены тесты в tests/test_hardware.py: первый физический адаптер выбирается primary при наличии программного и нескольких физических; VRAM берётся из dedicated video memory; полный список адаптеров сохраняется; software-only не объявляется физическим GPU.
 - Первый CI для commit 23f524df7ed62931414685a63cb5de4266bec0ac выявил ошибку теста: Path не был импортирован. Это ошибка теста, не приложения. Исправлено импортом pathlib.Path в commit 2eb9c70972ab3d77147af2ee5792cdc304a72f47.
-- Basic checks на 2eb9c70 завершились success (run 46219264064); тестовый набор содержит 39 тестов, все прошли. Windows checks на 2eb9c70 run 46219264055 ещё выполнялись на момент записи; требуется проверить итог.
+- Basic checks на 2eb9c70 завершились success (run 46219264064); тестовый набор содержит 39 тестов, все прошли. Windows checks на 2eb9c70 run 46219264055 были отменены после нового push; итоговый Windows checks на последнем docs commit 8180d0a run 46219334017 — success.
 - Предыдущий ошибочный Basic run 46219234641 на 23f524d failure только из-за NameError Path. Windows run 46219234660 был отменён после нового push.
 - Следующий шаг: подтвердить Windows checks на 2eb9c70; если успех — провести отдельную сборку Windows package для актуальной версии, проверить artifact contents, затем продолжить локальную проверку GPU snapshot. Не считать физическую диагностику на ПК пользователя выполненной.
+
+
+## Контрольная точка 0030 — успешные Windows checks и подтверждение package artifact (2026-11-29)
+
+- Проверены GitHub Actions для последнего на тот момент HEAD 8180d0ac9cd011e87e3258d794ef8d2e9dc4c605: Basic checks run 46219333963 — success; Windows checks run 46219334017 — success.
+- Windows job прошёл все этапы: установка зависимостей, Python/JS syntax, 39 unit tests, компиляция C++ DXGI helper, запуск helper и проверка JSON, импорт pywebview.
+- Лог Windows job: 39 tests; DXGI helper вернул 2 adapter records на GitHub-hosted Windows runner; pywebview import OK. Это проверка runner, не физического GPU пользователя.
+- Windows package run 46214202971 на commit c12ecbeb93fe315959e5cbedffebb66afa41c47f — success. PyInstaller folder build, DXGI helper compilation/copy, Verify packaged files и upload artifact — success. Artifact IvanAI-Windows-folder-c12ecbeb93fe315959e5cbedffebb66afa41c47f, artifact ID 15291347487, около 14.6 MB, доступен до 2026-12-06.
+- После c12ecbe production files app/**, tools/**, ui/**, requirements.txt не менялись в последних коммитах; последующие изменения касались tests и docs. Поэтому package artifact включает тот же production-код, что и текущий main на checkpoint 0030. Не выдавать его за новый artifact с новым commit SHA.
+- Документы обновлены в checkpoint 0029; вызванные ими CI для 8180d0a теперь подтверждены успешными. Физический запуск на ASUS X751SA не выполнялся. Достоверность DXGI данных на реальном пользовательском оборудовании не подтверждена.
+- Следующий шаг: проверить приложение и hardware snapshot на физическом Windows 10 ноутбуке с участием пользователя, используя уже собранный artifact только после согласованного скачивания/запуска. Не устанавливать и не запускать что-либо на устройстве самостоятельно. Затем оценить runtime-aware model selection (RAM/VRAM/context/KV cache) до подключения локальной модели.
