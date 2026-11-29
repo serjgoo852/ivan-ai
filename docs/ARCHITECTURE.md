@@ -160,3 +160,14 @@
 - `ModelAssetSpec` требует безопасное кроссплатформенное имя файла, положительный точный размер, SHA-256 и непустую лицензию. `install_verified_model` принимает только staged-файл внутри managed root, проверяет размер и хеш, запрещает молча перезаписывать существующий файл и только затем выполняет `os.replace`.
 - Это не downloader: сетевой запрос, redirects, resume, progress, отмена, лицензия/согласие UI и runtime archive extraction ещё не реализованы. Функции не вызываются автоматически из старта приложения; модель не загружается без отдельного пользовательского действия.
 - Для download preflight используется требуемый размер плюс резерв свободного места по умолчанию 512 MiB. Ошибочный staged-файл остаётся на месте, но не становится доступным для запуска; provider дополнительно проверяет SHA-256 перед запуском.
+
+
+### Model manifest and resumable download boundary
+
+- `app/ivan_ai/model_manifest.py` pins the two Qwen3 candidates with exact file byte counts, SHA-256, Apache-2.0 license identifier, fixed Hugging Face resolve URL, and an explicit HTTPS redirect-host allowlist. Importing the manifest has no network side effects.
+- `download_model_asset` is an explicit callable, not an app-startup action. Its caller must first obtain user consent for the model, license, download size, and destination. The UI/consent flow is not yet implemented and no production code calls this function automatically.
+- The downloader supports HTTPS only, exact allowed hostnames on port 443, redirect validation, identity transfer encoding, HTTP Range resume, restart if the server ignores Range, progress callback, cancellation with partial-file retention, exact Content-Length/Content-Range checks, exact byte count, SHA-256 verification, and atomic promotion into the managed data root.
+- A corrupted complete file is discarded; an interrupted partial file is retained for retry. Existing final models are never overwritten silently. Downloads are staged under `.downloads` inside the managed root to keep promotion on the same filesystem.
+- The allowlist is pinned to Hugging Face's current published download host list and must be reviewed before release because their storage/CDN endpoints can change. No wildcard or arbitrary redirect host is accepted.
+- Tests use an injected in-memory response; they do not contact Hugging Face and do not download gigabyte files. Actual network download, real resume against the live provider, UI progress/cancel, license acknowledgement, and model removal still require separate validation.
+
