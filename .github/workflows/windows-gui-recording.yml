@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/windows-gui-recording.yml"
+      - "tools/ci_fake_local_server.py"
 
 permissions:
   contents: read
@@ -27,9 +28,20 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install "pyinstaller>=6.10,<7"
+      - name: Build CI-only local server and model fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path evidence | Out-Null
+          pyinstaller --noconfirm --clean --onefile --name IvanFakeLocalServer --distpath fake-server-dist --workpath fake-server-build --specpath fake-server-spec tools/ci_fake_local_server.py
+          $model = Join-Path (Get-Location) "evidence/ci-placeholder.gguf"
+          [System.IO.File]::WriteAllBytes($model, [System.Text.Encoding]::UTF8.GetBytes("ivan-ai-ci-placeholder-model-v1"))
+          $hash = (Get-FileHash -Algorithm SHA256 $model).Hash.ToLowerInvariant()
+          "IVAN_CI_MODEL_SHA256=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CI-only fake server and placeholder model prepared. SHA-256: $hash" | Add-Content evidence/run-details.txt
       - name: Build Windows application
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview app/ivan_ai/main.py
+          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-binary "fake-server-dist/IvanFakeLocalServer.exe;." --collect-all webview app/ivan_ai/main.py
       - name: Install FFmpeg recorder
         shell: pwsh
         run: |
@@ -83,7 +95,17 @@ jobs:
           "@
           New-Item -ItemType Directory -Force -Path evidence | Out-Null
           $video = Join-Path (Get-Location) "evidence/ivan-ai-windows-gui.mp4"
-          "Starting Windows desktop capture and Ivan AI GUI launch." | Out-File evidence/run-details.txt
+          $pidFile = Join-Path (Get-Location) "evidence/fake-server.pid"
+          $requestFile = Join-Path (Get-Location) "evidence/fake-server-request.txt"
+          Remove-Item $pidFile, $requestFile -Force -ErrorAction SilentlyContinue
+          $env:IVAN_AI_LOCAL_RUNTIME = "IvanFakeLocalServer.exe"
+          $env:IVAN_AI_LOCAL_MODEL = "ci-placeholder.gguf"
+          $env:IVAN_AI_LOCAL_MODEL_SHA256 = $env:IVAN_CI_MODEL_SHA256
+          $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
+          $env:IVAN_FAKE_SERVER_PID_FILE = $pidFile
+          $env:IVAN_FAKE_SERVER_REQUEST_FILE = $requestFile
+          "Starting Windows desktop capture and Ivan AI GUI launch with CI-only LocalLlamaServerProvider." | Out-File evidence/run-details.txt
+          "Local runtime: $env:IVAN_AI_LOCAL_RUNTIME; model fixture: $env:IVAN_AI_LOCAL_MODEL" | Add-Content evidence/run-details.txt
           $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
           # Hide the runner PowerShell console before desktop capture so it cannot cover Ivan AI.
           $console = [IvanWindow]::GetConsoleWindow()
@@ -132,6 +154,18 @@ jobs:
           } else {
             "Application exited after GUI close request; exit code $($app.ExitCode)." | Add-Content evidence/run-details.txt
           }
+          if (-not (Test-Path $pidFile)) { throw "LocalLlamaServerProvider did not start the CI fake server." }
+          $fakeServerPid = [int](Get-Content $pidFile -Raw)
+          if (-not (Test-Path $requestFile)) { throw "The CI fake server did not receive the GUI chat request." }
+          $receivedText = Get-Content $requestFile -Raw
+          if ($receivedText -notmatch "GUI test 123") { throw "The CI fake server received unexpected chat content: $receivedText" }
+          "CI fake server received the GUI chat request." | Add-Content evidence/run-details.txt
+          $fakeServerProcess = Get-Process -Id $fakeServerPid -ErrorAction SilentlyContinue
+          if ($fakeServerProcess) {
+            Stop-Process -Id $fakeServerPid -Force -ErrorAction SilentlyContinue
+            throw "Local test server PID $fakeServerPid was still running after Ivan AI closed."
+          }
+          "Local test server PID $fakeServerPid exited after Ivan AI window close." | Add-Content evidence/run-details.txt
           if (-not $recorder.HasExited) { Wait-Process -Id $recorder.Id -Timeout 50 -ErrorAction SilentlyContinue }
           if (-not (Test-Path $video)) { throw "MP4 recording was not created." }
           $probe = & ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=noprint_wrappers=1 $video
