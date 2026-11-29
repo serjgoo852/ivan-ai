@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0031
-**Общий статус:** Последний HEAD main: `33f2ee7d7a48c2f46b7e9214f4ba88a7ff0d7e18`. DXGI GPU probe и Windows package включены; hardware.py собирает CPU/RAM/disk/GPU snapshot. В checkpoint 0031 добавлена явная RAM-оценка модели: веса + runtime overhead + KV cache для заданного context length; KV cache рассчитывается по явным model metadata bytes/token и округляется вверх до MiB. Неполные/отрицательные metadata отклоняются; legacy profiles без metadata сохраняют прежнее поведение. Basic checks run 46222184526 и Windows checks run 46222184531 на 33f2ee7 — success; 44 теста прошли на обоих runners, Windows дополнительно скомпилировал/запустил DXGI helper (2 adapter records) и проверил pywebview import. Windows package run 46222168118 на commit 26c23de — success; artifact ID 15294487439, 14,580,612 bytes, срок хранения до 2026-12-06. Физический запуск на ASUS X751SA не выполнялся. Реальный GPU memory budget пока не определяется; dedicated VRAM нельзя считать доступным budget. Local inference/runtime/model profiles, TTS/ASR и полноценный installer не реализованы. Не скачивать/устанавливать модели на пользовательское устройство без отдельного согласования.
+**Контрольная точка:** 0032
+**Общий статус:** Последний кодовый HEAD main: `3ef5e2c780054f8aa981da1ab675ad22163e553a`; документационные commits 0031 также в main. DXGI helper теперь запрашивает local/non-local memory budget и CurrentUsage через IDXGIAdapter3::QueryVideoMemoryInfo; значения доступны как необязательные поля каждого GpuAdapter и показываются в Settings. При недоступности интерфейса поля остаются null. Dedicated VRAM отдельно сохраняется и не подменяется OS budget. В checkpoint 0031 добавлена RAM-оценка модели: веса + runtime overhead + KV cache для заданного context length по явным bytes/token metadata. Basic checks run 46222405610 и Windows checks run 46222405631 на 3ef5e2c — success; 46 тестов прошли на обоих runners, Windows дополнительно скомпилировал/запустил DXGI helper (2 adapter records), проверил JSON поля и pywebview import. Windows package run 46222405617 — success; artifact ID 15294418629, 14,580,829 bytes, срок хранения до 2026-12-06. Физический запуск на ASUS X751SA не выполнялся. GPU memory budget на реальном ПК не подтверждён; model runtime/offload и реальные model profiles не подключены. TTS/ASR и полноценный installer не реализованы. Не скачивать/устанавливать модели на пользовательское устройство без отдельного согласования.
 
 ## 1. Как пользоваться этой книжкой
 
@@ -123,8 +123,11 @@
 - [x] Добавить тесты на вычисление KV cache, округление вверх, достаточность total/available RAM и отказ при неполных/отрицательных metadata.
 - [x] Basic checks run 46222184526 и Windows checks run 46222184531 на commit 33f2ee7 — success; 44 теста прошли.
 - [x] Windows package run 46222168118 на 26c23de — success; artifact ID 15294487439 (14,580,612 bytes), includes updated hardware.py and DXGI helper.
-- [ ] Изучить и добавить безопасное получение DXGI local video-memory budget/usage через IDXGIAdapter3::QueryVideoMemoryInfo. Не путать dedicated VRAM с текущим доступным бюджетом.
-- [ ] Добавить отдельные поля hardware snapshot для dedicated VRAM, OS local budget и текущего usage; unknown при отсутствии API/адаптера/ошибке.
+- [x] Добавить DXGI IDXGIAdapter3::QueryVideoMemoryInfo для local/non-local memory budget и CurrentUsage; при неподдержке — null, без подстановки dedicated VRAM.
+- [x] Добавить необязательные поля в GpuAdapter, строгую проверку JSON int/null, отображение budget/usage в Settings и проверку контракта в Windows workflow.
+- [x] Basic checks run 46222405610 и Windows checks run 46222405631 на 3ef5e2c — success, 46 тестов; DXGI helper compiled and ran; JSON validation и pywebview import success.
+- [x] Windows package run 46222405617 на 3ef5e2c — success; artifact ID 15294418629 (14,580,829 bytes), expires 2026-12-06.
+- [ ] Использовать GPU budget при выборе профиля только после определения конкретного runtime/backend, offload policy и его фактического потребления памяти. Dedicated VRAM, OS budget и CurrentUsage — разные величины.
 - [ ] На основе подтверждённых metadata/runtime профилей определить CPU RAM, GPU budget, context/KV cache и безопасные резервы. Не использовать вымышленные значения или размер GGUF как единственную оценку.
 - [ ] Только после отдельного согласования провести физическую проверку на Windows 10 ноутбуке. Не устанавливать модель/runtime на устройство автоматически.
 
@@ -525,3 +528,15 @@
 - Изменённые файлы: `app/ivan_ai/hardware.py`, `tests/test_hardware.py`, затем эта записная книжка и WORK_LOG. Кодовые commits: `26c23de09a221879d9131d910521566720fb609a`, `33f2ee7d7a48c2f46b7e9214f4ba88a7ff0d7e18`.
 - Не проверено: физический Windows ноутбук; реальные GPU/VRAM пользователя; local inference и скорость; GUI; installer. DXGI dedicated VRAM не равен доступному OS memory budget.
 - Следующий этап: добавить отдельное чтение DXGI local memory budget/usage через `IDXGIAdapter3::QueryVideoMemoryInfo`, покрыть Windows tests и сохранить различие между dedicated VRAM и dynamic budget.
+
+
+## Контрольная точка 0032 — DXGI OS video-memory budget and usage (2026-11-29)
+
+- tools/gpu_probe/main.cpp: подключён dxgi1_4.h; для каждого адаптера выполняется QI к IDXGIAdapter3, затем QueryVideoMemoryInfo отдельно для DXGI_MEMORY_SEGMENT_GROUP_LOCAL и NON_LOCAL. В JSON добавлены local/non-local Budget и CurrentUsage; при unsupported/failed query печатается null. Никакие reservation/write операции не выполняются.
+- app/ivan_ai/gpu.py: GpuAdapter расширен четырьмя необязательными memory budget/usage полями. Parser принимает только non-negative integers или null; bool/float/invalid types отвергаются. Отсутствующие поля остаются unknown для backward compatibility.
+- ui/app.js: Settings отображает per-adapter local budget и текущую usage данного процесса отдельно от dedicated video memory. .github/workflows/windows-checks.yml проверяет наличие всех полей и тип integer/null.
+- Basic checks run 46222405610 — success, 46 тестов. Windows checks run 46222405631 — success, 46 тестов; DXGI helper compiled and ran, emitted 2 adapter records, new JSON contract validation success, pywebview import OK. Windows package run 46222405617 — success; artifact ID 15294418629, name IvanAI-Windows-folder-3ef5e2c780054f8aa981da1ab675ad22163e553a, size 14,580,829 bytes, SHA-256 5f27cf29632be11aaca101174678fbbac418343e769cc66b10be38ff2bcc08b8, expires 2026-12-06.
+- Изменённые файлы: tools/gpu_probe/main.cpp, app/ivan_ai/gpu.py, tests/test_gpu.py, ui/app.js, .github/workflows/windows-checks.yml; code commit 3ef5e2c780054f8aa981da1ab675ad22163e553a.
+- Microsoft API semantics: Budget — OS-provided budget assigned to this process; CurrentUsage — this process's current usage. Local and non-local are separate segment groups. This is not a measurement of total system usage or guaranteed free physical VRAM. References: https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiadapter3-queryvideomemoryinfo ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ns-dxgi1_4-dxgi_query_video_memory_info ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ne-dxgi1_4-dxgi_memory_segment_group.
+- Физический Windows laptop test не выполнялся; runner success не подтверждает корректность на ASUS X751SA или другом пользовательском GPU. Не реализованы GPU offload selection, local inference, TTS/ASR и installer.
+- Следующий шаг: связать аппаратный snapshot с реальным model/runtime profile только после изучения llama.cpp metadata и выбранной offload policy; отдельно рассчитать KV cache и CPU/GPU memory budget, без загрузки модели на устройство.
