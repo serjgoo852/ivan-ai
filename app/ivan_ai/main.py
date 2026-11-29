@@ -23,6 +23,7 @@ LOCAL_MODEL_ENV = "IVAN_AI_LOCAL_MODEL"
 LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
 LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
 DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
+DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
 
 
 def _write_diagnostic(message: str) -> None:
@@ -64,7 +65,11 @@ def create_chat_provider(environ=None, data_root: Path | None = None):
             "Для локальной модели задайте runtime, model и SHA-256 полностью."
         )
     try:
-        managed_root = Path(data_root) if data_root is not None else get_managed_data_root()
+        managed_root = (
+            Path(data_root) if data_root is not None
+            else Path(source[DATA_ROOT_ENV]).expanduser() if source.get(DATA_ROOT_ENV, "").strip()
+            else get_managed_data_root()
+        )
         managed_root.mkdir(parents=True, exist_ok=True)
         context_size = int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048"))
         return LocalLlamaServerProvider(
