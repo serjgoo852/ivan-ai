@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-29
-**Контрольная точка:** 0053
-**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью. LocalLlamaServerProvider подключён к desktop host по явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует, прежний OpenAI-compatible provider остаётся default без local settings. Исправлена PyInstaller package entrypoint; UI ждёт `pywebviewready`. Basic checks (63 tests), Windows checks, production Windows folder build и packaged GUI local-chat/close test прошли. В GUI CI test использовались только fake server и placeholder model; реальные llama.cpp/Qwen3 ещё не входят в production package. Финальный installer не создан. Пользовательский компьютер и ASUS X751SA не менялись.
+**Контрольная точка:** 0054
+**Общий статус:** Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью. LocalLlamaServerProvider подключён к desktop host по явной локальной конфигурации; неполная конфигурация завершается ошибкой, cloud fallback отсутствует, прежний OpenAI-compatible provider остаётся default без local settings. Исправлена PyInstaller package entrypoint; UI ждёт `pywebviewready`. Basic checks (63 tests), Windows checks, production Windows folder build и packaged GUI local-chat/close test прошли. Fake-server packaged GUI test подтверждён и его MP4 просмотрен. Подготовлен новый CI этап packaged GUI с настоящим llama.cpp/Qwen3 и MP4 evidence; run ещё выполняется, результат не подтверждён. Реальные llama.cpp/Qwen3 ещё не входят в production package. Финальный installer не создан. Пользовательский компьютер и ASUS X751SA не менялись.
 
 ## 1. Как пользоваться этой книжкой
 
