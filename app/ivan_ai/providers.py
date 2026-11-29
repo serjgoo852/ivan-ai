@@ -159,13 +159,13 @@ class LocalLlamaServerProvider:
         model_path,
         managed_root,
         model_sha256: str,
-        runtime_root=None,
         context_size: int = 2048,
         startup_timeout: float = 180.0,
         process_factory=None,
         urlopen_fn=None,
         sleep_fn=None,
         port_factory=None,
+        runtime_root=None,
     ):
         import subprocess
         import time
