@@ -85,5 +85,92 @@ class ChatProviderTests(unittest.TestCase):
             provider.complete([{"role": "user", "content": "Проверка"}])
 
 
+class LocalLlamaServerProviderTests(unittest.TestCase):
+    def test_rejects_paths_outside_managed_directory(self):
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with self.assertRaisesRegex(ValueError, "inside the managed"):
+            LocalLlamaServerProvider(
+                runtime_exe="/tmp/llama-server.exe",
+                model_path="/managed/model.gguf",
+                managed_root="/managed",
+                model_sha256="0" * 64,
+            )
+
+    def test_rejects_invalid_model_hash_and_context(self):
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            LocalLlamaServerProvider(
+                runtime_exe="/managed/llama-server.exe",
+                model_path="/managed/model.gguf",
+                managed_root="/managed",
+                model_sha256="bad",
+            )
+        with self.assertRaisesRegex(ValueError, "context_size"):
+            LocalLlamaServerProvider(
+                runtime_exe="/managed/llama-server.exe",
+                model_path="/managed/model.gguf",
+                managed_root="/managed",
+                model_sha256="0" * 64,
+                context_size=999999,
+            )
+
+    def test_model_hash_mismatch_prevents_process_launch(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider, ChatProviderError
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            launched = []
+            provider = LocalLlamaServerProvider(
+                runtime, model, root, "0" * 64,
+                process_factory=lambda **kwargs: launched.append(kwargs),
+            )
+            with self.assertRaisesRegex(ChatProviderError, "Контрольная сумма"):
+                provider.complete([{"role": "user", "content": "Привет"}])
+            self.assertEqual(launched, [])
+
+    def test_server_command_is_loopback_only_and_never_uses_shell(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = Mock()
+            process.poll.return_value = None
+            process_factory = Mock(return_value=process)
+            response = io.BytesIO(b'{}')
+            response.status = 200
+            response.__enter__ = lambda: response
+            response.__exit__ = lambda *args: False
+            provider = LocalLlamaServerProvider(
+                runtime, model, root, hashlib.sha256(b"model").hexdigest(),
+                process_factory=process_factory,
+                urlopen_fn=lambda *args, **kwargs: response,
+                port_factory=lambda: 43123,
+            )
+            provider._start_locked()
+            options = process_factory.call_args.kwargs
+            command = options["args"]
+            self.assertFalse(options["shell"])
+            self.assertIn("127.0.0.1", command)
+            self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
+            self.assertEqual(command[command.index("--port") + 1], "43123")
+            self.assertNotIn("0.0.0.0", command)
+            provider.close()
+            process.terminate.assert_called_once()
+            process.wait.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
