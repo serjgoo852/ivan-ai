@@ -1064,3 +1064,12 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Следующий шаг: дождаться результата run 46264401252, проверить короткую MP4 запись; затем включить multi-turn script в существующий local-model workflow, сохранить transcript в artifact, повторить реальный Qwen3 provider smoke и оценить ответы. Не создавать workflow-дубликаты.
 - Никаких изменений на пользовательском компьютере и ASUS X751SA не выполнялось. Qwen3-1.7B остаётся кандидатом; облачный fallback запрещён.
 
+
+
+## 2026-11-29 — контрольная точка 0057: включён автоматический запуск проверки многошагового диалога
+
+- Повторная проверка GitHub Actions run 46264401252 (commit 01b88deb2493dbf702e6ae13e8ce5a8a2707e8c8) показала, что API по-прежнему сообщает in_progress на шаге Build llama.cpp CPU CLI and server; остальные шаги pending. Получение логов job 141351008683 вернуло 404 BlobNotFound. Поэтому результат graceful FFmpeg stop не подтверждён; старый запуск нельзя считать ни успешным, ни завершившимся ошибкой.
+- В существующий .github/workflows/local-model-smoke-test.yml добавлен tools/local_provider_smoke.py в push.paths, чтобы изменения реального provider smoke гарантированно запускали тест. В список артефактов smoke report добавлен provider-conversation-smoke.json. Новый commit workflow: c0638c94fbf7b48f4b5cf64b77d023cdda81227f.
+- Сам скрипт tools/local_provider_smoke.py уже выполняет арифметический round-trip, подтверждение кодового слова БЕРЁЗА, передачу предыдущего ответа в историю и проверку recall; теперь он запускается существующим шагом Exercise LocalLlamaServerProvider end to end. Успех multi-turn пока НЕ подтверждён: требуется новый реальный прогон.
+- Изменение workflow запускает новый push workflow и по concurrency group должно отменить зависший старый запуск. Следующий шаг — определить новый run ID, проверить завершение, скачать smoke report и GUI artifact, прочитать JSON transcript и проверить MP4.
+- Изменения выполнены только в GitHub-репозитории. Пользовательский компьютер и ASUS X751SA не затрагивались; локальная установка не выполнялась. Qwen3 остаётся кандидатом; облачный fallback отсутствует.
