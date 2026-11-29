@@ -676,3 +676,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Последующие коммиты после c12ecbe изменяли только tests/docs, production paths для package workflow (app/**, tools/**, ui/**, requirements) не менялись. Поэтому artifact содержит тот же production code, что и HEAD на этой контрольной точке, но SHA artifact остаётся c12ecbe.
 - Не проверено: реальное отображение UI на Windows ноутбуке; реальная GPU/VRAM на ASUS X751SA; локальный inference. Никаких установок/запусков на пользовательском устройстве не было.
 - Следующий шаг: организовать контролируемую проверку на физическом Windows 10 ноутбуке с участием пользователя, затем оценить model selection с учётом RAM/VRAM/context/KV cache до подключения модели.
+
+
+## 2026-11-29 — контрольная точка 0031: context/KV-aware RAM estimation
+
+- В `app/ivan_ai/hardware.py` добавлены опциональные явные model metadata: weights RAM, runtime overhead, context tokens и KV-cache bytes/token. Расчёт: веса + overhead + округлённый вверх KV-cache MiB. Неполные/отрицательные metadata отклоняются; без metadata legacy behavior сохранён.
+- При наличии оценки выбор требует total RAM и available RAM не ниже estimate + safety reserve. GPU offload не предполагается автоматически.
+- `tests/test_hardware.py`: тесты оценки KV cache, total/available RAM budgets, incomplete/negative metadata. Basic checks run 46222184526 и Windows checks run 46222184531 на `33f2ee7` — success, 44 теста на каждом. Windows DXGI helper build/run/JSON validation — success (2 adapter records на GitHub runner); pywebview import OK.
+- Windows package run 46222168118 на `26c23de09a221879d9131d910521566720fb609a` — success. Artifact ID `15294487439`, size 14,580,612 bytes, expires 2026-12-06. Production code в artifact совпадает с HEAD `33f2ee7`, так как следующий commit затрагивал только tests.
+- Изменённые файлы: `app/ivan_ai/hardware.py`, `tests/test_hardware.py`, `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`. Кодовые commits: `26c23de09a221879d9131d910521566720fb609a`, `33f2ee7d7a48c2f46b7e9214f4ba88a7ff0d7e18`.
+- Физический тест на ASUS X751SA, реальные GPU budget/VRAM, local inference, GUI и полноценный installer не выполнялись. Dedicated VRAM не считать доступным OS budget.
+- Следующий этап: DXGI `IDXGIAdapter3::QueryVideoMemoryInfo` для local budget/usage; отдельно хранить dedicated VRAM и динамический budget, с fallback к unknown.
