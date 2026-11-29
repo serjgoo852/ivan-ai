@@ -19,9 +19,11 @@ class IvanBridge:
     def app_status(self) -> dict[str, object]:
         config = self.chat_provider.configuration()
         hardware = detect_hardware()
+        hardware_data = asdict(hardware)
+        hardware_data["cpu_features"] = sorted(hardware.cpu_features) if hardware.cpu_features is not None else None
         return {
             "name": "Иван",
-            "hardware": asdict(hardware),
+            "hardware": hardware_data,
             "version": "0.2.0",
             "mode": "ИИ подключён" if config["configured"] else "Ожидает настройки ИИ",
             "chat_configured": config["configured"],
