@@ -1,0 +1,63 @@
+name: Ivan AI local model smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-inference:
+    name: Windows x64 CPU local inference
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Ivan AI
+        uses: actions/checkout@v4
+
+      - name: Set up build tools
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build llama.cpp CPU CLI
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          cmake --build llama.cpp/build --config Release --target llama-cli --parallel
+
+      - name: Download and verify test model
+        shell: pwsh
+        run: |
+          $model = Join-Path $PWD "Qwen3-0.6B-Q4_0.gguf"
+          Invoke-WebRequest -Uri "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf" -OutFile $model
+          $actual = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
+          if ($actual -ne $expected) { throw "Model SHA256 mismatch: $actual" }
+          "Model SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt
+
+      - name: Run local inference and collect metrics
+        shell: pwsh
+        run: |
+          $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
+          if (!(Test-Path $cli)) { throw "llama-cli.exe not found at $cli" }
+          & $cli --version 2>&1 | Tee-Object -FilePath smoke-test.txt -Append
+          $start = Get-Date
+          $output = & $cli -m "$PWD/Qwen3-0.6B-Q4_0.gguf" -p "Ответь по-русски кратко: назови три преимущества локального ИИ-помощника." -n 80 -c 1024 --temp 0.2 --no-display-prompt 2>&1
+          $exitCode = $LASTEXITCODE
+          $elapsed = ((Get-Date) - $start).TotalSeconds
+          $output | Tee-Object -FilePath smoke-test.txt -Append
+          "Exit code: $exitCode" | Tee-Object -FilePath smoke-test.txt -Append
+          "Elapsed seconds: $elapsed" | Tee-Object -FilePath smoke-test.txt -Append
+          if ($exitCode -ne 0) { throw "llama-cli failed with exit code $exitCode" }
+          $joined = ($output | Out-String)
+          if ([string]::IsNullOrWhiteSpace($joined)) { throw "Model returned empty output" }
+          if ($joined -notmatch "[А-Яа-яЁё]") { throw "No Cyrillic text found in model output" }
+          "PASS: non-empty Russian inference output" | Tee-Object -FilePath smoke-test.txt -Append
+
+      - name: Upload smoke test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivan-local-model-smoke-test
+          path: smoke-test.txt
+          if-no-files-found: warn
