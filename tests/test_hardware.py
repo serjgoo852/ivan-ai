@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 import sys
+from pathlib import Path
 
 from app.ivan_ai.hardware import (
     HardwareProfile,
