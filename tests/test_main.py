@@ -45,6 +45,24 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertTrue(provider.configuration()["configured"])
             self.assertEqual(provider.configuration()["model"], "qwen.gguf")
 
+    def test_explicit_data_root_environment_is_used_for_packaged_runtime(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "local-model" / "llama-server.exe"
+            model = root / "local-model" / "qwen.gguf"
+            runtime.parent.mkdir()
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = main_module.create_chat_provider(environ={
+                main_module.LOCAL_RUNTIME_ENV: "local-model/llama-server.exe",
+                main_module.LOCAL_MODEL_ENV: "local-model/qwen.gguf",
+                main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
+                main_module.DATA_ROOT_ENV: str(root),
+            })
+            self.assertIsInstance(provider, LocalLlamaServerProvider)
+            self.assertEqual(provider._managed_root, root.resolve())
+
     def test_partial_local_configuration_fails_without_remote_fallback(self):
         with self.assertRaisesRegex(ChatProviderError, "задайте runtime, model и SHA-256"):
             main_module.create_chat_provider(environ={
