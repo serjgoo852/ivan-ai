@@ -1092,3 +1092,12 @@
 
 ### Следующий шаг
 Дождаться run 46277618820 и осмотреть его real-Qwen3 post-chat screenshot: после ответа статус должен оставаться Локальная модель готова. Проверить также package и GUI workflows на commit ebbf252a. Затем обновить оба журнала финальными результатами и перейти к проектированию согласованной поставки runtime/model, не устанавливая ничего на ASUS без отдельного согласия.
+
+
+### Дополнение к контрольной точке 0066 — package/GUI и исправленный status проверены (2026-11-30)
+
+- На commit ebbf252a Windows package run 46277618858 завершился SUCCESS; fake-server GUI recording run 46277618982 завершился SUCCESS.
+- GUI artifact ID 15316812965 скачан и осмотрен: H.264, 1024×768, 18 s. В diagnostics после LocalLlamaServerProvider.chat есть повторный IvanBridge.app_status вызов; app exit 0, child fake-server PID 6364 завершился. Кадр после ответа показывает, что индикатор восстановил provider-specific текст «Локальная модель готова» вместо общего «ИИ подключён». Это подтверждает исправление UI с fake server; реальную Qwen3 подтверждает только отдельный real-model workflow.
+- На commit 6f73dec0 Basic Checks run 46277622428 SUCCESS и Windows Checks run 46277622445 SUCCESS. Это покрывает добавленный regression test и Windows проверки.
+- Real-model run 46277618820 на commit ebbf252a на последней проверке ещё выполняется на шаге сборки llama.cpp; Qwen3 download/inference и real-model GUI повторно не стартовали. Не объявлять его завершённым.
+- Никаких изменений на ASUS X751SA.
