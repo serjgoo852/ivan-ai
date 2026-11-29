@@ -25,11 +25,8 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\llama.cpp")).Path
 $licenseDir = Join-Path $runtimeDir "licenses"
 New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
 $rootLicense = Join-Path $repoRoot "LICENSE"
-$ggmlLicense = Join-Path $repoRoot "ggml/LICENSE"
-if (!(Test-Path $rootLicense -PathType Leaf)) { throw "llama.cpp LICENSE is missing" }
-if (!(Test-Path $ggmlLicense -PathType Leaf)) { throw "ggml LICENSE is missing" }
-Copy-Item -LiteralPath $rootLicense -Destination (Join-Path $licenseDir "llama.cpp-MIT.txt")
-Copy-Item -LiteralPath $ggmlLicense -Destination (Join-Path $licenseDir "ggml-MIT.txt")
+if (!(Test-Path $rootLicense -PathType Leaf)) { throw "llama.cpp/ggml LICENSE is missing" }
+Copy-Item -LiteralPath $rootLicense -Destination (Join-Path $licenseDir "llama.cpp-and-ggml-MIT.txt")
 
 $oldPath = $env:PATH
 try {
@@ -69,7 +66,7 @@ $manifest = [ordered]@{
         "BUILD_SHARED_LIBS=OFF",
         "CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"
     )
-    license_files = @("licenses/llama.cpp-MIT.txt", "licenses/ggml-MIT.txt")
+    license_files = @("licenses/llama.cpp-and-ggml-MIT.txt")
     files = @($fileRecords)
 }
 $manifestPath = Join-Path $runtimeDir "runtime-manifest.json"
