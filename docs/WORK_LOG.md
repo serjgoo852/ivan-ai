@@ -947,3 +947,44 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Кодовые commits: host integration `b03ed1ef177fca5851010426a804afc0fa0bd2de`; provider shutdown fix `c51705bad1b047261a09fa464baa56ff70e84fae`; host tests `0730f7fc47cb3bca22b2159b328f69e18d46c619`; final current HEAD `b527018662d938cda7b68adba8e7fa7b64e9880b`.
 - GUI integration с реальным pywebview окном и дочерним локальным test server ещё не выполнялась. Не подтверждено закрытие server process из packaged GUI; runtime/model не входят в production package и не устанавливались на пользовательский ПК.
 - Следующий шаг: обновить существующий Windows GUI recording workflow тестовым локальным server executable + model placeholder, записать MP4 реального окна/ответа/закрытия и подтвердить завершение child PID. Test runtime не включать в production artifact. После этого отдельно планировать упаковку настоящего llama.cpp/Qwen3 runtime/model.
+
+
+## 2026-11-29 — контрольная точка 0053: packaged GUI local chat и завершение child process подтверждены
+
+### Изменения
+- Исправлена точка входа PyInstaller. Прежняя сборка запускала `app/ivan_ai/main.py` как отдельный скрипт и показывала ошибку `attempted relative import with no known parent package`. Добавлены корневой `run_ivan_ai.py` (импортирует `app.ivan_ai.main` как пакет) и `app/__init__.py`. Windows package и GUI workflows используют новую точку входа.
+- В `ui/app.js` исправлен порядок подключения pywebview: интерфейс ждёт событие `pywebviewready`, кнопка отправки отключена до готовности Python API; после события вызывается `app_status`.
+- В `app/ivan_ai/main.py` добавлена опциональная диагностика через `IVAN_AI_DIAGNOSTICS_FILE`: путь UI и его наличие, вызовы app_status/chat/close и возврат event loop. Текст сообщений пользователя и ответы не записываются.
+- Добавлен CI-only fake local server и placeholder model fixture. `tools/ci_local_provider_smoke.py` отдельно запускает `LocalLlamaServerProvider`, выполняет authenticated local chat и проверяет, что `close()` завершает дочерний процесс.
+- Существующий `.github/workflows/windows-gui-recording.yml` расширен: Windows 2022 runner, отдельный provider smoke, тестовая сборка приложения с fake server/placeholder, реальное GUI-сообщение, MP4 и проверка child PID. Новый workflow не создавался.
+- Production `.github/workflows/windows-package.yml` использует `run_ivan_ai.py`; test-only fake server и placeholder в production package не добавляются. Basic и Windows CI компилируют новый entrypoint.
+
+### Подтверждённые результаты
+- HEAD `main`: `98f534340ac6e405dd3c1d0ee498b020d8eadd6e`.
+- Basic checks run `46259303215` на HEAD — completed/success; Python/JS syntax и 63 tests прошли.
+- Windows checks run `46259303222` на HEAD — completed/success; 63 tests, DXGI GPU probe compile/run/output validation и desktop host import прошли.
+- Windows package run `46258880498` на commit `82b9fda0171d6aa41005cf7dd38986bd1f88d272` — completed/success; PyInstaller application folder, DXGI bundle и packaged file verification прошли. Artifact `15309352545`, около 14.6 MB. Это folder build, не финальный `IvanAI_Setup.exe`.
+- GUI recording run `46259303211` на HEAD — completed/success. В одном job прошли CI fake server build, отдельный `LocalLlamaServerProvider` smoke, сборка packaged GUI, реальный chat из окна и upload artifact.
+- Отдельный provider smoke: PID `2612`; authenticated local chat прошёл; запрос `GUI test 123` получен; `provider.close()` завершил дочерний процесс.
+- Packaged GUI test: приложение PID `4676`; локальный fake server PID `4336`; сервер получил `GUI test 123`; приложение завершилось после Alt+F4 с exit code `0`; PID `4336` больше не существовал. Diagnostics подтвердили: UI file exists, app_status invoked/completed, `IvanBridge.chat` использовал `LocalLlamaServerProvider` и завершился успешно, close invoked/completed, pywebview event loop returned.
+- GUI artifact `15309596851`: MP4 длительностью 18 секунд, H.264, 1024×768, 15 fps, 827,880 bytes; видео проверено, на кадре 16 виден ответ локального тестового сервера. В artifact также сохранены `run-details.txt`, `ivan-diagnostics.txt`, `local-provider-smoke.txt`, `fake-server-request.txt` и `gui-before-chat.png`.
+
+### Ошибки и исправления, сохранённые в истории
+- Ранние GUI attempts `46256196976` и `46256373837` завершались сигналом shutdown runner; runner закреплён на `windows-2022`, добавлены короткие heartbeat messages.
+- Console-mode GUI build не позволял найти окно по PID; тестовая GUI-сборка возвращена к `--windowed`.
+- Run `46257909982` выявил ошибочную точку входа PyInstaller; исправлено через `run_ivan_ai.py` и явный package `app`.
+- Run `46258199933` подтвердил запуск/закрытие package-aware app, но UI ещё не вызывал Python API. Исправлен timing: ожидание `pywebviewready`.
+- Runs `46258880462` и `46259106966` не отправили GUI chat: первая координата попадала ниже поля ввода, затем Enter в textarea добавлял перенос строки, а не отправлял форму. В финальном тесте отправка выполняется кликом по реальной кнопке Submit; run `46259303211` прошёл.
+- Промежуточные ошибки не удаляются и не засчитываются как success; итоговые проверки перечислены выше.
+
+### Ограничения
+- Fake server и placeholder model используются только в CI GUI workflow. Они не входят в production Windows package.
+- GUI integration подтверждена на тестовом сервере; реальный llama.cpp/Qwen3 runtime и модель ещё не упакованы и не запускались внутри packaged GUI. Предыдущий реальный llama-server/provider smoke на CI зафиксирован в checkpoint 0051.
+- Qwen3-1.7B Q4_K_M остаётся кандидатом, не финально одобренной моделью; 5/5 коротких smoke checks не заменяют полную оценку русских диалогов.
+- Финальный установщик `IvanAI_Setup.exe` ещё не создан. Пользовательский компьютер и ASUS X751SA не использовались и не менялись.
+
+### Следующий шаг
+1. Спроектировать управляемую поставку настоящего llama.cpp v1.1.0 и Qwen3-1.7B Q4_K_M: проверка SHA-256, место на диске, явное согласие на загрузку/установку, без cloud fallback.
+2. Повторить packaged GUI end-to-end уже с настоящим llama-server и моделью, не с CI fake server.
+3. Провести расширенную оценку качества русских диалогов и отдельно проверить resource limits; не переносить показатели GitHub runner на ASUS X751SA.
+4. Только после этого проектировать финальный installer. Не устанавливать runtime/model на пользовательский ПК и не тестировать ASUS без отдельного согласования.
