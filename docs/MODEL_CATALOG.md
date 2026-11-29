@@ -52,3 +52,10 @@ The source is the ggml-org Hugging Face repository. The redirect allowlist follo
 - Qwen3-1.7B pointer metadata: size 1,282,439,264 bytes and SHA-256 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`.
 - Official download redirect host guidance: `https://huggingface.co/docs/hub/models-downloading`; machine-readable metadata: `https://huggingface.co/.well-known/meta.json`.
 
+
+
+Both model source URLs are pinned to immutable Hugging Face revisions, not the moving `main` branch:
+- Qwen3-0.6B: `a41486f827d17edd055fe6b3b0ba3f8d427c0519`
+- Qwen3-1.7B: `daeb8e2d528a760970442092f6bf1e55c3b659eb`
+
+This makes the manifest's URL, expected byte count, and SHA-256 a single immutable file identity. A future model update must be a reviewed manifest change with new metadata and tests.
