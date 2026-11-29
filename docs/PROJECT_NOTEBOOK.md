@@ -968,3 +968,13 @@
 - На последнем docs commit 7c1de574d358ec72ba3e2dc1c082dea1b6708051: Basic Checks run 46265390377 SUCCESS; Windows Checks run 46265390430 SUCCESS.
 - Новая проверка включает multi-turn сценарий БЕРЁЗА и сохранение provider-conversation-smoke.json в артефакт. Transcript, реальное поведение MP4 recorder и выход дочернего llama-server пока не подтверждены.
 - Следующий шаг: следить за run 46265345551; после завершения получить оба артефакта, проверить JSON, MP4 длительность/кадры, exit code приложения и завершение child process. Изменения только в GitHub; компьютер пользователя не затрагивался.
+
+
+## Контрольная точка 0059 — Windows stdout encoding fix
+
+- Run 46265345551 (commit c0638c94) завершился failure на `Exercise LocalLlamaServerProvider end to end`; точный traceback: `UnicodeEncodeError` при печати русского текста в stdout cp1252. Это сбой кодировки диагностического вывода, а не ошибка сборки/загрузки модели или самого локального HTTP backend.
+- До traceback подтверждено: llama.cpp v1.1.0 собран; candidate GGUF checksum/metadata прошли; Qwen3-1.7B дала 5/5 на текущем коротком наборе; server health/loopback 127.0.0.1/API key/authenticated response «42»/shutdown прошли. Provider начал работу, выполнил authenticated local chat и вернул арифметический ответ; exception случился на print до multi-turn теста.
+- Commit `9d66cdc301bfdeefa1337349dbbb87e3ace204ea` меняет `tools/local_provider_smoke.py`: stdout/stderr reconfigure UTF-8 (errors='replace') перед выводом русских результатов. Реальный повторный запуск обязателен.
+- Артефакт smoke report ID 15312571058 сохранён. GUI artifact не создан: каталог `real-model-gui-evidence/` отсутствовал, поскольку provider step остановил workflow до packaged GUI. Видео из этого run нет; graceful FFmpeg stop остаётся непроверенным.
+- Следующая контрольная точка должна подтвердить: (1) provider полностью проходит; (2) Qwen3 отвечает ПРИНЯТО и вспоминает БЕРЁЗА из переданной истории; (3) JSON transcript действительно загружен; (4) packaged GUI запускается с реальной Qwen3, видео существует и проверено по длительности/кадрам; (5) приложение и child llama-server завершаются штатно. После этого зафиксировать Basic/Windows CI статусы.
+- Никаких изменений на ПК пользователя/ASUS X751SA; локальная установка запрещена без отдельного согласия; cloud fallback не использовать.
