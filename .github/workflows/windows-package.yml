@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "app/**"
+      - "tools/**"
       - "ui/**"
       - "requirements.txt"
       - ".github/workflows/windows-package.yml"
@@ -33,12 +34,23 @@ jobs:
       - name: Build Windows application folder
         run: |
           pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview app/ivan_ai/main.py
+      - name: Build and bundle DXGI GPU probe
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Compile DXGI GPU probe into application bundle
+        shell: pwsh
+        run: |
+          cl /nologo /EHsc /std:c++17 tools\\gpu_probe\\main.cpp /link dxgi.lib /OUT:gpu_probe.exe
+          if ($LASTEXITCODE -ne 0) { throw "DXGI probe compilation failed" }
+          $target = "dist/IvanAI/_internal/tools/gpu_probe"
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Copy-Item "gpu_probe.exe" "$target/gpu_probe.exe"
       - name: Verify packaged files
         shell: pwsh
         run: |
           if (!(Test-Path "dist/IvanAI/IvanAI.exe")) { throw "IvanAI.exe was not produced" }
           if (!(Test-Path "dist/IvanAI/_internal/ui/index.html")) { throw "Bundled UI index.html is missing from PyInstaller data directory" }
           if (!(Test-Path "dist/IvanAI/_internal/ui/app.js")) { throw "Bundled UI app.js is missing from PyInstaller data directory" }
+          if (!(Test-Path "dist/IvanAI/_internal/tools/gpu_probe/gpu_probe.exe")) { throw "Bundled DXGI GPU probe is missing" }
           Get-ChildItem "dist/IvanAI" -Recurse | Measure-Object
       - uses: actions/upload-artifact@v4
         with:
