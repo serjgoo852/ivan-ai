@@ -332,7 +332,10 @@ class PinnedModelManifestTests(unittest.TestCase):
         for spec in MODEL_CANDIDATES.values():
             self.assertEqual(spec.license_id, "Apache-2.0")
             self.assertTrue(spec.source_url.startswith("https://huggingface.co/"))
+            self.assertNotIn("/resolve/main/", spec.source_url)
             self.assertIn("huggingface.co", spec.allowed_hosts)
+        self.assertIn("a41486f827d17edd055fe6b3b0ba3f8d427c0519", MODEL_CANDIDATES["qwen3-0.6b-q4_0"].source_url)
+        self.assertIn("daeb8e2d528a760970442092f6bf1e55c3b659eb", MODEL_CANDIDATES["qwen3-1.7b-q4_k_m"].source_url)
 
     def test_hugging_face_redirect_hosts_are_explicit_and_https_only(self):
         from app.ivan_ai.model_manifest import HUGGING_FACE_DOWNLOAD_HOSTS
