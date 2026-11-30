@@ -233,6 +233,7 @@ def main() -> int:
                     "variant": case_name,
                     "repetition": repetition,
                     "messages": case_messages,
+                    "system_prompt": bridge._system_prompt_for_message(case_messages[-1]["content"]),
                     "assistant": answer,
                     "expected_42": passed,
                 })
@@ -259,7 +260,7 @@ def main() -> int:
             transcript.append({
                 "case": "ivan_bridge_default_production_prompt_arithmetic",
                 "repetition": repetition,
-                "system_prompt": default_prompt_bridge.system_prompt,
+                "system_prompt": default_prompt_bridge._system_prompt_for_message(user_prompt),
                 "messages": [{"role": "user", "content": user_prompt}],
                 "assistant": answer,
                 "expected_42": passed,
@@ -293,7 +294,6 @@ def main() -> int:
         # the candidate instruction does not discard assistant history or override
         # an explicit per-turn language request.
         bridge = IvanBridge(chat_provider=provider)
-        conversation_prompt = bridge.system_prompt
         bridge_history: list[dict[str, str]] = []
         bridge_conversation_cases = [
             {
@@ -337,7 +337,7 @@ def main() -> int:
                 "variant": case["name"],
                 "description": case["description"],
                 "messages": list(bridge_history),
-                "system_prompt": conversation_prompt,
+                "system_prompt": bridge._system_prompt_for_message(case["user"]),
                 "assistant": answer,
                 "expected_tokens": case["checks"],
                 "passed": passed,
