@@ -1365,3 +1365,24 @@ This is a test-target correction only; no successful runtime package has been es
 
 ### Статус
 Требование подтверждено пользователем и записано. Реализация пока не начата. Первая поставка остаётся RU/EN для интерфейса и установщика; архитектура должна позволять позднее добавить китайский и другие локали без переписывания основной логики. Следующий шаг — спроектировать локализационные ресурсы и поток передачи выбранного UI locale из Inno Setup в приложение, одновременно обеспечить ответы на языке текущего сообщения. Не менять пользовательскую установку на ASUS и не выполнять переустановку без отдельного согласия.
+
+## Checkpoint 0082 — 2026-11-30: RU/EN installer foundation and per-message reply language
+
+### Implemented
+- Added `app/ivan_ai/localization.py` with persistent per-user UI locale storage in `%LOCALAPPDATA%\\IvanAI\\ui-locale.json`, supported initial values `ru` and `en`, and Russian fallback.
+- Exposed `get_ui_locale` and `set_ui_locale` through `IvanBridge` for the forthcoming Settings language selector.
+- Added a system instruction immediately before the latest user message: respond in the language of that message unless explicitly asked otherwise; do not infer reply language from UI locale and do not change UI settings because of a message.
+- Added English and Russian languages to Inno Setup. The selected installer language writes the initial UI locale file only if one does not already exist, preserving a previously saved user choice on upgrades. Custom desktop-shortcut task labels are localized too.
+- Added `tests/test_localization.py` covering locale persistence/defaults, unsupported locale rejection, bridge access, and separation of UI locale from response language.
+
+### Verification
+- Commit: `edd91eb2c089251d76791de66a44bdd8d93ef4c0`.
+- Basic checks workflow `46371966592`: SUCCESS.
+- Windows checks job `141690642733` in workflow `46371966869`: SUCCESS, including Python/JavaScript syntax and full test suite.
+- Windows package workflow `46371966549`: still running at the pinned llama.cpp CPU runtime build stage at the time of this checkpoint; installer compilation and install smoke have not yet been confirmed.
+- Windows GUI recording workflow `46371966624`: still running the desktop local-chat smoke/recording step.
+- No changes were made to the user's ASUS installation; no user-side install or model download was performed.
+
+### Remaining work
+- The UI itself is still predominantly Russian. The locale persistence API and installer handoff are foundations only; full RU/EN translation of static HTML, dynamic panels, model-management controls, status/error messages, and Settings selector is NOT implemented yet.
+- Next: implement the UI translation catalog and language selector, then extend CI to verify both `/LANG=russian` and `/LANG=english` installer scenarios and persistence across upgrades. Add safe fallback for malformed locale data.
