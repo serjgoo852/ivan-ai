@@ -1711,3 +1711,24 @@ Artifacts:
 Production `main.py` и `providers.py` не изменялись. Следующий шаг: безопасно испытать минимальную языковую system-инструкцию через настоящий IvanBridge, сохранив полную историю; покрыть арифметику, язык запроса, смену языка, явный запрос на другой язык и recall контекста. После подтверждения — минимальный production fix и GUI assertion по содержимому ответа. ASUS пользователя не менялся; TTS/ASR не подключены.
 
 Artifacts: [Local model smoke](https://github.com/serjgoo852/ivan-ai/actions/runs/46408980081), [Windows package](https://github.com/serjgoo852/ivan-ai/actions/runs/46408980098).
+
+
+## 2026-11-30 — checkpoint 0100: текущие CI пройдены; дефект production chat подтверждён повторно
+
+Проверен commit `11aa63c58603f506310e3bc90eb7c72f294685b9` (ветка `main`).
+
+- Basic Checks run `46425208429` — SUCCESS.
+- Windows Checks run `46425208479` — SUCCESS.
+- Local Model Smoke run `46425208597` — SUCCESS; job `141870280712` завершён.
+- Windows Package run `46425208620` — SUCCESS; job `141870280645` завершён.
+- Windows package создал установщик `IvanAI-Setup-11aa63c58603f506310e3bc90eb7c72f294685b9` (artifact ID `15381381975`, 21,236,199 bytes) и app-folder artifact `15380832921`. Чистая установка и удаление в CI прошли успешно.
+- Local smoke artifact `15380433936` изучен полностью. Qwen3-1.7B Q4_K_M прошла 5/5 отдельных deterministic instruction smoke tests; Qwen3-0.6B baseline не прошла все 5 (ошибка формата direction). Проверены loopback-only server, обязательный API key, авторизованный HTTP chat, ответ 42 и штатное завершение сервера.
+- Новый кандидат system prompt `Отвечай на языке последнего сообщения пользователя, если пользователь явно не попросил другой язык.` через настоящий IvanBridge в непрерывном четырёхходовом диалоге прошёл 4/4 сценария: подтверждение запоминания слова БЕРЁЗА, явное переключение на английский, возврат на русский и recall слова после переключений. Это доказывает работоспособность кандидата в данном тестовом диалоге, но ещё не означает, что он установлен как production prompt.
+- Важное ограничение: диагностические пробы текущего production prompt через IvanBridge по-прежнему дают неправильный ответ `32` вместо `42` в 3/3 попыток; даже сокращённая альтернативная формулировка «Отвечай на языке пользователя. Выполняй его инструкции.» дала 32 в 3/3. Кандидат из четырёхходового теста — другая, более узкая формулировка.
+- Проверено реальное GUI evidence (artifact `15381726890`): packaged desktop app успешно стартовал с проверенной Qwen3-1.7B, вызвал LocalLlamaServerProvider и корректно завершился; дочерний llama-server также завершился. Однако screenshot `ivan-after-real-chat.png` явно показывает ответ GUI `32` на «17 + 25?» вместо `42`. Значит текущий GUI smoke подтверждает запуск/жизненный цикл, но не корректность ответа; production-дефект не закрыт.
+
+**Решение / следующий шаг:** не переходить пока к настройкам интерфейса как к завершённому этапу качества ответов. Минимально внедрить кандидат prompt только после усиления regression gate: assertion правильности арифметики именно в packaged GUI/реальном bridge, плюс проверка русского/английского переключения и recall. Повторить все релевантные Windows/bridge/package проверки. Не делать бесконечные общие прогоны: повторять только затронутые тесты после каждого исправления. После зелёного содержательного gate перейти к настройкам интерфейса.
+
+Никаких изменений на ASUS пользователя не выполнялось. TTS/ASR не подключены; модели озвучивания не скачивались.
+
+Artifacts: [Local Model Smoke](https://github.com/serjgoo852/ivan-ai/actions/runs/46425208597), [Windows Package](https://github.com/serjgoo852/ivan-ai/actions/runs/46425208620), [Basic Checks](https://github.com/serjgoo852/ivan-ai/actions/runs/46425208429), [Windows Checks](https://github.com/serjgoo852/ivan-ai/actions/runs/46425208479).
