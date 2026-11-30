@@ -406,7 +406,6 @@
   input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,150) + "px"; });
   $("newChat").addEventListener("click", createChat);
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
-  $("micButton").addEventListener("click", () => setStatus("Голосовой ввод появится на отдельном этапе"));
   if (state.activeId && !activeChat()) state.activeId = null;
   applyLocale("ru");
   if (!state.activeId && state.chats.length) state.activeId = state.chats[state.chats.length - 1].id;
