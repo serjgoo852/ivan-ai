@@ -244,6 +244,19 @@ def main() -> int:
             if all(answers):
                 passed_variants.append(case_name)
 
+        required_bridge_variants = {
+            "ivan_bridge_current_prompt_no_history",
+            "ivan_bridge_current_prompt_with_history",
+            "ivan_bridge_concise_russian_prompt_with_history",
+            "ivan_bridge_concise_english_prompt_with_history",
+        }
+        missing_bridge_variants = sorted(required_bridge_variants - set(passed_variants))
+        if missing_bridge_variants:
+            raise RuntimeError(
+                "Required IvanBridge arithmetic regression variants failed: "
+                + ", ".join(missing_bridge_variants)
+            )
+
         # Regression gate for the actual default production prompt through IvanBridge.
         # Three deterministic repeats prevent a one-off lucky answer from passing.
         default_prompt_bridge = IvanBridge(chat_provider=provider)
