@@ -253,7 +253,7 @@ def main() -> int:
             ])
             answer = str(result.get("answer", result.get("error", ""))).strip()
             passed = bool(result.get("ok")) and bool(
-                re.search(r"(?<!\\d)42(?!\\d)", answer)
+                re.search(r"(?<!\d)42(?!\d)", answer)
             )
             default_prompt_answers.append(passed)
             transcript.append({
