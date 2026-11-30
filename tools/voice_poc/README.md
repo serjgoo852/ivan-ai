@@ -31,7 +31,8 @@ python tools/voice_poc/qwen3_tts_cpu.py --speaker Ryan --threads 4 --output voic
 ## Acceptance and limits
 
 - Both `qwen3_ru.wav` and `qwen3_en.wav` must be created and reopen as valid WAV files.
-- Inspect `report.json` for load/generation time, real-time factor, peak RSS, clipping and audio duration.
+- Inspect `report.json` for load/generation time, real-time factor, OS-reported peak process memory, clipping and audio duration. On Windows this uses the process peak working set; fallback metrics are labelled explicitly.
+- The script checks the model's reported language and speaker lists before generating. The 0.6B CustomVoice model does not support the `instruct` style-control parameter; this test therefore measures its built-in speaker voice only. Do not infer that the 1.7B model has the same limitations.
 - Listen to the samples for pronunciation, natural intonation, pauses, metallic artifacts, repeated fragments and cutoffs. The script cannot score subjective voice quality.
 - A successful run on GitHub-hosted Windows is not proof it will run acceptably on the ASUS X751SA. That requires a separate, explicitly approved target-device test.
 - This experiment does not record from a microphone, run ASR, play audio, connect to the GUI, or provide a cloud fallback.
