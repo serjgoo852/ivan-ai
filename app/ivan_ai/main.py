@@ -138,9 +138,16 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
 
 
 class IvanBridge:
-    def __init__(self, chat_provider=None, model_manager=None, speech_provider=None):
+    def __init__(self, chat_provider=None, model_manager=None, speech_provider=None, system_prompt=None):
         self.chat_provider = (
             chat_provider if chat_provider is not None else create_chat_provider()
+        )
+        self.system_prompt = system_prompt or (
+            "Reply in the language used in the user's latest message, "
+            "unless the user explicitly requests another language. "
+            "The application interface language is independent and must "
+            "not determine the reply language. Never change application "
+            "language settings because of a message."
         )
         self.speech_provider = (
             speech_provider if speech_provider is not None
@@ -257,13 +264,7 @@ class IvanBridge:
             if last_user_index is not None:
                 prepared_messages.insert(last_user_index, {
                     "role": "system",
-                    "content": (
-                        "Reply in the language used in the user's latest message, "
-                        "unless the user explicitly requests another language. "
-                        "The application interface language is independent and must "
-                        "not determine the reply language. Never change application "
-                        "language settings because of a message."
-                    ),
+                    "content": self.system_prompt,
                 })
             answer = self.chat_provider.complete(prepared_messages)
             _write_diagnostic("IvanBridge.chat completed successfully.")
