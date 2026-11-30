@@ -1796,3 +1796,33 @@ Artifacts: [Local Model Smoke](https://github.com/serjgoo852/ivan-ai/actions/run
 Результаты двух последних workflow не объявлять успешными до фактического завершения и просмотра логов/artifacts. В частности, real-model packaged GUI должен показать именно правильный ответ `42`, а не просто завершить вызов без ошибки. Если тест не пройдёт, продолжить диагностику по transcript и GUI diagnostics; не переходить к интерфейсным настройкам. После содержательного успеха gate — начать настройку интерфейса.
 
 Физический ASUS не менялся и не тестировался. Другие проекты не затрагивались. TTS/ASR не подключены.
+
+
+## 2026-12-01 — checkpoint 0102: обнаружена и исправляется ошибка arithmetic при наличии истории
+
+Результат real-model run `46439226289` проверен по artifacts, а не только по зелёному summary:
+- Qwen3-1.7B прошла 5/5 детерминированных русских smoke checks.
+- Default IvanBridge без истории: 42 в 3/3.
+- Default packaged GUI без истории: screenshot показывает 42; diagnostics подтверждают system prompt `Отвечай по-русски.`, temperature 0.0, assertion passed и штатное закрытие приложения вместе с llama-server.
+- Непрерывный диалог RU → EN → RU + recall прошёл 4/4.
+- **Незакрытый дефект:** IvanBridge с предыдущей парой user+assistant и русской короткой инструкцией давал 32 в 3/3. Это видно в полном transcript, хотя workflow в целом завершился success: предыдущий gate требовал лишь некоторые варианты и не требовал успешного bridge-with-history.
+
+Локализация: в `IvanBridge.chat` system prompt помещался непосредственно перед последним user message, то есть после предыдущих user/assistant сообщений. Для chat-template модели это нестандартный порядок. Исправлено: system policy теперь вставляется в начало подготовленного массива, затем без изменений идёт вся история, и последним остаётся текущий user message.
+
+Обновлены тесты:
+- Unit test проверяет system message на позиции 0 и точное сохранение всей истории после него.
+- Localization test проверяет language policy на позиции 0 и выбор языка по последнему user message.
+- `tools/local_provider_smoke.py` теперь требует 3/3 правильных ответов для всех вариантов: default без истории, default с историей, русский custom prompt с историей и английский prompt с историей. Любой провал обязательного варианта завершает workflow ошибкой.
+- Local Model Smoke workflow теперь запускается на изменениях во всём `tests/**`.
+
+Commits: production fix `855d68aa29d867d91ce5beda867702ba500bd2b7`; test and gate changes `64dbff5adf93e46c59117f9425934b9a606144e5`, `e120dca42808e5b6342f9591c1e35cbc27b59b46`, `029cb36ddc970edbccf0a9d8954fd4f4848686ce`, workflow trigger `9abc61b5e7c26bd79c2b4547bb9ae0d8c88ab737`.
+
+На момент этой записи:
+- Basic Checks `46441209004` — SUCCESS.
+- Windows Checks `46441208996` — IN_PROGRESS.
+- Local Model Smoke `46441208835` — IN_PROGRESS.
+- Windows Package `46441181061` — IN_PROGRESS.
+
+Результаты нового smoke/package не считать успешными до фактического завершения и проверки transcript/artifacts. Старый installer artifact `15389432456` собран до изменения порядка system prompt, поэтому он не включает последнее исправление и не должен использоваться как финальный установщик.
+
+Интерфейсные настройки пока не начинаются. ASUS пользователя не менялся; TTS/ASR не подключены; другие проекты не затрагивались.
