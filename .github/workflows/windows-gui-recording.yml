@@ -229,6 +229,17 @@ jobs:
           $bitmap.Dispose()
           "Opened Settings through keyboard navigation from the focused composer and captured the panel." | Add-Content evidence/run-details.txt
 
+          # Tab through locale and voice preferences to focus the first model action.
+          [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}{TAB}")
+          Start-Sleep -Milliseconds 500
+          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save("evidence/gui-settings-model-actions.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+          "Tabbed through the locale and voice settings to the first local-model action; captured the model section without activating a download." | Add-Content evidence/run-details.txt
+
           [void][IvanWindow]::SetForegroundWindow($window)
           if (-not [IvanWindow]::SetForegroundWindow($window)) { throw "Could not focus Ivan AI window for close request." }
           [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
