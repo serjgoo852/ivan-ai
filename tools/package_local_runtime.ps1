@@ -40,7 +40,8 @@ Copy-Item -LiteralPath $OpenSslLicense -Destination (Join-Path $licenseDir "Open
 $oldPath = $env:PATH
 try {
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-    $help = & $server --help 2>&1 | Out-String
+    $runtimeServer = Join-Path $runtimeDir "llama-server.exe"
+    $help = & $runtimeServer --help 2>&1 | Out-String
     $helpExitCode = $LASTEXITCODE
     if ($helpExitCode -ne 0) {
         Write-Output "CLEAN_PATH_HELP_EXIT_CODE=$helpExitCode"
@@ -84,7 +85,7 @@ $manifest = [ordered]@{
         "BUILD_SHARED_LIBS=OFF",
         "CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"
     )
-    license_files = @("licenses/llama.cpp-and-ggml-MIT.txt")
+    license_files = @("licenses/llama.cpp-and-ggml-MIT.txt", "licenses/OpenSSL-LICENSE.txt")
     files = @($fileRecords)
 }
 $manifestPath = Join-Path $runtimeDir "runtime-manifest.json"
