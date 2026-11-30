@@ -207,7 +207,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: IvanAI-runtime-diagnostics
-          path: runtime-dependencies.txt
+          path: |
+            runtime-dependencies.txt
+            runtime-server-smoke.txt
+            runtime-server-stdout.txt
+            runtime-server-stderr.txt
           if-no-files-found: warn
           retention-days: 7
 
