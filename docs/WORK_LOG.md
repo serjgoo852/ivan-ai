@@ -1403,3 +1403,20 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Real server smoke passed: health HTTP 200; listener restricted to `127.0.0.1`; unauthenticated API request rejected (401/403); authenticated OpenAI-compatible chat returned `6 умножить на 7 равно 42`; server process exited after shutdown.
 - Scope boundary: this is a Windows CI runner result, not a physical ASUS test. Runtime is still a separate CI artifact and has not been integrated into the IvanAI app package/installer. Model consent/selection/download/progress/cancel/resume/remove UI is not implemented. No files were installed or downloaded on the user's ASUS. PRIZORA and Android project remain untouched.
 - Next: implement the consent-first model setup flow and then integrate the pinned runtime into the Windows package workflow; add automated tests for the full packaged GUI lifecycle before calling the desktop release ready.
+
+
+## 2026-11-30 — checkpoint 0077: owner-only developer mode
+
+User-approved product requirement: only the owner of the primary Ivan AI installation can create/develop plugins, tools, and automations. Ordinary users must not receive plugin/tool creation capabilities; they may only install and use packages that the owner explicitly prepares and distributes.
+
+Requirements recorded:
+- Full developer mode is unlocked only after separate owner authentication (owner password/key).
+- Ordinary-user builds expose no plugin/tool creation UI or API.
+- Never embed the owner secret in the shared executable or ordinary installer; hiding a UI control alone is not access control.
+- Design trusted owner entitlement/authorization and secret storage before implementation. A local password gate alone is not strong protection against a technically capable local user.
+- Owner can ask Ivan to create, validate, and package a tool/plugin. Distribution remains an explicit owner decision.
+- User builds can install/use only owner-provided packages; no self-service creation workflow.
+- Require owner approval before executing/installing generated code; design plugin isolation, permissions, package validation, disable/remove controls.
+- Add release tests proving creator UI/API is absent in ordinary mode and developer APIs reject unauthorized access.
+
+Status: SPECIFICATION RECORDED ONLY; NOT IMPLEMENTED OR TESTED. Do not interrupt the active Windows packaging and CPU inference workflows for this feature. Return to architecture/design after current installer/build milestone. Treat this as a future owner-only capability, not a feature already present in the application.
