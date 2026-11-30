@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-30
-**Контрольная точка:** 0073
-**Общий статус:** приложение Иван AI и LocalLlamaServerProvider имеют подтверждённый E2E с Qwen3-1.7B на Windows CI; загрузчик модели и pinned manifest готовы, но UI согласия/выбора/удаления модели ещё не реализован. Отдельный portable CPU runtime llama.cpp пока НЕ готов: run 46340844205 (job 141591863063) собрал llama-server.exe, но clean-PATH запуск снова завершился STATUS_DLL_NOT_FOUND (0xC0000135); ZIP не создан. Диагностика выявила, что dumpbin не найден в PATH, поэтому коммитами a536dd41 и b19a394b исправлен поиск PE-инструмента и добавлена публикация отчёта даже при ошибке. Следующий workflow должен сохранить runtime-dependencies.txt как artifact. Установщик не создан; ASUS X751SA не тестировался и не изменялся.
+**Контрольная точка:** 0076
+**Общий статус:** Иван AI и LocalLlamaServerProvider имеют подтверждённый E2E с Qwen3-1.7B на Windows CI. Отдельный portable CPU runtime llama.cpp v1.1.0 теперь собран и упакован: run 46347073422 SUCCESS, ZIP manifest/SHA-256 и clean-PATH запуск проверены; реальный запуск модели Qwen3-0.6B прошёл /health, loopback-only 127.0.0.1, отказ без API key, авторизованный chat completion (ответ 42) и штатное завершение. Артефакт доступен до 2026-12-14. Следующий этап — безопасная интеграция runtime в Windows package и пользовательский сценарий согласия/выбора/загрузки/удаления модели; ничего не скачивать и не устанавливать на ASUS без отдельного согласия. UI управления моделями ещё не реализован, полноценный установщик не создан; ASUS X751SA не тестировался и не изменялся.
 
 
 ## 1. Как пользоваться этой книжкой
@@ -1273,3 +1273,14 @@ Next: inspect the workflow triggered by the packaging/workflow commits. Confirm 
 A code review during runtime build found that the previous smoke test invoked the original build-directory executable, not the copy in the runtime package. Since dependencies are colocated in the package, that would fail to verify the intended deployment layout. Commit `1aa7180aa1ab921ec30edab8705d98169a84f85a` now invokes `runtime/llama-server.exe` under clean PATH and lists both MIT and OpenSSL license files in manifest metadata. Work-log checkpoint 0075 is commit `2a3baf5dc73ec71a7bdb9f256d635f9c608f896f`.
 
 This is a test-target correction only; no successful runtime package has been established. Follow the workflow triggered by the latest commits, then verify archive contents, manifest hashes, clean-PATH launch, and actual local server health/start/stop before installer integration. ASUS X751SA remains untouched and no model was downloaded or installed. PRIZORA remains stopped.
+
+
+## 2026-11-30 — checkpoint 0076: portable CPU runtime и реальный серверный smoke подтверждены
+
+- Runtime workflow `46347073422`, job `141611819271`, commit `8049525392dc266c345e658238ed2eb8eed9a12e` завершился SUCCESS. Все ключевые шаги: pinned llama.cpp fetch, CPU build, DLL diagnostics, packaging/manifest check, small model download+SHA-256, server start/API/security/shutdown, artifact upload — SUCCESS.
+- Создан ZIP artifact `IvanAI-llama-server-win-x64-cpu-v1.1.0`, artifact ID `15345381340`, размер 10,927,926 bytes, SHA-256 ZIP `8ef7a3984a15d03cf16da4c020484b4527b176b82ae9bf8b5a9247fb1411f6eb`. Срок хранения до 2026-12-14. Download: https://github.com/serjgoo852/ivan-ai/actions/runs/46347073422/artifacts/15345381340.
+- Отдельный diagnostics artifact `15344609491` содержит server logs и dependency report.
+- Проверено на Windows Server 2022 GitHub Actions runner: извлечённый runtime запускается с минимальным PATH; все файлы ZIP совпадают с manifest по размеру и SHA-256; модель Qwen3-0.6B Q4_0 совпала с pinned size 428,970,080 и SHA-256 `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`.
+- Реальный серверный smoke: `/health` HTTP 200; единственный listener `127.0.0.1`; без API key запрос отвергнут HTTP 401/403; с ключом chat completion вернул `6 умножить на 7 равно 42`; процесс штатно остановлен. Это подтверждает работу runtime в CI, но не производительность/совместимость на ASUS X751SA.
+- Ограничение: runtime ZIP пока отдельный CI artifact, не встроен в IvanAI Windows package/installer. UI согласия, выбора, загрузки, прогресса и удаления модели ещё не реализован. Установщик не создан. Не загружать модель и не устанавливать runtime на пользовательский ASUS без отдельного согласия.
+- Следующий этап: спроектировать и реализовать пользовательский model setup flow с явным согласием на размер/лицензию/путь, отменой и возобновлением, проверкой SHA-256, управлением локальной моделью; затем интегрировать pinned runtime в Windows package workflow и проверить полный packaged GUI E2E. PRIZORA и Android-проект не трогать.
