@@ -74,7 +74,7 @@
     catch (_) { setStatus("История только в текущем сеансе"); }
   }
   function activeChat() { return state.chats.find(chat => chat.id === state.activeId); }
-  function setStatus(message) { const node = $("connectionLabel"); if (node) node.textContent = message; }
+  function setStatus(message) { const node = $("connectionLabel"); if (node) node.textContent = t(message); }
   function refreshBridgeStatus() {
     if (!window.pywebview?.api?.app_status) return;
     window.pywebview.api.app_status().then(status => setStatus(status.mode)).catch(() => setStatus("Ошибка связи"));
@@ -92,7 +92,7 @@
     historyList.replaceChildren();
     state.chats.slice().reverse().forEach(chat => {
       const row = document.createElement("div"); row.className = "history-row" + (chat.id === state.activeId ? " selected" : "");
-      const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = chat.title || t("Новый диалог"); open.title = open.textContent;
+      const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = t(chat.title || "Новый диалог"); open.title = open.textContent;
       open.addEventListener("click", () => { state.activeId = chat.id; persist(); renderChat(); renderHistory(); activatePanel("chats"); });
       const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-delete"; remove.textContent = "×"; remove.setAttribute("aria-label", "Удалить диалог");
       remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = (state.chats.length ? state.chats[state.chats.length - 1].id : null); persist(); renderChat(); renderHistory(); });
@@ -114,7 +114,7 @@
     if (scroll) conversation.scrollTop = conversation.scrollHeight;
   }
   function createChat() {
-    const chat = { id: makeId(), title: t("Новый диалог"), messages: [] };
+    const chat = { id: makeId(), title: "Новый диалог", messages: [] };
     state.chats.push(chat); state.activeId = chat.id; persist(); renderHistory(); renderChat(); activatePanel("chats"); input.value = ""; input.focus();
   }
   function activatePanel(name) {
@@ -275,7 +275,7 @@
     const chat = activeChat();
     chat.messages.push({role:"user",text});
     if (chat.title === "Новый диалог") chat.title = text.length > 34 ? text.slice(0,34) + "…" : text;
-    const pending = {role:"assistant",text:"Иван думает…",pending:true};
+    const pending = {role:"assistant",text:t("Иван думает…"),pending:true};
     chat.messages.push(pending);
     persist(); renderChat(); renderHistory(); activatePanel("chats");
     input.value = ""; input.style.height = "auto"; input.focus(); setStatus("Обрабатываю запрос…");
