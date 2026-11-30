@@ -1353,3 +1353,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - По просьбе пользователя работа над Ivan Windows / Ivan AI приостановлена; приоритет переключён на PRIZORA.
 - Не продолжать кодовые изменения и сборки Ivan AI до отдельного возобновления. Сохранить незакрытый runtime bundle check `46318265197`; перед продолжением проверить его статус и перечитать checkpoint 0072 в PROJECT_NOTEBOOK.
 - Текущие изменения не откатывать; пользовательский ASUS не трогать.
+
+
+## 2026-11-30 — checkpoint 0072: причина runtime smoke failure уточняется по PE-зависимостям
+
+- Проверен завершившийся runtime workflow run 46318265197, job 141520142122: pinned llama.cpp source checkout и сборка llama-server.exe прошли SUCCESS; упаковка остановилась на clean-PATH smoke.
+- Точная ошибка: Windows exit code -1073741515 (0xC0000135, STATUS_DLL_NOT_FOUND). В диагностике runtime directory присутствовал только llama-server.exe (15,114,240 bytes); DLL не были скопированы. Это подтверждает проблему загрузки зависимостей при запуске, но пока не определяет, какая именно DLL отсутствует.
+- Не объявлять runtime переносимым. ZIP и artifact не созданы; manifest/hash verification extracted archive не выполнялись.
+- Добавлен отдельный шаг Diagnose runtime DLL dependencies в workflow .github/workflows/windows-runtime-bundle.yml, commit cf8bc7e69d155446ff61cc84a1e80469bd27d140. Он сохраняет содержимое Release bin, рекурсивный список DLL в build tree и вывод dumpbin /dependents для llama-server.exe. Сборка автоматически запустится на push; результаты диагностики будут использованы для минимального исправления упаковки.
+- Существующие код/настройки приложения не менялись. ASUS X751SA не трогали; runtime/model на компьютер пользователя не устанавливали и не загружали.
+
+Следующий шаг: дождаться workflow после commit cf8bc7e6, прочитать PE dependency report, определить отсутствующие DLL/настройки static linking, исправить только доказанную причину и повторить clean-PATH smoke. Затем проверить ZIP, manifest, SHA-256, license и реальный локальный server start/stop до интеграции в desktop package.
