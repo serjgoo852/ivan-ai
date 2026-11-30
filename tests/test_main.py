@@ -165,6 +165,39 @@ class ProviderSelectionTests(unittest.TestCase):
 
 
 class DesktopLifecycleTests(unittest.TestCase):
+    def test_bridge_reports_unconfigured_speech_without_fake_capabilities(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        result = bridge.get_speech_capabilities()
+        self.assertTrue(result["ok"])
+        self.assertFalse(result["available"])
+        self.assertEqual(result["engine"]["languages"], [])
+        self.assertEqual(result["engine"]["numeric_controls"], [])
+        self.assertFalse(result["engine"]["supports_sample_generation"])
+
+    def test_bridge_exposes_only_capabilities_from_injected_speech_provider(self):
+        from app.ivan_ai.speech_capabilities import (
+            SpeechEngineCapabilities, SpeechLanguageCapability, SpeechVoiceOption,
+        )
+        provider = Mock()
+        provider.capabilities.return_value = SpeechEngineCapabilities(
+            engine_id="test-tts", display_name="Test TTS", available=True,
+            languages=(SpeechLanguageCapability("ru", (SpeechVoiceOption("voice-a", "Voice A"),)),),
+            supports_sample_generation=True,
+        )
+        bridge = main_module.IvanBridge(chat_provider=Mock(), speech_provider=provider)
+        result = bridge.get_speech_capabilities()
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["available"])
+        self.assertEqual(result["engine"]["languages"][0]["voices"][0]["voice_id"], "voice-a")
+
+    def test_bridge_handles_broken_speech_provider_capabilities_safely(self):
+        provider = Mock()
+        provider.capabilities.side_effect = RuntimeError("private diagnostic detail")
+        bridge = main_module.IvanBridge(chat_provider=Mock(), speech_provider=provider)
+        result = bridge.get_speech_capabilities()
+        self.assertFalse(result["ok"])
+        self.assertIsNone(result["engine"])
+
     def test_bridge_close_is_idempotent(self):
         provider = Mock()
         bridge = main_module.IvanBridge(chat_provider=provider)

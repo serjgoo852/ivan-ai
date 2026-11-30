@@ -14,6 +14,7 @@ from .model_manifest import MODEL_CANDIDATES
 
 from .providers import (
     ChatProviderError,
+    UnconfiguredSpeechProvider,
     LocalLlamaServerProvider,
     OpenAICompatibleChatProvider,
 )
@@ -137,9 +138,13 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
 
 
 class IvanBridge:
-    def __init__(self, chat_provider=None, model_manager=None):
+    def __init__(self, chat_provider=None, model_manager=None, speech_provider=None):
         self.chat_provider = (
             chat_provider if chat_provider is not None else create_chat_provider()
+        )
+        self.speech_provider = (
+            speech_provider if speech_provider is not None
+            else UnconfiguredSpeechProvider("unconfigured-tts", "Синтез речи")
         )
         self._close_lock = threading.Lock()
         self._closed = False
@@ -171,6 +176,24 @@ class IvanBridge:
 
     def get_voice_settings(self) -> dict[str, object]:
         return get_voice_settings()
+
+    def get_speech_capabilities(self) -> dict[str, object]:
+        """Expose only capabilities explicitly reported by the active speech provider."""
+        capabilities = getattr(self.speech_provider, "capabilities", None)
+        if not callable(capabilities):
+            return {"ok": True, "engine": None, "available": False}
+        try:
+            result = capabilities()
+            to_dict = getattr(result, "to_dict", None)
+            if not callable(to_dict):
+                return {"ok": False, "engine": None, "available": False}
+            payload = to_dict()
+            if not isinstance(payload, dict) or not isinstance(payload.get("available"), bool):
+                return {"ok": False, "engine": None, "available": False}
+            return {"ok": True, "engine": payload, "available": payload["available"]}
+        except Exception as exc:
+            _write_diagnostic(f"Speech capability query failed: {type(exc).__name__}.")
+            return {"ok": False, "engine": None, "available": False}
 
     def set_voice_settings(self, settings: object) -> dict[str, object]:
         try:
