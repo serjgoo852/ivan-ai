@@ -113,6 +113,23 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("Interface language", self.js)
         self.assertIn('document.documentElement.lang = uiLocale', self.js)
 
+
+    def test_english_hardware_diagnostics_translate_labels_and_dynamic_status(self):
+        for phrase in (
+            '"ОС: ":"OS: "',
+            '"Архитектура: ":"Architecture: "',
+            '"Логических процессоров: ":"Logical processors: "',
+            '"ОЗУ: ":"RAM: "',
+            '"Свободно на диске: ":"Free disk space: "',
+            '"Видеокарта: ":"Graphics card: "',
+            '"Графические адаптеры: ":"Graphics adapters: "',
+            '"Инструкции CPU: ":"CPU instructions: "',
+            '"Состояние ИИ: ":"AI status: "',
+            't("ОС: ") +',
+            't("Автоматическая загрузка модели и самопроизвольное переключение режима не выполняются.")',
+        ):
+            self.assertIn(phrase, self.js)
+
     def test_response_language_policy_remains_separate_from_ui_locale(self):
         localization = (ROOT / "app" / "ivan_ai" / "localization.py").read_text(encoding="utf-8")
         self.assertIn("SUPPORTED_UI_LOCALES", localization)
