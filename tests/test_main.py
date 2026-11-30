@@ -191,13 +191,33 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(prepared[0], messages[0])
         self.assertEqual(prepared[1], messages[1])
         self.assertEqual(prepared[2]["role"], "system")
-        self.assertEqual(
-            prepared[2]["content"],
-            "Отвечай на языке последнего сообщения пользователя, "
-            "если пользователь явно не попросил другой язык.",
-        )
+        self.assertEqual(prepared[2]["content"], "Отвечай по-русски.")
         self.assertEqual(prepared[3], messages[2])
 
+    def test_language_instruction_tracks_user_language_and_explicit_override(self):
+        cases = (
+            ("Сколько будет 17 + 25?", "Отвечай по-русски."),
+            ("What is 17 + 25?", "Answer in English."),
+            ("Напиши по-английски: Доброе утро.", "Answer in English."),
+            ("Please answer in Russian: what is snow's color?", "Отвечай по-русски."),
+            ("Сначала ответь по-английски, затем по-русски.", "Отвечай по-русски."),
+        )
+        for message, expected in cases:
+            with self.subTest(message=message):
+                self.assertEqual(
+                    main_module._language_instruction_for_message(message),
+                    expected,
+                )
+
+    def test_custom_system_prompt_overrides_automatic_language_selection(self):
+        bridge = main_module.IvanBridge(
+            chat_provider=Mock(),
+            system_prompt="Use concise answers.",
+        )
+        self.assertEqual(
+            bridge._system_prompt_for_message("Сколько будет 17 + 25?"),
+            "Use concise answers.",
+        )
 
     def test_bridge_reports_unconfigured_speech_without_fake_capabilities(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
