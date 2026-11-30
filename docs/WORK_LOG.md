@@ -1628,3 +1628,12 @@ Status: SPECIFICATION RECORDED ONLY; NOT IMPLEMENTED OR TESTED. Do not interrupt
 Добавлен модуль voice_settings.py с версионированной схемой, отдельными RU/EN профилями, безопасной валидацией и атомарным сохранением в per-user data root. Добавлены методы IvanBridge get_voice_settings/set_voice_settings и тесты persistence/defaults/invalid/corrupt data. Коммит: 65baad087a73bd1a7f5924a069ff79816da52146.
 
 Важно: это не интеграция TTS. Реальных движков, capabilities, UI-регуляторов и воспроизведения образца ещё нет. Параметры скорости ограничены 0.7–1.3x; высота/тембр/эмоции не добавлены как активные настройки, пока движок не подтвердит поддержку. CI для нового HEAD требуется проверить.
+
+
+### 2026-11-30 — checkpoint 0093: TTS capability contract
+
+- Windows package workflow 46384016547 завершился success; все шаги package job успешны, включая CPU runtime build, DXGI probe, installer creation и install/uninstall smoke test.
+- Добавлен speech_capabilities.py: описания языков/голосов, числовых регуляторов и диапазонов, предустановок, streaming и sample generation; безопасные идентификаторы и JSON-совместимая сериализация.
+- UnconfiguredSpeechProvider.capabilities() возвращает явно недоступный пустой набор возможностей, не выдумывает языки, голоса или регуляторы.
+- Добавлены тесты контракта. Движок и UI пока не подключены; API реального TTS должен быть проверен до заявления о поддержке функций.
+- Веса моделей не скачивались; изменения на ASUS пользователя не выполнялись.

@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
+from .speech_capabilities import SpeechEngineCapabilities
+
 
 class ProviderUnavailable(RuntimeError):
     """Raised when an optional provider is not installed or not ready."""
@@ -47,6 +49,10 @@ class UnconfiguredSpeechProvider:
             available=False,
             detail=f"{self._capability} ещё не настроен",
         )
+
+    def capabilities(self) -> SpeechEngineCapabilities:
+        """Return no advertised features until a real engine is configured."""
+        return SpeechEngineCapabilities.unavailable(self._name, self._capability)
 
     def speak(self, text: str) -> None:
         raise ProviderUnavailable(self.status().detail)
