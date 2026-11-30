@@ -98,6 +98,81 @@ jobs:
           if (!(Test-Path "dist/IvanAI/_internal/ui/app.js")) { throw "Bundled UI app.js is missing from PyInstaller data directory" }
           if (!(Test-Path "dist/IvanAI/_internal/tools/gpu_probe/gpu_probe.exe")) { throw "Bundled DXGI GPU probe is missing" }
           Get-ChildItem "dist/IvanAI" -Recurse | Measure-Object
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+          $iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build IvanAI Setup installer
+        shell: pwsh
+        run: |
+          $iss = @'
+          [Setup]
+          AppId={{A6D85B4A-8A64-4F70-9A25-4B42E12A7C31}
+          AppName=Иван AI
+          AppVersion=1.1.0
+          AppPublisher=Ivan AI
+          DefaultDirName={localappdata}\Programs\IvanAI
+          DefaultGroupName=Иван AI
+          DisableProgramGroupPage=yes
+          PrivilegesRequired=lowest
+          ArchitecturesAllowed=x64
+          ArchitecturesInstallIn64BitMode=x64
+          OutputDir=dist\installer
+          OutputBaseFilename=IvanAI-Setup
+          Compression=lzma2
+          SolidCompression=yes
+          WizardStyle=modern
+          UninstallDisplayName=Иван AI
+          SetupLogging=yes
+
+          [Languages]
+          Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
+
+          [Tasks]
+          Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные параметры:"; Flags: unchecked
+
+          [Files]
+          Source: "dist\IvanAI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+          [Icons]
+          Name: "{group}\Иван AI"; Filename: "{app}\IvanAI.exe"
+          Name: "{autodesktop}\Иван AI"; Filename: "{app}\IvanAI.exe"; Tasks: desktopicon
+
+          [UninstallDelete]
+          Type: filesandordirs; Name: "{app}\logs"
+          '@
+          New-Item -ItemType Directory -Force -Path "dist/installer" | Out-Null
+          Set-Content -Path "ivan-ai-installer.iss" -Value $iss -Encoding utf8
+          & $env:ISCC "ivan-ai-installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
+          $setup = "dist/installer/IvanAI-Setup.exe"
+          if (!(Test-Path $setup -PathType Leaf)) { throw "IvanAI-Setup.exe was not created" }
+          $size = (Get-Item $setup).Length
+          if ($size -lt 10000000) { throw "Installer unexpectedly small: $size bytes" }
+          "Installer created: $size bytes"
+      - name: Test installer and uninstaller in clean user location
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP "IvanAI-Installer-Smoke"
+          & "dist/installer/IvanAI-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installDir"
+          if ($LASTEXITCODE -ne 0) { throw "Silent installation failed: $LASTEXITCODE" }
+          if (!(Test-Path (Join-Path $installDir "IvanAI.exe"))) { throw "Installed IvanAI.exe is missing" }
+          if (!(Test-Path (Join-Path $installDir "unins000.exe"))) { throw "Uninstaller is missing" }
+          & (Join-Path $installDir "unins000.exe") /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          if ($LASTEXITCODE -ne 0) { throw "Silent uninstall failed: $LASTEXITCODE" }
+          if (Test-Path $installDir) { throw "Install directory remains after uninstall" }
+          "PASS: installer installed and uninstalled cleanly."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Setup-\${{ github.sha }}
+          path: dist/installer/IvanAI-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
       - uses: actions/upload-artifact@v4
         with:
           name: IvanAI-Windows-folder-${{ github.sha }}
