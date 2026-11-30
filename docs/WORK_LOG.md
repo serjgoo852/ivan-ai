@@ -1394,3 +1394,12 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Commit `1aa7180aa1ab921ec30edab8705d98169a84f85a` changes the clean-PATH smoke test to invoke `runtime/llama-server.exe`, where the two OpenSSL DLLs are colocated, and adds OpenSSL license path to manifest `license_files`.
 - This is a correctness fix, not a passed runtime test. A new workflow is triggered by this commit; inspect that run and validate ZIP extraction, manifest hashes, clean-PATH launch, then actual server health/start/stop.
 - No runtime artifact is yet approved or ready. ASUS X751SA remains untouched; no model download/install. PRIZORA remains stopped.
+
+
+## 2026-11-30 — checkpoint 0076: portable CPU runtime и реальный серверный smoke подтверждены
+
+- Runtime workflow `46347073422`, job `141611819271`, commit `8049525392dc266c345e658238ed2eb8eed9a12e` завершился SUCCESS. ZIP artifact `15345381340` создан (10,927,926 bytes; SHA-256 `8ef7a3984a15d03cf16da4c020484b4527b176b82ae9bf8b5a9247fb1411f6eb`; retention until 2026-12-14).
+- Manifest file sizes/hashes and extracted runtime clean-PATH launch passed. Pinned Qwen3-0.6B smoke model size and SHA-256 passed.
+- Real server smoke passed: health HTTP 200; listener restricted to `127.0.0.1`; unauthenticated API request rejected (401/403); authenticated OpenAI-compatible chat returned `6 умножить на 7 равно 42`; server process exited after shutdown.
+- Scope boundary: this is a Windows CI runner result, not a physical ASUS test. Runtime is still a separate CI artifact and has not been integrated into the IvanAI app package/installer. Model consent/selection/download/progress/cancel/resume/remove UI is not implemented. No files were installed or downloaded on the user's ASUS. PRIZORA and Android project remain untouched.
+- Next: implement the consent-first model setup flow and then integrate the pinned runtime into the Windows package workflow; add automated tests for the full packaged GUI lifecycle before calling the desktop release ready.
