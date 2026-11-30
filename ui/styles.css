@@ -21,3 +21,9 @@
 
 .model-manager{margin-top:18px}.model-manager>p{white-space:pre-line}.model-list{display:grid;gap:12px;margin:14px 0}.model-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px;border:1px solid #343844;border-radius:10px;background:#1a1d25}.model-details{display:grid;gap:5px;min-width:0}.model-details strong{font-size:13px;overflow-wrap:anywhere}.model-details span{font-size:11px;line-height:1.5;color:#9da4b2}.model-actions{display:flex;flex-wrap:wrap;gap:7px}.model-actions button,.model-status button{border:1px solid #414755;border-radius:8px;padding:8px 11px;background:#252a35;color:#e8eaf0;font-size:11px;cursor:pointer}.model-actions button:disabled{opacity:.4;cursor:not-allowed}.model-status{font-size:12px;line-height:1.5;color:#b9c0cc}.model-status button{display:block;margin-top:8px} .model-manager progress{width:100%;height:8px;accent-color:#c8aa70}
 @media(max-width:700px){.model-row{align-items:flex-start;flex-direction:column}.model-actions{width:100%}.model-actions button{flex:1}}
+
+/* Clear attachment affordance; file handling remains a separate feature. */
+.attachment-button{display:grid;place-items:center;background:#2b303b;color:#c4c9d3}
+.attachment-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.attachment-button:hover{background:#353c49;color:#fff}
+.attachment-button:focus-visible{outline:2px solid #d2b579;outline-offset:2px}
