@@ -18,7 +18,7 @@ jobs:
   build-runtime:
     name: Build pinned llama.cpp CPU runtime
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 55
     steps:
       - name: Checkout Ivan AI
         uses: actions/checkout@v4
@@ -96,6 +96,111 @@ jobs:
             $env:PATH = $oldPath
           }
           "PASS: extracted runtime archive file manifest and clean-PATH launch verified." | Tee-Object -FilePath runtime-build.txt -Append
+
+      - name: Download and verify small server smoke model
+        shell: pwsh
+        run: |
+          $model = Join-Path $PWD "Qwen3-0.6B-Q4_0.gguf"
+          $url = "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/a41486f827d17edd055fe6b3b0ba3f8d427c0519/Qwen3-0.6B-Q4_0.gguf"
+          Invoke-WebRequest -Uri $url -OutFile $model
+          $expectedSize = [int64]428970080
+          $expectedSha256 = "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
+          if ((Get-Item $model).Length -ne $expectedSize) { throw "Smoke model size mismatch" }
+          $actual = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expectedSha256) { throw "Smoke model SHA-256 mismatch: $actual" }
+          "PASS: small Qwen3 smoke model size and SHA-256 verified." | Tee-Object -FilePath runtime-server-smoke.txt
+
+      - name: Start packaged runtime, check health, API key and shutdown
+        shell: pwsh
+        run: |
+          $runtime = Join-Path $PWD "runtime-verify/llama-server.exe"
+          $model = Join-Path $PWD "Qwen3-0.6B-Q4_0.gguf"
+          $stdout = Join-Path $PWD "runtime-server-stdout.txt"
+          $stderr = Join-Path $PWD "runtime-server-stderr.txt"
+          $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $listener.Start()
+          $port = ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
+          $listener.Stop()
+          $tokenBytes = New-Object byte[] 32
+          [System.Security.Cryptography.RandomNumberGenerator]::Fill($tokenBytes)
+          $apiKey = [Convert]::ToBase64String($tokenBytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+          $oldPath = $env:PATH
+          $process = $null
+          $passed = $false
+          try {
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+            $process = Start-Process -FilePath $runtime -ArgumentList @(
+              '--model', "`"$model`"",
+              '--host', '127.0.0.1',
+              '--port', "$port",
+              '--api-key', $apiKey,
+              '--ctx-size', '1024',
+              '--n-gpu-layers', '0',
+              '--reasoning', 'off'
+            ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            $baseUrl = "http://127.0.0.1:$port"
+            $ready = $false
+            $deadline = [DateTime]::UtcNow.AddMinutes(5)
+            while ([DateTime]::UtcNow -lt $deadline) {
+              $process.Refresh()
+              if ($process.HasExited) { throw "Packaged llama-server exited before readiness (code $($process.ExitCode))" }
+              try {
+                $health = Invoke-WebRequest -Uri "$baseUrl/health" -TimeoutSec 3
+                if ($health.StatusCode -eq 200) { $ready = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 2
+            }
+            if (-not $ready) { throw "Packaged llama-server did not become healthy within five minutes" }
+            $listeners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop)
+            $addresses = @($listeners | Select-Object -ExpandProperty LocalAddress -Unique)
+            if ($addresses.Count -ne 1 -or $addresses[0] -ne '127.0.0.1') {
+              throw "Packaged server is not restricted to IPv4 loopback: $($addresses -join ', ')"
+            }
+            $body = @{
+              model = 'local-model'
+              messages = @(@{ role = 'user'; content = 'Ответь одним словом: сколько будет 6 умножить на 7?' })
+              temperature = 0
+              max_tokens = 32
+            } | ConvertTo-Json -Depth 8
+            $unauthorizedRejected = $false
+            try {
+              Invoke-WebRequest -Uri "$baseUrl/v1/chat/completions" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 30 | Out-Null
+            } catch {
+              $status = $null
+              if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+                $status = [int]$_.Exception.Response.StatusCode
+              }
+              if ($status -eq 401 -or $status -eq 403) { $unauthorizedRejected = $true }
+              else { throw "Unauthenticated request failed unexpectedly: $($_.Exception.Message)" }
+            }
+            if (-not $unauthorizedRejected) { throw "Packaged server did not reject request without API key" }
+            $headers = @{ Authorization = "Bearer $apiKey" }
+            $response = Invoke-RestMethod -Uri "$baseUrl/v1/chat/completions" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 120
+            $answer = [string]$response.choices[0].message.content
+            if ([string]::IsNullOrWhiteSpace($answer)) { throw "Authenticated packaged-server request returned empty content" }
+            "PASS: packaged server health endpoint returned HTTP 200." | Tee-Object -FilePath runtime-server-smoke.txt -Append
+            "PASS: packaged server listens only on 127.0.0.1." | Tee-Object -FilePath runtime-server-smoke.txt -Append
+            "PASS: unauthenticated request rejected with HTTP 401/403." | Tee-Object -FilePath runtime-server-smoke.txt -Append
+            "PASS: authenticated OpenAI-compatible request returned content: $($answer.Trim())" | Tee-Object -FilePath runtime-server-smoke.txt -Append
+            $passed = $true
+          }
+          finally {
+            if ($process) {
+              $process.Refresh()
+              if (-not $process.HasExited) {
+                Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
+                if (-not $process.WaitForExit(15000)) {
+                  Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+                  [void]$process.WaitForExit(5000)
+                }
+              }
+              $process.Refresh()
+              if (-not $process.HasExited) { throw "Packaged llama-server did not stop" }
+            }
+            $env:PATH = $oldPath
+          }
+          if (-not $passed) { throw "Packaged server smoke test did not pass" }
+          "PASS: packaged server process shut down and exited." | Tee-Object -FilePath runtime-server-smoke.txt -Append
 
       - name: Upload runtime dependency diagnostics
         if: always()
