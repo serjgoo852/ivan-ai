@@ -2,6 +2,7 @@
 from pathlib import Path
 from dataclasses import asdict
 import os
+import re
 import sys
 import threading
 
@@ -29,6 +30,31 @@ LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
 LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
 DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
 DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
+
+
+def _language_instruction_for_message(message: str) -> str:
+    """Use a short, model-tested language instruction for Russian or English turns."""
+    text = str(message or "")
+    normalized = text.casefold()
+    explicit_targets = (
+        (re.compile(r"(?:по[-\\s]?английск\\w*|на английск\\w*|in english|to english|into english|answer in english|write in english|respond in english)"), "Answer in English."),
+        (re.compile(r"(?:по[-\\s]?русск\\w*|на русском\\w*|in russian|to russian|into russian|answer in russian|write in russian|respond in russian)"), "Отвечай по-русски."),
+    )
+    matches = [
+        (match.start(), instruction)
+        for pattern, instruction in explicit_targets
+        for match in pattern.finditer(normalized)
+    ]
+    if matches:
+        return max(matches, key=lambda item: item[0])[1]
+
+    cyrillic_count = sum("\\u0400" <= char <= "\\u04ff" for char in normalized)
+    latin_count = sum("a" <= char <= "z" for char in normalized)
+    if cyrillic_count >= max(1, latin_count):
+        return "Отвечай по-русски."
+    if latin_count:
+        return "Answer in English."
+    return "Reply in the language of the user's latest message."
 
 
 def _write_diagnostic(message: str) -> None:
@@ -142,7 +168,10 @@ class IvanBridge:
         self.chat_provider = (
             chat_provider if chat_provider is not None else create_chat_provider()
         )
-        self.system_prompt = system_prompt or (
+        self._custom_system_prompt = system_prompt.strip() if isinstance(system_prompt, str) and system_prompt.strip() else None
+        # Kept as a readable default-policy description; the effective prompt is
+        # selected per user turn by _system_prompt_for_message().
+        self.system_prompt = self._custom_system_prompt or (
             "Отвечай на языке последнего сообщения пользователя, "
             "если пользователь явно не попросил другой язык."
         )
@@ -153,6 +182,10 @@ class IvanBridge:
         self._close_lock = threading.Lock()
         self._closed = False
         self.model_manager = model_manager if model_manager is not None else ModelManager()
+
+    def _system_prompt_for_message(self, message: str) -> str:
+        """Return a short tested instruction matching the current user's language."""
+        return self._custom_system_prompt or _language_instruction_for_message(message)
 
     def model_catalog(self) -> dict[str, object]:
         return self.model_manager.catalog()
@@ -259,9 +292,10 @@ class IvanBridge:
                 None,
             )
             if last_user_index is not None:
+                last_user_message = str(prepared_messages[last_user_index].get("content", ""))
                 prepared_messages.insert(last_user_index, {
                     "role": "system",
-                    "content": self.system_prompt,
+                    "content": self._system_prompt_for_message(last_user_message),
                 })
             answer = self.chat_provider.complete(prepared_messages)
             expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()
