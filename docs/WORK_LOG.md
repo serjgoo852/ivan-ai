@@ -1364,3 +1364,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Существующие код/настройки приложения не менялись. ASUS X751SA не трогали; runtime/model на компьютер пользователя не устанавливали и не загружали.
 
 Следующий шаг: дождаться workflow после commit cf8bc7e6, прочитать PE dependency report, определить отсутствующие DLL/настройки static linking, исправить только доказанную причину и повторить clean-PATH smoke. Затем проверить ZIP, manifest, SHA-256, license и реальный локальный server start/stop до интеграции в desktop package.
+
+
+## 2026-11-30 — checkpoint 0073: повторный DLL smoke failure и усиление диагностики
+
+- Runtime workflow run `46340844205`, job `141591863063`, завершился FAILURE. Шаг сборки `llama-server.exe` — SUCCESS; шаг `Diagnose runtime DLL dependencies` — SUCCESS; упаковка и clean-PATH smoke — FAILURE; artifact upload runtime bundle — SKIPPED.
+- Подтверждённый симптом: `CLEAN_PATH_HELP_EXIT_CODE=-1073741515` (Windows `STATUS_DLL_NOT_FOUND / 0xC0000135`). Runtime-каталог содержит только `llama-server.exe` (15,114,240 bytes), DLL отсутствуют. ZIP не выпущен.
+- Первая версия диагностики не нашла `dumpbin.exe` в PATH, поэтому точный список PE imports не получен. Build output показывает, что CMake нашёл OpenSSL 3.6.5 через import library в `C:\\Program Files\\OpenSSL\\lib\\VC\\x64\\MD\\libcrypto.lib`; это важная зацепка, но конкретную недостающую DLL пока нельзя объявлять установленной причиной без PE dependency report.
+- Коммит `a536dd41`: поиск x64 `dumpbin.exe` напрямую внутри Visual Studio VC tools и инвентаризация DLL в `C:\\Program Files\\OpenSSL`.
+- Коммит `b19a394b`: добавлена отдельная загрузка `runtime-dependencies.txt` как диагностического artifact с `if: always()`, чтобы отчёт сохранялся даже при падении упаковки.
+- Следующий запуск должен дать PE dependency list и список OpenSSL DLL. Затем исправить минимально: копировать только фактически необходимые non-system runtime DLL в пакет либо изменить линковку, если это безопасно и подтверждено сборкой. Не копировать системные DLL Windows.
+- Runtime по-прежнему НЕ готов: ZIP/manifest verification/clean-PATH launch не пройдены, реальный server start/health/stop не проверен, desktop installer не интегрирован. ASUS X751SA не затрагивался. PRIZORA не затрагивался.
