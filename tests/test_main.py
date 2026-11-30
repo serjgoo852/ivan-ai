@@ -188,11 +188,9 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["answer"], "42")
         prepared = provider.complete.call_args.args[0]
-        self.assertEqual(prepared[0], messages[0])
-        self.assertEqual(prepared[1], messages[1])
-        self.assertEqual(prepared[2]["role"], "system")
-        self.assertEqual(prepared[2]["content"], "Отвечай по-русски.")
-        self.assertEqual(prepared[3], messages[2])
+        self.assertEqual(prepared[0]["role"], "system")
+        self.assertEqual(prepared[0]["content"], "Отвечай по-русски.")
+        self.assertEqual(prepared[1:], messages)
 
     def test_language_instruction_tracks_user_language_and_explicit_override(self):
         cases = (
