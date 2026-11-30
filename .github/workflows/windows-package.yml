@@ -131,7 +131,7 @@ jobs:
           "PASS: installer installed and uninstalled cleanly."
       - uses: actions/upload-artifact@v4
         with:
-          name: IvanAI-Setup-\${{ github.sha }}
+          name: IvanAI-Setup-${{ github.sha }}
           path: dist/installer/IvanAI-Setup.exe
           if-no-files-found: error
           retention-days: 14
