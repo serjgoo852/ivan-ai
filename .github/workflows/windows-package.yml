@@ -11,6 +11,7 @@ on:
       - "ui/**"
       - "requirements.txt"
       - "tools/package_local_runtime.ps1"
+      - "installer/**"
       - ".github/workflows/windows-package.yml"
 
 permissions:
