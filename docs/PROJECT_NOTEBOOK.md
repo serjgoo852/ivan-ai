@@ -1431,3 +1431,14 @@ Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0
 ### Validation
 - GitHub Actions were triggered for the new main-branch commits; final statuses must be checked before treating the change as verified.
 - Manually inspect the UI script for syntax and behavior in both locales after CI. Add/extend automated UI contract tests for locale selector, bridge persistence, and translated dynamic content.
+
+
+## Checkpoint 0086 — 2026-11-30: English hardware diagnostics coverage
+
+- Audited the first RU/EN UI pass against the actual frontend and IvanBridge API. Confirmed set_ui_locale() returns an {ok: true, locale: ...} result and the selector's save-failure handling matches that contract.
+- Extended the English translation catalog for hardware diagnostic labels and fallback values: OS, architecture, logical processors, RAM, disk space, graphics adapters, video memory, CPU features, AI mode, and model status text. Translated the dynamic backend AI mode before rendering it.
+- Added a frontend contract test for the translated diagnostic labels and dynamic AI mode.
+- This remains a source-level localization pass; full visual verification in both locales and installer language/persistence verification are still pending. Model names, adapter names, CPU feature identifiers, user chat text, and other data values remain unchanged by design.
+- No changes to tray, robot persona, voice features, local model selection, or the user's ASUS installation.
+- Latest source commits: hardware translation 3176d6426680c081f821a50259112f97af3df57a, correction caab02fc0f9a5bd50ebf9ae5837ed0c63172edc5, backend mode translation ef399f6683a0e23f76153ccc36f69b02e9773537. The localization contract test was added in commit cf3f507776fdf5fb4c093bd16ca0181b3f4d7dcf.
+- CI for the latest source changes must be polled before declaring this checkpoint verified.
