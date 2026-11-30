@@ -91,6 +91,28 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertEqual(provider._runtime_exe, runtime.resolve())
             self.assertEqual(provider._model_path, model.resolve())
 
+    def test_saved_model_selection_activates_bundled_local_provider(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bundle = root / "bundle"
+            data = root / "user-data"
+            runtime = bundle / "_internal" / "local-model" / "llama-server.exe"
+            model = data / "Qwen3-0.6B-Q4_0.gguf"
+            runtime.parent.mkdir(parents=True)
+            data.mkdir()
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            (data / "selected-model.json").write_text(
+                json.dumps({"model_id": "qwen3-0.6b-q4_0"}), encoding="utf-8"
+            )
+            with patch.object(main_module, "get_managed_data_root", return_value=data):
+                provider = main_module.create_chat_provider(environ={}, bundle_root=bundle)
+            self.assertIsInstance(provider, LocalLlamaServerProvider)
+            self.assertEqual(provider._runtime_exe, runtime.resolve())
+            self.assertEqual(provider._model_path, model.resolve())
+            self.assertEqual(provider._model_sha256, main_module.MODEL_CANDIDATES["qwen3-0.6b-q4_0"].sha256)
+
     def test_partial_local_configuration_fails_without_remote_fallback(self):
         with self.assertRaisesRegex(ChatProviderError, "задайте runtime, model и SHA-256"):
             main_module.create_chat_provider(environ={
