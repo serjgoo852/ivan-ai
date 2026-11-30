@@ -173,7 +173,7 @@
               const download = document.createElement("button"); download.type = "button"; download.textContent = t("Загрузить");
               download.addEventListener("click", async () => {
                 const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
-                const accepted = window.confirm("Загрузить " + model.name + "?\\nРазмер: " + size + " " + t("ГБ") + "\\nЛицензия: " + model.license + "\\nИсточник: " + model.source + "\\n\\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
+                const accepted = window.confirm("Загрузить " + model.name + "?\nРазмер: " + size + " " + t("ГБ") + "\nЛицензия: " + model.license + "\nИсточник: " + model.source + "\n\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
                 if (!accepted) return;
                 const result = await api.start_model_download(model.id);
                 modelStatus.textContent = result.ok ? t("Загрузка запущена.") : result.error;
@@ -245,7 +245,7 @@
             "Состояние ИИ: " + (status?.mode || "не определено"),
             "Модель: " + (status?.model || "не выбрана"),
             "Автоматическая загрузка модели и самопроизвольное переключение режима не выполняются."
-          ].join("\\n");
+          ].join("\n");
         }).catch(() => { hardwareDetails.textContent = "Не удалось получить сведения о компьютере."; });
       } else {
         hardwareDetails.textContent = "Детектор оборудования доступен только в настольной версии.";
