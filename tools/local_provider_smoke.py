@@ -274,6 +274,20 @@ def main() -> int:
                     f"regression run {repetition}: {answer!r}"
                 )
 
+        local_chat_provider = getattr(provider, "_chat_provider", None)
+        local_temperature = getattr(local_chat_provider, "_temperature", None)
+        if local_temperature != 0.0:
+            raise RuntimeError(
+                "LocalLlamaServerProvider must use deterministic temperature 0.0; "
+                f"received {local_temperature!r}"
+            )
+        transcript.append({
+            "case": "local_provider_sampling_configuration",
+            "temperature": local_temperature,
+            "passed": True,
+        })
+        print("PASS: local Qwen sampling temperature is 0.0.")
+
         # Exercise one continuous IvanBridge conversation: Russian -> explicit English
         # -> Russian again, then recall a fact from the first turn. This verifies that
         # the candidate instruction does not discard assistant history or override
