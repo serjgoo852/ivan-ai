@@ -1534,3 +1534,23 @@ Status: SPECIFICATION RECORDED ONLY; NOT IMPLEMENTED OR TESTED. Do not interrupt
 
 ### Статус
 Решения подтверждены пользователем и записаны как требования. Ничего из перечисленного не объявляется реализованным: tray, floating widget, robot avatar animation, ASR и TTS ещё требуют разработки и Windows-проверок. Пользовательская установка ASUS X751SA не изменялась. Код приложения в этой контрольной точке не менялся.
+
+
+## Checkpoint 0085 — 2026-11-30: first RU/EN interface localization pass
+
+### Implemented
+- Added a RU/EN translation catalog in the desktop UI script for the main shell, welcome screen, navigation, plugin/tools panels, settings descriptions, language labels, and a first set of chat/status messages.
+- Added a language selector to Settings with Russian and English options.
+- The selected locale is loaded through the existing `IvanBridge.get_ui_locale()` API when the desktop bridge becomes ready.
+- Changing the selector calls `IvanBridge.set_ui_locale()`; the selection continues to use the existing persistent `%LOCALAPPDATA%\\IvanAI\\ui-locale.json` store.
+- Switching locale updates document language/title, shell navigation, composer labels/placeholders, welcome content, and the settings/panel copy without changing the language policy for model responses.
+- Added styling for the language selector. No changes to the installer handoff or response-language policy.
+
+### Current limitations
+- This is the first localization pass, not completion of all RU/EN coverage. Some detailed model-manager progress strings, hardware diagnostics, and backend/provider status values still need review and complete translation.
+- No Chinese/French/German UI resources added.
+- No changes to tray, compact floating window, robot persona, ASR/TTS, or the user's ASUS installation.
+
+### Validation
+- GitHub Actions were triggered for the new main-branch commits; final statuses must be checked before treating the change as verified.
+- Manually inspect the UI script for syntax and behavior in both locales after CI. Add/extend automated UI contract tests for locale selector, bridge persistence, and translated dynamic content.
