@@ -1254,3 +1254,15 @@
 - Новые изменения кода, сборки и runtime-интеграции Ivan AI пока не начинать. Текущий незакрытый вопрос сохранён: runtime bundle run `46318265197` нужно будет проверить при возобновлении; на момент предыдущего checkpoint CPU build выполнялся, автономность runtime не подтверждена.
 - Сохранить текущие ветку/коммиты и все артефакты без отката. При возобновлении сначала перечитать этот checkpoint и проверить фактический статус run `46318265197` и текущий HEAD.
 - Приоритет до отдельного решения пользователя: PRIZORA. Никаких действий на ASUS X751SA не выполнять.
+
+
+## Checkpoint 0074 — 2026-11-30: OpenSSL dependency fix committed
+
+The latest runtime workflow run `46341987528` completed with package smoke failure, but diagnostics now identify the exact missing non-system dependencies. PE imports from `dumpbin /dependents` show `libssl-3-x64.dll` and `libcrypto-3-x64.dll`; both exist in the runner's OpenSSL installation but were not copied into the runtime directory. The clean-PATH failure code remains `-1073741515` (STATUS_DLL_NOT_FOUND).
+
+Changes committed:
+- `8cb5e8d3a8e54ede7bdbf89e9c78e60c51fee73b`: package script copies only the two required OpenSSL DLLs and includes the OpenSSL license.
+- `19e5cc1d8482fc5fbdc97383389edd6e524b178f`: runtime workflow passes the OpenSSL bin directory and locates the license file in the OpenSSL installation root.
+- Work log checkpoint 0074 commit: `1291e1b009c7c2156fff53c63aeff8af1b40d3e6`.
+
+Next: inspect the workflow triggered by the packaging/workflow commits. Confirm the OpenSSL license lookup succeeds, the ZIP contains both DLLs and license, manifest sizes/SHA-256 validate, and extracted runtime launches with a clean PATH. After that, test actual local server start/health/stop. No ZIP has yet passed; runtime is not ready and must not be integrated into the desktop installer. ASUS X751SA remains untouched; no model download/install occurred. PRIZORA remains stopped.
