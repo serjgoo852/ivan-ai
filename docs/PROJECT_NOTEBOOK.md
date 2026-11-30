@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-11-30
-**Контрольная точка:** 0084
-**Общий статус:** активная разработка Windows desktop-приложения; локальный runtime и модельные проверки продолжаются. Последние решения пользователя по языкам, системному трею, компактному окну и визуальному персонажу записаны в checkpoint 0081–0084. Проверки GUI/package из checkpoint 0083 нужно перепроверить по актуальным workflow status. Отдельный portable CPU runtime llama.cpp v1.1.0 теперь собран и упакован: run 46347073422 SUCCESS, ZIP manifest/SHA-256 и clean-PATH запуск проверены; реальный запуск модели Qwen3-0.6B прошёл /health, loopback-only 127.0.0.1, отказ без API key, авторизованный chat completion (ответ 42) и штатное завершение. Артефакт доступен до 2026-12-14. Следующий этап — безопасная интеграция runtime в Windows package и пользовательский сценарий согласия/выбора/загрузки/удаления модели; ничего не скачивать и не устанавливать на ASUS без отдельного согласия. UI управления моделями ещё не реализован, полноценный установщик не создан; ASUS X751SA не тестировался и не изменялся.
+**Контрольная точка:** 0085
+**Общий статус:** активная разработка Windows desktop-приложения; локальный runtime и модельные проверки продолжаются. Последние решения пользователя по языкам, системному трею, компактному окну и визуальному персонажу записаны в checkpoint 0081–0084. RU/EN UI localization first pass added in checkpoint 0085; remaining dynamic strings and CI validation are still pending. Проверки GUI/package из checkpoint 0083 нужно перепроверить по актуальным workflow status. Отдельный portable CPU runtime llama.cpp v1.1.0 теперь собран и упакован: run 46347073422 SUCCESS, ZIP manifest/SHA-256 и clean-PATH запуск проверены; реальный запуск модели Qwen3-0.6B прошёл /health, loopback-only 127.0.0.1, отказ без API key, авторизованный chat completion (ответ 42) и штатное завершение. Артефакт доступен до 2026-12-14. Следующий этап — безопасная интеграция runtime в Windows package и пользовательский сценарий согласия/выбора/загрузки/удаления модели; ничего не скачивать и не устанавливать на ASUS без отдельного согласия. UI управления моделями ещё не реализован, полноценный установщик не создан; ASUS X751SA не тестировался и не изменялся.
 
 
 ## 1. Как пользоваться этой книжкой
@@ -1411,3 +1411,23 @@ User-approved requirements:
 Implementation order: (1) tray lifecycle and clean exit, (2) compact floating widget, (3) robot avatar integration and state visuals, (4) TTS-linked speech animation and optional gestures.
 
 Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0084; no changes to the user's ASUS installation. Continue from the existing GUI/package verification work; do not interrupt it or modify unrelated projects.
+
+
+## Checkpoint 0085 — 2026-11-30: first RU/EN interface localization pass
+
+### Implemented
+- Added a RU/EN translation catalog in the desktop UI script for the main shell, welcome screen, navigation, plugin/tools panels, settings descriptions, language labels, and a first set of chat/status messages.
+- Added a language selector to Settings with Russian and English options.
+- The selected locale is loaded through the existing `IvanBridge.get_ui_locale()` API when the desktop bridge becomes ready.
+- Changing the selector calls `IvanBridge.set_ui_locale()`; the selection continues to use the existing persistent `%LOCALAPPDATA%\\IvanAI\\ui-locale.json` store.
+- Switching locale updates document language/title, shell navigation, composer labels/placeholders, welcome content, and the settings/panel copy without changing the language policy for model responses.
+- Added styling for the language selector. No changes to the installer handoff or response-language policy.
+
+### Current limitations
+- This is the first localization pass, not completion of all RU/EN coverage. Some detailed model-manager progress strings, hardware diagnostics, and backend/provider status values still need review and complete translation.
+- No Chinese/French/German UI resources added.
+- No changes to tray, compact floating window, robot persona, ASR/TTS, or the user's ASUS installation.
+
+### Validation
+- GitHub Actions were triggered for the new main-branch commits; final statuses must be checked before treating the change as verified.
+- Manually inspect the UI script for syntax and behavior in both locales after CI. Add/extend automated UI contract tests for locale selector, bridge persistence, and translated dynamic content.
