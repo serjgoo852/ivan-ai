@@ -55,8 +55,11 @@ class UILocaleTests(unittest.TestCase):
         sent = provider.complete.call_args.args[0]
         self.assertEqual(sent[-1], {"role": "user", "content": "Bonjour"})
         policy = sent[-2]["content"]
-        self.assertIn("language used in the user's latest message", policy)
-        self.assertIn("interface language is independent", policy)
+        self.assertEqual(
+            policy,
+            "Отвечай на языке последнего сообщения пользователя, "
+            "если пользователь явно не попросил другой язык.",
+        )
 
 
 if __name__ == "__main__":
