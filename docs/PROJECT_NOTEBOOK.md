@@ -1386,3 +1386,11 @@ This is a test-target correction only; no successful runtime package has been es
 ### Remaining work
 - The UI itself is still predominantly Russian. The locale persistence API and installer handoff are foundations only; full RU/EN translation of static HTML, dynamic panels, model-management controls, status/error messages, and Settings selector is NOT implemented yet.
 - Next: implement the UI translation catalog and language selector, then extend CI to verify both `/LANG=russian` and `/LANG=english` installer scenarios and persistence across upgrades. Add safe fallback for malformed locale data.
+
+## Checkpoint 0083 — 2026-11-30: GUI smoke retry after transient local child-process startup failure
+
+- The first GUI recording run for code commit `edd91eb2c089251d76791de66a44bdd8d93ef4c0` failed after submitting a chat request. The packaged application opened and completed its app-status handshake, but diagnostics reported that the CI fake local server process exited during startup before writing its PID file.
+- The standalone CI local-provider smoke passed in the same workflow. The full Python/JavaScript test suite and Windows checks passed. This points to a packaged GUI child-process startup issue or intermittent CI packaging/runtime condition; it is not yet established as a regression from the new response-language instruction.
+- The failed GUI job was rerun without code changes to distinguish a transient failure. Retry job `141691869213` was still running at this checkpoint.
+- Windows package workflow `46371966549` was still compiling the pinned llama.cpp CPU runtime; installer compilation and install smoke remained unverified.
+- Do not mark GUI E2E or installer build complete until the retry and package workflow report final results. If the GUI retry fails again, add child-process exit-code/startup diagnostics and inspect the nested CI fake-server bundle before changing production runtime code.
