@@ -67,9 +67,10 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             else get_managed_data_root()
         )
         selection_file = managed_root / "selected-model.json"
-        runtime = APP_ROOT / "_internal" / "local-model" / "llama-server.exe"
+        runtime_root = Path(bundle_root) if bundle_root is not None else APP_ROOT
+        runtime = runtime_root / "_internal" / "local-model" / "llama-server.exe"
         if not runtime.is_file():
-            runtime = APP_ROOT / "local-model" / "llama-server.exe"
+            runtime = runtime_root / "local-model" / "llama-server.exe"
         try:
             import json
             selection = json.loads(selection_file.read_text(encoding="utf-8"))
