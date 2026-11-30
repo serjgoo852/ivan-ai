@@ -88,6 +88,74 @@
       hardwareDetails.textContent = "Получение локальных данных…";
       hardwareCard.append(hardwareTitle, hardwareDetails);
       panel.appendChild(hardwareCard);
+      const modelCard = document.createElement("section");
+      modelCard.className = "hardware-card model-manager";
+      const modelHeading = document.createElement("h2"); modelHeading.textContent = "Локальные модели";
+      const modelIntro = document.createElement("p"); modelIntro.textContent = "Загрузка начинается только после вашего подтверждения. Размер и лицензия показаны до скачивания; файл проверяется по SHA-256.";
+      const modelList = document.createElement("div"); modelList.className = "model-list";
+      const modelStatus = document.createElement("p"); modelStatus.className = "model-status"; modelStatus.textContent = "Ожидаю подключения к настольной версии.";
+      const modelProgress = document.createElement("progress"); modelProgress.max = 100; modelProgress.value = 0; modelProgress.hidden = true;
+      modelCard.append(modelHeading, modelIntro, modelList, modelProgress, modelStatus);
+      panel.appendChild(modelCard);
+      async function refreshModels() {
+        const api = window.pywebview?.api;
+        if (!api?.model_catalog) { modelStatus.textContent = "Управление моделями доступно в настольной версии."; return; }
+        try {
+          const catalog = await api.model_catalog();
+          modelList.replaceChildren();
+          catalog.models.forEach(model => {
+            const row = document.createElement("div"); row.className = "model-row";
+            const details = document.createElement("div"); details.className = "model-details";
+            const name = document.createElement("strong"); name.textContent = model.name;
+            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " ГБ · " + model.license + " · " + (model.installed ? "Проверена и установлена" : "Не установлена") + (model.selected ? " · Выбрана" : "");
+            details.append(name, meta); row.appendChild(details);
+            const actions = document.createElement("div"); actions.className = "model-actions";
+            if (!model.installed) {
+              const download = document.createElement("button"); download.type = "button"; download.textContent = "Загрузить";
+              download.addEventListener("click", async () => {
+                const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
+                const accepted = window.confirm("Загрузить " + model.name + "?\nРазмер: " + size + " ГБ\nЛицензия: " + model.license + "\nИсточник: " + model.source + "\n\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
+                if (!accepted) return;
+                const result = await api.start_model_download(model.id);
+                modelStatus.textContent = result.ok ? "Загрузка запущена." : result.error;
+                refreshModels();
+              }); actions.appendChild(download);
+            } else {
+              const choose = document.createElement("button"); choose.type = "button"; choose.textContent = model.selected ? "Отключить" : "Выбрать";
+              choose.addEventListener("click", async () => {
+                const result = await api.select_model(model.selected ? null : model.id);
+                modelStatus.textContent = result.ok ? "Выбор сохранён. Перезапустите Ивана, чтобы применить модель." : result.error;
+                refreshModels();
+              }); actions.appendChild(choose);
+              const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Удалить";
+              remove.disabled = model.selected;
+              remove.addEventListener("click", async () => {
+                if (!window.confirm("Удалить файл модели " + model.name + "?")) return;
+                const result = await api.remove_model(model.id);
+                modelStatus.textContent = result.ok ? "Файл модели удалён." : result.error;
+                refreshModels();
+              }); actions.appendChild(remove);
+            }
+            row.appendChild(actions); modelList.appendChild(row);
+          });
+          const download = catalog.download || {};
+          if (download.state === "downloading") {
+            modelProgress.hidden = false;
+            modelProgress.value = download.total ? (download.downloaded / download.total) * 100 : 0;
+            modelStatus.textContent = download.message + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " МБ";
+            const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Остановить загрузку";
+            cancel.addEventListener("click", async () => { await api.cancel_model_download(); modelStatus.textContent = "Останавливаю загрузку…"; });
+            modelStatus.appendChild(cancel);
+          } else {
+            modelProgress.hidden = true;
+            modelStatus.textContent = download.message || "Загрузки нет.";
+          }
+        } catch (_) { modelStatus.textContent = "Не удалось получить состояние локальных моделей."; }
+      }
+      refreshModels();
+      const modelRefreshTimer = window.setInterval(() => {
+        if (document.body.contains(modelCard) && !modelCard.closest("[hidden]")) refreshModels();
+      }, 1200);
       if (window.pywebview?.api?.app_status) {
         window.pywebview.api.app_status().then(status => {
           const h = status?.hardware;
