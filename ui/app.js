@@ -109,7 +109,7 @@
             const row = document.createElement("div"); row.className = "model-row";
             const details = document.createElement("div"); details.className = "model-details";
             const name = document.createElement("strong"); name.textContent = model.name;
-            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " ГБ · " + model.license + " · " + (model.installed ? "Проверена и установлена" : "Не установлена") + (model.selected ? " · Выбрана" : "");
+            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " ГБ · " + model.license + " · " + (model.installed ? "Файл найден · проверка SHA-256 при выборе" : "Не установлена") + (model.selected ? " · Выбрана" : "");
             details.append(name, meta); row.appendChild(details);
             const actions = document.createElement("div"); actions.className = "model-actions";
             if (!model.installed) {
