@@ -127,6 +127,10 @@ class FrontendContractTests(unittest.TestCase):
             '"Состояние ИИ: ":"AI status: "',
             't("ОС: ") +',
             't("Автоматическая загрузка модели и самопроизвольное переключение режима не выполняются.")',
+            '"Подготовка загрузки…":"Preparing download…"',
+            '"Модель загружена и проверена SHA-256.":"Model downloaded and SHA-256 verified."',
+            't(download.message)',
+            't(result.error)',
         ):
             self.assertIn(phrase, self.js)
 
