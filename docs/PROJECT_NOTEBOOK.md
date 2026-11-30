@@ -1394,3 +1394,20 @@ This is a test-target correction only; no successful runtime package has been es
 - The failed GUI job was rerun without code changes to distinguish a transient failure. Retry job `141691869213` was still running at this checkpoint.
 - Windows package workflow `46371966549` was still compiling the pinned llama.cpp CPU runtime; installer compilation and install smoke remained unverified.
 - Do not mark GUI E2E or installer build complete until the retry and package workflow report final results. If the GUI retry fails again, add child-process exit-code/startup diagnostics and inspect the nested CI fake-server bundle before changing production runtime code.
+
+
+## Checkpoint 0084 — 2026-11-30: tray, compact widget and animated robot persona
+
+User-approved requirements:
+- Main-window minimize hides the app to the Windows system tray; the app process and active conversation remain alive.
+- Main-window close hides to tray by default. A distinct tray menu command «Выход» fully exits the application.
+- Existing TTS playback may continue while the main window is hidden. Hiding/minimizing must never activate the microphone.
+- First voice interaction uses explicit user action (push-to-talk / voice button), not always-on listening or wake word. Listening state must be visibly indicated and stoppable.
+- After tray lifecycle is reliable, add a small movable, hideable floating desktop window using the same robot character; clicking it opens/restores the full Ivan window.
+- The selected persona is the white robot with bright glowing eyes from the first main-window mockup. It is the persistent visual identity of Ivan, not a generic logo.
+- Add restrained mouth/visor animation during actual TTS playback. Later enhancements may include head/hand movements, gestures and reactions. Do not fake lip-sync when no audio is playing.
+- Distinguish idle, thinking, actual microphone capture, speech playback and error states.
+
+Implementation order: (1) tray lifecycle and clean exit, (2) compact floating widget, (3) robot avatar integration and state visuals, (4) TTS-linked speech animation and optional gestures.
+
+Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0084; no changes to the user's ASUS installation. Continue from the existing GUI/package verification work; do not interrupt it or modify unrelated projects.
