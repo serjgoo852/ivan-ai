@@ -173,12 +173,7 @@
               const download = document.createElement("button"); download.type = "button"; download.textContent = "Загрузить";
               download.addEventListener("click", async () => {
                 const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
-                const accepted = window.confirm("Загрузить " + model.name + "?
-Размер: " + size + " ГБ
-Лицензия: " + model.license + "
-Источник: " + model.source + "
-
-Файл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
+                const accepted = window.confirm("Загрузить " + model.name + "?\\nРазмер: " + size + " ГБ\\nЛицензия: " + model.license + "\\nИсточник: " + model.source + "\\n\\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
                 if (!accepted) return;
                 const result = await api.start_model_download(model.id);
                 modelStatus.textContent = result.ok ? "Загрузка запущена." : result.error;
