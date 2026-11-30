@@ -199,14 +199,28 @@ def main() -> int:
 
         # Exercise the actual production bridge message preparation, without changing it.
         bridge_cases = {
-            "ivan_bridge_no_history": [{"role": "user", "content": user_prompt}],
-            "ivan_bridge_with_history": greeting_history + [
-                {"role": "user", "content": user_prompt},
-            ],
+            "ivan_bridge_current_prompt_no_history": (
+                [{"role": "user", "content": user_prompt}], None
+            ),
+            "ivan_bridge_current_prompt_with_history": (
+                greeting_history + [{"role": "user", "content": user_prompt}], None
+            ),
+            "ivan_bridge_concise_russian_prompt_with_history": (
+                greeting_history + [{"role": "user", "content": user_prompt}],
+                "Отвечай по-русски.",
+            ),
+            "ivan_bridge_concise_english_prompt_with_history": (
+                [
+                    {"role": "user", "content": "What is the capital of France?"},
+                    {"role": "assistant", "content": "Paris."},
+                    {"role": "user", "content": "What is 17 + 25? Reply with only the number."},
+                ],
+                "Answer in English.",
+            ),
         }
-        for case_name, case_messages in bridge_cases.items():
+        for case_name, (case_messages, system_prompt) in bridge_cases.items():
             answers = []
-            bridge = IvanBridge(chat_provider=provider)
+            bridge = IvanBridge(chat_provider=provider, system_prompt=system_prompt)
             for repetition in range(1, 4):
                 result = bridge.chat(case_messages)
                 answer = str(result.get("answer", result.get("error", ""))).strip()
