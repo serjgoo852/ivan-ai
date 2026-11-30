@@ -113,6 +113,27 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertEqual(provider._model_path, model.resolve())
             self.assertEqual(provider._model_sha256, main_module.MODEL_CANDIDATES["qwen3-0.6b-q4_0"].sha256)
 
+    def test_saved_local_selection_does_not_fall_back_when_runtime_is_missing(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = root / "user-data"
+            data.mkdir()
+            (data / "selected-model.json").write_text(
+                json.dumps({"model_id": "qwen3-0.6b-q4_0"}), encoding="utf-8"
+            )
+            with patch.object(main_module, "get_managed_data_root", return_value=data):
+                with self.assertRaisesRegex(ChatProviderError, "не найден локальный движок"):
+                    main_module.create_chat_provider(environ={}, bundle_root=root)
+
+    def test_corrupt_saved_local_selection_does_not_fall_back(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "selected-model.json").write_text("{broken", encoding="utf-8")
+            with patch.object(main_module, "get_managed_data_root", return_value=root):
+                with self.assertRaisesRegex(ChatProviderError, "выбор локальной модели повреждён"):
+                    main_module.create_chat_provider(environ={}, bundle_root=root)
+
     def test_partial_local_configuration_fails_without_remote_fallback(self):
         with self.assertRaisesRegex(ChatProviderError, "задайте runtime, model и SHA-256"):
             main_module.create_chat_provider(environ={
