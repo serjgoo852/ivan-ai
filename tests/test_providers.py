@@ -69,7 +69,33 @@ class ChatProviderTests(unittest.TestCase):
         payload = json.loads(request.data.decode("utf-8"))
         self.assertEqual(payload["model"], "test-model")
         self.assertEqual(payload["messages"][-1]["content"], "Привет")
+        self.assertEqual(payload["temperature"], 0.7)
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 45.0)
+
+    @patch("urllib.request.urlopen")
+    def test_openai_compatible_temperature_can_be_set_to_deterministic(self, urlopen):
+        body = {"choices": [{"message": {"content": "42"}}]}
+        response = io.BytesIO(json.dumps(body).encode("utf-8"))
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        urlopen.return_value = response
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            temperature=0.0,
+        )
+        self.assertEqual(
+            provider.complete([{"role": "user", "content": "17 + 25"}]),
+            "42",
+        )
+        payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(payload["temperature"], 0.0)
+
+    def test_rejects_temperature_outside_supported_range(self):
+        with self.assertRaisesRegex(ValueError, "temperature must be between"):
+            OpenAICompatibleChatProvider(environ={}, temperature=2.1)
 
     @patch("urllib.request.urlopen")
     def test_malformed_provider_response_is_reported_safely(self, urlopen):
@@ -210,6 +236,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 port_factory=lambda: 43123,
             )
             provider._start_locked()
+            self.assertEqual(provider._chat_provider._temperature, 0.0)
             options = process_factory.call_args.kwargs
             command = options["args"]
             self.assertEqual(options["cwd"], str(root.resolve()))

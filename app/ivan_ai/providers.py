@@ -79,10 +79,13 @@ class OpenAICompatibleChatProvider:
     Secrets are never written to project files or returned to the UI.
     """
 
-    def __init__(self, environ=None, timeout: float = 45.0):
+    def __init__(self, environ=None, timeout: float = 45.0, temperature: float = 0.7):
         import os
         self._environ = os.environ if environ is None else environ
         self._timeout = timeout
+        self._temperature = float(temperature)
+        if not 0.0 <= self._temperature <= 2.0:
+            raise ValueError("temperature must be between 0.0 and 2.0")
 
     def configuration(self) -> dict[str, object]:
         base_url = self._environ.get("IVAN_AI_BASE_URL", "").strip().rstrip("/")
@@ -117,7 +120,7 @@ class OpenAICompatibleChatProvider:
         payload = json.dumps({
             "model": config["model"],
             "messages": clean_messages,
-            "temperature": 0.7,
+            "temperature": self._temperature,
         }).encode("utf-8")
         headers = {"Content-Type": "application/json"}
         api_key = self._environ.get("IVAN_AI_API_KEY", "").strip()
@@ -279,7 +282,7 @@ class LocalLlamaServerProvider:
                             "IVAN_AI_API_KEY": self._api_key,
                         }
                         self._chat_provider = OpenAICompatibleChatProvider(
-                            environ=env, timeout=120.0
+                            environ=env, timeout=120.0, temperature=0.0
                         )
                         return
             except Exception:
