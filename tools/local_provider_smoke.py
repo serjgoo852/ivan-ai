@@ -114,6 +114,26 @@ def main() -> int:
                 {"role": "system", "content": full_system},
                 {"role": "user", "content": user_prompt},
             ],
+            "russian_system_with_assistant_history": [
+                {"role": "system", "content": "Отвечай по-русски."},
+            ] + greeting_history + [{"role": "user", "content": user_prompt}],
+            "no_system_with_assistant_history_removed": [
+                {"role": "user", "content": user_prompt},
+            ],
+            "russian_system_with_assistant_history_removed": [
+                {"role": "system", "content": "Отвечай по-русски."},
+                {"role": "user", "content": user_prompt},
+            ],
+            "full_system_without_assistant_history": [
+                {"role": "system", "content": full_system},
+                {"role": "user", "content": "Привет. Ответь кратко."},
+                {"role": "user", "content": user_prompt},
+            ],
+            "russian_system_without_assistant_history": [
+                {"role": "system", "content": "Отвечай по-русски."},
+                {"role": "user", "content": "Привет. Ответь кратко."},
+                {"role": "user", "content": user_prompt},
+            ],
         }
         passed_variants = []
         for variant_name, variant_messages in variants.items():
