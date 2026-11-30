@@ -152,7 +152,7 @@
     titleNode.textContent = ({chats:t("История чатов"), plugins:t("Плагины"), tools:t("Инструменты"), settings:t("Настройки")})[name] || "Иван";
     if (name === "chats") { renderChat(); return; }
     conversation.replaceChildren();
-    const panel = document.createElement("div"); panel.className = "feature-panel";
+    const panel = document.createElement("div"); panel.className = "feature-panel" + (name === "settings" ? " settings-panel" : "");
     const heading = document.createElement("h1"); heading.textContent = titleNode.textContent; panel.appendChild(heading);
     const description = document.createElement("p");
     const sections = {
@@ -163,14 +163,14 @@
     (sections[name] || ["Раздел готовится.", ""]) .forEach((text, index) => { if (!index) heading.textContent = text; else description.textContent = text; });
     panel.appendChild(description);
     if (name === "settings") {
-      const localeLabel=document.createElement("label"); localeLabel.className="setting-row"; localeLabel.textContent=t("Выберите язык интерфейса");
-      const localeSelect=document.createElement("select"); localeSelect.className="locale-select"; localeSelect.setAttribute("aria-label",t("Выберите язык интерфейса"));
+      const localeLabel=document.createElement("label"); localeLabel.className="setting-row"; localeLabel.htmlFor="uiLocaleSelect"; localeLabel.textContent=t("Выберите язык интерфейса");
+      const localeSelect=document.createElement("select"); localeSelect.id="uiLocaleSelect"; localeSelect.className="locale-select"; localeSelect.setAttribute("aria-label",t("Выберите язык интерфейса"));
       [["ru","Русский"],["en","Английский"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=t(label);localeSelect.appendChild(option);});
       localeSelect.value=uiLocale; localeSelect.addEventListener("change",async()=>{const next=localeSelect.value;try{const result=await window.pywebview?.api?.set_ui_locale?.(next);if(result&&result.ok===false)throw new Error("save failed");applyLocale(next);}catch(_){localeSelect.value=uiLocale;}}); panel.append(localeLabel,localeSelect);
       const voiceCard = document.createElement("section");
       voiceCard.className = "hardware-card voice-settings";
       const voiceHeading = document.createElement("h2"); voiceHeading.textContent = t("Голос и речь");
-      const voiceStatus = document.createElement("p"); voiceStatus.textContent = t("Проверяю возможности движка речи…");
+      const voiceStatus = document.createElement("p"); voiceStatus.setAttribute("role", "status"); voiceStatus.setAttribute("aria-live", "polite"); voiceStatus.textContent = t("Проверяю возможности движка речи…");
       const autoLanguageLabel = document.createElement("label"); autoLanguageLabel.className = "setting-row voice-auto-language";
       const autoLanguage = document.createElement("input"); autoLanguage.type = "checkbox"; autoLanguage.disabled = true;
       autoLanguageLabel.append(autoLanguage, document.createTextNode(" " + t("Автоматически выбирать язык озвучивания по языку ответа Ивана")));
@@ -222,10 +222,12 @@
       const modelHeading = document.createElement("h2"); modelHeading.textContent = t("Локальные модели");
       const modelIntro = document.createElement("p"); modelIntro.textContent = t("Загрузка начинается только после вашего подтверждения. Размер и лицензия показаны до скачивания; файл проверяется по SHA-256.");
       const modelList = document.createElement("div"); modelList.className = "model-list";
-      const modelStatus = document.createElement("p"); modelStatus.className = "model-status"; modelStatus.textContent = t("Ожидаю подключения к настольной версии.");
-      const modelProgress = document.createElement("progress"); modelProgress.max = 100; modelProgress.value = 0; modelProgress.hidden = true;
+      const modelStatus = document.createElement("p"); modelStatus.className = "model-status"; modelStatus.setAttribute("role", "status"); modelStatus.setAttribute("aria-live", "polite"); modelStatus.textContent = t("Ожидаю подключения к настольной версии.");
+      const modelProgress = document.createElement("progress"); modelProgress.max = 100; modelProgress.value = 0; modelProgress.setAttribute("aria-label", t("Загрузка модели")); modelProgress.hidden = true;
       modelCard.append(modelHeading, modelIntro, modelList, modelProgress, modelStatus);
       panel.appendChild(modelCard);
+      let modelActionMessage = "";
+      let lastDownloadState = null;
       async function refreshModels() {
         const api = window.pywebview?.api;
         if (!api?.model_catalog) { modelStatus.textContent = "Управление моделями доступно в настольной версии."; return; }
@@ -245,41 +247,76 @@
                 const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
                 const accepted = window.confirm(t("Загрузить ") + model.name + t("?\nРазмер: ") + size + " " + t("ГБ") + t("\nЛицензия: ") + model.license + t("\nИсточник: ") + model.source + t("\n\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256."));
                 if (!accepted) return;
-                const result = await api.start_model_download(model.id);
-                modelStatus.textContent = result.ok ? t("Загрузка запущена.") : t(result.error);
-                refreshModels();
+                try {
+                  const result = await api.start_model_download(model.id);
+                  modelActionMessage = result?.ok ? t("Загрузка запущена.") : t(result?.error || "Не удалось запустить загрузку модели.");
+                  modelStatus.textContent = modelActionMessage;
+                  await refreshModels();
+                } catch (_) {
+                  modelActionMessage = t("Не удалось запустить загрузку модели.");
+                  modelStatus.textContent = modelActionMessage;
+                }
               }); actions.appendChild(download);
             } else {
               const choose = document.createElement("button"); choose.type = "button"; choose.textContent = model.selected ? t("Отключить") : t("Выбрать");
               choose.addEventListener("click", async () => {
-                const result = await api.select_model(model.selected ? null : model.id);
-                modelStatus.textContent = result.ok ? t("Выбор сохранён. Перезапустите Ивана, чтобы применить модель.") : t(result.error);
-                refreshModels();
+                try {
+                  const result = await api.select_model(model.selected ? null : model.id);
+                  modelActionMessage = result?.ok ? t("Выбор сохранён. Перезапустите Ивана, чтобы применить модель.") : t(result?.error || "Не удалось изменить выбранную модель.");
+                  modelStatus.textContent = modelActionMessage;
+                  await refreshModels();
+                } catch (_) {
+                  modelActionMessage = t("Не удалось изменить выбранную модель.");
+                  modelStatus.textContent = modelActionMessage;
+                }
               }); actions.appendChild(choose);
               const remove = document.createElement("button"); remove.type = "button"; remove.textContent = t("Удалить");
               remove.disabled = model.selected;
               remove.addEventListener("click", async () => {
                 if (!window.confirm(t("Удалить файл модели ") + model.name + t("?"))) return;
-                const result = await api.remove_model(model.id);
-                modelStatus.textContent = result.ok ? t("Файл модели удалён.") : t(result.error);
-                refreshModels();
+                try {
+                  const result = await api.remove_model(model.id);
+                  modelActionMessage = result?.ok ? t("Файл модели удалён.") : t(result?.error || "Не удалось удалить файл модели.");
+                  modelStatus.textContent = modelActionMessage;
+                  await refreshModels();
+                } catch (_) {
+                  modelActionMessage = t("Не удалось удалить файл модели.");
+                  modelStatus.textContent = modelActionMessage;
+                }
               }); actions.appendChild(remove);
             }
             row.appendChild(actions); modelList.appendChild(row);
           });
           const download = catalog.download || {};
+          if (download.state !== lastDownloadState) {
+            lastDownloadState = download.state;
+            modelActionMessage = "";
+          }
           if (download.state === "downloading") {
             modelProgress.hidden = false;
             modelProgress.value = download.total ? (download.downloaded / download.total) * 100 : 0;
-            modelStatus.textContent = t(download.message) + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " " + t("МБ");
+            const progressText = t(download.message) + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " " + t("МБ");
+            modelStatus.textContent = modelActionMessage ? modelActionMessage + " " + progressText : progressText;
             const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = t("Остановить загрузку");
-            cancel.addEventListener("click", async () => { await api.cancel_model_download(); modelStatus.textContent = t("Останавливаю загрузку…"); });
+            cancel.addEventListener("click", async () => {
+              try {
+                const result = await api.cancel_model_download();
+                modelActionMessage = result?.ok ? t("Останавливаю загрузку…") : t(result?.error || "Не удалось остановить загрузку.");
+                await refreshModels();
+              } catch (_) {
+                modelActionMessage = t("Не удалось остановить загрузку.");
+                modelStatus.textContent = modelActionMessage;
+              }
+            });
             modelStatus.appendChild(cancel);
           } else {
             modelProgress.hidden = true;
-            modelStatus.textContent = t(download.message || "Загрузки нет.");
+            modelStatus.textContent = modelActionMessage || t(download.message || "Загрузки нет.");
           }
-        } catch (_) { modelStatus.textContent = t("Не удалось получить состояние локальных моделей."); }
+        } catch (_) {
+          modelActionMessage = "";
+          modelStatus.textContent = t("Не удалось получить состояние локальных моделей.");
+        }
       }
       refreshModels();
       modelRefreshTimer = window.setInterval(() => {
