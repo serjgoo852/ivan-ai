@@ -33,6 +33,10 @@ class SpeechCapabilityTests(unittest.TestCase):
 
     def test_locale_normalization_and_duplicate_rejection(self):
         self.assertEqual(SpeechLanguageCapability("EN_us").locale, "en-US")
+        for malformed in ("en-US-extra", "en--US", "-US", "en-"):
+            with self.subTest(locale=malformed):
+                with self.assertRaisesRegex(ValueError, "language code"):
+                    SpeechLanguageCapability(malformed)
         with self.assertRaisesRegex(ValueError, "unique"):
             SpeechEngineCapabilities(
                 "demo", "Demo", True,

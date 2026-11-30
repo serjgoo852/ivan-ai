@@ -20,6 +20,8 @@ def _locale(value: str) -> str:
     if not isinstance(value, str):
         raise ValueError("locale must be a string")
     parts = value.replace("_", "-").split("-")
+    if len(parts) not in (1, 2) or any(not part for part in parts):
+        raise ValueError("locale must be a language code such as ru or en-US")
     normalized = parts[0].lower() + (("-" + parts[1].upper()) if len(parts) == 2 else "")
     if not _LOCALE_RE.fullmatch(normalized):
         raise ValueError("locale must be a language code such as ru or en-US")
