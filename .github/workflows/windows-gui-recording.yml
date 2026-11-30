@@ -212,6 +212,64 @@ jobs:
           $fakeServerPid = [int](Get-Content $pidFile -Raw)
           "Packaged GUI sent expected request to local server PID $fakeServerPid." | Add-Content evidence/run-details.txt
           Write-Host "Local fake server received the packaged GUI chat request."
+
+          # Open Settings through Windows UI Automation rather than screen coordinates.
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $automationRoot = [System.Windows.Automation.AutomationElement]::FromHandle($window)
+          $descendants = $automationRoot.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.Condition]::TrueCondition
+          )
+          $settingsButton = $null
+          $accessibleNames = @()
+          foreach ($element in $descendants) {
+            try {
+              $name = [string]$element.Current.Name
+              if ($name) { $accessibleNames += $name }
+              if ($name -and ($name.Trim() -eq "Настройки" -or $name.Trim().EndsWith(" Настройки"))) {
+                try {
+                  [void]$element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+                  $settingsButton = $element
+                  break
+                } catch { }
+              }
+            } catch { }
+          }
+          $accessibleNames | Set-Content evidence/settings-uia-tree.txt
+          if (-not $settingsButton) {
+            throw "Windows UI Automation could not locate the Settings navigation button."
+          }
+          $settingsButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          "Opened Settings through Windows UI Automation." | Add-Content evidence/run-details.txt
+          $requiredSettingsLabels = @("Выберите язык интерфейса", "Голос и речь", "Характеристики компьютера", "Локальные модели")
+          $missingSettingsLabels = @()
+          for ($attempt = 0; $attempt -lt 10; $attempt++) {
+            Start-Sleep -Seconds 1
+            $automationRoot = [System.Windows.Automation.AutomationElement]::FromHandle($window)
+            $settingsElements = $automationRoot.FindAll(
+              [System.Windows.Automation.TreeScope]::Descendants,
+              [System.Windows.Automation.Condition]::TrueCondition
+            )
+            $visibleNames = @()
+            foreach ($element in $settingsElements) {
+              try { if ($element.Current.Name) { $visibleNames += [string]$element.Current.Name } } catch { }
+            }
+            $missingSettingsLabels = @($requiredSettingsLabels | Where-Object { $_ -notin $visibleNames })
+            if ($missingSettingsLabels.Count -eq 0) { break }
+          }
+          $visibleNames | Set-Content evidence/settings-visible-controls.txt
+          if ($missingSettingsLabels.Count -gt 0) {
+            throw "Settings panel is missing accessible controls: $($missingSettingsLabels -join ', ')."
+          }
+          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save("evidence/gui-settings-panel.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+          "PASS: Settings locale, voice, hardware and model sections are accessible." | Add-Content evidence/run-details.txt
+
           [void][IvanWindow]::SetForegroundWindow($window)
           if (-not [IvanWindow]::SetForegroundWindow($window)) { throw "Could not focus Ivan AI window for close request." }
           [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
