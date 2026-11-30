@@ -59,7 +59,7 @@ jobs:
       - name: Compile DXGI GPU probe into application bundle
         shell: pwsh
         run: |
-          cl /nologo /EHsc /std:c++17 tools\\gpu_probe\\main.cpp /link dxgi.lib /OUT:gpu_probe.exe
+          cl /nologo /EHsc /std:c++17 tools\gpu_probe\main.cpp /link dxgi.lib /OUT:gpu_probe.exe
           if ($LASTEXITCODE -ne 0) { throw "DXGI probe compilation failed" }
           $target = "dist/IvanAI/_internal/tools/gpu_probe"
           New-Item -ItemType Directory -Force -Path $target | Out-Null
@@ -67,14 +67,14 @@ jobs:
       - name: Package and embed verified local CPU runtime
         shell: pwsh
         run: |
-          $opensslRoot = "C:\\Program Files\\OpenSSL"
+          $opensslRoot = "C:\Program Files\OpenSSL"
           $opensslLicense = Get-ChildItem -LiteralPath $opensslRoot -File | Where-Object { $_.Name -match "^(LICENSE|COPYING)" } | Select-Object -First 1
           if (!$opensslLicense) { throw "OpenSSL license file not found" }
-          .\\tools\\package_local_runtime.ps1 -BuildBin "$PWD/llama.cpp/build/bin/Release" -OutputDir "$PWD/dist/runtime-bundle" -SourceCommit "171527522610996f5f0acf12334e185156ca8f44" -OpenSslBin "$opensslRoot\\bin" -OpenSslLicense $opensslLicense.FullName
+          .\tools\package_local_runtime.ps1 -BuildBin "$PWD/llama.cpp/build/bin/Release" -OutputDir "$PWD/dist/runtime-bundle" -SourceCommit "171527522610996f5f0acf12334e185156ca8f44" -OpenSslBin "$opensslRoot\bin" -OpenSslLicense $opensslLicense.FullName
           $source = "$PWD/dist/runtime-bundle/runtime"
           $target = "dist/IvanAI/_internal/local-model"
           New-Item -ItemType Directory -Force -Path $target | Out-Null
-          Copy-Item -Path "$source\\*" -Destination $target -Recurse -Force
+          Copy-Item -Path "$source\*" -Destination $target -Recurse -Force
           $manifest = Get-Content "$target/runtime-manifest.json" -Raw | ConvertFrom-Json
           foreach ($file in $manifest.files) {
             $filePath = Join-Path $target $file.path
@@ -85,7 +85,7 @@ jobs:
           }
           $oldPath = $env:PATH
           try {
-            $env:PATH = "$env:SystemRoot\\System32;$env:SystemRoot"
+            $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
             & "$target/llama-server.exe" --help 2>&1 | Out-File "bundled-runtime-help.txt"
             if ($LASTEXITCODE -ne 0) { throw "Bundled runtime clean-PATH launch failed" }
           } finally { $env:PATH = $oldPath }
