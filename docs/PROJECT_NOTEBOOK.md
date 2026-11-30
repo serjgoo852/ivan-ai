@@ -1449,3 +1449,15 @@ Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0
 - Model download progress text and fixed model-manager errors are translated at render time. Model names, source identifiers, file paths, and chat/model-generated text remain untouched.
 - Added contract assertions for the download progress and SHA-256 completion strings. Latest implementation commits: bfdf4d0190f9737fe25632f05bb5f988af5caee2 and 64e894d0c5c7a1d98e456a2819b970ef203e9159.
 - New CI runs must be checked against the final source commit; earlier in-progress package/model-smoke runs were cancelled by subsequent pushes and cannot be counted as completed.
+
+
+## Checkpoint 0087 — 2026-11-30: RU/EN localization and Windows package validation
+
+- Исправлена ошибка синтаксиса каталога переводов в `ui/app.js`; итоговый HEAD: `ec4bc2a7c20632900bfcd4a1419c372891b936ad`.
+- Для этого точного SHA успешно завершились базовые проверки (Python/JavaScript syntax и consolidated tests), Windows checks (включая Windows smoke и DXGI GPU probe), а также Windows GUI recording.
+- Успешно собран Windows x64 package: llama.cpp CPU server собран и включён в приложение, DXGI probe включён в пакет, файлы проверены; Inno Setup создал `IvanAI-Setup.exe`; установка и удаление проверены в чистом пользовательском окружении.
+- Успешно завершён CPU local-model smoke: Qwen3-1.7B Q4_K_M прошёл 5/5 детерминированных русскоязычных проверок; loopback-only server, отказ без API key, авторизованный OpenAI-compatible запрос и корректное завершение сервера проверены. Пиковая рабочая память модели на CI runner — около 1.93 GB; это не является гарантией производительности на ASUS.
+- Qwen3-0.6B baseline прошёл 4/5 тестов; на проверке направления света нарушил точный формат ответа. Для кандидата Qwen3-1.7B все 5/5 проверок пройдены.
+- Артефакты опубликованы в GitHub Actions: Windows installer и app folder — run 46375255217; smoke report и GUI evidence — run 46375255238. Сроки хранения ограничены GitHub Actions artifacts.
+- Ограничения: smoke gate не заменяет широкую оценку качества модели; тесты выполнялись на CI Windows runner, не на ASUS пользователя. Установка на ASUS, реальная оценка скорости/памяти на его оборудовании, полноценная визуальная проверка RU/EN и завершение всех будущих функций (tray, mini-window, robot, voice) не заявляются как выполненные.
+- Никаких изменений или установок на компьютере пользователя не выполнялось.
