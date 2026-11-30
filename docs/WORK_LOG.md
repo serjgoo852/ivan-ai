@@ -1869,3 +1869,34 @@ Basic Checks `46443052849` — SUCCESS. Windows Checks `46443052860` на мом
 4. local model manager: каталог, подтверждение перед загрузкой, отображение размера/лицензии/источника, SHA-256 verification, выбор/отключение/удаление модели, progress/cancel.
 Начать с полного чтения UI handlers, bridge API, тестов и CSS; проверить корректность состояний/ошибок и локализацию. Не добавлять декоративные или недействующие controls. Не устанавливать программу на ASUS X751SA и не выполнять действия на ПК пользователя без отдельного согласия.
 
+
+
+## 2026-12-01 — checkpoint 0105: settings panel audit, compact layout and interaction evidence
+
+Reviewed the complete existing Settings implementation before changing it: UI locale, voice capabilities/settings, hardware diagnostics, local model manager and compact chat display. No duplicate functionality or nonfunctional memory/update/backup/camera controls were introduced.
+
+Changes:
+- Settings panel gets a compact ChatGPT-like layout (700px max width, 22px padding, tighter rows/cards, smaller mobile padding).
+- UI locale label is correctly associated with its select element.
+- Voice and model status messages are accessible polite live regions; model progress has an accessible label.
+- Model manager action feedback no longer disappears on the next 1.2-second catalog poll. The last user action message remains visible until the download state actually changes.
+- Download, cancel, select and remove operations now handle failed bridge results and thrown exceptions, with translated EN error messages.
+- Frontend contract tests cover accessibility labels/status regions, persistent action feedback, error translations and compact settings layout.
+
+Validation:
+- Basic Checks `46447288741` — SUCCESS.
+- Windows Checks `46447288754` — SUCCESS.
+- Local Model Smoke `46444336468` — SUCCESS; all RU/EN and with/without-history arithmetic regressions still pass 3/3; packaged GUI real-model response 42.
+- Windows Package `46444129766` — SUCCESS; installer artifact `15392155542` contains `IvanAI-Setup.exe`; clean install/uninstall passed.
+- Windows GUI recording `46447288807` — SUCCESS; artifact `15391409614` downloaded and inspected. Settings panel screenshot confirms UI locale, voice and hardware sections; second screenshot confirms local model cards, sizes/licenses, download buttons and compact-view checkbox. No download action was activated.
+
+UI automation finding: WebView2's UI Automation provider on the hosted runner exposed only the top-level WebView pane and not HTML DOM controls. Direct UIA element lookup was abandoned. The workflow now uses keyboard focus order: after chat submission returns focus to the composer, Shift+Tab reaches the Settings sidebar button; three Tabs focus the first model action and scroll it into view. This is deterministic and avoids coordinate clicks for Settings navigation.
+
+Scope decisions:
+- Voice preference storage exists, but speech engine/TTS/ASR is not connected; UI states this accurately.
+- Model download requires explicit user confirmation; SHA-256 verification, cancellation/resume and safe removal are covered by backend tests.
+- Hardware panel is read-only diagnostics.
+- No fake toggles for memory, backups or updates were added without working backend contracts. No camera access in this version.
+- ASUS X751SA was not touched or physically tested.
+
+Settings panel audit is complete. Next development should follow the remaining planned interface/interaction work; any memory, backup or update feature requires a separate backend/security design first.
