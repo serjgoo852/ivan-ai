@@ -1917,3 +1917,16 @@ A regression assertion was added to `tests/test_frontend_contract.py` to ensure 
 Do not infer success from a running workflow. Review each final conclusion and the GUI/package artifacts before closing this checkpoint. The test-only commit follows the UI fix and does not change application code. No microphone control or speech engine was added. No changes were made to PRIZORA, Android or the user's ASUS computer.
 
 Next: complete the CI gates, inspect GUI evidence, then continue the remaining core chat/history/navigation user-scenario audit. Durable SQLite chat storage and backup/restore need a separate migration and data-safety plan before implementation.
+
+
+## 2026-12-01 — checkpoint 0107: completed pending Windows and model CI review
+
+Closed the pending checkpoint 0106 CI review after inspecting final workflow conclusions and downloaded artifacts. Basic Checks `46534688576`, Windows Checks `46534688534`, GUI Recording `46534587476`, Windows Package `46534587472`, Basic Checks `46534593095`, and Local Model Smoke `46534593053` all completed SUCCESS. Windows Checks `46534593202` on the test-only commit was cancelled by the later docs push; the latest HEAD Windows Checks run is green.
+
+Inspected GUI artifact `15431699245`: 9-second H.264 MP4 at 1024×768, screenshots and diagnostics. Keyboard-focused flow typed into the composer, tabbed to Send and activated it with Enter; no coordinate clicks and no Enter-to-submit assumption. Settings opened through keyboard navigation. The app exited 0 and its child local server terminated. This GUI workflow uses a CI fake server and placeholder model fixture, so it is interaction/lifecycle evidence only.
+
+Inspected Windows Package artifact `15435245318` and folder artifact `15432739285`: pinned llama.cpp CPU runtime built and bundled, installer produced, clean-location install and uninstall passed. This does not constitute a physical ASUS test.
+
+Inspected real-model smoke artifact `15434646136`: Qwen3-1.7B passed 5/5 deterministic Russian checks; 0.6B baseline did not pass all five. Local server loopback binding, API-key rejection/authenticated request, and shutdown passed. Real IvanBridge arithmetic passed repeatedly with and without history; language switching RU→EN→RU and conversation recall passed. Longer/alternate system-prompt diagnostic variants sometimes returned 32, but the current short per-turn production language instruction passed the actual bridge regression set. The 1.7B model remains a candidate pending broader language-quality evaluation.
+
+No microphone control was added; the stale DOM reference is fixed and regression-tested. No ASUS, PRIZORA or Android changes. Next: audit core UI chat/history/navigation scenarios and add tests only for confirmed defects. SQLite persistence/backup remain a separately designed migration.
