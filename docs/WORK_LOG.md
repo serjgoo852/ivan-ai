@@ -1554,3 +1554,13 @@ Status: SPECIFICATION RECORDED ONLY; NOT IMPLEMENTED OR TESTED. Do not interrupt
 ### Validation
 - GitHub Actions were triggered for the new main-branch commits; final statuses must be checked before treating the change as verified.
 - Manually inspect the UI script for syntax and behavior in both locales after CI. Add/extend automated UI contract tests for locale selector, bridge persistence, and translated dynamic content.
+
+
+## 2026-11-30 — checkpoint 0086: английская диагностика оборудования
+
+- Проверен контракт IvanBridge.set_ui_locale(): метод возвращает объект с ok и locale; обработка ошибки сохранения в переключателе соответствует API.
+- Дополнен RU/EN словарь диагностики: ОС, архитектура, логические процессоры, ОЗУ, свободное место, графические адаптеры, видеопамять, инструкции CPU, режим ИИ и текстовые состояния.
+- Динамическое значение режима ИИ от backend теперь проходит через перевод перед отображением. Названия моделей, видеокарт, адаптеров и идентификаторы CPU не переводятся.
+- Добавлен контрактный тест для основных английских диагностических подписей и динамического режима ИИ.
+- Изменения не затрагивают tray, персонажа-робота, голосовые функции, выбор локальной модели и установленную копию на ASUS.
+- Полная визуальная проверка RU/EN, проверка локали установщика и сохранения при обновлении остаются незавершёнными. CI по последним коммитам требуется проверить отдельно.
