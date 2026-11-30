@@ -5,9 +5,18 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-12-01  
-**Контрольная точка:** 0103 — исправление истории подтверждено реальной Qwen3  
-**Общий статус:** исправлен порядок сообщений: короткая language policy теперь ставится в начало массива, до всей истории диалога. Real Model Smoke run `46441208835` — SUCCESS; его полный transcript проверен: default bridge без истории 42 в 3/3, default bridge с историей 42 в 3/3, русский custom prompt с историей 42 в 3/3, английский prompt с историей 42 в 3/3, production default без истории 42 в 3/3; непрерывный RU → EN → RU + recall — 4/4. Packaged GUI на настоящей Qwen3-1.7B также вернул `42`; screenshot и diagnostics проверены, app и llama-server завершились штатно. Basic Checks `46441209004` — SUCCESS; Basic Checks после обновления журналов `46441468475` — SUCCESS; Windows Checks `46441468498` — SUCCESS. Windows Package `46441181061` ещё выполняется; после его clean install/uninstall и получения нового installer artifact можно перейти к настройкам интерфейса. ASUS пользователя не менялся; TTS/ASR не подключены. Подробности — checkpoint 0103 в [журнале работ](WORK_LOG.md).
+**Контрольная точка:** 0104 — real-model и installer gates пройдены; начат аудит «Настроек»  
+**Общий статус:** real-model smoke `46441208835` — SUCCESS; все обязательные arithmetic варианты с/без истории дали 42 в 3/3, RU → EN → RU + recall прошли 4/4, packaged GUI с настоящей Qwen3-1.7B ответил 42 и штатно закрылся. Windows Package `46441181061` — SUCCESS; Inno Setup installer собран и прошёл clean install/uninstall в CI. Installer artifact `15391130590` (`IvanAI-Setup.exe`, 21,791,951 bytes); Windows folder artifact `15391215536`. Basic Checks `46443052849` — SUCCESS; Windows Checks `46443052860` ещё выполняются (предыдущий Windows Checks `46441468498` был SUCCESS). Можно переходить к аудиту уже существующей панели «Настройки»: UI locale, voice capabilities/settings, hardware diagnostics и local model manager; сначала сверить UI, backend API и тесты, не создавать дубликаты. ASUS пользователя не менялся; TTS/ASR не подключены. Подробности — checkpoint 0104 в [журнале работ](WORK_LOG.md).
 
+
+## Контрольная точка 0104 — 2026-12-01: установщик собран; следующий этап — аудит «Настроек»
+
+- Real Model Smoke `46441208835` — SUCCESS; transcript и packaged GUI artifacts проверены в checkpoint 0103. Все обязательные bridge arithmetic проверки с/без истории прошли 3/3; RU → EN → RU + recall — 4/4; packaged GUI ответил 42.
+- Windows Package `46441181061` — SUCCESS. Inno Setup installer `IvanAI-Setup.exe` собран; clean install/uninstall в чистом пользовательском расположении прошли. Artifact ID `15391130590`, размер ZIP 21,242,084 bytes; внутри проверен единственный файл `IvanAI-Setup.exe` размером 21,791,951 bytes. Windows application folder artifact ID `15391215536`, размер 25,520,475 bytes.
+- Basic Checks на текущем docs commit `594d519bcc139e8023b4cadbdded8e8076c8b5e5`: run `46443052849` — SUCCESS. Windows Checks `46443052860` ещё выполняются; предыдущий run `46441468498` — SUCCESS.
+- С этого момента real-model arithmetic/history regression gate и package/installer gate считаются пройденными на GitHub-hosted Windows runner. Это не является физической проверкой на ASUS X751SA и не подтверждает установку на ПК пользователя.
+- Следующий этап: аудит текущей панели «Настройки» и связанного backend. Уже существуют: сохранение UI locale RU/EN, голосовой capability/settings contract (сам движок речи не подключён), hardware diagnostics и local model manager с подтверждением перед загрузкой, SHA-256 verification, выбор/удаление модели. Нужно проверить реальную работу каждого элемента и сообщения об ошибках; не дублировать существующие controls и не заявлять, что TTS/ASR уже доступны.
+- Сначала завершить Windows Checks `46443052860`, затем продолжить UI audit. Никаких действий на ASUS, установки на компьютер пользователя или cloud fallback не выполнять без отдельного согласия.
 
 ## Контрольная точка 0103 — 2026-12-01: real-model gate подтверждает историю диалога
 
