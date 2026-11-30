@@ -5,6 +5,7 @@
   const form = $("chatForm"), input = $("messageInput"), conversation = $("conversation");
   const sendButton = form.querySelector('button[type="submit"]');
   let bridgeReady = false;
+  let modelRefreshTimer = null;
   const historyList = $("chatHistory"), titleNode = $("topTitle");
   const STORAGE_KEY = "ivan-ai.chat-state.v1";
   const WELCOME = '<div class="welcome" id="welcome"><div class="welcome-mark">И</div><h1>Я Иван.</h1><p>Пока я только начинаю. Будем постепенно добавлять мне новые способности.</p><div class="starter-note"><span class="spark">✳</span><span>Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.</span></div></div>';
@@ -64,6 +65,7 @@
     state.chats.push(chat); state.activeId = chat.id; persist(); renderHistory(); renderChat(); activatePanel("chats"); input.value = ""; input.focus();
   }
   function activatePanel(name) {
+    if (modelRefreshTimer !== null) { window.clearInterval(modelRefreshTimer); modelRefreshTimer = null; }
     document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.classList.toggle("active", item.dataset.panel === name));
     historyList.hidden = name !== "chats";
     titleNode.textContent = ({chats:"История чатов", plugins:"Плагины", tools:"Инструменты", settings:"Настройки"})[name] || "Иван";
@@ -153,7 +155,7 @@
         } catch (_) { modelStatus.textContent = "Не удалось получить состояние локальных моделей."; }
       }
       refreshModels();
-      const modelRefreshTimer = window.setInterval(() => {
+      modelRefreshTimer = window.setInterval(() => {
         if (document.body.contains(modelCard) && !modelCard.closest("[hidden]")) refreshModels();
       }, 1200);
       if (window.pywebview?.api?.app_status) {
