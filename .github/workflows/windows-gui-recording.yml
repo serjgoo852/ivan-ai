@@ -182,12 +182,25 @@ jobs:
           $bitmap.Save("evidence/gui-chat-composer.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
+          # The composer is a textarea: Enter inserts a newline. Tab twice to
+          # move through Attach to Send, then activate the actual submit button.
+          [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}")
+          Start-Sleep -Milliseconds 200
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-          "Focused the composer with six Tab steps, typed the test prompt and submitted with Enter; no coordinate clicks used." | Add-Content evidence/run-details.txt
-          Write-Host "Submitted local GUI chat request."
-          for ($i = 1; $i -le 5; $i++) {
+          "Focused the composer with six Tab steps, typed the test prompt, then used Tab twice and Enter to activate Send; no coordinate clicks used." | Add-Content evidence/run-details.txt
+          Write-Host "Submitted local GUI chat request using the keyboard-focused Send button."
+          $chatSubmitted = $false
+          for ($i = 1; $i -le 15; $i++) {
             Start-Sleep -Seconds 1
-            Write-Host "Waiting for local chat response ($i/5)."
+            if ((Test-Path $diagnosticsFile) -and ((Get-Content $diagnosticsFile -Raw) -match "IvanBridge.chat invoked")) {
+              $chatSubmitted = $true
+              break
+            }
+            Write-Host "Waiting for local chat bridge invocation ($i/15)."
+          }
+          if (-not $chatSubmitted) {
+            if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
+            throw "Keyboard navigation did not submit the chat form to IvanBridge."
           }
           $app.Refresh()
           if ($app.HasExited) {
