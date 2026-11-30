@@ -1375,3 +1375,14 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Коммит `b19a394b`: добавлена отдельная загрузка `runtime-dependencies.txt` как диагностического artifact с `if: always()`, чтобы отчёт сохранялся даже при падении упаковки.
 - Следующий запуск должен дать PE dependency list и список OpenSSL DLL. Затем исправить минимально: копировать только фактически необходимые non-system runtime DLL в пакет либо изменить линковку, если это безопасно и подтверждено сборкой. Не копировать системные DLL Windows.
 - Runtime по-прежнему НЕ готов: ZIP/manifest verification/clean-PATH launch не пройдены, реальный server start/health/stop не проверен, desktop installer не интегрирован. ASUS X751SA не затрагивался. PRIZORA не затрагивался.
+
+
+## 2026-11-30 — checkpoint 0074: установлены OpenSSL DLL и исправлена упаковка
+
+- Runtime workflow run `46341987528`, job `141595575052`, завершился FAILURE: CPU-сборка и диагностический шаг SUCCESS; package/clean-PATH smoke FAILURE; diagnostics artifact SUCCESS; runtime ZIP artifact SKIPPED.
+- Впервые получен достоверный PE dependency report через Visual Studio `dumpbin /dependents`. Импорты `llama-server.exe`: `libssl-3-x64.dll`, `libcrypto-3-x64.dll`, а также системные Windows DLL. Обе OpenSSL DLL обнаружены в `C:\\Program Files\\OpenSSL\\bin`; в build output Release DLL отсутствуют.
+- Clean-PATH exit code остаётся `-1073741515` (STATUS_DLL_NOT_FOUND), что согласуется с отсутствием этих двух DLL. Это подтверждённая причина текущего отказа.
+- Commit `8cb5e8d3a8e54ede7bdbf89e9c78e60c51fee73b`: packaging script теперь требует и копирует две конкретные OpenSSL DLL и OpenSSL license в runtime/licenses; не копирует все DLL OpenSSL.
+- Commit `19e5cc1d8482fc5fbdc97383389edd6e524b178f`: workflow передаёт OpenSSL bin directory и находит license file в корне OpenSSL install.
+- Следующий шаг: дождаться нового workflow по commit `19e5cc1d`. Проверить, что найден OpenSSL license, обе DLL входят в ZIP, manifest/hash проходят, clean-PATH `--help` запускается. Затем отдельно проверить реальный server start/health/stop и только потом интеграцию.
+- Runtime пока НЕ готов. ZIP не создан, manifest/hash и запуск не пройдены. ASUS X751SA не трогали; ничего туда не устанавливали и модель не загружали. PRIZORA не трогали.
