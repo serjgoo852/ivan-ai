@@ -144,5 +144,20 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("interface language is independent", main)
 
 
+    def test_english_dynamic_model_and_confirmation_strings_are_translated(self):
+        for phrase in (
+            '"Модель: ":"Model: "',
+            '"Удалить диалог":"Delete chat"',
+            '"Загрузить ":"Download "',
+            '"\\nРазмер: ":"\\nSize: "',
+            '"\\nЛицензия: ":"\\nLicense: "',
+            '"\\nИсточник: ":"\\nSource: "',
+            '"Удалить файл модели ":"Delete model file "',
+            't(result.error)',
+            'remove.setAttribute("aria-label", t("Удалить диалог"))',
+        ):
+            self.assertIn(phrase, self.js)
+
+
 if __name__ == "__main__":
     unittest.main()
