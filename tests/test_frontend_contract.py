@@ -106,6 +106,28 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn('type = "range"', self.js)
         self.assertNotIn('type = "range"', self.html)
 
+    def test_settings_controls_have_accessible_labels_and_status_regions(self):
+        for phrase in (
+            'localeLabel.htmlFor="uiLocaleSelect"',
+            'localeSelect.id="uiLocaleSelect"',
+            'voiceStatus.setAttribute("role", "status")',
+            'modelStatus.setAttribute("aria-live", "polite")',
+            'modelProgress.setAttribute("aria-label", t("Загрузка модели…"))',
+        ):
+            self.assertIn(phrase, self.js)
+
+    def test_model_settings_keep_action_feedback_across_catalog_polling(self):
+        for phrase in (
+            'let modelActionMessage = "";',
+            'if (download.state !== lastDownloadState)',
+            'modelStatus.textContent = modelActionMessage || t(download.message || "Загрузки нет.")',
+            'Не удалось запустить загрузку модели.',
+            'Не удалось изменить выбранную модель.',
+            'Не удалось удалить файл модели.',
+        ):
+            self.assertIn(phrase, self.js)
+        self.assertIn(".settings-panel{width:min(700px,100%);padding:22px}", self.css)
+
     def test_chat_interaction_contract(self):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)
@@ -172,6 +194,10 @@ class FrontendContractTests(unittest.TestCase):
             '"\\\\nЛицензия: ":"\\\\nLicense: "',
             '"\\\\nИсточник: ":"\\\\nSource: "',
             '"Удалить файл модели ":"Delete model file "',
+            '"Не удалось запустить загрузку модели.":"Could not start the model download."',
+            '"Не удалось изменить выбранную модель.":"Could not change the selected model."',
+            '"Не удалось удалить файл модели.":"Could not remove the model file."',
+            '"Не удалось остановить загрузку.":"Could not stop the model download."',
             't(result.error)',
             'remove.setAttribute("aria-label", t("Удалить диалог"))',
         ):
