@@ -38,13 +38,20 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_primary_navigation_contract(self):
         self.assertTrue({"chats", "plugins", "tools", "settings"} <= self.parser.nav_panels)
-        self.assertTrue({"conversation", "chatForm", "messageInput", "micButton", "newChat", "chatHistory", "topTitle"} <= self.parser.ids)
+        self.assertTrue({"conversation", "chatForm", "messageInput", "attachButton", "newChat", "chatHistory", "topTitle"} <= self.parser.ids)
 
     def test_accessibility_basics(self):
         self.assertIn('aria-live="polite"', self.html)
         self.assertIn('aria-label="Сообщение"', self.html)
-        self.assertIn('aria-label="Голосовой ввод"', self.html)
+        self.assertIn('aria-label="Прикрепить файл"', self.html)
         self.assertIn('aria-label="Отправить"', self.html)
+
+    def test_attachment_control_is_honest_and_not_a_fake_upload(self):
+        attach = next(attrs for tag, attrs in self.parser.elements if attrs.get("id") == "attachButton")
+        self.assertEqual(attach.get("type"), "button")
+        self.assertIn("Загрузка файлов пока не подключена", attach.get("title", ""))
+        self.assertIn("<svg", self.html)
+        self.assertNotIn("micButton", self.html)
 
     def test_assets_are_local_and_present(self):
         self.assertFalse(self.parser.external_urls)
@@ -59,7 +66,6 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("min-height:100vh", self.css)
 
     def test_chat_messages_stack_vertically_in_one_conversation(self):
-        # Both message roles share one vertical flow: user right, assistant left.
         self.assertIn(
             ".conversation{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch",
             self.css,
