@@ -55,9 +55,16 @@ jobs:
           "ALL_BUILD_DLLS" | Add-Content $report
           Get-ChildItem -LiteralPath "$PWD/llama.cpp/build" -Filter "*.dll" -File -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table | Out-String | Add-Content $report
           "PE_DEPENDENCIES" | Add-Content $report
-          $dumpbin = Get-Command dumpbin.exe -ErrorAction SilentlyContinue
-          if ($dumpbin) { & $dumpbin.Source /dependents "$PWD/llama.cpp/build/bin/Release/llama-server.exe" 2>&1 | Add-Content $report }
-          else { "dumpbin.exe not found on PATH" | Add-Content $report }
+          "OPENSSL_DLLS" | Add-Content $report
+          Get-ChildItem -LiteralPath "C:\Program Files\OpenSSL" -Filter "*.dll" -File -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table | Out-String | Add-Content $report
+          "PE_DEPENDENCIES_TOOL" | Add-Content $report
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = if (Test-Path $vswhere) { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath } else { $null }
+          $dumpbin = if ($vs) { Get-ChildItem -LiteralPath (Join-Path $vs "VC\Tools\MSVC") -Filter dumpbin.exe -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\Hostx64\\x64\\dumpbin.exe$" } | Select-Object -First 1 } else { $null }
+          if ($dumpbin) {
+            "DUMPBIN_PATH=$($dumpbin.FullName)" | Add-Content $report
+            & $dumpbin.FullName /dependents "$PWD/llama.cpp/build/bin/Release/llama-server.exe" 2>&1 | Add-Content $report
+          } else { "dumpbin.exe not found under Visual Studio VC tools" | Add-Content $report }
           Get-Content $report
 
       - name: Package and smoke-test runtime bundle
