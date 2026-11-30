@@ -37,12 +37,11 @@ class ModelManager:
         for model_id, spec in MODEL_CANDIDATES.items():
             path = self.root / spec.filename
             installed = path.is_file() and path.stat().st_size == spec.size_bytes
-            verified = installed and sha256_file(path) == spec.sha256
             entries.append({
                 "id": model_id, "name": spec.filename,
                 "size_bytes": spec.size_bytes, "license": spec.license_id,
                 "source": "Hugging Face / ggml-org",
-                "installed": bool(verified), "selected": model_id == selected,
+                "installed": bool(installed), "selected": model_id == selected,
             })
         return {"models": entries, "selected": selected, "download": self.download_status()}
 
