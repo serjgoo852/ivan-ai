@@ -1386,3 +1386,11 @@ Wait for the package workflow triggered by commit `514857f...`; inspect verifica
 - Commit `19e5cc1d8482fc5fbdc97383389edd6e524b178f`: workflow передаёт OpenSSL bin directory и находит license file в корне OpenSSL install.
 - Следующий шаг: дождаться нового workflow по commit `19e5cc1d`. Проверить, что найден OpenSSL license, обе DLL входят в ZIP, manifest/hash проходят, clean-PATH `--help` запускается. Затем отдельно проверить реальный server start/health/stop и только потом интеграцию.
 - Runtime пока НЕ готов. ZIP не создан, manifest/hash и запуск не пройдены. ASUS X751SA не трогали; ничего туда не устанавливали и модель не загружали. PRIZORA не трогали.
+
+
+## 2026-11-30 — checkpoint 0075: corrected packaged-runtime smoke target
+
+- While the OpenSSL bundle workflow for commit `19e5cc1d8482fc5fbdc97383389edd6e524b178f` was building, code review found a packaging smoke-test defect: the script copied DLLs beside the packaged executable but invoked the original executable in the build directory. That would not validate the packaged folder's DLL resolution.
+- Commit `1aa7180aa1ab921ec30edab8705d98169a84f85a` changes the clean-PATH smoke test to invoke `runtime/llama-server.exe`, where the two OpenSSL DLLs are colocated, and adds OpenSSL license path to manifest `license_files`.
+- This is a correctness fix, not a passed runtime test. A new workflow is triggered by this commit; inspect that run and validate ZIP extraction, manifest hashes, clean-PATH launch, then actual server health/start/stop.
+- No runtime artifact is yet approved or ready. ASUS X751SA remains untouched; no model download/install. PRIZORA remains stopped.
