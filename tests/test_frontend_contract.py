@@ -168,7 +168,7 @@ class FrontendContractTests(unittest.TestCase):
             '"Подготовка загрузки…":"Preparing download…"',
             '"Модель загружена и проверена SHA-256.":"Model downloaded and SHA-256 verified."',
             't(download.message)',
-            't(result.error)',
+            't(result?.error ||',
         ):
             self.assertIn(phrase, self.js)
 
@@ -198,7 +198,7 @@ class FrontendContractTests(unittest.TestCase):
             '"Не удалось изменить выбранную модель.":"Could not change the selected model."',
             '"Не удалось удалить файл модели.":"Could not remove the model file."',
             '"Не удалось остановить загрузку.":"Could not stop the model download."',
-            't(result.error)',
+            't(result?.error ||',
             'remove.setAttribute("aria-label", t("Удалить диалог"))',
         ):
             self.assertIn(phrase, self.js)
