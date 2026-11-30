@@ -1652,3 +1652,16 @@ IvanBridge теперь владеет отдельным speech_provider (по 
 ## 2026-11-30 — UI голоса: capability-aware settings
 
 Добавлен компактный раздел «Голос и речь» в настройки. Он читает capabilities и сохранённые предпочтения через desktop bridge, сохраняет переключатель автоматического языка и не предлагает неработающие voice/speed/pitch/sample controls до интеграции реального движка. Добавлен контрактный тест. Изменения на пользовательском ПК и скачивание TTS-моделей не выполнялись.
+
+
+## 2026-11-30 — checkpoint 0097: CI завершён; GUI arithmetic regression обнаружен
+
+Проверен точный исходный commit `3566e8b3080b048953d8363def412907d263f6e6`: все пять workflows (basic, Windows checks, GUI recording, Windows package, local-model smoke) завершились success. Windows installer собран и прошёл CI install/uninstall. Qwen3-1.7B Q4_K_M прошла 5/5 deterministic CLI tests; baseline Qwen3-0.6B — 4/5. Local server прошёл loopback/API-key/HTTP/provider/shutdown проверки. GUI evidence подтверждает запуск упакованного desktop app с реальной моделью и корректное закрытие дочернего llama-server.
+
+При ручном просмотре CI screenshot `ivan-after-real-chat.png` обнаружено несоответствие: GUI запрос «Ответь только числом: сколько будет 17 + 25?» получил ответ «32» вместо «42». Текущий GUI workflow считает тест успешным при любом непустом ответе и завершении bridge.chat, поэтому зелёный статус не подтверждает правильность ответа. Отдельный CLI тест того же выражения при temperature=0 прошёл; локальный provider сейчас отправляет temperature=0.7. Причина пока не доказана.
+
+Следующее действие: воспроизвести точный запрос через реальный LocalLlamaServerProvider при temperature=0.7 с повторениями, затем сравнить с temperature=0/низкой temperature. Добавить assertion на точное содержимое ответа и усилить GUI smoke: проверять ожидаемый ответ, не только факт завершения вызова. Production sampling не менять до воспроизводимого теста. TTS/ASR не подключены, Qwen3-TTS POC не запускался. ASUS пользователя не менялся.
+
+Artifacts:
+- Windows package: https://github.com/serjgoo852/ivan-ai/actions/runs/46396050146
+- Local model smoke + GUI evidence: https://github.com/serjgoo852/ivan-ai/actions/runs/46396050281
