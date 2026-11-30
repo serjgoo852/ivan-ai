@@ -134,6 +134,28 @@ def main() -> int:
                 {"role": "user", "content": "Привет. Ответь кратко."},
                 {"role": "user", "content": user_prompt},
             ],
+            "russian_system_with_assistant_history_alt": [
+                {"role": "system", "content": "Отвечай по-русски."},
+                {"role": "user", "content": "Назови основной цвет чистого снега."},
+                {"role": "assistant", "content": "Белый."},
+                {"role": "user", "content": user_prompt},
+            ],
+            "russian_system_with_assistant_math_history": [
+                {"role": "system", "content": "Отвечай по-русски."},
+                {"role": "user", "content": "Сколько будет 2 + 2?"},
+                {"role": "assistant", "content": "4."},
+                {"role": "user", "content": user_prompt},
+            ],
+            "english_system_english_task": [
+                {"role": "system", "content": "Answer in English."},
+                {"role": "user", "content": "What is 17 + 25? Reply with only the number."},
+            ],
+            "english_system_with_history": [
+                {"role": "system", "content": "Answer in English."},
+                {"role": "user", "content": "What is the capital of France?"},
+                {"role": "assistant", "content": "Paris."},
+                {"role": "user", "content": "What is 17 + 25? Reply with only the number."},
+            ],
         }
         passed_variants = []
         for variant_name, variant_messages in variants.items():
