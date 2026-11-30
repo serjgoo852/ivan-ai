@@ -71,17 +71,32 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
         runtime = runtime_root / "_internal" / "local-model" / "llama-server.exe"
         if not runtime.is_file():
             runtime = runtime_root / "local-model" / "llama-server.exe"
-        try:
-            import json
-            selection = json.loads(selection_file.read_text(encoding="utf-8"))
-            model_id = selection.get("model_id")
-            spec = MODEL_CANDIDATES.get(model_id)
-        except (OSError, ValueError, AttributeError):
-            spec = None
-        if spec is not None and runtime.is_file():
+        if selection_file.exists():
+            try:
+                import json
+                selection = json.loads(selection_file.read_text(encoding="utf-8"))
+                model_id = selection.get("model_id")
+                spec = MODEL_CANDIDATES.get(model_id)
+            except (OSError, ValueError, AttributeError):
+                raise ChatProviderError(
+                    "Сохранённый выбор локальной модели повреждён. Откройте управление моделями и выберите модель заново."
+                ) from None
+            if spec is None:
+                raise ChatProviderError(
+                    "Сохранённая локальная модель неизвестна. Выберите модель заново."
+                )
+            if not runtime.is_file():
+                raise ChatProviderError(
+                    "В комплекте приложения не найден локальный движок llama-server."
+                )
+            model_path = managed_root / spec.filename
+            if not model_path.is_file():
+                raise ChatProviderError(
+                    "Выбранная локальная модель не найдена. Откройте управление моделями и загрузите её заново."
+                )
             return LocalLlamaServerProvider(
                 runtime_exe=runtime,
-                model_path=managed_root / spec.filename,
+                model_path=model_path,
                 managed_root=managed_root,
                 model_sha256=spec.sha256,
                 runtime_root=runtime.parent,
