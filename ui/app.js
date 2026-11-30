@@ -33,8 +33,23 @@
     "Загрузить":"Download","Отключить":"Disable","Выбрать":"Select","Удалить":"Remove","Остановить загрузку":"Cancel download",
     "Останавливаю загрузку…":"Stopping download…","Загрузки нет.":"No active download.","Не удалось получить состояние локальных моделей.":"Could not retrieve local model status.",
     "Загрузка запущена.":"Download started.","Выбор сохранён. Перезапустите Ивана, чтобы применить модель.":"Selection saved. Restart Ivan to apply the model.",
-    "Файл модели удалён.":"Model file removed.","Сведения о компьютере пока недоступны.":"Computer information is not available yet.",
-    "Детектор оборудования доступен только в настольной версии.":"Hardware detection is available only in the desktop app."
+    "Файл модели удалён.":"Model file removed.",t("Сведения о компьютере пока недоступны."):"Computer information is not available yet.",
+    "Детектор оборудования доступен только в настольной версии.":"Hardware detection is available only in the desktop app.",
+    "ОС: ":"OS: ","Архитектура: ":"Architecture: ","Логических процессоров: ":"Logical processors: ",
+    "ОЗУ: ":"RAM: "," (доступно ":" (available ","Свободно на диске: ":"Free disk space: ",
+    "Видеокарта: ":"Graphics card: ",t("пока не определена"):"not detected yet","Видеопамять: ":"Video memory: ",
+    "Графические адаптеры: ":"Graphics adapters: ",t("локальный budget не определён"):"local budget unavailable",
+    "локальный budget ":"local budget "," использование приложением ":" used by applications ",
+    t(" (программный)"):" (software)",t("не обнаружены"):"none detected",
+    t("детектор недоступен или не включён в сборку"):"detector unavailable or not included in this build",
+    "Инструкции CPU: ":"CPU instructions: ",t("пока не определены"):"not detected yet",
+    "Состояние ИИ: ":"AI status: ",t("не выбрана"):"not selected",
+    t("Автоматическая загрузка модели и самопроизвольное переключение режима не выполняются."):"Models are never downloaded automatically and the mode is never switched without user action.",
+    t("Не удалось получить сведения о компьютере."):"Could not retrieve computer information.",
+    "не определено":"unknown","Локальная модель готова":"Local model ready","Локальная модель не найдена":"Local model not found",
+    "Готов к локальному диалогу":"Ready for a local chat","Проверьте наличие локального runtime и файла модели в каталоге приложения.":"Check that the local runtime and model file are present in the application folder.",
+    "ИИ подключён":"AI connected","Ожидает настройки ИИ":"Waiting for AI configuration","Готов к диалогу":"Ready to chat",
+    "Укажите настройки совместимого ИИ-сервера в окружении Windows.":"Configure a compatible AI server in the Windows environment."
   };
   let uiLocale = "ru";
   const t = value => uiLocale === "en" ? (TRANSLATIONS[value] || value) : value;
@@ -222,27 +237,27 @@
           const mb = value => value == null ? "не определено" : (Math.round(value / 1024) + " ГБ");
           const gbFromBytes = value => value == null ? "не определено" : ((value / (1024 ** 3)).toFixed(1) + " ГБ");
           hardwareDetails.textContent = [
-            "ОС: " + (h.os_name || "не определено") + " " + (h.os_version || ""),
-            "Архитектура: " + (h.architecture || "не определено"),
-            "Логических процессоров: " + (h.cpu_cores ?? "не определено"),
-            "ОЗУ: " + mb(h.ram_total_mb) + " (доступно " + mb(h.ram_available_mb) + ")",
-            "Свободно на диске: " + mb(h.disk_free_mb),
-            "Видеокарта: " + (h.gpu_name || "пока не определена"),
-            "Видеопамять: " + mb(h.gpu_vram_mb),
-            "Графические адаптеры: " + (Array.isArray(h.gpu_adapters)
+            t("ОС: ") + (h.os_name || "не определено") + " " + (h.os_version || ""),
+            t("Архитектура: ") + (h.architecture || "не определено"),
+            t("Логических процессоров: ") + (h.cpu_cores ?? "не определено"),
+            t("ОЗУ: ") + mb(h.ram_total_mb) + t(" (доступно ") + mb(h.ram_available_mb) + ")",
+            t("Свободно на диске: ") + mb(h.disk_free_mb),
+            t("Видеокарта: ") + (h.gpu_name || "пока не определена"),
+            t("Видеопамять: ") + mb(h.gpu_vram_mb),
+            t("Графические адаптеры: ") + (Array.isArray(h.gpu_adapters)
               ? (h.gpu_adapters.length
                 ? h.gpu_adapters.map(adapter => {
                     const budget = adapter.local_memory_budget_bytes == null
                       ? "локальный budget не определён"
-                      : "локальный budget " + gbFromBytes(adapter.local_memory_budget_bytes)
-                        + ", использование приложением " + gbFromBytes(adapter.local_memory_usage_bytes);
+                      : t("локальный budget ") + gbFromBytes(adapter.local_memory_budget_bytes)
+                        + t(", использование приложением ") + gbFromBytes(adapter.local_memory_usage_bytes);
                     return adapter.name + (adapter.software ? " (программный)" : "")
                       + " — " + budget;
                   }).join("; ")
                 : "не обнаружены")
               : "детектор недоступен или не включён в сборку"),
-            "Инструкции CPU: " + (h.cpu_features ? Array.from(h.cpu_features).join(", ") : "пока не определены"),
-            "Состояние ИИ: " + (status?.mode || "не определено"),
+            t("Инструкции CPU: ") + (h.cpu_features ? Array.from(h.cpu_features).join(", ") : "пока не определены"),
+            t("Состояние ИИ: ") + (status?.mode || "не определено"),
             "Модель: " + (status?.model || "не выбрана"),
             "Автоматическая загрузка модели и самопроизвольное переключение режима не выполняются."
           ].join("\n");
