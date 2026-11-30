@@ -11,7 +11,7 @@
   const TRANSLATIONS = {
     "Личный помощник":"Personal assistant","＋ Новый чат":"＋ New chat","РАБОТА":"WORKSPACE",
     "История чатов":"Chat history","Плагины":"Plugins","Инструменты":"Tools","Настройки":"Settings",
-    "Локальное приложение":"Local application","Новый диалог":"New chat","Локальная основа":"Local runtime",
+    "Локальное приложение":"Local application","Новый диалог":"New chat","Локальная основа":"Local runtime","Подключение к Ивану…":"Connecting to Ivan…","Ошибка связи":"Connection error",
     "Я Иван.":"I'm Ivan.","Пока я только начинаю. Будем постепенно добавлять мне новые способности.":"I'm just getting started. We'll add new capabilities step by step.",
     "Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.":"First, we'll learn to communicate and perform simple tasks. More capabilities will arrive with plugins.",
     "Напишите Ивану сообщение...":"Write a message to Ivan...","Сообщение":"Message","Прикрепить файл":"Attach file",
@@ -43,7 +43,7 @@
     document.documentElement.lang = uiLocale;
     document.title = uiLocale === "en" ? "Ivan" : "Иван";
     const set = (selector, value) => { const node = document.querySelector(selector); if (node) node.textContent = t(value); };
-    set(".brand span","Личный помощник"); set(".new-chat","＋ Новый чат"); set(".nav-caption","РАБОТА"); set(".offline-indicator span","Локальное приложение");
+    set(".brand span","Личный помощник"); set(".new-chat","＋ Новый чат"); set(".nav-caption","РАБОТА"); set(".offline-indicator span","Локальное приложение"); set(".status-pill span","Локальная основа");
     document.querySelectorAll(".nav-item[data-panel]").forEach(node => {
       const value = ({chats:"История чатов",plugins:"Плагины",tools:"Инструменты",settings:"Настройки"})[node.dataset.panel];
       const icon = node.querySelector("span");
@@ -166,32 +166,32 @@
             const row = document.createElement("div"); row.className = "model-row";
             const details = document.createElement("div"); details.className = "model-details";
             const name = document.createElement("strong"); name.textContent = model.name;
-            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " ГБ · " + model.license + " · " + (model.installed ? "Файл найден · проверка SHA-256 при выборе" : "Не установлена") + (model.selected ? " · Выбрана" : "");
+            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " GB · " + model.license + " · " + (model.installed ? t("Файл найден · проверка SHA-256 при выборе") : t("Не установлена")) + (model.selected ? " · " + t("Выбрана") : "");
             details.append(name, meta); row.appendChild(details);
             const actions = document.createElement("div"); actions.className = "model-actions";
             if (!model.installed) {
-              const download = document.createElement("button"); download.type = "button"; download.textContent = "Загрузить";
+              const download = document.createElement("button"); download.type = "button"; download.textContent = t("Загрузить");
               download.addEventListener("click", async () => {
                 const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
                 const accepted = window.confirm("Загрузить " + model.name + "?\\nРазмер: " + size + " ГБ\\nЛицензия: " + model.license + "\\nИсточник: " + model.source + "\\n\\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
                 if (!accepted) return;
                 const result = await api.start_model_download(model.id);
-                modelStatus.textContent = result.ok ? "Загрузка запущена." : result.error;
+                modelStatus.textContent = result.ok ? t("Загрузка запущена.") : result.error;
                 refreshModels();
               }); actions.appendChild(download);
             } else {
-              const choose = document.createElement("button"); choose.type = "button"; choose.textContent = model.selected ? "Отключить" : "Выбрать";
+              const choose = document.createElement("button"); choose.type = "button"; choose.textContent = model.selected ? t("Отключить") : t("Выбрать");
               choose.addEventListener("click", async () => {
                 const result = await api.select_model(model.selected ? null : model.id);
-                modelStatus.textContent = result.ok ? "Выбор сохранён. Перезапустите Ивана, чтобы применить модель." : result.error;
+                modelStatus.textContent = result.ok ? t("Выбор сохранён. Перезапустите Ивана, чтобы применить модель.") : result.error;
                 refreshModels();
               }); actions.appendChild(choose);
-              const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Удалить";
+              const remove = document.createElement("button"); remove.type = "button"; remove.textContent = t("Удалить");
               remove.disabled = model.selected;
               remove.addEventListener("click", async () => {
                 if (!window.confirm("Удалить файл модели " + model.name + "?")) return;
                 const result = await api.remove_model(model.id);
-                modelStatus.textContent = result.ok ? "Файл модели удалён." : result.error;
+                modelStatus.textContent = result.ok ? t("Файл модели удалён.") : result.error;
                 refreshModels();
               }); actions.appendChild(remove);
             }
@@ -202,14 +202,14 @@
             modelProgress.hidden = false;
             modelProgress.value = download.total ? (download.downloaded / download.total) * 100 : 0;
             modelStatus.textContent = download.message + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " МБ";
-            const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Остановить загрузку";
-            cancel.addEventListener("click", async () => { await api.cancel_model_download(); modelStatus.textContent = "Останавливаю загрузку…"; });
+            const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = t("Остановить загрузку");
+            cancel.addEventListener("click", async () => { await api.cancel_model_download(); modelStatus.textContent = t("Останавливаю загрузку…"); });
             modelStatus.appendChild(cancel);
           } else {
             modelProgress.hidden = true;
-            modelStatus.textContent = download.message || "Загрузки нет.";
+            modelStatus.textContent = t(download.message || "Загрузки нет.");
           }
-        } catch (_) { modelStatus.textContent = "Не удалось получить состояние локальных моделей."; }
+        } catch (_) { modelStatus.textContent = t("Не удалось получить состояние локальных моделей."); }
       }
       refreshModels();
       modelRefreshTimer = window.setInterval(() => {
