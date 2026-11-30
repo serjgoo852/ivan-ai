@@ -94,6 +94,15 @@ jobs:
           }
           "PASS: extracted runtime archive file manifest and clean-PATH launch verified." | Tee-Object -FilePath runtime-build.txt -Append
 
+      - name: Upload runtime dependency diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-runtime-diagnostics
+          path: runtime-dependencies.txt
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload CPU runtime bundle
         uses: actions/upload-artifact@v4
         with:
