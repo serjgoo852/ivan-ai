@@ -37,8 +37,8 @@ def _language_instruction_for_message(message: str) -> str:
     text = str(message or "")
     normalized = text.casefold()
     explicit_targets = (
-        (re.compile(r"(?:по[-\\s]?английск\\w*|на английск\\w*|in english|to english|into english|answer in english|write in english|respond in english)"), "Answer in English."),
-        (re.compile(r"(?:по[-\\s]?русск\\w*|на русском\\w*|in russian|to russian|into russian|answer in russian|write in russian|respond in russian)"), "Отвечай по-русски."),
+        (re.compile(r"(?:по[-\s]?английск\w*|на английск\w*|in english|to english|into english|answer in english|write in english|respond in english)"), "Answer in English."),
+        (re.compile(r"(?:по[-\s]?русск\w*|на русском\w*|in russian|to russian|into russian|answer in russian|write in russian|respond in russian)"), "Отвечай по-русски."),
     )
     matches = [
         (match.start(), instruction)
@@ -48,7 +48,7 @@ def _language_instruction_for_message(message: str) -> str:
     if matches:
         return max(matches, key=lambda item: item[0])[1]
 
-    cyrillic_count = sum("\\u0400" <= char <= "\\u04ff" for char in normalized)
+    cyrillic_count = sum("\u0400" <= char <= "\u04ff" for char in normalized)
     latin_count = sum("a" <= char <= "z" for char in normalized)
     if cyrillic_count >= max(1, latin_count):
         return "Отвечай по-русски."
