@@ -45,6 +45,21 @@ jobs:
           cmake --build llama.cpp/build --config Release --target llama-server --parallel 2
           if ($LASTEXITCODE -ne 0) { throw "llama-server build failed" }
 
+      - name: Diagnose runtime DLL dependencies
+        if: always()
+        shell: pwsh
+        run: |
+          $report = Join-Path $PWD "runtime-dependencies.txt"
+          "BUILD_BIN_CONTENTS" | Out-File $report
+          Get-ChildItem -LiteralPath "$PWD/llama.cpp/build/bin/Release" -Force -ErrorAction SilentlyContinue | Select-Object Name, Length, Mode | Format-Table | Out-String | Add-Content $report
+          "ALL_BUILD_DLLS" | Add-Content $report
+          Get-ChildItem -LiteralPath "$PWD/llama.cpp/build" -Filter "*.dll" -File -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table | Out-String | Add-Content $report
+          "PE_DEPENDENCIES" | Add-Content $report
+          $dumpbin = Get-Command dumpbin.exe -ErrorAction SilentlyContinue
+          if ($dumpbin) { & $dumpbin.Source /dependents "$PWD/llama.cpp/build/bin/Release/llama-server.exe" 2>&1 | Add-Content $report }
+          else { "dumpbin.exe not found on PATH" | Add-Content $report }
+          Get-Content $report
+
       - name: Package and smoke-test runtime bundle
         shell: pwsh
         run: |
@@ -82,3 +97,4 @@ jobs:
             runtime-help.txt
           if-no-files-found: error
           retention-days: 14
+
