@@ -1266,3 +1266,10 @@ Changes committed:
 - Work log checkpoint 0074 commit: `1291e1b009c7c2156fff53c63aeff8af1b40d3e6`.
 
 Next: inspect the workflow triggered by the packaging/workflow commits. Confirm the OpenSSL license lookup succeeds, the ZIP contains both DLLs and license, manifest sizes/SHA-256 validate, and extracted runtime launches with a clean PATH. After that, test actual local server start/health/stop. No ZIP has yet passed; runtime is not ready and must not be integrated into the desktop installer. ASUS X751SA remains untouched; no model download/install occurred. PRIZORA remains stopped.
+
+
+## Checkpoint 0075 — 2026-11-30: smoke test now exercises packaged folder
+
+A code review during runtime build found that the previous smoke test invoked the original build-directory executable, not the copy in the runtime package. Since dependencies are colocated in the package, that would fail to verify the intended deployment layout. Commit `1aa7180aa1ab921ec30edab8705d98169a84f85a` now invokes `runtime/llama-server.exe` under clean PATH and lists both MIT and OpenSSL license files in manifest metadata. Work-log checkpoint 0075 is commit `2a3baf5dc73ec71a7bdb9f256d635f9c608f896f`.
+
+This is a test-target correction only; no successful runtime package has been established. Follow the workflow triggered by the latest commits, then verify archive contents, manifest hashes, clean-PATH launch, and actual local server health/start/stop before installer integration. ASUS X751SA remains untouched and no model was downloaded or installed. PRIZORA remains stopped.
