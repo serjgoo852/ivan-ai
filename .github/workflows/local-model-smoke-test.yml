@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/workflows/local-model-smoke-test.yml"
       - "app/**"
-      - "tests/test_main.py"
+      - "tests/**"
       - "tools/real_model_gui_recording.ps1"
       - "tools/local_provider_smoke.py"
       - "ui/**"
