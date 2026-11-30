@@ -1554,3 +1554,16 @@ Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0
 - Добавлена сохраняемая настройка автоматического выбора языка озвучивания по языку ответа. Указано, что она начнёт действовать после подключения движка.
 - Добавлены frontend contract tests на вызовы API и честное отображение состояния. Реальный TTS не подключён, модели не скачивались, ASUS пользователя не изменялся.
 - CI для нового HEAD должен быть проверен после коммита.
+
+
+## Контрольная точка 0097 — 2026-11-30: повторный CI зелёный, обнаружено расхождение в ответе GUI
+
+- Проверены результаты CI для точного исходного коммита `3566e8b3080b048953d8363def412907d263f6e6`.
+- Basic checks, Windows checks, Windows GUI recording, Windows package и Local Model Smoke завершились успешно. Полный Local Model Smoke job: все шаги завершены success.
+- Windows package artifact: `IvanAI-Setup-3566e8b3080b048953d8363def412907d263f6e6` (21,237,478 bytes) и app folder (25,519,649 bytes). Установка/удаление проверены в чистом CI user location.
+- Local smoke artifact подтвердил Qwen3-1.7B Q4_K_M: 5/5 детерминированных CLI instruction checks; Qwen3-0.6B baseline: 4/5. Кандидат peak working set на CI runner около 1.93 GB. Проверены loopback-only binding, отказ без API key, авторизованный HTTP round-trip, закрытие сервера и LocalLlamaServerProvider.
+- Отдельно проверены GUI evidence: packaged desktop действительно запустился с проверенной Qwen3-1.7B моделью, LocalLlamaServerProvider обработал запрос, окно и дочерний llama-server корректно завершились. Видео и screenshots опубликованы в artifact run 46396050281.
+- КРИТИЧЕСКОЕ ЗАМЕЧАНИЕ: на screenshot `ivan-after-real-chat.png` пользовательский запрос «Ответь только числом: сколько будет 17 + 25?» получил ответ «32», что неверно (ожидается 42). При этом CI GUI workflow проверял только успешное завершение bridge.chat, а не корректность ответа. Отдельный CLI тест того же выражения при temperature=0 прошёл, а GUI использует LocalLlamaServerProvider → OpenAICompatibleChatProvider с temperature=0.7. Причина расхождения пока не доказана; вероятная зона проверки — temperature/sampling и фактический запрос GUI. Не считать качество ответа в GUI подтверждённым.
+- Следующий шаг: добавить точный регрессионный тест «17 + 25 = 42» через реальный LocalLlamaServerProvider при текущих параметрах (temperature=0.7), проверить несколько повторов/детерминированный режим, затем выбрать и проверить безопасную настройку sampling. Усилить GUI smoke так, чтобы проверялось содержимое ответа, а не только факт завершения вызова. Не менять production sampling до получения воспроизводимых результатов.
+- TTS/ASR не подключены. Qwen3-TTS POC не запускался. Никаких изменений или установок на ASUS пользователя не выполнялось.
+- Артефакты: [Windows package](https://github.com/serjgoo852/ivan-ai/actions/runs/46396050146), [Local model smoke + GUI evidence](https://github.com/serjgoo852/ivan-ai/actions/runs/46396050281).
