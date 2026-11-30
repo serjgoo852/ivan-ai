@@ -103,6 +103,25 @@ class FrontendContractTests(unittest.TestCase):
     def test_javascript_avoids_array_at_for_older_webviews(self):
         self.assertNotIn(".at(", self.js)
 
+    def test_ru_en_locale_selector_and_persistence_contract(self):
+        self.assertIn("function applyLocale(locale)", self.js)
+        self.assertIn("function loadLocale()", self.js)
+        self.assertIn("get_ui_locale", self.js)
+        self.assertIn("set_ui_locale", self.js)
+        self.assertIn('["ru","Русский"]', self.js)
+        self.assertIn('["en","Английский"]', self.js)
+        self.assertIn("Interface language", self.js)
+        self.assertIn('document.documentElement.lang = uiLocale', self.js)
+
+    def test_response_language_policy_remains_separate_from_ui_locale(self):
+        localization = (ROOT / "app" / "ivan_ai" / "localization.py").read_text(encoding="utf-8")
+        self.assertIn("SUPPORTED_UI_LOCALES", localization)
+        self.assertIn("get_ui_locale", self.js)
+        self.assertIn("set_ui_locale", self.js)
+        main = (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("language used in the user's latest message", main)
+        self.assertIn("interface language is independent", main)
+
 
 if __name__ == "__main__":
     unittest.main()
