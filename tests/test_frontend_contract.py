@@ -52,6 +52,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("Загрузка файлов пока не подключена", attach.get("title", ""))
         self.assertIn("<svg", self.html)
         self.assertNotIn("micButton", self.html)
+        self.assertNotIn('$("micButton")', self.js)
 
     def test_assets_are_local_and_present(self):
         self.assertFalse(self.parser.external_urls)
