@@ -8,7 +8,60 @@
   let modelRefreshTimer = null;
   const historyList = $("chatHistory"), titleNode = $("topTitle");
   const STORAGE_KEY = "ivan-ai.chat-state.v1";
-  const WELCOME = '<div class="welcome" id="welcome"><div class="welcome-mark">И</div><h1>Я Иван.</h1><p>Пока я только начинаю. Будем постепенно добавлять мне новые способности.</p><div class="starter-note"><span class="spark">✳</span><span>Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.</span></div></div>';
+  const TRANSLATIONS = {
+    "Личный помощник":"Personal assistant","＋ Новый чат":"＋ New chat","РАБОТА":"WORKSPACE",
+    "История чатов":"Chat history","Плагины":"Plugins","Инструменты":"Tools","Настройки":"Settings",
+    "Локальное приложение":"Local application","Новый диалог":"New chat","Локальная основа":"Local runtime",
+    "Я Иван.":"I'm Ivan.","Пока я только начинаю. Будем постепенно добавлять мне новые способности.":"I'm just getting started. We'll add new capabilities step by step.",
+    "Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.":"First, we'll learn to communicate and perform simple tasks. More capabilities will arrive with plugins.",
+    "Напишите Ивану сообщение...":"Write a message to Ivan...","Сообщение":"Message","Прикрепить файл":"Attach file",
+    "Загрузка файлов пока не подключена":"File uploads are not available yet","Отправить":"Send",
+    "Иван будет работать локально и сможет выходить в интернет, когда он доступен.":"Ivan runs locally and can access the internet when available.",
+    "Настройки оболочки":"Application settings","История диалогов сохраняется локально. Подключение ИИ определяется текущей конфигурацией и показывается в строке состояния. Голосовой ввод и озвучивание пока не подключены.":"Chat history is stored locally. AI connectivity depends on the current configuration and is shown in the status bar. Voice input and speech output are not available yet.",
+    "Плагины пока не подключены.":"Plugins are not connected yet.","Здесь появится каталог, установка, разрешения и управление модулями. Устанавливать неизвестные плагины автоматически Иван не будет.":"A catalog, installation, permissions and module management will appear here. Ivan will not automatically install unknown plugins.",
+    "Базовые инструменты ещё разрабатываются.":"Core tools are still in development.","В будущих этапах появятся безопасное открытие выбранных папок и приложений, а также интернет-действия. Сейчас системные команды не выполняются.":"Future releases will add safe access to selected folders and apps, as well as web actions. System commands are not executed yet.",
+    "Характеристики компьютера":"Computer specifications","Получение локальных данных…":"Loading local information…","Локальные модели":"Local models",
+    "Загрузка начинается только после вашего подтверждения. Размер и лицензия показаны до скачивания; файл проверяется по SHA-256.":"Downloads start only after your confirmation. Size and licence are shown before downloading; files are verified with SHA-256.",
+    "Ожидаю подключения к настольной версии.":"Waiting for the desktop app connection.","Компактный вид сообщений":"Compact message layout",
+    "Выберите язык интерфейса":"Interface language","Русский":"Russian","Английский":"English",
+    "Удалить диалог":"Delete chat","Голосовой ввод появится на отдельном этапе":"Voice input will be added in a later phase",
+    "Ожидаю подключения к Ивану":"Waiting for Ivan to connect","Иван думает…":"Ivan is thinking…","Обрабатываю запрос…":"Processing your request…",
+    "Связь с приложением недоступна.":"The application connection is unavailable.","Не удалось получить ответ от ИИ-сервера.":"Could not get a response from the AI server.",
+    "Не удалось связаться с Иваном.":"Could not connect to Ivan.","Ошибка связи":"Connection error","Ошибка запроса":"Request error","Ошибка подключения":"Connection error",
+    "История только в текущем сеансе":"History is available for this session only","Управление моделями доступно в настольной версии.":"Model management is available in the desktop app.",
+    "Файл найден · проверка SHA-256 при выборе":"File found · SHA-256 verified when selected","Не установлена":"Not installed","Выбрана":"Selected",
+    "Загрузить":"Download","Отключить":"Disable","Выбрать":"Select","Удалить":"Remove","Остановить загрузку":"Cancel download",
+    "Останавливаю загрузку…":"Stopping download…","Загрузки нет.":"No active download.","Не удалось получить состояние локальных моделей.":"Could not retrieve local model status.",
+    "Загрузка запущена.":"Download started.","Выбор сохранён. Перезапустите Ивана, чтобы применить модель.":"Selection saved. Restart Ivan to apply the model.",
+    "Файл модели удалён.":"Model file removed.","Сведения о компьютере пока недоступны.":"Computer information is not available yet.",
+    "Детектор оборудования доступен только в настольной версии.":"Hardware detection is available only in the desktop app."
+  };
+  let uiLocale = "ru";
+  const t = value => uiLocale === "en" ? (TRANSLATIONS[value] || value) : value;
+  function applyLocale(locale) {
+    uiLocale = locale === "en" ? "en" : "ru";
+    document.documentElement.lang = uiLocale;
+    document.title = uiLocale === "en" ? "Ivan" : "Иван";
+    const set = (selector, value) => { const node = document.querySelector(selector); if (node) node.textContent = t(value); };
+    set(".brand span","Личный помощник"); set(".new-chat","＋ Новый чат"); set(".nav-caption","РАБОТА"); set(".offline-indicator span","Локальное приложение");
+    document.querySelectorAll(".nav-item[data-panel]").forEach(node => {
+      const value = ({chats:"История чатов",plugins:"Плагины",tools:"Инструменты",settings:"Настройки"})[node.dataset.panel];
+      const icon = node.querySelector("span");
+      if (value) node.replaceChildren(...(icon ? [icon.cloneNode(true),document.createTextNode(" "+t(value))] : [document.createTextNode(t(value))]));
+    });
+    const field = $("messageInput"); if (field) { field.placeholder=t("Напишите Ивану сообщение..."); field.setAttribute("aria-label",t("Сообщение")); }
+    const attach=$("attachButton"); if(attach){attach.setAttribute("aria-label",t("Прикрепить файл"));attach.title=t("Загрузка файлов пока не подключена");}
+    const send=form.querySelector('button[type="submit"]'); if(send)send.setAttribute("aria-label",t("Отправить"));
+    const hint=document.querySelector(".composer-hint"); if(hint)hint.textContent=t("Иван будет работать локально и сможет выходить в интернет, когда он доступен.");
+    renderHistory();
+    if(document.querySelector('.nav-item[data-panel="settings"].active')) activatePanel("settings");
+    else if(document.querySelector('.nav-item[data-panel="plugins"].active')) activatePanel("plugins");
+    else if(document.querySelector('.nav-item[data-panel="tools"].active')) activatePanel("tools");
+    else renderChat();
+  }
+  async function loadLocale(){try{const api=window.pywebview?.api;applyLocale(api?.get_ui_locale?await api.get_ui_locale():"ru");}catch(_){applyLocale("ru");}}
+
+  const welcomeMarkup = () => '<div class="welcome" id="welcome"><div class="welcome-mark">И</div><h1>'+t("Я Иван.")+'</h1><p>'+t("Пока я только начинаю. Будем постепенно добавлять мне новые способности.")+'</p><div class="starter-note"><span class="spark">✳</span><span>'+t("Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.")+'</span></div></div>';
   const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const initial = () => ({ chats: [], activeId: null, compact: false });
   let state = initial();
@@ -29,7 +82,7 @@
   function markBridgeReady() {
     bridgeReady = Boolean(window.pywebview?.api?.chat);
     if (sendButton) sendButton.disabled = !bridgeReady;
-    if (bridgeReady) refreshBridgeStatus();
+    if (bridgeReady) { refreshBridgeStatus(); loadLocale(); }
   }
   if (sendButton) sendButton.disabled = true;
   window.addEventListener("pywebviewready", markBridgeReady);
@@ -39,7 +92,7 @@
     historyList.replaceChildren();
     state.chats.slice().reverse().forEach(chat => {
       const row = document.createElement("div"); row.className = "history-row" + (chat.id === state.activeId ? " selected" : "");
-      const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = chat.title || "Новый диалог"; open.title = open.textContent;
+      const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = chat.title || t("Новый диалог"); open.title = open.textContent;
       open.addEventListener("click", () => { state.activeId = chat.id; persist(); renderChat(); renderHistory(); activatePanel("chats"); });
       const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-delete"; remove.textContent = "×"; remove.setAttribute("aria-label", "Удалить диалог");
       remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = (state.chats.length ? state.chats[state.chats.length - 1].id : null); persist(); renderChat(); renderHistory(); });
@@ -50,7 +103,7 @@
     conversation.replaceChildren();
     const chat = activeChat();
     titleNode.textContent = chat?.title || "Новый диалог";
-    if (!chat || !chat.messages.length) { conversation.innerHTML = WELCOME; return; }
+    if (!chat || !chat.messages.length) { conversation.innerHTML = welcomeMarkup(); return; }
     chat.messages.forEach(message => addMessage(message.text, message.role, false));
     conversation.scrollTop = conversation.scrollHeight;
   }
@@ -61,41 +114,41 @@
     if (scroll) conversation.scrollTop = conversation.scrollHeight;
   }
   function createChat() {
-    const chat = { id: makeId(), title: "Новый диалог", messages: [] };
+    const chat = { id: makeId(), title: t("Новый диалог"), messages: [] };
     state.chats.push(chat); state.activeId = chat.id; persist(); renderHistory(); renderChat(); activatePanel("chats"); input.value = ""; input.focus();
   }
   function activatePanel(name) {
     if (modelRefreshTimer !== null) { window.clearInterval(modelRefreshTimer); modelRefreshTimer = null; }
     document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.classList.toggle("active", item.dataset.panel === name));
     historyList.hidden = name !== "chats";
-    titleNode.textContent = ({chats:"История чатов", plugins:"Плагины", tools:"Инструменты", settings:"Настройки"})[name] || "Иван";
+    titleNode.textContent = ({chats:t("История чатов"), plugins:t("Плагины"), tools:t("Инструменты"), settings:t("Настройки")})[name] || "Иван";
     if (name === "chats") { renderChat(); return; }
     conversation.replaceChildren();
     const panel = document.createElement("div"); panel.className = "feature-panel";
     const heading = document.createElement("h1"); heading.textContent = titleNode.textContent; panel.appendChild(heading);
     const description = document.createElement("p");
     const sections = {
-      plugins: ["Плагины пока не подключены.", "Здесь появится каталог, установка, разрешения и управление модулями. Устанавливать неизвестные плагины автоматически Иван не будет."],
-      tools: ["Базовые инструменты ещё разрабатываются.", "В будущих этапах появятся безопасное открытие выбранных папок и приложений, а также интернет-действия. Сейчас системные команды не выполняются."],
-      settings: ["Настройки оболочки", "История диалогов сохраняется локально. Подключение ИИ определяется текущей конфигурацией и показывается в строке состояния. Голосовой ввод и озвучивание пока не подключены."]
+      plugins: [t("Плагины пока не подключены."), t("Здесь появится каталог, установка, разрешения и управление модулями. Устанавливать неизвестные плагины автоматически Иван не будет.")],
+      tools: [t("Базовые инструменты ещё разрабатываются."), t("В будущих этапах появятся безопасное открытие выбранных папок и приложений, а также интернет-действия.")],
+      settings: [t("Настройки оболочки"), t("История диалогов сохраняется локально. Подключение ИИ определяется текущей конфигурацией и показывается в строке состояния. Голосовой ввод и озвучивание пока не подключены.")]
     };
     (sections[name] || ["Раздел готовится.", ""]) .forEach((text, index) => { if (!index) heading.textContent = text; else description.textContent = text; });
     panel.appendChild(description);
     if (name === "settings") {
-      const hardwareCard = document.createElement("section");
+      const localeLabel=document.createElement("label"); localeLabel.className="setting-row"; localeLabel.textContent=t("Выберите язык интерфейса");\n      const localeSelect=document.createElement("select"); localeSelect.className="locale-select"; localeSelect.setAttribute("aria-label",t("Выберите язык интерфейса"));\n      [["ru","Русский"],["en","Английский"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=t(label);localeSelect.appendChild(option);});\n      localeSelect.value=uiLocale; localeSelect.addEventListener("change",async()=>{const next=localeSelect.value;try{const result=await window.pywebview?.api?.set_ui_locale?.(next);if(result&&result.ok===false)throw new Error("save failed");applyLocale(next);}catch(_){localeSelect.value=uiLocale;}}); panel.append(localeLabel,localeSelect);\n      const hardwareCard = document.createElement("section");
       hardwareCard.className = "hardware-card";
       const hardwareTitle = document.createElement("h2");
-      hardwareTitle.textContent = "Характеристики компьютера";
+      hardwareTitle.textContent = t("Характеристики компьютера");
       const hardwareDetails = document.createElement("p");
-      hardwareDetails.textContent = "Получение локальных данных…";
+      hardwareDetails.textContent = t("Получение локальных данных…");
       hardwareCard.append(hardwareTitle, hardwareDetails);
       panel.appendChild(hardwareCard);
       const modelCard = document.createElement("section");
       modelCard.className = "hardware-card model-manager";
-      const modelHeading = document.createElement("h2"); modelHeading.textContent = "Локальные модели";
-      const modelIntro = document.createElement("p"); modelIntro.textContent = "Загрузка начинается только после вашего подтверждения. Размер и лицензия показаны до скачивания; файл проверяется по SHA-256.";
+      const modelHeading = document.createElement("h2"); modelHeading.textContent = t("Локальные модели");
+      const modelIntro = document.createElement("p"); modelIntro.textContent = t("Загрузка начинается только после вашего подтверждения. Размер и лицензия показаны до скачивания; файл проверяется по SHA-256.");
       const modelList = document.createElement("div"); modelList.className = "model-list";
-      const modelStatus = document.createElement("p"); modelStatus.className = "model-status"; modelStatus.textContent = "Ожидаю подключения к настольной версии.";
+      const modelStatus = document.createElement("p"); modelStatus.className = "model-status"; modelStatus.textContent = t("Ожидаю подключения к настольной версии.");
       const modelProgress = document.createElement("progress"); modelProgress.max = 100; modelProgress.value = 0; modelProgress.hidden = true;
       modelCard.append(modelHeading, modelIntro, modelList, modelProgress, modelStatus);
       panel.appendChild(modelCard);
@@ -196,7 +249,7 @@
       const label = document.createElement("label"); label.className = "setting-row";
       const check = document.createElement("input"); check.type = "checkbox"; check.checked = !!state.compact;
       check.addEventListener("change", () => { state.compact = check.checked; document.body.classList.toggle("compact-messages", state.compact); persist(); });
-      label.append(check, document.createTextNode(" Компактный вид сообщений")); panel.appendChild(label);
+      label.append(check, document.createTextNode(" "+t("Компактный вид сообщений"))); panel.appendChild(label);
       document.body.classList.toggle("compact-messages", !!state.compact);
     }
     conversation.appendChild(panel);
@@ -240,6 +293,7 @@
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
   $("micButton").addEventListener("click", () => setStatus("Голосовой ввод появится на отдельном этапе"));
   if (state.activeId && !activeChat()) state.activeId = null;
+  applyLocale("ru");
   if (!state.activeId && state.chats.length) state.activeId = state.chats[state.chats.length - 1].id;
   renderHistory(); renderChat(); setStatus("Подключение к Ивану…");
 })();
