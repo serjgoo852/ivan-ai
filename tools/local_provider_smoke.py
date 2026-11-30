@@ -58,6 +58,70 @@ def main() -> int:
         print("PASS: LocalLlamaServerProvider started llama-server and completed an authenticated local chat request.")
         print(f"Arithmetic response: {arithmetic_answer}")
 
+        # Reproduce the exact arithmetic prompt used by the packaged GUI.
+        # Sweep sampling temperatures against the same running, authenticated local server.
+        from urllib.request import Request, urlopen
+
+        gui_messages = [
+            {
+                "role": "system",
+                "content": (
+                    "Reply in the language used in the user's latest message, "
+                    "unless the user explicitly requests another language. "
+                    "The application interface language is independent and must "
+                    "not determine the reply language. Never change application "
+                    "language settings because of a message."
+                ),
+            },
+            {
+                "role": "user",
+                "content": "Ответь только числом: сколько будет 17 + 25?",
+            },
+        ]
+        low_temperature_passes = 0
+        for temperature in (0.0, 0.2, 0.7):
+            for repetition in range(1, 4):
+                payload = json.dumps({
+                    "model": "local-model",
+                    "messages": gui_messages,
+                    "temperature": temperature,
+                    "max_tokens": 48,
+                }).encode("utf-8")
+                request = Request(
+                    provider._base_url + "/v1/chat/completions",
+                    data=payload,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + provider._api_key,
+                    },
+                    method="POST",
+                )
+                with urlopen(request, timeout=120) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                answer = str(result["choices"][0]["message"]["content"]).strip()
+                passed = "42" in answer and "32" not in answer
+                if temperature == 0.0 and passed:
+                    low_temperature_passes += 1
+                transcript.append({
+                    "case": "gui_arithmetic_temperature_probe",
+                    "temperature": temperature,
+                    "repetition": repetition,
+                    "messages": gui_messages,
+                    "assistant": answer,
+                    "expected_42": passed,
+                })
+                print(
+                    f"GUI arithmetic probe temperature={temperature}, "
+                    f"run={repetition}: {'PASS' if passed else 'MISMATCH'}; "
+                    f"answer={answer!r}"
+                )
+        if low_temperature_passes != 3:
+            raise RuntimeError(
+                "The exact GUI arithmetic prompt did not return 42 in all "
+                f"three temperature=0 runs ({low_temperature_passes}/3)."
+            )
+        print("PASS: exact packaged-GUI arithmetic prompt returned 42 in 3/3 temperature=0 runs.")
+
         conversation = [
             {
                 "role": "user",
