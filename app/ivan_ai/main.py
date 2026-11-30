@@ -7,6 +7,8 @@ import threading
 
 from .hardware import detect_hardware
 from .data_paths import get_managed_data_root
+from .model_manager import ModelManager
+from .model_manifest import MODEL_CANDIDATES
 
 from .providers import (
     ChatProviderError,
@@ -59,6 +61,31 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
     }
     local_context_requested = bool(source.get(LOCAL_CONTEXT_SIZE_ENV, "").strip())
     if not any(local_values.values()) and not local_context_requested:
+        managed_root = (
+            Path(data_root) if data_root is not None
+            else Path(source[DATA_ROOT_ENV]).expanduser() if source.get(DATA_ROOT_ENV, "").strip()
+            else get_managed_data_root()
+        )
+        selection_file = managed_root / "selected-model.json"
+        runtime = APP_ROOT / "_internal" / "local-model" / "llama-server.exe"
+        if not runtime.is_file():
+            runtime = APP_ROOT / "local-model" / "llama-server.exe"
+        try:
+            import json
+            selection = json.loads(selection_file.read_text(encoding="utf-8"))
+            model_id = selection.get("model_id")
+            spec = MODEL_CANDIDATES.get(model_id)
+        except (OSError, ValueError, AttributeError):
+            spec = None
+        if spec is not None and runtime.is_file():
+            return LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=managed_root / spec.filename,
+                managed_root=managed_root,
+                model_sha256=spec.sha256,
+                runtime_root=runtime.parent,
+                context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048")),
+            )
         return OpenAICompatibleChatProvider(environ=source)
     if not all(local_values.values()):
         raise ChatProviderError(
@@ -92,12 +119,31 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
 
 
 class IvanBridge:
-    def __init__(self, chat_provider=None):
+    def __init__(self, chat_provider=None, model_manager=None):
         self.chat_provider = (
             chat_provider if chat_provider is not None else create_chat_provider()
         )
         self._close_lock = threading.Lock()
         self._closed = False
+        self.model_manager = model_manager if model_manager is not None else ModelManager()
+
+    def model_catalog(self) -> dict[str, object]:
+        return self.model_manager.catalog()
+
+    def start_model_download(self, model_id: str) -> dict[str, object]:
+        return self.model_manager.start_download(str(model_id))
+
+    def model_download_status(self) -> dict[str, object]:
+        return self.model_manager.download_status()
+
+    def cancel_model_download(self) -> dict[str, object]:
+        return self.model_manager.cancel_download()
+
+    def select_model(self, model_id: str | None) -> dict[str, object]:
+        return self.model_manager.select(model_id)
+
+    def remove_model(self, model_id: str) -> dict[str, object]:
+        return self.model_manager.remove(str(model_id))
 
     def app_status(self) -> dict[str, object]:
         _write_diagnostic("IvanBridge.app_status invoked.")
