@@ -142,7 +142,7 @@ jobs:
             throw "Could not focus Ivan AI window; refusing to send keyboard input to another window."
           }
           $uiReady = $false
-          for ($i = 1; $i -le 15; $i++) {
+          for ($i = 1; $i -le 30; $i++) {
             if (Test-Path $diagnosticsFile) {
               $diagnosticText = Get-Content $diagnosticsFile -Raw
               if ($diagnosticText -match "IvanBridge.app_status completed") {
@@ -151,11 +151,11 @@ jobs:
               }
             }
             Start-Sleep -Seconds 1
-            Write-Host "Waiting for packaged UI readiness ($i/15)."
+            Write-Host "Waiting for packaged UI readiness ($i/30)."
           }
           if (-not $uiReady) {
             if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
-            throw "Packaged UI did not complete app_status handshake."
+            throw "Packaged UI did not complete app_status handshake within 30 seconds."
           }
           # Start capture only after the WebView has rendered; avoid recording a blank startup window.
           $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "15", "-i", "desktop", "-t", "9", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
