@@ -1850,3 +1850,22 @@ Packaged GUI artifact `15391360220` скачан и осмотрен. Реаль
 Вывод: арифметика с историей, RU/EN switching и recall подтверждены на настоящей локальной модели через IvanBridge; packaged GUI E2E подтверждён на свежем запросе. После успешного package gate перейти к аудиту панели «Настройки», начиная с уже реализованных UI locale, voice capabilities/settings, hardware diagnostics и local model manager. Не создавать дубликаты существующих элементов; проверить реальные backend contracts и ошибки состояния.
 
 ASUS пользователя не менялся. TTS/ASR не подключены. Другие проекты не затрагивались.
+
+
+## 2026-12-01 — checkpoint 0104: package/installer gate passed; settings audit begins
+
+Windows Package run `46441181061` завершился SUCCESS. Все шаги прошли: сборка llama.cpp CPU server, сборка Windows application folder, DXGI GPU probe, bundle runtime, проверка packaged files, Inno Setup, сборка installer и clean install/uninstall в чистом пользовательском расположении. Artifacts:
+- Installer ZIP artifact ID `15391130590`, размер 21,242,084 bytes; архив скачан и проверен, содержит `IvanAI-Setup.exe` (21,791,951 bytes).
+- Windows folder artifact ID `15391215536`, размер 25,520,475 bytes.
+
+Real Model Smoke run `46441208835` — SUCCESS; его artifacts `15391045562` (smoke transcript) и `15391360220` (packaged GUI) проверены. Default IvanBridge с/без истории, русский и английский prompt с историей — 42 в 3/3; RU → EN → RU + recall — 4/4; packaged desktop на Qwen3-1.7B ответил 42 и штатно закрыл локальный server. Подробные результаты в checkpoint 0103.
+
+Basic Checks `46443052849` — SUCCESS. Windows Checks `46443052860` на момент записи ещё выполняются; предыдущий run `46441468498` — SUCCESS.
+
+Переход к аудиту панели «Настройки» разрешён после зелёных real-model и package gates. Уже реализованные элементы, которые надо проверить без дублирования:
+1. UI locale RU/EN с сохранением через bridge;
+2. voice/speech capabilities и voice settings contract — сам TTS/ASR engine пока не подключён;
+3. hardware diagnostics;
+4. local model manager: каталог, подтверждение перед загрузкой, отображение размера/лицензии/источника, SHA-256 verification, выбор/отключение/удаление модели, progress/cancel.
+Начать с полного чтения UI handlers, bridge API, тестов и CSS; проверить корректность состояний/ошибок и локализацию. Не добавлять декоративные или недействующие controls. Не устанавливать программу на ASUS X751SA и не выполнять действия на ПК пользователя без отдельного согласия.
+
