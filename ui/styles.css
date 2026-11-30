@@ -33,3 +33,17 @@
 
 /* Voice preferences: show only settings backed by the desktop bridge. */
 .voice-settings{margin-top:18px}.voice-settings>p{margin:0 0 10px}.voice-auto-language{margin:12px 0 0;align-items:flex-start;line-height:1.6}.voice-auto-language input{margin-top:3px;flex:0 0 auto}.voice-auto-language input:disabled{opacity:.55}
+
+
+/* Compact, ChatGPT-like settings layout: consistent alignment and shorter cards. */
+.settings-panel{width:min(700px,100%);padding:22px}
+.settings-panel .setting-row{margin-top:14px}
+.settings-panel .locale-select{margin:8px 0 16px}
+.settings-panel .hardware-card{margin-top:14px;padding:14px}
+.settings-panel .hardware-card h2{margin-bottom:8px}
+.settings-panel .hardware-card p{line-height:1.55}
+.settings-panel .model-manager{margin-top:14px}
+.settings-panel .model-list{gap:8px;margin:10px 0}
+.settings-panel .model-row{padding:10px}
+.settings-panel .model-status{margin:8px 0 0}
+@media(max-width:700px){.settings-panel{padding:16px}}
