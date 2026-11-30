@@ -44,22 +44,18 @@ class UILocaleTests(unittest.TestCase):
 
     def test_chat_policy_uses_latest_user_message_and_keeps_ui_separate(self):
         provider = Mock()
-        provider.complete.return_value = "Bonjour"
+        provider.complete.return_value = "Hello"
         bridge = IvanBridge(chat_provider=provider)
         result = bridge.chat([
-            {"role": "user", "content": "Hello"},
-            {"role": "assistant", "content": "Hi"},
-            {"role": "user", "content": "Bonjour"},
+            {"role": "user", "content": "Привет"},
+            {"role": "assistant", "content": "Здравствуйте"},
+            {"role": "user", "content": "Hello again"},
         ])
-        self.assertEqual(result, {"ok": True, "answer": "Bonjour"})
+        self.assertEqual(result, {"ok": True, "answer": "Hello"})
         sent = provider.complete.call_args.args[0]
-        self.assertEqual(sent[-1], {"role": "user", "content": "Bonjour"})
+        self.assertEqual(sent[-1], {"role": "user", "content": "Hello again"})
         policy = sent[-2]["content"]
-        self.assertEqual(
-            policy,
-            "Отвечай на языке последнего сообщения пользователя, "
-            "если пользователь явно не попросил другой язык.",
-        )
+        self.assertEqual(policy, "Answer in English.")
 
 
 if __name__ == "__main__":
