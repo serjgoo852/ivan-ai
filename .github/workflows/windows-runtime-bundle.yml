@@ -70,7 +70,10 @@ jobs:
       - name: Package and smoke-test runtime bundle
         shell: pwsh
         run: |
-          .\tools\package_local_runtime.ps1 -BuildBin "$PWD/llama.cpp/build/bin/Release" -OutputDir "$PWD/dist/runtime-bundle" -SourceCommit "171527522610996f5f0acf12334e185156ca8f44" | Tee-Object -FilePath runtime-build.txt -Append
+          $opensslRoot = "C:\Program Files\OpenSSL"
+          $opensslLicense = Get-ChildItem -LiteralPath $opensslRoot -File | Where-Object { $_.Name -match "^(LICENSE|COPYING)" } | Select-Object -First 1
+          if (!$opensslLicense) { throw "OpenSSL license file not found in $opensslRoot" }
+          .\tools\package_local_runtime.ps1 -BuildBin "$PWD/llama.cpp/build/bin/Release" -OutputDir "$PWD/dist/runtime-bundle" -SourceCommit "171527522610996f5f0acf12334e185156ca8f44" -OpenSslBin "$opensslRoot\bin" -OpenSslLicense $opensslLicense.FullName | Tee-Object -FilePath runtime-build.txt -Append
           $zip = Join-Path $PWD "dist/runtime-bundle/ivan-llama-server-win-x64-cpu-v1.1.0.zip"
           $verify = Join-Path $PWD "runtime-verify"
           Expand-Archive -LiteralPath $zip -DestinationPath $verify -Force
