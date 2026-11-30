@@ -1826,3 +1826,27 @@ Commits: production fix `855d68aa29d867d91ce5beda867702ba500bd2b7`; test and gat
 Результаты нового smoke/package не считать успешными до фактического завершения и проверки transcript/artifacts. Старый installer artifact `15389432456` собран до изменения порядка system prompt, поэтому он не включает последнее исправление и не должен использоваться как финальный установщик.
 
 Интерфейсные настройки пока не начинаются. ASUS пользователя не менялся; TTS/ASR не подключены; другие проекты не затрагивались.
+
+
+## 2026-12-01 — checkpoint 0103: history fix passes the real Qwen3 gate
+
+Local Model Smoke run `46441208835` завершился SUCCESS на commit `9abc61b5e7c26bd79c2b4547bb9ae0d8c88ab737`. Полный artifact transcript `15391045562` скачан и проверен. Результаты всех обязательных bridge arithmetic вариантов:
+- default IvanBridge без истории: 42, 3/3;
+- default IvanBridge с предыдущими user+assistant сообщениями: 42, 3/3;
+- русский custom system prompt с историей: 42, 3/3;
+- английский custom system prompt с историей: 42, 3/3;
+- default production prompt без истории: 42, 3/3.
+Непрерывный диалог прошёл 4/4: Russian acknowledgement `ПРИНЯТО`, explicit English switch `Good morning.`, switch back to Russian `Белого.`, recall `БЕРЁЗА`.
+
+Packaged GUI artifact `15391360220` скачан и осмотрен. Реальный packaged desktop с Qwen3-1.7B Q4_K_M ответил `42` на `17 + 25`. Diagnostics подтверждают LocalLlamaServerProvider, SHA-256 verified model, system role перед user (`system,user`), temperature 0.0, expected-answer assertion passed, IvanBridge.close, app exit code 0 и штатное завершение child llama-server. Screenshot после ответа проверен: вопрос справа, ответ 42 слева ниже, status «Локальная модель готова». Это GitHub-hosted Windows runner, не физический ASUS.
+
+Проверки:
+- Local Model Smoke `46441208835` — SUCCESS.
+- Basic Checks `46441209004` — SUCCESS.
+- Basic Checks на последнем docs commit `46441468475` — SUCCESS.
+- Windows Checks `46441468498` — SUCCESS.
+- Windows Package `46441181061` на момент записи ещё выполняется; ожидается clean install/uninstall и новый installer artifact.
+
+Вывод: арифметика с историей, RU/EN switching и recall подтверждены на настоящей локальной модели через IvanBridge; packaged GUI E2E подтверждён на свежем запросе. После успешного package gate перейти к аудиту панели «Настройки», начиная с уже реализованных UI locale, voice capabilities/settings, hardware diagnostics и local model manager. Не создавать дубликаты существующих элементов; проверить реальные backend contracts и ошибки состояния.
+
+ASUS пользователя не менялся. TTS/ASR не подключены. Другие проекты не затрагивались.
