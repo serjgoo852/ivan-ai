@@ -293,7 +293,10 @@ class IvanBridge:
             )
             if last_user_index is not None:
                 last_user_message = str(prepared_messages[last_user_index].get("content", ""))
-                prepared_messages.insert(last_user_index, {
+                # OpenAI-compatible chat templates expect system policy before
+                # conversation history; placing it between assistant and user turns
+                # can distort local model interpretation of the preceding exchange.
+                prepared_messages.insert(0, {
                     "role": "system",
                     "content": self._system_prompt_for_message(last_user_message),
                 })
