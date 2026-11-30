@@ -1,7 +1,9 @@
 param(
     [Parameter(Mandatory = $true)][string]$BuildBin,
     [Parameter(Mandatory = $true)][string]$OutputDir,
-    [Parameter(Mandatory = $true)][string]$SourceCommit
+    [Parameter(Mandatory = $true)][string]$SourceCommit,
+    [Parameter(Mandatory = $true)][string]$OpenSslBin,
+    [Parameter(Mandatory = $true)][string]$OpenSslLicense
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,6 +19,11 @@ if (Test-Path $OutputDir) {
 New-Item -ItemType Directory -Force -Path $runtimeDir | Out-Null
 
 Copy-Item -LiteralPath $server -Destination $runtimeDir
+foreach ($dll in @("libssl-3-x64.dll", "libcrypto-3-x64.dll")) {
+    $dependency = Join-Path $OpenSslBin $dll
+    if (!(Test-Path $dependency -PathType Leaf)) { throw "Required OpenSSL runtime dependency is missing: $dependency" }
+    Copy-Item -LiteralPath $dependency -Destination $runtimeDir
+}
 Get-ChildItem -LiteralPath $BuildBin -Filter "*.dll" -File | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $runtimeDir
 }
@@ -27,6 +34,8 @@ New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
 $rootLicense = Join-Path $repoRoot "LICENSE"
 if (!(Test-Path $rootLicense -PathType Leaf)) { throw "llama.cpp/ggml LICENSE is missing" }
 Copy-Item -LiteralPath $rootLicense -Destination (Join-Path $licenseDir "llama.cpp-and-ggml-MIT.txt")
+if (!(Test-Path $OpenSslLicense -PathType Leaf)) { throw "OpenSSL license file is missing: $OpenSslLicense" }
+Copy-Item -LiteralPath $OpenSslLicense -Destination (Join-Path $licenseDir "OpenSSL-LICENSE.txt")
 
 $oldPath = $env:PATH
 try {
