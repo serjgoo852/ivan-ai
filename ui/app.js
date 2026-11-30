@@ -135,7 +135,11 @@
     (sections[name] || ["Раздел готовится.", ""]) .forEach((text, index) => { if (!index) heading.textContent = text; else description.textContent = text; });
     panel.appendChild(description);
     if (name === "settings") {
-      const localeLabel=document.createElement("label"); localeLabel.className="setting-row"; localeLabel.textContent=t("Выберите язык интерфейса");\n      const localeSelect=document.createElement("select"); localeSelect.className="locale-select"; localeSelect.setAttribute("aria-label",t("Выберите язык интерфейса"));\n      [["ru","Русский"],["en","Английский"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=t(label);localeSelect.appendChild(option);});\n      localeSelect.value=uiLocale; localeSelect.addEventListener("change",async()=>{const next=localeSelect.value;try{const result=await window.pywebview?.api?.set_ui_locale?.(next);if(result&&result.ok===false)throw new Error("save failed");applyLocale(next);}catch(_){localeSelect.value=uiLocale;}}); panel.append(localeLabel,localeSelect);\n      const hardwareCard = document.createElement("section");
+      const localeLabel=document.createElement("label"); localeLabel.className="setting-row"; localeLabel.textContent=t("Выберите язык интерфейса");
+      const localeSelect=document.createElement("select"); localeSelect.className="locale-select"; localeSelect.setAttribute("aria-label",t("Выберите язык интерфейса"));
+      [["ru","Русский"],["en","Английский"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=t(label);localeSelect.appendChild(option);});
+      localeSelect.value=uiLocale; localeSelect.addEventListener("change",async()=>{const next=localeSelect.value;try{const result=await window.pywebview?.api?.set_ui_locale?.(next);if(result&&result.ok===false)throw new Error("save failed");applyLocale(next);}catch(_){localeSelect.value=uiLocale;}}); panel.append(localeLabel,localeSelect);
+      const hardwareCard = document.createElement("section");
       hardwareCard.className = "hardware-card";
       const hardwareTitle = document.createElement("h2");
       hardwareTitle.textContent = t("Характеристики компьютера");
@@ -169,7 +173,12 @@
               const download = document.createElement("button"); download.type = "button"; download.textContent = "Загрузить";
               download.addEventListener("click", async () => {
                 const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
-                const accepted = window.confirm("Загрузить " + model.name + "?\nРазмер: " + size + " ГБ\nЛицензия: " + model.license + "\nИсточник: " + model.source + "\n\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
+                const accepted = window.confirm("Загрузить " + model.name + "?
+Размер: " + size + " ГБ
+Лицензия: " + model.license + "
+Источник: " + model.source + "
+
+Файл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
                 if (!accepted) return;
                 const result = await api.start_model_download(model.id);
                 modelStatus.textContent = result.ok ? "Загрузка запущена." : result.error;
@@ -241,7 +250,8 @@
             "Состояние ИИ: " + (status?.mode || "не определено"),
             "Модель: " + (status?.model || "не выбрана"),
             "Автоматическая загрузка модели и самопроизвольное переключение режима не выполняются."
-          ].join("\n");
+          ].join("
+");
         }).catch(() => { hardwareDetails.textContent = "Не удалось получить сведения о компьютере."; });
       } else {
         hardwareDetails.textContent = "Детектор оборудования доступен только в настольной версии.";
