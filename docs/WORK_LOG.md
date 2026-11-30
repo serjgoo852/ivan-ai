@@ -1420,3 +1420,17 @@ Requirements recorded:
 - Add release tests proving creator UI/API is absent in ordinary mode and developer APIs reject unauthorized access.
 
 Status: SPECIFICATION RECORDED ONLY; NOT IMPLEMENTED OR TESTED. Do not interrupt the active Windows packaging and CPU inference workflows for this feature. Return to architecture/design after current installer/build milestone. Treat this as a future owner-only capability, not a feature already present in the application.
+
+
+## 2026-11-30 — checkpoint 0078: resume Ivan AI, fail-closed model selection
+
+- Пользователь подтвердил временную публикацию репозитория для продолжения работы. Проверка GitHub API: `serjgoo852/ivan-ai` visibility=`public`, default branch `main`; права admin/push подтверждены.
+- Повторно прочитаны проектный журнал, рабочий журнал, Windows package workflow, Inno Setup script, desktop host, model manager, provider implementation and provider-selection tests.
+- Code review выявил опасный сценарий: если пользователь ранее выбрал локальную модель, но сохранённая конфигурация повреждена или runtime отсутствует, приложение незаметно переключалось на OpenAI-compatible provider. Это противоречит требованию не делать скрытый cloud/remote fallback.
+- Исправлено в `app/ivan_ai/main.py`: наличие `selected-model.json` теперь означает обязательный локальный режим; повреждённый выбор, неизвестная модель, отсутствующий runtime или файл модели дают явную ошибку вместо переключения провайдера.
+- Добавлены два regression tests в `tests/test_main.py`: отсутствующий runtime и повреждённый сохранённый выбор должны завершаться fail-closed.
+- Исправлено имя installer artifact в `.github/workflows/windows-package.yml`: удалён лишний обратный слеш перед `${{ github.sha }}`.
+- Изменения: `ccbee5cb79f0385081ac2bdc63d2030a9f3b41a0`, `fd0a0de1391f1f13dd0efdfd106e3d129ca13798`, `0aac8539d56ffdaca018bd0d009ecd779a796f5a`.
+- Проверки после изменений ещё не запускались локально; автоматический package workflow должен стартовать от изменения workflow-файла. Нужно проверить фактический run/job status и логи, затем при необходимости исправить проблемы до выдачи установщика.
+- Не устанавливать приложение и не скачивать модель на ASUS X751SA без отдельного согласия. Не работать над PRIZORA и Android-проектом.
+- После завершения сборки/проверок напомнить владельцу вернуть репозиторий в Private и подтвердить видимость через GitHub API.
