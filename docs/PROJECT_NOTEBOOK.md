@@ -1472,3 +1472,15 @@ Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0
 - Next engineering gate: build an isolated Windows CPU proof-of-concept (not yet a production dependency) for RU/EN sample generation. Measure cold start, time-to-first-audio, real-time factor, peak memory, WAV validity, clipping/silence and abrupt cutoffs. Subjective listening remains required; CI cannot establish that the voice is pleasant.
 - CI regression found on commit e428c45: one frontend contract test expected a single escaped newline while the UI stores a double-escaped sequence. Corrected the test only in commit 55077b9afc984a1ebed4d3916b41241cecf0191b. Basic and Windows workflows for that exact SHA are queued; do not mark green until polled.
 - No ASR/TTS implementation, no new dependencies, no model downloads, no ASUS installation or changes in this checkpoint.
+
+
+## Checkpoint 0089 — 2026-11-30: изолированный стенд Qwen3-TTS CPU
+
+- Предыдущая проверка Windows CI для точного HEAD `747c66c48fe0396c5bf86c8a1216de09f9c81782` завершилась успешно: все 12 шагов Windows job прошли, включая тесты, DXGI GPU probe и импорт desktop host.
+- Добавлен отдельный opt-in стенд `tools/voice_poc/`: сценарий генерации RU/EN WAV на Qwen3-TTS 0.6B CustomVoice, отдельный список зависимостей и инструкция запуска.
+- Стенд не импортируется приложением, не добавлен в основной `requirements.txt`, не включён в установщик и не запускается в обычном CI. Загрузка весов начинается только при явном ручном запуске сценария.
+- Сценарий принудительно использует CPU/float32, сохраняет русскую и английскую WAV-записи и JSON-отчёт с временем загрузки, временем генерации, real-time factor, пиковым RSS, параметрами WAV и простыми проверками аудиомассива.
+- Значение speaker Ryan — только стартовый тестовый голос, а не утверждённый выбор для русского или общей RU/EN персоны.
+- Важно: числовая проверка WAV не определяет естественность речи. Субъективное прослушивание обязательно; CI не заменяет тест на ASUS X751SA.
+- На этом этапе движок не подключён к Ivan AI; ASR, микрофон, воспроизведение, интерфейс и облачные функции не менялись.
+- Ограничение: сам стенд подготовлен, но генерация не запускалась, веса модели не скачивались и качество голоса не подтверждено.
