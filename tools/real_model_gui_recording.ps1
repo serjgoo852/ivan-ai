@@ -43,6 +43,7 @@ try {
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = "42"
+  $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnostics
   Remove-Item $diagnostics -Force -ErrorAction SilentlyContinue
 

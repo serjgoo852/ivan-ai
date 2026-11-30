@@ -266,6 +266,34 @@ class IvanBridge:
             answer = self.chat_provider.complete(prepared_messages)
             expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()
             if expected_answer:
+                system_texts = [
+                    str(item.get("content", ""))
+                    for item in prepared_messages
+                    if isinstance(item, dict) and item.get("role") == "system"
+                ]
+                last_user_text = next(
+                    (
+                        str(item.get("content", ""))
+                        for item in reversed(prepared_messages)
+                        if isinstance(item, dict) and item.get("role") == "user"
+                    ),
+                    "",
+                )
+                local_chat_provider = getattr(self.chat_provider, "_chat_provider", None)
+                _write_diagnostic(
+                    "IvanBridge.chat CI role sequence: "
+                    + ",".join(str(item.get("role", "")) for item in prepared_messages if isinstance(item, dict))
+                )
+                _write_diagnostic(
+                    "IvanBridge.chat CI system prompt: "
+                    + (system_texts[-1] if system_texts else "<missing>")
+                )
+                _write_diagnostic("IvanBridge.chat CI last user message: " + last_user_text)
+                _write_diagnostic(
+                    "IvanBridge.chat CI local sampling temperature: "
+                    + str(getattr(local_chat_provider, "_temperature", "<unknown>"))
+                )
+                _write_diagnostic("IvanBridge.chat CI answer: " + str(answer))
                 if expected_answer.casefold() in str(answer).casefold():
                     _write_diagnostic("IvanBridge.chat CI expected-answer assertion passed.")
                 else:
