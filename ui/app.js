@@ -43,7 +43,7 @@
     " (программный)":" (software)","не обнаружены":"none detected",
     "детектор недоступен или не включён в сборку":"detector unavailable or not included in this build",
     "Инструкции CPU: ":"CPU instructions: ","пока не определены":"not detected yet",
-    "Состояние ИИ: ":"AI status: ","не выбрана":"not selected",
+    "Состояние ИИ: ":"AI status: ","не выбрана":"not selected","Модель: ":"Model: ","Раздел готовится.":"This section is being prepared.","Иван":"Ivan","Удалить диалог":"Delete chat",
     "Автоматическая загрузка модели и самопроизвольное переключение режима не выполняются.":"Models are never downloaded automatically and the mode is never switched without user action.",
     "Не удалось получить сведения о компьютере.":"Could not retrieve computer information.",
     "не определено":"unknown","Локальная модель готова":"Local model ready","Локальная модель не найдена":"Local model not found",
@@ -121,7 +121,7 @@
       const row = document.createElement("div"); row.className = "history-row" + (chat.id === state.activeId ? " selected" : "");
       const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = t(chat.title || "Новый диалог"); open.title = open.textContent;
       open.addEventListener("click", () => { state.activeId = chat.id; persist(); renderChat(); renderHistory(); activatePanel("chats"); });
-      const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-delete"; remove.textContent = "×"; remove.setAttribute("aria-label", "Удалить диалог");
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-delete"; remove.textContent = "×"; remove.setAttribute("aria-label", t("Удалить диалог"));
       remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = (state.chats.length ? state.chats[state.chats.length - 1].id : null); persist(); renderChat(); renderHistory(); });
       row.append(open, remove); historyList.append(row);
     });
@@ -200,7 +200,7 @@
               const download = document.createElement("button"); download.type = "button"; download.textContent = t("Загрузить");
               download.addEventListener("click", async () => {
                 const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
-                const accepted = window.confirm("Загрузить " + model.name + "?\nРазмер: " + size + " " + t("ГБ") + "\nЛицензия: " + model.license + "\nИсточник: " + model.source + "\n\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
+                const accepted = window.confirm(t("Загрузить ") + model.name + t("?\nРазмер: ") + size + " " + t("ГБ") + t("\nЛицензия: ") + model.license + t("\nИсточник: ") + model.source + t("\n\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256."));
                 if (!accepted) return;
                 const result = await api.start_model_download(model.id);
                 modelStatus.textContent = result.ok ? t("Загрузка запущена.") : t(result.error);
@@ -216,9 +216,9 @@
               const remove = document.createElement("button"); remove.type = "button"; remove.textContent = t("Удалить");
               remove.disabled = model.selected;
               remove.addEventListener("click", async () => {
-                if (!window.confirm("Удалить файл модели " + model.name + "?")) return;
+                if (!window.confirm(t("Удалить файл модели ") + model.name + t("?"))) return;
                 const result = await api.remove_model(model.id);
-                modelStatus.textContent = result.ok ? t("Файл модели удалён.") : result.error;
+                modelStatus.textContent = result.ok ? t("Файл модели удалён.") : t(result.error);
                 refreshModels();
               }); actions.appendChild(remove);
             }
