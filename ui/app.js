@@ -30,7 +30,7 @@
     "Не удалось связаться с Иваном.":"Could not connect to Ivan.","Ошибка связи":"Connection error","Ошибка запроса":"Request error","Ошибка подключения":"Connection error",
     "История только в текущем сеансе":"History is available for this session only","Управление моделями доступно в настольной версии.":"Model management is available in the desktop app.",
     "Файл найден · проверка SHA-256 при выборе":"File found · SHA-256 verified when selected","Не установлена":"Not installed","Выбрана":"Selected",
-    "Загрузить":"Download","Отключить":"Disable","Выбрать":"Select","Удалить":"Remove","Остановить загрузку":"Cancel download",
+    "Загрузить":"Download","Загрузить ":"Download ","?\\nРазмер: ":"?\\nSize: ","\\nЛицензия: ":"\\nLicense: ","\\nИсточник: ":"\\nSource: ","\\n\\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.":"\\n\\nThe file will be saved in the Ivan AI user folder and verified with SHA-256.","Удалить файл модели ":"Delete model file ","Отключить":"Disable","Выбрать":"Select","Удалить":"Remove","Остановить загрузку":"Cancel download",
     "Останавливаю загрузку…":"Stopping download…","Загрузки нет.":"No active download.","Не удалось получить состояние локальных моделей.":"Could not retrieve local model status.",
     "Загрузка запущена.":"Download started.","Выбор сохранён. Перезапустите Ивана, чтобы применить модель.":"Selection saved. Restart Ivan to apply the model.",
     "Файл модели удалён.":"Model file removed.","Сведения о компьютере пока недоступны.":"Computer information is not available yet.",
