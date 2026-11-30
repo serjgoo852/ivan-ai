@@ -33,6 +33,10 @@
     "Файл найден · проверка SHA-256 при выборе":"File found · SHA-256 verified when selected","Не установлена":"Not installed","Выбрана":"Selected",
     "Загрузить":"Download","Загрузить ":"Download ","?\\nРазмер: ":"?\\nSize: ","\\nЛицензия: ":"\\nLicense: ","\\nИсточник: ":"\\nSource: ","\\n\\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.":"\\n\\nThe file will be saved in the Ivan AI user folder and verified with SHA-256.","Удалить файл модели ":"Delete model file ","Отключить":"Disable","Выбрать":"Select","Удалить":"Remove","Остановить загрузку":"Cancel download",
     "Останавливаю загрузку…":"Stopping download…","Загрузки нет.":"No active download.","Не удалось получить состояние локальных моделей.":"Could not retrieve local model status.",
+    "Не удалось запустить загрузку модели.":"Could not start the model download.",
+    "Не удалось изменить выбранную модель.":"Could not change the selected model.",
+    "Не удалось удалить файл модели.":"Could not remove the model file.",
+    "Не удалось остановить загрузку.":"Could not stop the model download.",
     "Загрузка запущена.":"Download started.","Выбор сохранён. Перезапустите Ивана, чтобы применить модель.":"Selection saved. Restart Ivan to apply the model.",
     "Файл модели удалён.":"Model file removed.","Сведения о компьютере пока недоступны.":"Computer information is not available yet.",
     "Детектор оборудования доступен только в настольной версии.":"Hardware detection is available only in the desktop app.",
@@ -223,7 +227,7 @@
       const modelIntro = document.createElement("p"); modelIntro.textContent = t("Загрузка начинается только после вашего подтверждения. Размер и лицензия показаны до скачивания; файл проверяется по SHA-256.");
       const modelList = document.createElement("div"); modelList.className = "model-list";
       const modelStatus = document.createElement("p"); modelStatus.className = "model-status"; modelStatus.setAttribute("role", "status"); modelStatus.setAttribute("aria-live", "polite"); modelStatus.textContent = t("Ожидаю подключения к настольной версии.");
-      const modelProgress = document.createElement("progress"); modelProgress.max = 100; modelProgress.value = 0; modelProgress.setAttribute("aria-label", t("Загрузка модели")); modelProgress.hidden = true;
+      const modelProgress = document.createElement("progress"); modelProgress.max = 100; modelProgress.value = 0; modelProgress.setAttribute("aria-label", t("Загрузка модели…")); modelProgress.hidden = true;
       modelCard.append(modelHeading, modelIntro, modelList, modelProgress, modelStatus);
       panel.appendChild(modelCard);
       let modelActionMessage = "";
