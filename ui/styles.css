@@ -29,3 +29,7 @@
 .attachment-button:focus-visible{outline:2px solid #d2b579;outline-offset:2px}
 
 .locale-select{display:block;min-width:180px;margin:10px 0 20px 28px;padding:9px 12px;border:1px solid #414755;border-radius:8px;background:#20232b;color:#eceef4;font:inherit;font-size:13px}.locale-select:focus-visible{outline:2px solid #d2b579;outline-offset:2px}
+
+
+/* Voice preferences: show only settings backed by the desktop bridge. */
+.voice-settings{margin-top:18px}.voice-settings>p{margin:0 0 10px}.voice-auto-language{margin:12px 0 0;align-items:flex-start;line-height:1.6}.voice-auto-language input{margin-top:3px;flex:0 0 auto}.voice-auto-language input:disabled{opacity:.55}

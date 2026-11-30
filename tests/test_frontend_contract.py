@@ -90,6 +90,22 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("if (result?.ok) refreshBridgeStatus();", self.js)
         self.assertNotIn('setStatus(result?.ok ? "ИИ подключён" : "ИИ не настроен");', self.js)
 
+    def test_voice_settings_use_real_bridge_capabilities_and_persist_language_preference(self):
+        for phrase in (
+            't("Голос и речь")',
+            'api.get_speech_capabilities()',
+            'api.get_voice_settings()',
+            'api.set_voice_settings(updated)',
+            'capabilities?.available',
+            'Движок речи не подключён. Озвучивание пока недоступно.',
+            'Автоматически выбирать язык озвучивания по языку ответа Ивана',
+        ):
+            self.assertIn(phrase, self.js)
+        self.assertIn(".voice-settings", self.css)
+        self.assertIn("get_speech_capabilities", (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8"))
+        self.assertNotIn('type = "range"', self.js)
+        self.assertNotIn('type = "range"', self.html)
+
     def test_chat_interaction_contract(self):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)

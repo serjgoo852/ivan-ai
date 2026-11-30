@@ -23,7 +23,8 @@
     "Характеристики компьютера":"Computer specifications","Получение локальных данных…":"Loading local information…","Локальные модели":"Local models",
     "Загрузка начинается только после вашего подтверждения. Размер и лицензия показаны до скачивания; файл проверяется по SHA-256.":"Downloads start only after your confirmation. Size and licence are shown before downloading; files are verified with SHA-256.",
     "Ожидаю подключения к настольной версии.":"Waiting for the desktop app connection.","Компактный вид сообщений":"Compact message layout",
-    "Выберите язык интерфейса":"Interface language","Русский":"Russian","Английский":"English",
+    "Выберите язык интерфейса":"Interface language",
+    "Голос и речь":"Voice and speech","Движок речи не подключён. Озвучивание пока недоступно.":"No speech engine is connected. Speech output is not available yet.","Автоматически выбирать язык озвучивания по языку ответа Ивана":"Automatically match speech language to Ivan’s reply language","Настройка сохранена. Будет применена после подключения движка речи.":"Preference saved. It will take effect when a speech engine is connected.","Не удалось сохранить настройку языка озвучивания.":"Could not save the speech language preference.","Подключённый движок: ":"Connected engine: ","Проверяю возможности движка речи…":"Checking speech engine capabilities…","Автоматический выбор языка включён.":"Automatic language selection is enabled.","Автоматический выбор языка выключен.":"Automatic language selection is disabled.""Русский":"Russian","Английский":"English",
     "Удалить диалог":"Delete chat","Голосовой ввод появится на отдельном этапе":"Voice input will be added in a later phase",
     "Ожидаю подключения к Ивану":"Waiting for Ivan to connect","Иван думает…":"Ivan is thinking…","Обрабатываю запрос…":"Processing your request…",
     "Связь с приложением недоступна.":"The application connection is unavailable.","Не удалось получить ответ от ИИ-сервера.":"Could not get a response from the AI server.",
@@ -166,6 +167,48 @@
       const localeSelect=document.createElement("select"); localeSelect.className="locale-select"; localeSelect.setAttribute("aria-label",t("Выберите язык интерфейса"));
       [["ru","Русский"],["en","Английский"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=t(label);localeSelect.appendChild(option);});
       localeSelect.value=uiLocale; localeSelect.addEventListener("change",async()=>{const next=localeSelect.value;try{const result=await window.pywebview?.api?.set_ui_locale?.(next);if(result&&result.ok===false)throw new Error("save failed");applyLocale(next);}catch(_){localeSelect.value=uiLocale;}}); panel.append(localeLabel,localeSelect);
+      const voiceCard = document.createElement("section");
+      voiceCard.className = "hardware-card voice-settings";
+      const voiceHeading = document.createElement("h2"); voiceHeading.textContent = t("Голос и речь");
+      const voiceStatus = document.createElement("p"); voiceStatus.textContent = t("Проверяю возможности движка речи…");
+      const autoLanguageLabel = document.createElement("label"); autoLanguageLabel.className = "setting-row voice-auto-language";
+      const autoLanguage = document.createElement("input"); autoLanguage.type = "checkbox"; autoLanguage.disabled = true;
+      autoLanguageLabel.append(autoLanguage, document.createTextNode(" " + t("Автоматически выбирать язык озвучивания по языку ответа Ивана")));
+      voiceCard.append(voiceHeading, voiceStatus, autoLanguageLabel);
+      panel.appendChild(voiceCard);
+      async function loadVoiceSettings() {
+        const api = window.pywebview?.api;
+        if (!api?.get_speech_capabilities || !api?.get_voice_settings || !api?.set_voice_settings) {
+          voiceStatus.textContent = t("Движок речи не подключён. Озвучивание пока недоступно.");
+          return;
+        }
+        try {
+          const [capabilities, settingsResult] = await Promise.all([api.get_speech_capabilities(), api.get_voice_settings()]);
+          const settings = settingsResult?.settings || settingsResult;
+          voiceStatus.textContent = capabilities?.available && capabilities?.engine?.display_name
+            ? t("Подключённый движок: ") + capabilities.engine.display_name
+            : t("Движок речи не подключён. Озвучивание пока недоступно.");
+          if (!settings || typeof settings.auto_language !== "boolean") return;
+          autoLanguage.checked = settings.auto_language;
+          autoLanguage.disabled = false;
+          autoLanguage.addEventListener("change", async () => {
+            autoLanguage.disabled = true;
+            const updated = { ...settings, auto_language: autoLanguage.checked };
+            try {
+              const result = await api.set_voice_settings(updated);
+              if (!result?.ok) throw new Error("save failed");
+              settings.auto_language = autoLanguage.checked;
+              voiceStatus.textContent = t("Настройка сохранена. Будет применена после подключения движка речи.");
+            } catch (_) {
+              autoLanguage.checked = settings.auto_language;
+              voiceStatus.textContent = t("Не удалось сохранить настройку языка озвучивания.");
+            } finally { autoLanguage.disabled = false; }
+          });
+        } catch (_) {
+          voiceStatus.textContent = t("Движок речи не подключён. Озвучивание пока недоступно.");
+        }
+      }
+      loadVoiceSettings();
       const hardwareCard = document.createElement("section");
       hardwareCard.className = "hardware-card";
       const hardwareTitle = document.createElement("h2");

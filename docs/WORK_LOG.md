@@ -1647,3 +1647,8 @@ Status: SPECIFICATION RECORDED ONLY; NOT IMPLEMENTED OR TESTED. Do not interrupt
 ### 2026-11-30 — checkpoint 0095: bridge API возможностей TTS
 
 IvanBridge теперь владеет отдельным speech_provider (по умолчанию — UnconfiguredSpeechProvider) и предоставляет get_speech_capabilities(). Возвращаются только данные валидированного SpeechEngineCapabilities; ошибки провайдера безопасно обрабатываются и не передаются в UI. Добавлены bridge-тесты для отсутствующего движка, тестового доступного движка и сбоя capabilities(). Реальный TTS не подключён, модель не скачивалась, ASUS не изменялся.
+
+
+## 2026-11-30 — UI голоса: capability-aware settings
+
+Добавлен компактный раздел «Голос и речь» в настройки. Он читает capabilities и сохранённые предпочтения через desktop bridge, сохраняет переключатель автоматического языка и не предлагает неработающие voice/speed/pitch/sample controls до интеграции реального движка. Добавлен контрактный тест. Изменения на пользовательском ПК и скачивание TTS-моделей не выполнялись.
