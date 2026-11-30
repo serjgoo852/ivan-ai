@@ -122,12 +122,14 @@ jobs:
         shell: pwsh
         run: |
           $installDir = Join-Path $env:RUNNER_TEMP "IvanAI-Installer-Smoke"
-          & "dist/installer/IvanAI-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installDir"
-          if ($LASTEXITCODE -ne 0) { throw "Silent installation failed: $LASTEXITCODE" }
+          $setup = (Resolve-Path "dist/installer/IvanAI-Setup.exe").Path
+          $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Silent installation failed: $($install.ExitCode)" }
           if (!(Test-Path (Join-Path $installDir "IvanAI.exe"))) { throw "Installed IvanAI.exe is missing" }
           if (!(Test-Path (Join-Path $installDir "unins000.exe"))) { throw "Uninstaller is missing" }
-          & (Join-Path $installDir "unins000.exe") /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-          if ($LASTEXITCODE -ne 0) { throw "Silent uninstall failed: $LASTEXITCODE" }
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "Silent uninstall failed: $($uninstall.ExitCode)" }
           if (Test-Path $installDir) { throw "Install directory remains after uninstall" }
           "PASS: installer installed and uninstalled cleanly."
       - uses: actions/upload-artifact@v4
