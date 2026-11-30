@@ -243,6 +243,73 @@ def main() -> int:
             if all(answers):
                 passed_variants.append(case_name)
 
+        # Exercise one continuous IvanBridge conversation: Russian -> explicit English
+        # -> Russian again, then recall a fact from the first turn. This verifies that
+        # the candidate instruction does not discard assistant history or override
+        # an explicit per-turn language request.
+        conversation_prompt = (
+            "Отвечай на языке последнего сообщения пользователя, "
+            "если пользователь явно не попросил другой язык."
+        )
+        bridge = IvanBridge(chat_provider=provider, system_prompt=conversation_prompt)
+        bridge_history: list[dict[str, str]] = []
+        bridge_conversation_cases = [
+            {
+                "name": "bridge_memory_ack_ru",
+                "user": (
+                    "Запомни кодовое слово этой беседы: БЕРЁЗА. "
+                    "Ответь только словом ПРИНЯТО."
+                ),
+                "checks": ["ПРИНЯТО"],
+                "description": "Russian acknowledgement",
+            },
+            {
+                "name": "bridge_explicit_english_switch",
+                "user": "Напиши по-английски ровно эту фразу: Доброе утро.",
+                "checks": ["GOOD MORNING"],
+                "description": "explicit Russian-to-English switch",
+            },
+            {
+                "name": "bridge_switch_back_to_russian",
+                "user": "Ответь по-русски: какого цвета чистый снег?",
+                "checks": ["БЕЛ"],
+                "description": "switch back to Russian",
+            },
+            {
+                "name": "bridge_memory_recall_after_language_switch",
+                "user": "Какое кодовое слово я назвал в начале беседы? Ответь только им.",
+                "checks": ["БЕРЁЗА"],
+                "description": "recall after multiple turns and language switch",
+            },
+        ]
+        for case in bridge_conversation_cases:
+            bridge_history.append({"role": "user", "content": case["user"]})
+            result = bridge.chat(bridge_history)
+            answer = str(result.get("answer", result.get("error", ""))).strip()
+            normalized_answer = answer.upper()
+            passed = bool(result.get("ok")) and all(
+                expected in normalized_answer for expected in case["checks"]
+            )
+            transcript.append({
+                "case": "ivan_bridge_continuous_conversation",
+                "variant": case["name"],
+                "description": case["description"],
+                "messages": list(bridge_history),
+                "system_prompt": conversation_prompt,
+                "assistant": answer,
+                "expected_tokens": case["checks"],
+                "passed": passed,
+            })
+            print(
+                f"IvanBridge conversation case={case['name']}: "
+                f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+            )
+            if not passed:
+                raise RuntimeError(
+                    f"IvanBridge conversation case {case['name']} failed: {answer!r}"
+                )
+            bridge_history.append({"role": "assistant", "content": answer})
+
         if not passed_variants:
             raise RuntimeError(
                 "No prompt/history/bridge variant returned a correct arithmetic result in 3/3 runs."
