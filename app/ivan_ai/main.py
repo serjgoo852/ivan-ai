@@ -7,6 +7,7 @@ import threading
 
 from .hardware import detect_hardware
 from .data_paths import get_managed_data_root
+from .localization import get_ui_locale, set_ui_locale
 from .model_manager import ModelManager
 from .model_manifest import MODEL_CANDIDATES
 
@@ -161,6 +162,12 @@ class IvanBridge:
     def remove_model(self, model_id: str) -> dict[str, object]:
         return self.model_manager.remove(str(model_id))
 
+    def get_ui_locale(self) -> str:
+        return get_ui_locale()
+
+    def set_ui_locale(self, locale: str) -> dict[str, object]:
+        return {"ok": True, "locale": set_ui_locale(locale)}
+
     def app_status(self) -> dict[str, object]:
         _write_diagnostic("IvanBridge.app_status invoked.")
         config = self.chat_provider.configuration()
@@ -207,7 +214,25 @@ class IvanBridge:
     def chat(self, messages: list[dict[str, str]]) -> dict[str, object]:
         _write_diagnostic(f"IvanBridge.chat invoked; provider={type(self.chat_provider).__name__}.")
         try:
-            answer = self.chat_provider.complete(messages)
+            prepared_messages = list(messages)
+            last_user_index = next(
+                (index for index in range(len(prepared_messages) - 1, -1, -1)
+                 if isinstance(prepared_messages[index], dict)
+                 and prepared_messages[index].get("role") == "user"),
+                None,
+            )
+            if last_user_index is not None:
+                prepared_messages.insert(last_user_index, {
+                    "role": "system",
+                    "content": (
+                        "Reply in the language used in the user's latest message, "
+                        "unless the user explicitly requests another language. "
+                        "The application interface language is independent and must "
+                        "not determine the reply language. Never change application "
+                        "language settings because of a message."
+                    ),
+                })
+            answer = self.chat_provider.complete(prepared_messages)
             _write_diagnostic("IvanBridge.chat completed successfully.")
             return {"ok": True, "answer": answer}
         except ChatProviderError as exc:

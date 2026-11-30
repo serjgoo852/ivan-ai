@@ -23,9 +23,16 @@ SetupLogging=yes
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+russian.CreateDesktopIcon=Создать ярлык на рабочем столе
+english.CreateDesktopIcon=Create a desktop shortcut
+russian.AdditionalTasks=Дополнительные параметры:
+english.AdditionalTasks=Additional options:
 
 [Tasks]
-Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные параметры:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalTasks}"; Flags: unchecked
 
 [Files]
 Source: "..\dist\IvanAI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -33,3 +40,24 @@ Source: "..\dist\IvanAI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 [Icons]
 Name: "{group}\Иван AI"; Filename: "{app}\IvanAI.exe"
 Name: "{autodesktop}\Иван AI"; Filename: "{app}\IvanAI.exe"; Tasks: desktopicon
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  LocalePath: String;
+  LocaleCode: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    LocalePath := ExpandConstant('{localappdata}\IvanAI\ui-locale.json');
+    if not FileExists(LocalePath) then
+    begin
+      ForceDirectories(ExtractFileDir(LocalePath));
+      if ActiveLanguage = 'english' then
+        LocaleCode := 'en'
+      else
+        LocaleCode := 'ru';
+      SaveStringToFile(LocalePath, '{"locale":"' + LocaleCode + '"}', False);
+    end;
+  end;
+end;
