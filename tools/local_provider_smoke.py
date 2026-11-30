@@ -58,8 +58,11 @@ def main() -> int:
         print("PASS: LocalLlamaServerProvider started llama-server and completed an authenticated local chat request.")
         print(f"Arithmetic response: {arithmetic_answer}")
 
-        # Compare system-prompt variants at deterministic sampling to isolate instruction effects.
+        # Compare system-prompt and conversation-history variants at deterministic sampling.
+        # This is diagnostic only: production chat code is not modified here.
         from urllib.request import Request, urlopen
+        import re
+        from app.ivan_ai.main import IvanBridge
 
         user_prompt = "Ответь только числом: сколько будет 17 + 25?"
         full_system = (
@@ -69,6 +72,10 @@ def main() -> int:
             "not determine the reply language. Never change application "
             "language settings because of a message."
         )
+        greeting_history = [
+            {"role": "user", "content": "Привет. Ответь кратко."},
+            {"role": "assistant", "content": "Здравствуйте."},
+        ]
         variants = {
             "no_system": [{"role": "user", "content": user_prompt}],
             "russian_language_only": [
@@ -83,14 +90,27 @@ def main() -> int:
                 {"role": "system", "content": full_system},
                 {"role": "user", "content": user_prompt},
             ],
-            "history_no_system": [
-                {"role": "user", "content": "Привет. Ответь кратко."},
-                {"role": "assistant", "content": "Здравствуйте."},
+            "history_greeting_no_system": greeting_history + [
                 {"role": "user", "content": user_prompt},
             ],
-            "history_full_gui_system": [
-                {"role": "user", "content": "Привет. Ответь кратко."},
-                {"role": "assistant", "content": "Здравствуйте."},
+            "history_neutral_no_system": [
+                {"role": "user", "content": "Назови основной цвет чистого снега."},
+                {"role": "assistant", "content": "Белый."},
+                {"role": "user", "content": user_prompt},
+            ],
+            "history_math_no_system": [
+                {"role": "user", "content": "Сколько будет 2 + 2?"},
+                {"role": "assistant", "content": "4."},
+                {"role": "user", "content": user_prompt},
+            ],
+            "history_user_only": [
+                {"role": "user", "content": "Привет."},
+                {"role": "user", "content": user_prompt},
+            ],
+            "history_system_first": [
+                {"role": "system", "content": full_system},
+            ] + greeting_history + [{"role": "user", "content": user_prompt}],
+            "history_system_after_assistant": greeting_history + [
                 {"role": "system", "content": full_system},
                 {"role": "user", "content": user_prompt},
             ],
@@ -117,12 +137,10 @@ def main() -> int:
                 with urlopen(request, timeout=120) as response:
                     result = json.loads(response.read().decode("utf-8"))
                 answer = str(result["choices"][0]["message"]["content"]).strip()
-                # Accept a correct result embedded in a short explanation, not only bare "42".
-                import re
-                passed = bool(re.search(r"(?<!\\d)42(?!\\d)", answer))
+                passed = bool(re.search(r"(?<!\d)42(?!\d)", answer))
                 answers.append(passed)
                 transcript.append({
-                    "case": "gui_system_prompt_variant_probe",
+                    "case": "gui_system_prompt_and_history_probe",
                     "variant": variant_name,
                     "repetition": repetition,
                     "messages": variant_messages,
@@ -131,14 +149,47 @@ def main() -> int:
                     "expected_42": passed,
                 })
                 print(
-                    f"System prompt probe variant={variant_name}, run={repetition}: "
+                    f"Prompt/history probe variant={variant_name}, run={repetition}: "
                     f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
                 )
             if all(answers):
                 passed_variants.append(variant_name)
+
+        # Exercise the actual production bridge message preparation, without changing it.
+        bridge_cases = {
+            "ivan_bridge_no_history": [{"role": "user", "content": user_prompt}],
+            "ivan_bridge_with_history": greeting_history + [
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+        for case_name, case_messages in bridge_cases.items():
+            answers = []
+            bridge = IvanBridge(chat_provider=provider)
+            for repetition in range(1, 4):
+                result = bridge.chat(case_messages)
+                answer = str(result.get("answer", result.get("error", ""))).strip()
+                passed = bool(result.get("ok")) and bool(
+                    re.search(r"(?<!\d)42(?!\d)", answer)
+                )
+                answers.append(passed)
+                transcript.append({
+                    "case": "ivan_bridge_real_chat_path",
+                    "variant": case_name,
+                    "repetition": repetition,
+                    "messages": case_messages,
+                    "assistant": answer,
+                    "expected_42": passed,
+                })
+                print(
+                    f"IvanBridge probe variant={case_name}, run={repetition}: "
+                    f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+                )
+            if all(answers):
+                passed_variants.append(case_name)
+
         if not passed_variants:
             raise RuntimeError(
-                "No system-prompt/history variant returned a correct arithmetic result in 3/3 runs."
+                "No prompt/history/bridge variant returned a correct arithmetic result in 3/3 runs."
             )
         print("PASS: arithmetic result was correct in 3/3 runs for: "
               + ", ".join(passed_variants))
