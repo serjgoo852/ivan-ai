@@ -49,8 +49,19 @@
     "не определено":"unknown","Локальная модель готова":"Local model ready","Локальная модель не найдена":"Local model not found",
     "Готов к локальному диалогу":"Ready for a local chat","Проверьте наличие локального runtime и файла модели в каталоге приложения.":"Check that the local runtime and model file are present in the application folder.",
     "ИИ подключён":"AI connected","Ожидает настройки ИИ":"Waiting for AI configuration","Готов к диалогу":"Ready to chat",
-    "Укажите настройки совместимого ИИ-сервера в окружении Windows.":"Configure a compatible AI server in the Windows environment."
-  };
+    "Укажите настройки совместимого ИИ-сервера в окружении Windows.":"Configure a compatible AI server in the Windows environment.",
+    "Загрузка не запускалась.":"No download has been started.",
+    "Неизвестная модель.":"Unknown model.",
+    "Другая загрузка уже выполняется.":"Another download is already in progress.",
+    "Подготовка загрузки…":"Preparing download…",
+    "Загрузка модели…":"Downloading model…",
+    "Модель загружена и проверена SHA-256.":"Model downloaded and SHA-256 verified.",
+    "Загрузка остановлена. Частичный файл сохранён для продолжения.":"Download stopped. The partial file was kept so it can be resumed.",
+    "Неожиданная ошибка загрузки. Подробности не содержат секретов.":"Unexpected download error. Details contain no secrets.",
+    "Активной загрузки нет.":"There is no active download.",
+    "Модель не установлена или не прошла проверку SHA-256.":"The model is not installed or did not pass SHA-256 verification.",
+    "Сначала отключите выбранную модель, затем удалите её.":"Deselect the model before removing it.",
+    "Отказ: файл модели является символической ссылкой.":"Blocked: the model file is a symbolic link."
   let uiLocale = "ru";
   const t = value => uiLocale === "en" ? (TRANSLATIONS[value] || value) : value;
   function applyLocale(locale) {
@@ -191,14 +202,14 @@
                 const accepted = window.confirm("Загрузить " + model.name + "?\nРазмер: " + size + " " + t("ГБ") + "\nЛицензия: " + model.license + "\nИсточник: " + model.source + "\n\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
                 if (!accepted) return;
                 const result = await api.start_model_download(model.id);
-                modelStatus.textContent = result.ok ? t("Загрузка запущена.") : result.error;
+                modelStatus.textContent = result.ok ? t("Загрузка запущена.") : t(result.error);
                 refreshModels();
               }); actions.appendChild(download);
             } else {
               const choose = document.createElement("button"); choose.type = "button"; choose.textContent = model.selected ? t("Отключить") : t("Выбрать");
               choose.addEventListener("click", async () => {
                 const result = await api.select_model(model.selected ? null : model.id);
-                modelStatus.textContent = result.ok ? t("Выбор сохранён. Перезапустите Ивана, чтобы применить модель.") : result.error;
+                modelStatus.textContent = result.ok ? t("Выбор сохранён. Перезапустите Ивана, чтобы применить модель.") : t(result.error);
                 refreshModels();
               }); actions.appendChild(choose);
               const remove = document.createElement("button"); remove.type = "button"; remove.textContent = t("Удалить");
@@ -216,7 +227,7 @@
           if (download.state === "downloading") {
             modelProgress.hidden = false;
             modelProgress.value = download.total ? (download.downloaded / download.total) * 100 : 0;
-            modelStatus.textContent = download.message + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " " + t("МБ");
+            modelStatus.textContent = t(download.message) + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " " + t("МБ");
             const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = t("Остановить загрузку");
             cancel.addEventListener("click", async () => { await api.cancel_model_download(); modelStatus.textContent = t("Останавливаю загрузку…"); });
             modelStatus.appendChild(cancel);
