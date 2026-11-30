@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,11 @@ def _validated_settings(payload: object) -> dict[str, Any]:
         return result
     result["auto_language"] = payload.get("auto_language") is not False
     engine_id = payload.get("engine_id")
-    if isinstance(engine_id, str) and engine_id.strip() and len(engine_id) <= 80:
+    if (
+        isinstance(engine_id, str)
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", engine_id.strip())
+        and ".." not in engine_id
+    ):
         result["engine_id"] = engine_id.strip()
     profiles = payload.get("profiles")
     if not isinstance(profiles, dict):
