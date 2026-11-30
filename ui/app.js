@@ -11,7 +11,7 @@
   const TRANSLATIONS = {
     "Личный помощник":"Personal assistant","＋ Новый чат":"＋ New chat","РАБОТА":"WORKSPACE",
     "История чатов":"Chat history","Плагины":"Plugins","Инструменты":"Tools","Настройки":"Settings",
-    "Локальное приложение":"Local application","Новый диалог":"New chat","Локальная основа":"Local runtime","Подключение к Ивану…":"Connecting to Ivan…","Ошибка связи":"Connection error",
+    "Локальное приложение":"Local application","Новый диалог":"New chat","Локальная основа":"Local runtime","ГБ":"GB","МБ":"MB","Подключение к Ивану…":"Connecting to Ivan…","Ошибка связи":"Connection error",
     "Я Иван.":"I'm Ivan.","Пока я только начинаю. Будем постепенно добавлять мне новые способности.":"I'm just getting started. We'll add new capabilities step by step.",
     "Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.":"First, we'll learn to communicate and perform simple tasks. More capabilities will arrive with plugins.",
     "Напишите Ивану сообщение...":"Write a message to Ivan...","Сообщение":"Message","Прикрепить файл":"Attach file",
@@ -166,14 +166,14 @@
             const row = document.createElement("div"); row.className = "model-row";
             const details = document.createElement("div"); details.className = "model-details";
             const name = document.createElement("strong"); name.textContent = model.name;
-            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " GB · " + model.license + " · " + (model.installed ? t("Файл найден · проверка SHA-256 при выборе") : t("Не установлена")) + (model.selected ? " · " + t("Выбрана") : "");
+            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " " + t("ГБ") + " · " + model.license + " · " + (model.installed ? t("Файл найден · проверка SHA-256 при выборе") : t("Не установлена")) + (model.selected ? " · " + t("Выбрана") : "");
             details.append(name, meta); row.appendChild(details);
             const actions = document.createElement("div"); actions.className = "model-actions";
             if (!model.installed) {
               const download = document.createElement("button"); download.type = "button"; download.textContent = t("Загрузить");
               download.addEventListener("click", async () => {
                 const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
-                const accepted = window.confirm("Загрузить " + model.name + "?\\nРазмер: " + size + " ГБ\\nЛицензия: " + model.license + "\\nИсточник: " + model.source + "\\n\\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
+                const accepted = window.confirm("Загрузить " + model.name + "?\\nРазмер: " + size + " " + t("ГБ") + "\\nЛицензия: " + model.license + "\\nИсточник: " + model.source + "\\n\\nФайл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256.");
                 if (!accepted) return;
                 const result = await api.start_model_download(model.id);
                 modelStatus.textContent = result.ok ? t("Загрузка запущена.") : result.error;
@@ -201,7 +201,7 @@
           if (download.state === "downloading") {
             modelProgress.hidden = false;
             modelProgress.value = download.total ? (download.downloaded / download.total) * 100 : 0;
-            modelStatus.textContent = download.message + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " МБ";
+            modelStatus.textContent = download.message + " " + (download.downloaded / (1024 ** 2)).toFixed(0) + " / " + (download.total / (1024 ** 2)).toFixed(0) + " " + t("МБ");
             const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = t("Остановить загрузку");
             cancel.addEventListener("click", async () => { await api.cancel_model_download(); modelStatus.textContent = t("Останавливаю загрузку…"); });
             modelStatus.appendChild(cancel);
