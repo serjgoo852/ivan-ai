@@ -1900,3 +1900,20 @@ Scope decisions:
 - ASUS X751SA was not touched or physically tested.
 
 Settings panel audit is complete. Next development should follow the remaining planned interface/interaction work; any memory, backup or update feature requires a separate backend/security design first.
+
+
+## 2026-12-01 — checkpoint 0106: remove stale microphone DOM handler
+
+A focused audit of the latest Windows GUI interaction work found a stale JavaScript handler in `ui/app.js`: the script unconditionally called `$("micButton").addEventListener(...)`, but the current `ui/index.html` intentionally contains no microphone element because voice input is not implemented. This threw before `applyLocale()`, the initial history render and the initial conversation render. The dead handler was removed rather than adding a fake microphone control.
+
+A regression assertion was added to `tests/test_frontend_contract.py` to ensure the absent element is never referenced by the script. UI fix commit: `d452cac0e3c339cdf1353373e1c368bf49954118`; test commit/current HEAD: `d9dd18e1cd6c4d630618c51a6dcf0d833a4bc2ce`.
+
+- Basic Checks run `46534593095` — SUCCESS.
+- Windows Checks run `46534593202` — pending at time of writing.
+- Local Model Smoke run `46534593053` — pending at time of writing.
+- Windows GUI Recording run `46534587476` — pending at time of writing; it uses the UI-fix commit.
+- Windows Package run `46534587472` — pending at time of writing; it uses the UI-fix commit.
+
+Do not infer success from a running workflow. Review each final conclusion and the GUI/package artifacts before closing this checkpoint. The test-only commit follows the UI fix and does not change application code. No microphone control or speech engine was added. No changes were made to PRIZORA, Android or the user's ASUS computer.
+
+Next: complete the CI gates, inspect GUI evidence, then continue the remaining core chat/history/navigation user-scenario audit. Durable SQLite chat storage and backup/restore need a separate migration and data-safety plan before implementation.
