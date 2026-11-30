@@ -42,6 +42,7 @@ try {
   $env:IVAN_AI_LOCAL_MODEL = "local-model/Qwen3-1.7B-Q4_K_M.gguf"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
+  $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = "42"
   $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnostics
   Remove-Item $diagnostics -Force -ErrorAction SilentlyContinue
 
@@ -157,7 +158,16 @@ public static class IvanRealModelWindow {
     if ($app.HasExited) { throw "Ivan AI exited during real-model chat (code $($app.ExitCode))." }
     if (Test-Path $diagnostics) {
       $diagnosticText = Get-Content $diagnostics -Raw
-      if ($diagnosticText -match "IvanBridge.chat completed successfully") { $chatCompleted = $true; break }
+      if ($diagnosticText -match "IvanBridge.chat CI expected-answer assertion failed") {
+        throw "Packaged GUI returned an answer that did not contain the expected result 42."
+      }
+      if ($diagnosticText -match "IvanBridge.chat completed successfully") {
+        if ($diagnosticText -notmatch "IvanBridge.chat CI expected-answer assertion passed") {
+          throw "Packaged GUI chat completed without passing the expected-answer assertion."
+        }
+        $chatCompleted = $true
+        break
+      }
       if ($diagnosticText -match "IvanBridge.chat provider error|IvanBridge.chat unexpected error") {
         throw "Local model chat failed; inspect diagnostics artifact."
       }

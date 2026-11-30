@@ -165,6 +165,40 @@ class ProviderSelectionTests(unittest.TestCase):
 
 
 class DesktopLifecycleTests(unittest.TestCase):
+    def test_default_chat_prompt_uses_verified_concise_language_policy(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        self.assertEqual(
+            bridge.system_prompt,
+            "Отвечай на языке последнего сообщения пользователя, "
+            "если пользователь явно не попросил другой язык.",
+        )
+
+    def test_bridge_inserts_default_prompt_without_discarding_conversation_history(self):
+        provider = Mock()
+        provider.complete.return_value = "42"
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Привет."},
+            {"role": "assistant", "content": "Здравствуйте."},
+            {"role": "user", "content": "Сколько будет 17 + 25?"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["answer"], "42")
+        prepared = provider.complete.call_args.args[0]
+        self.assertEqual(prepared[0], messages[0])
+        self.assertEqual(prepared[1], messages[1])
+        self.assertEqual(prepared[2]["role"], "system")
+        self.assertEqual(
+            prepared[2]["content"],
+            "Отвечай на языке последнего сообщения пользователя, "
+            "если пользователь явно не попросил другой язык.",
+        )
+        self.assertEqual(prepared[3], messages[2])
+
+
     def test_bridge_reports_unconfigured_speech_without_fake_capabilities(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
         result = bridge.get_speech_capabilities()

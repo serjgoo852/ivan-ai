@@ -243,15 +243,43 @@ def main() -> int:
             if all(answers):
                 passed_variants.append(case_name)
 
+        # Regression gate for the actual default production prompt through IvanBridge.
+        # Three deterministic repeats prevent a one-off lucky answer from passing.
+        default_prompt_bridge = IvanBridge(chat_provider=provider)
+        default_prompt_answers = []
+        for repetition in range(1, 4):
+            result = default_prompt_bridge.chat([
+                {"role": "user", "content": user_prompt},
+            ])
+            answer = str(result.get("answer", result.get("error", ""))).strip()
+            passed = bool(result.get("ok")) and bool(
+                re.search(r"(?<!\\d)42(?!\\d)", answer)
+            )
+            default_prompt_answers.append(passed)
+            transcript.append({
+                "case": "ivan_bridge_default_production_prompt_arithmetic",
+                "repetition": repetition,
+                "system_prompt": default_prompt_bridge.system_prompt,
+                "messages": [{"role": "user", "content": user_prompt}],
+                "assistant": answer,
+                "expected_42": passed,
+            })
+            print(
+                f"IvanBridge default-prompt arithmetic run={repetition}: "
+                f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+            )
+            if not passed:
+                raise RuntimeError(
+                    "Default IvanBridge production prompt failed arithmetic "
+                    f"regression run {repetition}: {answer!r}"
+                )
+
         # Exercise one continuous IvanBridge conversation: Russian -> explicit English
         # -> Russian again, then recall a fact from the first turn. This verifies that
         # the candidate instruction does not discard assistant history or override
         # an explicit per-turn language request.
-        conversation_prompt = (
-            "Отвечай на языке последнего сообщения пользователя, "
-            "если пользователь явно не попросил другой язык."
-        )
-        bridge = IvanBridge(chat_provider=provider, system_prompt=conversation_prompt)
+        bridge = IvanBridge(chat_provider=provider)
+        conversation_prompt = bridge.system_prompt
         bridge_history: list[dict[str, str]] = []
         bridge_conversation_cases = [
             {

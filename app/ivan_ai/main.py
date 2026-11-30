@@ -143,11 +143,8 @@ class IvanBridge:
             chat_provider if chat_provider is not None else create_chat_provider()
         )
         self.system_prompt = system_prompt or (
-            "Reply in the language used in the user's latest message, "
-            "unless the user explicitly requests another language. "
-            "The application interface language is independent and must "
-            "not determine the reply language. Never change application "
-            "language settings because of a message."
+            "Отвечай на языке последнего сообщения пользователя, "
+            "если пользователь явно не попросил другой язык."
         )
         self.speech_provider = (
             speech_provider if speech_provider is not None
@@ -267,6 +264,12 @@ class IvanBridge:
                     "content": self.system_prompt,
                 })
             answer = self.chat_provider.complete(prepared_messages)
+            expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()
+            if expected_answer:
+                if expected_answer.casefold() in str(answer).casefold():
+                    _write_diagnostic("IvanBridge.chat CI expected-answer assertion passed.")
+                else:
+                    _write_diagnostic("IvanBridge.chat CI expected-answer assertion failed.")
             _write_diagnostic("IvanBridge.chat completed successfully.")
             return {"ok": True, "answer": answer}
         except ChatProviderError as exc:
