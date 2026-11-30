@@ -1442,3 +1442,10 @@ Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0
 - No changes to tray, robot persona, voice features, local model selection, or the user's ASUS installation.
 - Latest source commits: hardware translation 3176d6426680c081f821a50259112f97af3df57a, correction caab02fc0f9a5bd50ebf9ae5837ed0c63172edc5, backend mode translation ef399f6683a0e23f76153ccc36f69b02e9773537. The localization contract test was added in commit cf3f507776fdf5fb4c093bd16ca0181b3f4d7dcf.
 - CI for the latest source changes must be polled before declaring this checkpoint verified.
+
+
+### Checkpoint 0086 addendum — model manager strings
+- Extended the same English catalog to cover every fixed Russian status/error message emitted by ModelManager: idle/preparing/downloading/completed/cancelled/failed states and model-selection/removal validation errors.
+- Model download progress text and fixed model-manager errors are translated at render time. Model names, source identifiers, file paths, and chat/model-generated text remain untouched.
+- Added contract assertions for the download progress and SHA-256 completion strings. Latest implementation commits: bfdf4d0190f9737fe25632f05bb5f988af5caee2 and 64e894d0c5c7a1d98e456a2819b970ef203e9159.
+- New CI runs must be checked against the final source commit; earlier in-progress package/model-smoke runs were cancelled by subsequent pushes and cannot be counted as completed.
