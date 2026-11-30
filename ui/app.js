@@ -62,6 +62,7 @@
     "Модель не установлена или не прошла проверку SHA-256.":"The model is not installed or did not pass SHA-256 verification.",
     "Сначала отключите выбранную модель, затем удалите её.":"Deselect the model before removing it.",
     "Отказ: файл модели является символической ссылкой.":"Blocked: the model file is a symbolic link."
+  };
   let uiLocale = "ru";
   const t = value => uiLocale === "en" ? (TRANSLATIONS[value] || value) : value;
   function applyLocale(locale) {
