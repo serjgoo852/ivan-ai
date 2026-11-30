@@ -8,6 +8,7 @@ import threading
 from .hardware import detect_hardware
 from .data_paths import get_managed_data_root
 from .localization import get_ui_locale, set_ui_locale
+from .voice_settings import get_voice_settings, set_voice_settings
 from .model_manager import ModelManager
 from .model_manifest import MODEL_CANDIDATES
 
@@ -167,6 +168,15 @@ class IvanBridge:
 
     def set_ui_locale(self, locale: str) -> dict[str, object]:
         return {"ok": True, "locale": set_ui_locale(locale)}
+
+    def get_voice_settings(self) -> dict[str, object]:
+        return get_voice_settings()
+
+    def set_voice_settings(self, settings: object) -> dict[str, object]:
+        try:
+            return {"ok": True, "settings": set_voice_settings(settings)}
+        except (OSError, ValueError, TypeError):
+            return {"ok": False, "error": "Не удалось сохранить настройки голоса."}
 
     def app_status(self) -> dict[str, object]:
         _write_diagnostic("IvanBridge.app_status invoked.")
