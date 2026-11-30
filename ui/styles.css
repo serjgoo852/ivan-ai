@@ -27,3 +27,5 @@
 .attachment-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .attachment-button:hover{background:#353c49;color:#fff}
 .attachment-button:focus-visible{outline:2px solid #d2b579;outline-offset:2px}
+
+.locale-select{display:block;min-width:180px;margin:10px 0 20px 28px;padding:9px 12px;border:1px solid #414755;border-radius:8px;background:#20232b;color:#eceef4;font:inherit;font-size:13px}.locale-select:focus-visible{outline:2px solid #d2b579;outline-offset:2px}
