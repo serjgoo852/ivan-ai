@@ -2019,3 +2019,14 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - PR остаётся Draft; merge не выполнялся. SQLite rollout выключен; localStorage и пользовательская история не затронуты. Установка на ПК пользователя не выполнялась.
 - PR №2, PRIZORA, Android-проект и ASUS не затрагивались.
 - Следующий шаг: дождаться CI на HEAD 74ffb56, проверить результаты и при необходимости исправить регрессии.
+
+## Контрольная точка 0125 — 2026-12-02: Local Model Smoke и реальный GUI с Qwen3 прошли
+
+- Local Model Smoke #156 (run `46743708216`) завершился SUCCESS на кодовом HEAD `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`. Документационный коммит `936d50a` был добавлен после этого и не менял код/тесты. Basic Checks #712 и Windows Checks #678 на `936d50a7832fd4c8f68ec6c0f8b5ce78facc25d4` — оба SUCCESS.
+- Smoke собрал Windows CPU `llama.cpp`, скачал и проверил модели, подтвердил GGUF архитектуру Qwen3 (28 блоков, 16 attention heads, 8 KV heads, context 40960). Qwen3-1.7B Q4_K_M прошла 5/5 deterministic Russian instruction checks; пиковый working set 1,932,316,672 bytes (~1.93 GB). Qwen3-0.6B baseline прошла не все строгие проверки; её пик — 821,256,192 bytes (~0.82 GB). Это smoke gate на hosted Windows CPU runner, не полная оценка качества и не замер на ПК пользователя.
+- Подтверждены loopback-only bind на 127.0.0.1, отказ запроса без API key (HTTP 401/403), успешный authenticated OpenAI-compatible chat и штатное завершение сервера. LocalLlamaServerProvider end-to-end прошёл; 14 вариантов арифметического prompt/history дали правильный результат в 3/3 повторах, IvanBridge сохранил и вспомнил кодовое слово после переключения языка.
+- Упакованное desktop-приложение собрано и запущено с реальной Qwen3-1.7B моделью; реальный ответ через LocalLlamaServerProvider получен, GUI закрыт с exit code 0, дочерний llama-server также завершился. GUI video H.264 1024x768, 13.92 секунды загружено как artifact `IvanAI-Real-Qwen3-GUI-46743708216` (ID `15540277236`). Smoke report artifact `ivan-local-model-smoke-test` (ID `15541025202`).
+- Ветка PR №1 остаётся 27 коммитов впереди main, 0 позади; PR открыт как Draft. PR №2 остаётся отдельным Draft и diverged от main (1 ahead / 3 behind); не переписывать историю и не объединять без отдельного review.
+- SQLite rollout по-прежнему OFF (`SQLITE_HISTORY_ENABLED = false`); UI/local history остаются на localStorage. Никакой миграции, установки на пользовательский ПК или действий на ASUS не выполнялось.
+- Следующий этап: выполнить полный ручной security/code review PR №1 и отдельный review PR №2, затем сверить release/package/install gates. Не сливать PR и не включать SQLite без отдельного решения владельца.
+- PRIZORA и Android-проект не затрагивались.
