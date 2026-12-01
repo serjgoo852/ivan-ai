@@ -692,5 +692,100 @@ class ChatHistoryStoreTests(unittest.TestCase):
             keeper.close()
 
 
+    def test_session_preserves_operation_error_when_rollback_and_close_fail(self):
+        class BrokenConnection:
+            def __init__(self):
+                self.calls = []
+
+            def rollback(self):
+                self.calls.append("rollback")
+                raise OSError("rollback cleanup failed")
+
+            def close(self):
+                self.calls.append("close")
+                raise OSError("close cleanup failed")
+
+        db = BrokenConnection()
+        with patch.object(self.store, "_connect", return_value=db):
+            with self.assertRaisesRegex(RuntimeError, "primary operation failure") as raised:
+                with self.store._session():
+                    raise RuntimeError("primary operation failure")
+
+        self.assertEqual(db.calls, ["rollback", "close"])
+        notes = getattr(raised.exception, "__notes__", [])
+        self.assertTrue(any("rollback cleanup failed" in note for note in notes))
+        self.assertTrue(any("close cleanup failed" in note for note in notes))
+
+    def test_session_preserves_commit_error_when_rollback_and_close_fail(self):
+        class BrokenConnection:
+            def __init__(self):
+                self.calls = []
+
+            def commit(self):
+                self.calls.append("commit")
+                raise OSError("primary commit failure")
+
+            def rollback(self):
+                self.calls.append("rollback")
+                raise OSError("rollback cleanup failed")
+
+            def close(self):
+                self.calls.append("close")
+                raise OSError("close cleanup failed")
+
+        db = BrokenConnection()
+        with patch.object(self.store, "_connect", return_value=db):
+            with self.assertRaisesRegex(OSError, "primary commit failure") as raised:
+                with self.store._session():
+                    pass
+
+        self.assertEqual(db.calls, ["commit", "rollback", "close"])
+        notes = getattr(raised.exception, "__notes__", [])
+        self.assertTrue(any("rollback cleanup failed" in note for note in notes))
+        self.assertTrue(any("close cleanup failed" in note for note in notes))
+
+    def test_session_exposes_close_error_after_successful_commit(self):
+        class BrokenCloseConnection:
+            def __init__(self):
+                self.calls = []
+
+            def commit(self):
+                self.calls.append("commit")
+
+            def close(self):
+                self.calls.append("close")
+                raise OSError("close after commit failed")
+
+        db = BrokenCloseConnection()
+        with patch.object(self.store, "_connect", return_value=db):
+            with self.assertRaisesRegex(OSError, "close after commit failed"):
+                with self.store._session():
+                    pass
+
+        self.assertEqual(db.calls, ["commit", "close"])
+
+    def test_session_rolls_back_and_closes_for_base_exception(self):
+        class StopNow(BaseException):
+            pass
+
+        class TrackedConnection:
+            def __init__(self):
+                self.calls = []
+
+            def rollback(self):
+                self.calls.append("rollback")
+
+            def close(self):
+                self.calls.append("close")
+
+        db = TrackedConnection()
+        with patch.object(self.store, "_connect", return_value=db):
+            with self.assertRaisesRegex(StopNow, "stop now"):
+                with self.store._session():
+                    raise StopNow("stop now")
+
+        self.assertEqual(db.calls, ["rollback", "close"])
+
+
 if __name__ == "__main__":
     unittest.main()

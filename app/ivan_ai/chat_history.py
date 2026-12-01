@@ -132,18 +132,43 @@ class ChatHistoryStore:
                 pass
             raise
 
+    @staticmethod
+    def _rollback_and_close_after_error(
+        db: sqlite3.Connection, primary_error: BaseException
+    ) -> None:
+        """Attempt both cleanup operations without replacing the original failure."""
+        try:
+            db.rollback()
+        except BaseException as cleanup_error:
+            primary_error.add_note(
+                f"SQLite rollback also failed: {cleanup_error!r}"
+            )
+        try:
+            db.close()
+        except BaseException as cleanup_error:
+            primary_error.add_note(
+                f"SQLite close also failed: {cleanup_error!r}"
+            )
+
     @contextmanager
     def _session(self) -> Iterator[sqlite3.Connection]:
-        """Commit/rollback and always close the handle (including on Windows)."""
+        """Commit/rollback and always close without masking the primary failure."""
         db = self._connect()
         try:
             yield db
-            db.commit()
-        except Exception:
-            db.rollback()
+        except BaseException as operation_error:
+            self._rollback_and_close_after_error(db, operation_error)
             raise
-        finally:
-            db.close()
+        else:
+            try:
+                db.commit()
+            except BaseException as commit_error:
+                self._rollback_and_close_after_error(db, commit_error)
+                raise
+            else:
+                # A close failure after a successful transaction is itself the
+                # primary failure and must remain visible to the caller.
+                db.close()
 
     def _initialize(self) -> None:
         with self._session() as db:
