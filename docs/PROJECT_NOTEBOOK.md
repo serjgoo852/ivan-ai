@@ -2042,3 +2042,15 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - PR №1 остаётся открытым Draft: 31 commit ahead / 0 behind main. PR №2 остаётся отдельным открытым Draft: 9 ahead / 0 behind main. Ни один PR не слит.
 - `SQLITE_HISTORY_ENABLED = false`; localStorage и пользовательская история не изменялись. Миграция и установка на ПК пользователя не выполнялись. PRIZORA, Android и ASUS не затрагивались.
 - Следующий этап: завершить ручной security review PR №1 (включая reparse-point/TOCTOU ограничения), затем отдельный review PR №2; после этого проверить Local Model Smoke и Package/GUI gates на актуальном кодовом HEAD. Merge и SQLite rollout не выполнять без отдельного разрешения.
+
+
+## Контрольная точка 0127 — 2026-12-02: повторная проверка путей перед запуском локального движка
+
+- Продолжен security review PR №1. Найдено окно между конструированием `LocalLlamaServerProvider` и фактическим запуском: runtime/model paths проверялись при создании provider, но каталог мог быть заменён позднее. Повторная проверка до чтения файлов отсутствовала.
+- В `LocalLlamaServerProvider._verify_model()` добавлена повторная проверка resolved runtime root, managed root, runtime executable и model path непосредственно перед проверкой файлов и запуском. При изменении/небезопасности пути запуск отклоняется понятной ошибкой; содержимое и хеш модели не читаются до повторной проверки.
+- Добавлены два regression tests: подмена managed/model ancestor после инициализации provider; подмена runtime ancestor после инициализации provider. Оба сценария должны блокировать проверку/запуск.
+- Кодовый HEAD: `cae957df8af1b428b388cb33b3ceef16e8e2e93b`. Basic Checks #719 (run `46751491765`) — SUCCESS; Windows Checks #685 (run `46751491671`) — SUCCESS, включая полный Windows test suite, DXGI GPU probe/build/compile/output validation и desktop host imports.
+- Предыдущий SQLite snapshot cleanup fix на `4a2b8c2` также прошёл Basic #715 и Windows #681 SUCCESS. Local Model Smoke #156 на `74ffb56` — SUCCESS, но это ancestor до новых SQLite/path-check commits; не считать smoke gate текущего HEAD. Package/GUI gates на `cae957d` ещё не подтверждены.
+- PR №1 остаётся открытым Draft: 35 commits ahead / 0 behind main. PR №2 — отдельный открытый Draft: 9 ahead / 0 behind main. PR №2 GUI Recording #133 (run `46639994433`) — SUCCESS; подтверждены fake local provider smoke, синтетическая проверка failure diagnostics, packaged Windows GUI test и загрузка MP4 artifact. Ни один PR не слит.
+- `SQLITE_HISTORY_ENABLED = false`; UI/local history остаются на localStorage. Миграция и установка на ПК пользователя не выполнялись. PRIZORA, Android и ASUS не затрагивались.
+- Следующий этап: проверить Local Model Smoke и Package/GUI gates на актуальном HEAD, завершить review PR №1, затем отдельно проверить PR №2 и его соответствие release gates. Merge и SQLite rollout — только по отдельному разрешению.
