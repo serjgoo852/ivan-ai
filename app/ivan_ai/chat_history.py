@@ -1,0 +1,293 @@
+"""Durable, transactional SQLite storage for Ivan's chat history.
+
+This module is deliberately independent of the UI bridge. It never deletes or
+modifies the browser localStorage source; callers provide a snapshot string.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+SCHEMA_VERSION = 1
+DEFAULT_STATE = {"chats": [], "activeId": None, "compact": False}
+INTERRUPTED_RU = "Запрос не был завершён. Отправьте сообщение повторно."
+INTERRUPTED_EN = "The request was interrupted. Please send your message again."
+
+
+class ChatHistoryError(ValueError):
+    """Raised when chat history is invalid or cannot be safely persisted."""
+
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def state_sha256(state: dict[str, Any]) -> str:
+    return hashlib.sha256(canonical_json(state).encode("utf-8")).hexdigest()
+
+
+def normalize_state(state: Any) -> dict[str, Any]:
+    """Validate and normalize only the pending-message behavior already in the UI."""
+    if not isinstance(state, dict):
+        raise ChatHistoryError("Состояние истории должно быть JSON-объектом.")
+    result = dict(state)
+    chats = result.get("chats", [])
+    if not isinstance(chats, list):
+        raise ChatHistoryError("Поле chats должно быть массивом.")
+    seen_ids: set[str] = set()
+    normalized_chats = []
+    for chat in chats:
+        if not isinstance(chat, dict):
+            raise ChatHistoryError("Каждый чат должен быть объектом.")
+        chat_id = chat.get("id")
+        title = chat.get("title")
+        messages = chat.get("messages")
+        if not isinstance(chat_id, str) or not chat_id.strip() or chat_id in seen_ids:
+            raise ChatHistoryError("ID чата должен быть непустым и уникальным.")
+        if not isinstance(title, str) or not isinstance(messages, list):
+            raise ChatHistoryError("У чата должны быть строковый title и массив messages.")
+        seen_ids.add(chat_id)
+        clean_chat = dict(chat)
+        clean_messages = []
+        for message in messages:
+            if not isinstance(message, dict):
+                raise ChatHistoryError("Каждое сообщение должно быть объектом.")
+            role, text = message.get("role"), message.get("text")
+            if role not in ("user", "assistant", "system") or not isinstance(text, str):
+                raise ChatHistoryError("Некорректная роль или текст сообщения.")
+            clean_message = dict(message)
+            if clean_message.pop("pending", False):
+                clean_message["text"] = (
+                    INTERRUPTED_EN if text.startswith("The request was interrupted")
+                    else INTERRUPTED_RU
+                )
+            clean_messages.append(clean_message)
+        clean_chat["messages"] = clean_messages
+        normalized_chats.append(clean_chat)
+    result["chats"] = normalized_chats
+    result.setdefault("activeId", None)
+    result.setdefault("compact", False)
+    return result
+
+
+class ChatHistoryStore:
+    """SQLite chat-state store rooted in the supplied managed data directory."""
+
+    def __init__(self, data_root: str | Path):
+        self.data_root = Path(data_root)
+        self.data_root.mkdir(parents=True, exist_ok=True)
+        self.database_path = self.data_root / "ivan-history.sqlite3"
+        self.backup_dir = self.data_root / "backups"
+        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database_path, timeout=10)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA synchronous = FULL")
+        return connection
+
+    def _initialize(self) -> None:
+        with self._connect() as db:
+            db.execute("PRAGMA journal_mode = WAL")
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS chats (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    position INTEGER NOT NULL UNIQUE,
+                    extra_json TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS messages (
+                    id INTEGER PRIMARY KEY,
+                    chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+                    position INTEGER NOT NULL,
+                    role TEXT NOT NULL,
+                    text TEXT NOT NULL,
+                    extra_json TEXT NOT NULL,
+                    UNIQUE(chat_id, position)
+                );
+                CREATE TABLE IF NOT EXISTS app_state (
+                    key TEXT PRIMARY KEY,
+                    value_json TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS metadata (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
+            """)
+            current = db.execute("SELECT value FROM metadata WHERE key='schema_version'").fetchone()
+            if current is None:
+                db.execute(
+                    "INSERT INTO metadata(key, value) VALUES('schema_version', ?)",
+                    (str(SCHEMA_VERSION),),
+                )
+            elif int(current["value"]) != SCHEMA_VERSION:
+                raise ChatHistoryError("Версия базы истории не поддерживается.")
+
+    @staticmethod
+    def _split_extra(value: dict[str, Any], known: set[str]) -> dict[str, Any]:
+        return {key: item for key, item in value.items() if key not in known}
+
+    def _read_state(self, db: sqlite3.Connection) -> dict[str, Any]:
+        chats = []
+        for chat in db.execute("SELECT * FROM chats ORDER BY position"):
+            item = {"id": chat["id"], "title": chat["title"], "messages": []}
+            item.update(json.loads(chat["extra_json"]))
+            for message in db.execute(
+                "SELECT * FROM messages WHERE chat_id=? ORDER BY position", (chat["id"],)
+            ):
+                msg = {"role": message["role"], "text": message["text"]}
+                msg.update(json.loads(message["extra_json"]))
+                item["messages"].append(msg)
+            chats.append(item)
+        state = {"chats": chats}
+        for row in db.execute("SELECT key, value_json FROM app_state"):
+            state[row["key"]] = json.loads(row["value_json"])
+        state.setdefault("activeId", None)
+        state.setdefault("compact", False)
+        return state
+
+    def load_state(self) -> dict[str, Any]:
+        with self._connect() as db:
+            return self._read_state(db)
+
+    def save_state(self, state: dict[str, Any]) -> str:
+        normalized = normalize_state(state)
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM messages")
+            db.execute("DELETE FROM chats")
+            db.execute("DELETE FROM app_state")
+            for position, chat in enumerate(normalized["chats"]):
+                db.execute(
+                    "INSERT INTO chats(id,title,position,extra_json) VALUES(?,?,?,?)",
+                    (chat["id"], chat["title"], position,
+                     canonical_json(self._split_extra(chat, {"id", "title", "messages"}))),
+                )
+                for msg_position, message in enumerate(chat["messages"]):
+                    db.execute(
+                        """INSERT INTO messages(chat_id,position,role,text,extra_json)
+                           VALUES(?,?,?,?,?)""",
+                        (chat["id"], msg_position, message["role"], message["text"],
+                         canonical_json(self._split_extra(message, {"role", "text"}))),
+                    )
+            for key, value in normalized.items():
+                if key != "chats":
+                    db.execute(
+                        "INSERT INTO app_state(key,value_json) VALUES(?,?)",
+                        (key, canonical_json(value)),
+                    )
+            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('state_sha256',?)",
+                       (state_sha256(normalized),))
+        return state_sha256(normalized)
+
+    def _atomic_write(self, destination: Path, payload: bytes) -> None:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        fd, temp_name = tempfile.mkstemp(prefix=".ivan-backup-", dir=destination.parent)
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temp_name, destination)
+        except Exception:
+            try:
+                os.unlink(temp_name)
+            except OSError:
+                pass
+            raise
+
+    def backup_source(self, source_json: str) -> Path:
+        raw = source_json.encode("utf-8")
+        digest = hashlib.sha256(raw).hexdigest()
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = self.backup_dir / f"chat-state-{stamp}-{digest[:12]}.json"
+        manifest = {
+            "sha256": digest,
+            "size_bytes": len(raw),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "source_key": "ivan-ai.chat-state.v1",
+            "schema_version": SCHEMA_VERSION,
+        }
+        self._atomic_write(path, raw)
+        self._atomic_write(path.with_suffix(".json.manifest"),
+                           canonical_json(manifest).encode("utf-8"))
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ChatHistoryError("Проверка резервной копии не пройдена.")
+        return path
+
+    def import_json(self, source_json: str) -> dict[str, Any]:
+        # Preserve source bytes before parsing or touching the database.
+        backup = self.backup_source(source_json)
+        try:
+            parsed = json.loads(source_json)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ChatHistoryError("Исходная история содержит некорректный JSON.") from exc
+        normalized = normalize_state(parsed)
+        digest = state_sha256(normalized)
+        with self._connect() as db:
+            existing = db.execute("SELECT value FROM metadata WHERE key='source_sha256'").fetchone()
+            if existing and existing["value"] == hashlib.sha256(source_json.encode("utf-8")).hexdigest():
+                return {"status": "already_imported", "backup": str(backup), "sha256": digest}
+            if existing:
+                raise ChatHistoryError("Обнаружен конфликт источника истории; база не изменена.")
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM messages")
+            db.execute("DELETE FROM chats")
+            db.execute("DELETE FROM app_state")
+            for position, chat in enumerate(normalized["chats"]):
+                db.execute(
+                    "INSERT INTO chats(id,title,position,extra_json) VALUES(?,?,?,?)",
+                    (chat["id"], chat["title"], position,
+                     canonical_json(self._split_extra(chat, {"id", "title", "messages"}))),
+                )
+                for msg_position, message in enumerate(chat["messages"]):
+                    db.execute(
+                        "INSERT INTO messages(chat_id,position,role,text,extra_json) VALUES(?,?,?,?,?)",
+                        (chat["id"], msg_position, message["role"], message["text"],
+                         canonical_json(self._split_extra(message, {"role", "text"}))),
+                    )
+            for key, value in normalized.items():
+                if key != "chats":
+                    db.execute("INSERT INTO app_state(key,value_json) VALUES(?,?)",
+                               (key, canonical_json(value)))
+            restored = self._read_state(db)
+            if state_sha256(restored) != digest:
+                raise ChatHistoryError("Проверка импортированной истории не пройдена.")
+            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('source_sha256',?)",
+                       (hashlib.sha256(source_json.encode("utf-8")).hexdigest(),))
+            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('state_sha256',?)",
+                       (digest,))
+            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('imported_chat_count',?)",
+                       (str(len(normalized["chats"])),))
+            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('imported_message_count',?)",
+                       (str(sum(len(c["messages"]) for c in normalized["chats"])),))
+        return {"status": "imported", "backup": str(backup), "sha256": digest}
+
+    def export_json(self) -> str:
+        return canonical_json(self.load_state())
+
+    def restore_json(self, backup_path: str | Path) -> str:
+        path = Path(backup_path)
+        raw = path.read_bytes()
+        manifest_path = path.with_suffix(".json.manifest")
+        if manifest_path.exists():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if hashlib.sha256(raw).hexdigest() != manifest.get("sha256"):
+                raise ChatHistoryError("Хеш резервной копии не совпадает.")
+        parsed = normalize_state(json.loads(raw.decode("utf-8")))
+        return self.save_state(parsed)
+
+    def integrity_check(self) -> dict[str, Any]:
+        with self._connect() as db:
+            integrity = [row[0] for row in db.execute("PRAGMA integrity_check")]
+            foreign_keys = [tuple(row) for row in db.execute("PRAGMA foreign_key_check")]
+            return {"integrity": integrity, "foreign_key_violations": foreign_keys}
