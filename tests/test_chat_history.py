@@ -124,7 +124,8 @@ class ChatHistoryStoreTests(unittest.TestCase):
         backup = self.store.backup_source(json.dumps({
             "chats": [], "activeId": None, "compact": False
         }))
-        backup.write_text('{"chats":[]}', encoding="utf-8")
+        original_bytes = backup.read_bytes()
+        backup.write_bytes(original_bytes[:-1] + bytes([original_bytes[-1] ^ 1]))
         with self.assertRaisesRegex(ChatHistoryError, "Хеш резервной копии"):
             self.store.restore_json(backup)
         self.assertEqual(self.store.load_state()["chats"], [])
