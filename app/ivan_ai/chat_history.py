@@ -83,15 +83,41 @@ def normalize_state(state: Any) -> dict[str, Any]:
 class ChatHistoryStore:
     """SQLite chat-state store rooted in the supplied managed data directory."""
 
+    @staticmethod
+    def _reject_reparse_point(path: Path) -> None:
+        """Reject symlinks and Windows reparse points at managed storage paths."""
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return
+        attributes = getattr(info, "st_file_attributes", 0)
+        is_reparse_point = bool(attributes & 0x400)
+        if path.is_symlink() or is_reparse_point:
+            raise ChatHistoryError("Путь хранилища не может быть символической ссылкой или junction.")
+
     def __init__(self, data_root: str | Path):
         self.data_root = Path(data_root)
+        self._reject_reparse_point(self.data_root)
         self.data_root.mkdir(parents=True, exist_ok=True)
+        self._reject_reparse_point(self.data_root)
         self.database_path = self.data_root / "ivan-history.sqlite3"
         self.backup_dir = self.data_root / "backups"
+        self._reject_reparse_point(self.database_path)
+        self._reject_reparse_point(self.backup_dir)
         self.backup_dir.mkdir(parents=True, exist_ok=True)
+        self._reject_reparse_point(self.backup_dir)
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
+        for path in (
+            self.data_root,
+            self.database_path,
+            Path(str(self.database_path) + "-wal"),
+            Path(str(self.database_path) + "-shm"),
+            Path(str(self.database_path) + "-journal"),
+            self.backup_dir,
+        ):
+            self._reject_reparse_point(path)
         connection = sqlite3.connect(self.database_path, timeout=10)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
