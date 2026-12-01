@@ -184,3 +184,22 @@ F. Только после всех gate считать SQLite основным 
 Windows Package подтвердил сборку установщика и clean install/uninstall на hosted Windows runner. Local Model Smoke подтвердил Qwen3-1.7B Q4_K_M candidate: 5/5 тестов, peak working set 1,932,103,680 bytes. Qwen3-0.6B baseline: 4/5, ошибка точного формата в direction test. Реальный packaged desktop ответил 42 на арифметический prompt и корректно остановил дочерний llama-server. Все результаты относятся к CI runner, не к ПК пользователя.
 
 **Решение по rollout:** SQLITE_HISTORY_ENABLED остаётся false. Полный CI зелёный, но перед переключением требуется отдельный audit startup race, write ordering, bridge unavailable, malformed snapshot, duplicate import, backup integrity/restore и миграционного UX. localStorage и пользовательскую историю не удалять и не переписывать. Не выполнять миграцию и не устанавливать приложение на ПК пользователя без отдельного согласия.
+
+
+## Повторные проверки после SQLite hardening — 2026-12-01
+
+Кодовый HEAD 8ffe892100fcf7de2783180eaeb68c537dd53f25.
+
+| Gate | Run | Tested commit | Result |
+|---|---:|---|---|
+| Basic Checks | 46580538728 | 8ffe892 | SUCCESS |
+| Windows Checks | 46580538802 | 8ffe892 | SUCCESS (179 tests) |
+| Local Model Smoke | 46580539009 | 8ffe892 | SUCCESS |
+| Windows Package | 46580517545 | 7897202 | SUCCESS |
+| Windows GUI Recording | 46580517620 | 7897202 | SUCCESS |
+
+Package and GUI runs used 78972023a926204d1927565652fedc0ba3640aca; comparison with current 8ffe892 confirms the only intervening change is the additional concurrency test in tests/test_chat_history.py, with no production-code difference.
+
+Qwen3-1.7B Q4_K_M passed 5/5 deterministic Russian checks; peak working set 1,932,263,424 bytes. Qwen3-0.6B baseline passed 4/5 (direction exact-output assertion failed). The smoke report additionally verified loopback-only binding, API-key rejection for unauthenticated requests, authenticated chat success, and clean server shutdown. The packaged desktop answered 42 to 17 + 25; app and child server exited cleanly. The installer was built and its clean install/uninstall test passed on a hosted Windows runner.
+
+**Rollout remains disabled.** SQLITE_HISTORY_ENABLED = false. Before any enablement, still audit Bridge-unavailable behavior, backup/restore integrity, malformed or partial snapshots, source conflicts, and recovery UX. Keep localStorage untouched; no migration or installation on the user's PC has occurred.
