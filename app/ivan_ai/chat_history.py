@@ -396,14 +396,16 @@ class ChatHistoryStore:
                 if target is not None:
                     target.close()
             finally:
-                source.close()
-                if not completed:
-                    # Close SQLite handles before unlinking; Windows forbids deleting
-                    # an open database file and partial snapshots are never valid backups.
-                    try:
-                        destination.unlink(missing_ok=True)
-                    except OSError:
-                        pass
+                try:
+                    source.close()
+                finally:
+                    if not completed:
+                        # Close SQLite handles before unlinking; Windows forbids deleting
+                        # an open database file and partial snapshots are never valid backups.
+                        try:
+                            destination.unlink(missing_ok=True)
+                        except OSError:
+                            pass
         return destination
 
     def restore_json(self, backup_path: str | Path) -> str:
