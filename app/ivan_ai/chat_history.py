@@ -69,7 +69,11 @@ def normalize_state(state: Any) -> dict[str, Any]:
         clean_chat["messages"] = clean_messages
         normalized_chats.append(clean_chat)
     result["chats"] = normalized_chats
-    result.setdefault("activeId", None)
+    active_id = result.get("activeId")
+    if active_id not in seen_ids:
+        # Match ui/app.js startup behavior: select the newest chat when the
+        # persisted active ID is absent or stale; use null when there are none.
+        result["activeId"] = normalized_chats[-1]["id"] if normalized_chats else None
     result.setdefault("compact", False)
     return result
 
