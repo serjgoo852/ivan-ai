@@ -445,7 +445,7 @@ class ChatHistoryStore:
         self._reject_reparse_point(destination)
         source = self._connect()
         target = None
-        completed = False
+        operation_error = None
         try:
             self._reject_reparse_point(self.backup_dir)
             self._reject_reparse_point(destination)
@@ -456,24 +456,41 @@ class ChatHistoryStore:
             check = [row[0] for row in target.execute("PRAGMA integrity_check")]
             if check != ["ok"]:
                 raise ChatHistoryError("Резервная копия базы перед восстановлением повреждена.")
-            completed = True
-        finally:
+        except BaseException as exc:
+            operation_error = exc
+
+        # Close both handles even if the first close fails. A snapshot is not
+        # accepted as complete until both closes have succeeded.
+        cleanup_errors: list[BaseException] = []
+        if target is not None:
             try:
-                if target is not None:
-                    target.close()
-            finally:
-                try:
-                    source.close()
-                finally:
-                    if not completed:
-                        # Close SQLite handles before unlinking; Windows forbids deleting
-                        # an open database file and partial snapshots are never valid backups.
-                        try:
-                            self._reject_reparse_point(self.backup_dir)
-                            self._reject_reparse_point(destination)
-                            destination.unlink(missing_ok=True)
-                        except (OSError, ChatHistoryError):
-                            pass
+                target.close()
+            except BaseException as exc:
+                cleanup_errors.append(exc)
+        try:
+            source.close()
+        except BaseException as exc:
+            cleanup_errors.append(exc)
+
+        primary_error = operation_error
+        if primary_error is None and cleanup_errors:
+            primary_error = cleanup_errors.pop(0)
+
+        if primary_error is not None:
+            for cleanup_error in cleanup_errors:
+                primary_error.add_note(
+                    f"SQLite snapshot cleanup also failed: {cleanup_error!r}"
+                )
+            try:
+                self._reject_reparse_point(self.backup_dir)
+                self._reject_reparse_point(destination)
+                destination.unlink(missing_ok=True)
+            except BaseException as cleanup_error:
+                primary_error.add_note(
+                    f"SQLite partial snapshot removal also failed: {cleanup_error!r}"
+                )
+            raise primary_error.with_traceback(primary_error.__traceback__)
+
         return destination
 
     def restore_json(self, backup_path: str | Path) -> str:
