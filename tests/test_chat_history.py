@@ -2,11 +2,13 @@
 import hashlib
 import json
 import shutil
+import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from pathlib import Path
+from unittest.mock import patch
 
 from app.ivan_ai.chat_history import (
     ChatHistoryError,
@@ -298,6 +300,31 @@ class ChatHistoryStoreTests(unittest.TestCase):
         finally:
             self.store._write_state = write_state
         self.assertEqual(self.store.load_state(), original)
+
+    def test_restore_snapshot_closes_source_when_target_open_fails(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        real_connect = sqlite3.connect
+        opened_source = []
+
+        def connect_with_target_failure(path, *args, **kwargs):
+            if Path(path) == self.store.database_path:
+                connection = real_connect(path, *args, **kwargs)
+                opened_source.append(connection)
+                return connection
+            raise OSError("simulated target open failure")
+
+        with patch("app.ivan_ai.chat_history.sqlite3.connect",
+                   side_effect=connect_with_target_failure):
+            with self.assertRaisesRegex(OSError, "target open failure"):
+                self.store._backup_database_before_restore()
+
+        self.assertEqual(len(opened_source), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_source[0].execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
 
     def test_database_handles_are_released_for_directory_removal(self):
         with tempfile.TemporaryDirectory() as temporary:
