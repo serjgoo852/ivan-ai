@@ -2224,3 +2224,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Отдельный PR №2 diagnostics, HEAD `2447926`: Basic #705, Windows #671, GUI Recording #133 — SUCCESS. Artifact #133 вручную проверен: failure diagnostic output содержит оба stream markers и traceback, run-details сохраняет PASS marker.
 - Никакой миграции истории и установки на пользовательский ПК не было; PRIZORA, Android и ASUS не затрагивались.
 - Следующий шаг: дождаться Local Model Smoke #153, затем завершить review PR №1. Не включать SQLite и не сливать PR без отдельного решения владельца.
+
+
+## 2026-12-02 — защита исходных путей локального runtime (PR №1)
+
+- Проверка актуального HEAD подтвердила, что предыдущий коммит 7d4e26d с тестами parent traversal уже находился в истории ветки; повторно тест не добавлялся.
+- В LocalLlamaServerProvider.__init__ усилена валидация: до любого resolve() проверяются исходные runtime_root и runtime_exe, наряду с managed root и model path. Это закрывает обход через symlink/junction в корне пакета или в предках исполняемого файла.
+- Добавлены два regression tests: symlinked runtime root и symlinked ancestor runtime executable. main.create_chat_provider() уже сохранял исходный bundle path, поэтому без необходимости не менялся.
+- Commits: afd5cb96b0357e6cf37044cd22f40416a32b421b (provider guard), 74ffb561ffd281cb0d6c49bf1ea9319e34b2d932 (tests).
+- На момент записи GitHub ещё не вернул workflow runs/status для нового HEAD. Проверка не завершена; не объявлять исправление готовым до CI на точном SHA.
+- PR №1 остаётся Draft, merge не выполнялся. SQLite rollout OFF; localStorage, история пользователя и устройства не затронуты.
+- PRIZORA, Android, ASUS и PR №2 не изменялись.
