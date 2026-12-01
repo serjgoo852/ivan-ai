@@ -321,6 +321,28 @@ class DesktopLifecycleTests(unittest.TestCase):
             self.assertFalse(bridge.restore_chat_backup("../outside.json")["ok"])
             self.assertFalse(bridge.restore_chat_backup("..\\\\outside.json")["ok"])
 
+    def test_bridge_restore_rejects_symlinked_backup_without_changing_history(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = ChatHistoryStore(root / "managed")
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            original = {"chats": [{"id": "safe", "title": "Safe", "messages": []}],
+                        "activeId": "safe", "compact": False}
+            self.assertTrue(bridge.save_chat_state(original)["ok"])
+            exported = bridge.export_chat_backup()
+            self.assertTrue(exported["ok"])
+            backup = store.backup_dir / exported["filename"]
+            outside = root / "outside.json"
+            outside.write_text("{}", encoding="utf-8")
+            backup.unlink()
+            try:
+                backup.symlink_to(outside)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"Symlink creation is unavailable: {type(exc).__name__}")
+            restored = bridge.restore_chat_backup(exported["filename"])
+            self.assertFalse(restored["ok"])
+            self.assertEqual(bridge.load_chat_state()["state"], original)
+
     def test_bridge_invalid_history_state_returns_error_without_destroying_saved_state(self):
         with tempfile.TemporaryDirectory() as folder:
             store = ChatHistoryStore(Path(folder))
