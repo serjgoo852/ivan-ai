@@ -1,5 +1,7 @@
 import io
 import json
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -395,6 +397,73 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ChatProviderError, "завершился во время запуска"):
                 provider.complete([{"role": "user", "content": "Проверка"}])
+
+    def test_close_waits_until_inflight_completion_finishes(self):
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        request_started = threading.Event()
+        allow_request_to_finish = threading.Event()
+        close_started = threading.Event()
+        terminated = threading.Event()
+
+        class BlockingChatProvider:
+            def complete(self, messages):
+                request_started.set()
+                if not allow_request_to_finish.wait(timeout=5):
+                    raise AssertionError("test timed out waiting to release request")
+                return "Ответ модели"
+
+        class TrackedProcess:
+            def __init__(self):
+                self.exited = False
+
+            def poll(self):
+                return 0 if self.exited else None
+
+            def terminate(self):
+                terminated.set()
+                self.exited = True
+
+            def wait(self, timeout=None):
+                return 0
+
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._lock = threading.RLock()
+        provider._chat_provider = BlockingChatProvider()
+        provider._process = TrackedProcess()
+        provider._base_url = "http://127.0.0.1:43128"
+        provider._api_key = "test-key"
+        provider._start_locked = Mock()
+
+        results = []
+        completion = threading.Thread(
+            target=lambda: results.append(
+                provider.complete([{"role": "user", "content": "Проверка"}])
+            )
+        )
+        completion.start()
+        self.assertTrue(request_started.wait(timeout=2))
+
+        def close_provider():
+            close_started.set()
+            provider.close()
+
+        closer = threading.Thread(target=close_provider)
+        closer.start()
+        self.assertTrue(close_started.wait(timeout=2))
+        time.sleep(0.1)
+        self.assertFalse(terminated.is_set(), "close terminated the server during inference")
+        self.assertTrue(completion.is_alive())
+
+        allow_request_to_finish.set()
+        completion.join(timeout=2)
+        closer.join(timeout=2)
+        self.assertFalse(completion.is_alive())
+        self.assertFalse(closer.is_alive())
+        self.assertEqual(results, ["Ответ модели"])
+        self.assertTrue(terminated.is_set())
+        self.assertIsNone(provider._process)
 
     def test_shutdown_uses_kill_after_graceful_timeout(self):
         import hashlib
