@@ -8,6 +8,7 @@ import threading
 
 from .hardware import detect_hardware
 from .data_paths import get_managed_data_root
+from .chat_history import ChatHistoryError, ChatHistoryStore
 from .localization import get_ui_locale, set_ui_locale
 from .voice_settings import get_voice_settings, set_voice_settings
 from .model_manager import ModelManager
@@ -164,7 +165,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
 
 
 class IvanBridge:
-    def __init__(self, chat_provider=None, model_manager=None, speech_provider=None, system_prompt=None):
+    def __init__(self, chat_provider=None, model_manager=None, speech_provider=None, system_prompt=None, chat_history_store=None):
         self.chat_provider = (
             chat_provider if chat_provider is not None else create_chat_provider()
         )
@@ -182,6 +183,62 @@ class IvanBridge:
         self._close_lock = threading.Lock()
         self._closed = False
         self.model_manager = model_manager if model_manager is not None else ModelManager()
+        # Lazily opened so existing startup paths remain unchanged until the UI opts in.
+        self._chat_history_store = chat_history_store
+        self._chat_history_lock = threading.RLock()
+
+    def _history_store(self) -> ChatHistoryStore:
+        if self._chat_history_store is None:
+            self._chat_history_store = ChatHistoryStore(get_managed_data_root())
+        return self._chat_history_store
+
+    def load_chat_state(self) -> dict[str, object]:
+        """Load persisted chat state; return a safe error instead of empty history."""
+        try:
+            with self._chat_history_lock:
+                return {"ok": True, "state": self._history_store().load_state()}
+        except (ChatHistoryError, OSError, RuntimeError) as exc:
+            _write_diagnostic(f"Chat history load failed: {type(exc).__name__}.")
+            return {"ok": False, "error": "Не удалось прочитать сохранённую историю."}
+
+    def save_chat_state(self, state: object) -> dict[str, object]:
+        """Persist a complete validated state; UI cannot choose database paths or SQL."""
+        try:
+            if not isinstance(state, dict):
+                raise ChatHistoryError("Состояние истории должно быть объектом.")
+            with self._chat_history_lock:
+                digest = self._history_store().save_state(state)
+            return {"ok": True, "sha256": digest}
+        except (ChatHistoryError, OSError, TypeError, ValueError, RuntimeError) as exc:
+            _write_diagnostic(f"Chat history save failed: {type(exc).__name__}.")
+            return {"ok": False, "error": "Не удалось сохранить историю. Исходные данные не удалены."}
+
+    def export_chat_backup(self) -> dict[str, object]:
+        """Create a verified JSON backup in the managed backup directory."""
+        try:
+            with self._chat_history_lock:
+                store = self._history_store()
+                path = store.backup_source(store.export_json())
+            return {"ok": True, "filename": path.name}
+        except (ChatHistoryError, OSError, RuntimeError) as exc:
+            _write_diagnostic(f"Chat history backup failed: {type(exc).__name__}.")
+            return {"ok": False, "error": "Не удалось создать резервную копию истории."}
+
+    def restore_chat_backup(self, filename: str) -> dict[str, object]:
+        """Restore only a named backup inside the managed backup directory."""
+        try:
+            if not isinstance(filename, str) or not filename or Path(filename).name != filename:
+                raise ChatHistoryError("Недопустимое имя резервной копии.")
+            with self._chat_history_lock:
+                store = self._history_store()
+                candidate = store.backup_dir / filename
+                if candidate.parent.resolve() != store.backup_dir.resolve():
+                    raise ChatHistoryError("Путь резервной копии вне разрешённого каталога.")
+                digest = store.restore_json(candidate)
+            return {"ok": True, "sha256": digest}
+        except (ChatHistoryError, OSError, TypeError, ValueError, RuntimeError) as exc:
+            _write_diagnostic(f"Chat history restore failed: {type(exc).__name__}.")
+            return {"ok": False, "error": "Не удалось восстановить историю из резервной копии."}
 
     def _system_prompt_for_message(self, message: str) -> str:
         """Return a short tested instruction matching the current user's language."""
