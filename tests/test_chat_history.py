@@ -107,6 +107,40 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.store.restore_json(backup)
         self.assertEqual(self.store.load_state(), state)
 
+    def test_restore_rejects_backup_with_corrupt_hash(self):
+        backup = self.store.backup_source(json.dumps({
+            "chats": [], "activeId": None, "compact": False
+        }))
+        backup.write_text('{"chats":[]}', encoding="utf-8")
+        with self.assertRaisesRegex(ChatHistoryError, "Хеш резервной копии"):
+            self.store.restore_json(backup)
+        self.assertEqual(self.store.load_state()["chats"], [])
+
+    def test_restore_requires_manifest(self):
+        backup = self.root / "unverified.json"
+        backup.write_text(json.dumps({
+            "chats": [], "activeId": None, "compact": False
+        }), encoding="utf-8")
+        with self.assertRaisesRegex(ChatHistoryError, "Манифест"):
+            self.store.restore_json(backup)
+
+    def test_restore_snapshots_current_database_before_replacing_it(self):
+        original = {"chats": [{"id": "before", "title": "Before", "messages": []}],
+                    "activeId": "before", "compact": False}
+        replacement = {"chats": [{"id": "after", "title": "After", "messages": []}],
+                       "activeId": "after", "compact": True}
+        self.store.save_state(original)
+        backup = self.store.backup_source(json.dumps(replacement))
+        before = set(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3"))
+        self.store.restore_json(backup)
+        after = set(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3"))
+        self.assertEqual(len(after - before), 1)
+        snapshot = next(iter(after - before))
+        snapshot_store = ChatHistoryStore(snapshot.parent / "snapshot-data")
+        snapshot_store.database_path = snapshot
+        self.assertEqual(snapshot_store.load_state(), original)
+        self.assertEqual(self.store.load_state(), replacement)
+
     def test_integrity_and_foreign_key_checks(self):
         self.store.save_state({"chats": [{"id": "a", "title": "A",
             "messages": [{"role": "user", "text": "ok"}]}]})
