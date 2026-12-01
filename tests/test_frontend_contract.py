@@ -141,6 +141,15 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("} finally {\n      chatRequestInFlight = false;", self.js)
         self.assertIn("if (sendButton) sendButton.disabled = !bridgeReady;", self.js)
 
+    def test_interrupted_pending_messages_are_recovered_on_restart(self):
+        self.assertIn("if (message.pending)", self.js)
+        self.assertIn("message.pending = false;", self.js)
+        self.assertIn("Запрос не был завершён. Отправьте сообщение повторно.", self.js)
+        self.assertIn("if (recoveredPendingMessages)", self.js)
+
+    def test_chat_response_does_not_replace_another_active_panel(self):
+        self.assertIn("if (document.querySelector('.nav-item[data-panel=\"chats\"].active')) renderChat();", self.js)
+
     def test_desktop_host_is_valid_python_and_points_to_local_ui(self):
         source = (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8")
         ast.parse(source)
