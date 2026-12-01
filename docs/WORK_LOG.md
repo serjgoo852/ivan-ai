@@ -2320,3 +2320,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Ответ автоматически следует языку последнего сообщения пользователя, если нет явной просьбы о другом языке; UI locale не определяет язык ответа.
 
 Важно: список является целевым планом, а не заявлением о текущей готовности. Нынешние успешные smoke-тесты модели преимущественно русскоязычные; поддержка всех 10 языков ещё не подтверждена. Новые языки сверх списка — только по отдельному решению.
+
+
+## 2026-12-02 — контрольная точка 0130: актуальные Windows gates и аудит prompt/history
+
+- На SHA `cd06e9bfaf299f97e7939f144287333497a46095`: Basic #725 SUCCESS (`46758174048`); Windows #739 SUCCESS (`46758173986`); Windows Package SUCCESS (`46758173859`); Local Model Smoke SUCCESS (`46758157533`). Package installer/uninstaller clean-user-location checks прошли.
+- Артефакты package: installer `15547736143` (21,933,957 bytes), Windows folder `15546692022` (26,460,672 bytes). Smoke report `15546009705`; real-Qwen3 GUI evidence `15547316668`.
+- Qwen3-1.7B прошла 5/5 базовых русскоязычных проверок; peak working set 1,932,226,560 bytes; local server auth/loopback/shutdown и LocalLlamaServerProvider E2E прошли.
+- Проверка JSON-артефакта обнаружила, что provider prompt/history probe содержит 19 вариантов × 3 повтора: 9 вариантов прошли 3/3, 10 провалились 3/3 с ответом `32`/`32.`. В частности, провалены общие/полные system prompts и несколько history-комбинаций. Это не опровергает независимые 5/5 базовые задачи, но показывает нестабильность арифметики при определённых последовательностях сообщений. Старое резюме о 14 вариантах 3/3 успеха считать неточным; использовать фактический JSON report.
+- Никакой кодовый фикс пока не внесён. Следующий шаг: точно воспроизвести через IvanBridge и LocalLlamaServerProvider, изучить chat template/role sequence/history ordering, добавить regression matrix; не удалять историю как workaround и не менять языковую политику вслепую.
+- PR #1/#2 остаются Draft, merge не выполнялся. SQLite OFF; localStorage активен; приложение не устанавливалось на ПК пользователя. PRIZORA/Android/ASUS не затронуты.
