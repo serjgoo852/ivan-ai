@@ -232,10 +232,17 @@ class IvanBridge:
                 raise ChatHistoryError("Недопустимое имя резервной копии.")
             with self._chat_history_lock:
                 store = self._history_store()
+                backup_root = store.backup_dir.resolve()
                 candidate = store.backup_dir / filename
-                if candidate.parent.resolve() != store.backup_dir.resolve():
+                if candidate.is_symlink():
+                    raise ChatHistoryError("Символьные ссылки резервных копий запрещены.")
+                resolved_candidate = candidate.resolve(strict=True)
+                if resolved_candidate.parent != backup_root or not resolved_candidate.is_file():
                     raise ChatHistoryError("Путь резервной копии вне разрешённого каталога.")
-                digest = store.restore_json(candidate)
+                manifest_candidate = resolved_candidate.with_suffix(".json.manifest")
+                if manifest_candidate.is_symlink() or manifest_candidate.resolve(strict=True).parent != backup_root:
+                    raise ChatHistoryError("Путь метаданных резервной копии вне разрешённого каталога.")
+                digest = store.restore_json(resolved_candidate)
             return {"ok": True, "sha256": digest}
         except (ChatHistoryError, OSError, TypeError, ValueError, RuntimeError) as exc:
             _write_diagnostic(f"Chat history restore failed: {type(exc).__name__}.")
