@@ -252,6 +252,43 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertIsNone(result["engine"])
 
 
+    def test_bridge_imports_browser_snapshot_once_and_preserves_backup(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChatHistoryStore(Path(folder))
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            state = {"chats": [{"id": "migrated", "title": "История", "messages": [
+                {"role": "user", "text": "Старое сообщение 🌍"}
+            ]}], "activeId": "migrated", "compact": True}
+            source = json.dumps(state, ensure_ascii=False)
+            first = bridge.import_chat_state_json(source)
+            second = bridge.import_chat_state_json(source)
+            self.assertTrue(first["ok"])
+            self.assertEqual(first["status"], "imported")
+            self.assertTrue(second["ok"])
+            self.assertEqual(second["status"], "already_imported")
+            self.assertEqual(bridge.load_chat_state()["state"], state)
+            backup = Path(first["backup"])
+            self.assertTrue(backup.is_file())
+            self.assertEqual(backup.read_text(encoding="utf-8"), source)
+
+    def test_bridge_rejects_invalid_or_conflicting_browser_snapshot_without_overwrite(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChatHistoryStore(Path(folder))
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            original = {"chats": [{"id": "existing", "title": "Existing", "messages": []}],
+                        "activeId": "existing", "compact": False}
+            self.assertTrue(bridge.save_chat_state(original)["ok"])
+            invalid = bridge.import_chat_state_json("{broken")
+            conflict = bridge.import_chat_state_json(json.dumps({
+                "chats": [{"id": "other", "title": "Other", "messages": []}],
+                "activeId": "other", "compact": False,
+            }))
+            self.assertFalse(invalid["ok"])
+            self.assertFalse(conflict["ok"])
+            self.assertEqual(bridge.load_chat_state()["state"], original)
+
     def test_bridge_load_save_and_export_chat_history(self):
         with tempfile.TemporaryDirectory() as folder:
             store = ChatHistoryStore(Path(folder))
