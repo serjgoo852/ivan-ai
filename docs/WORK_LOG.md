@@ -2287,3 +2287,23 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - `SQLITE_HISTORY_ENABLED = false`; localStorage и пользовательская история не затронуты. Миграция/установка на ПК пользователя не выполнялись.
 - PRIZORA, Android и ASUS не затрагивались.
 - Дальше: повторить Local Model Smoke и Package/GUI gates на актуальном HEAD, завершить review PR №1 и отдельно проверить PR №2/release gates. Без merge и SQLite rollout без отдельного разрешения.
+
+
+## 2026-12-02 — контрольная точка 0128: Local Model Smoke #160 passed
+
+### Реальная модель и Windows GUI
+- Workflow run `46751475863` / Local Model Smoke #160 — SUCCESS на code commit `cae957df8af1b428b388cb33b3ceef16e8e2e93b`. Current PR #1 HEAD is `0923fdc031708c67dcb2da102b7e9303228d65f1`; commits after code SHA are documentation-only.
+- Built llama.cpp v1.1.0 Windows x64 CPU. Model SHA-256 verified. Qwen3-1.7B GGUF metadata verified: qwen3, 28 layers, 16 attention heads, 8 KV heads, context 40960.
+- Qwen3-1.7B Q4_K_M candidate passed 5/5 deterministic Russian checks. Peak process working set 1,932,324,096 bytes (~1.80 GiB), total inference time 17.38 seconds for five prompts.
+- Qwen3-0.6B baseline passed 4/5. Direction prompt answer was semantically correct (`востоке`) but missed one character in the required prefix (`РЕЗУЛЬТ:` instead of `РЕЗУЛЬТАТ:`); the strict format check correctly marked it FAIL.
+- Server security/lifecycle: loopback-only 127.0.0.1; request without API key rejected (401/403); authenticated request returned `42`; server shut down. LocalLlamaServerProvider end-to-end passed.
+- Real packaged Windows app launched with actual Qwen3-1.7B, submitted Russian `17 + 25` prompt, UI displayed `42`, expected-answer assertion passed. App exited code 0; child llama-server exited. MP4 validated: H.264, 1024x768, 13.5 sec. Artifacts: `IvanAI-Real-Qwen3-GUI-46751475863` and `ivan-local-model-smoke-test`.
+
+### Отдельная проверка PR #2
+- GUI Recording #133 / run `46639994433` — SUCCESS. Downloaded and inspected archive: fake local server received expected `GUI test 123`; packaged app opened Settings/model catalog; close terminated child process; synthetic failure output contained both stdout/stderr diagnostic markers. Video H.264 1024x768, 9 sec; screenshots and diagnostics present. This is a fake-server CI test, separate from the real Qwen3 proof above.
+
+### Текущий статус
+- PR #1 current HEAD `0923fdc`: Basic Checks #721 and Windows Checks #687 SUCCESS; code HEAD `cae957d`: Basic #719 and Windows #685 SUCCESS; Local Model Smoke #160 SUCCESS.
+- PR #1 remains Draft, 37 commits ahead / 0 behind main. PR #2 remains Draft, 9 commits ahead / 0 behind main. No merges.
+- `SQLITE_HISTORY_ENABLED = false`; no migration, no user-PC installation. PRIZORA, Android and ASUS untouched.
+- Next: complete manual review of both PRs and residual path-race limits; assess need for a separate Windows installer/package run before PR review. Do not merge or enable SQLite without explicit approval.
