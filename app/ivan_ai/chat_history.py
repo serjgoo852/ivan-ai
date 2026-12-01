@@ -173,6 +173,22 @@ class ChatHistoryStore:
         with self._session() as db:
             return self._read_state(db)
 
+    def initialize_from_json(self, source_json: str) -> dict[str, Any]:
+        """Initialize an empty store once; thereafter SQLite is authoritative."""
+        if not isinstance(source_json, str):
+            raise ChatHistoryError("Исходная история должна быть JSON-строкой.")
+        with self._session() as db:
+            source_marker = db.execute(
+                "SELECT value FROM metadata WHERE key='source_sha256'"
+            ).fetchone()
+            saved_marker = db.execute(
+                "SELECT value FROM metadata WHERE key='state_sha256'"
+            ).fetchone()
+            if source_marker or saved_marker:
+                return {"status": "existing", "state": self._read_state(db)}
+        imported = self.import_json(source_json)
+        return {**imported, "state": self.load_state()}
+
     def _write_state(self, db: sqlite3.Connection, normalized: dict[str, Any]) -> str:
         db.execute("DELETE FROM messages")
         db.execute("DELETE FROM chats")
