@@ -2017,3 +2017,12 @@ No microphone control was added; the stale DOM reference is fixed and regression
 CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd32145ef22018bffc5d11aef8` — SUCCESS; Windows GUI Recording на `9707adddefcf680ae692534e2e466e441a68a6dd` — SUCCESS; Windows Package на том же `9707add` после повторной проверки завершился SUCCESS. На более поздних документационных commits `e84b6c2` Basic Checks и Windows Checks также SUCCESS. Пакетный gate проверен на application SHA `9707add`, содержащем SQLite guard и соответствующую реализацию; более поздние изменения были только документационными.
 
 Обновлён статус в `docs/CHAT_HISTORY_SQLITE_MIGRATION.md`: этап A отмечен как выполненный, этапы B–F как незавершённые. Следующий шаг — спроектировать и добавить узкий тестируемый Bridge API, затем отдельно проверить его, не переключая UI до появления безопасного асинхронного адаптера и проверенной миграции.
+
+## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
+
+- Проверен актуальный HEAD до начала работы: b00692978b11706e479aca2dc5edf2de9fc37370. На нём Basic Checks и Windows Checks завершились SUCCESS; Local Model Smoke продолжал выполняться. В workflow Basic Checks подтверждены Python/JavaScript syntax и consolidated tests; Windows Checks подтвердили test suite, DXGI GPU probe и импорт Windows desktop host.
+- В Bridge уже были добавлены безопасные методы загрузки/сохранения состояния, экспорта/восстановления backup и одноразового импорта JSON-снимка browser localStorage. UI не переключён на SQLite.
+- Добавлен тест, который создаёт symlink вместо backup-файла и проверяет, что restore отклоняет ссылку, а сохранённое состояние БД не меняется. На платформах, где создание symlink запрещено, тест корректно помечается skipped.
+- Тест опубликован в commit aefad0658ecc55bd538967788a98e825e9a94d8a. GitHub Actions для этого SHA запущены: Basic Checks и Windows Checks — in_progress; Local Model Smoke — pending на момент записи.
+- Обновлена спецификация docs/CHAT_HISTORY_SQLITE_MIGRATION.md: этап A завершён, этап B частично реализован, C–F ещё впереди. Отмечено, что frontend использует localStorage, а GUI/package gates на b006929 не подтверждены.
+- Следующий шаг: дождаться CI на aefad065, исправить только подтверждённые ошибки, затем обновить журнал фактическими результатами. После зелёных тестов проектировать асинхронный frontend adapter с безопасной первичной загрузкой; исходный localStorage не удалять и не затирать. Компьютер пользователя и его данные не затрагивались.
