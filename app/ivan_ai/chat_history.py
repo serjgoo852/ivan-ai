@@ -63,8 +63,7 @@ def normalize_state(state: Any) -> dict[str, Any]:
             clean_message = dict(message)
             if clean_message.pop("pending", False):
                 clean_message["text"] = (
-                    INTERRUPTED_EN if message_text.startswith("The request was interrupted")
-                    else INTERRUPTED_RU
+                    INTERRUPTED_RU
                 )
             clean_messages.append(clean_message)
         clean_chat["messages"] = clean_messages
@@ -265,15 +264,41 @@ class ChatHistoryStore:
     def export_json(self) -> str:
         return canonical_json(self.load_state())
 
+    def _backup_database_before_restore(self) -> Path | None:
+        if not self.database_path.exists():
+            return None
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        destination = self.backup_dir / f"ivan-history-before-restore-{stamp}.sqlite3"
+        source = self._connect()
+        target = sqlite3.connect(destination)
+        try:
+            source.backup(target)
+            target.commit()
+            check = [row[0] for row in target.execute("PRAGMA integrity_check")]
+            if check != ["ok"]:
+                raise ChatHistoryError("Резервная копия базы перед восстановлением повреждена.")
+        finally:
+            target.close()
+            source.close()
+        return destination
+
     def restore_json(self, backup_path: str | Path) -> str:
         path = Path(backup_path)
         raw = path.read_bytes()
         manifest_path = path.with_suffix(".json.manifest")
-        if manifest_path.exists():
+        if not manifest_path.is_file():
+            raise ChatHistoryError("Манифест резервной копии отсутствует.")
+        try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if hashlib.sha256(raw).hexdigest() != manifest.get("sha256"):
-                raise ChatHistoryError("Хеш резервной копии не совпадает.")
-        parsed = normalize_state(json.loads(raw.decode("utf-8")))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ChatHistoryError("Манифест резервной копии повреждён.") from exc
+        if hashlib.sha256(raw).hexdigest() != manifest.get("sha256"):
+            raise ChatHistoryError("Хеш резервной копии не совпадает.")
+        try:
+            parsed = normalize_state(json.loads(raw.decode("utf-8")))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ChatHistoryError("Файл резервной копии содержит некорректные данные.") from exc
+        self._backup_database_before_restore()
         return self.save_state(parsed)
 
     def integrity_check(self) -> dict[str, Any]:
