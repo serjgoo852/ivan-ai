@@ -476,5 +476,82 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
 
 
 
+
+    def test_verify_model_rejects_managed_ancestor_replaced_after_initialization(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            managed_parent = base / "managed-parent"
+            managed_root = managed_parent / "managed"
+            managed_root.mkdir(parents=True)
+            runtime_root = base / "runtime"
+            runtime_root.mkdir()
+            runtime = runtime_root / "llama-server.exe"
+            model = managed_root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=model,
+                managed_root=managed_root,
+                runtime_root=runtime_root,
+                model_sha256=hashlib.sha256(b"model").hexdigest(),
+            )
+
+            moved_parent = base / "managed-parent-original"
+            managed_parent.rename(moved_parent)
+            outside = base / "outside-managed"
+            (outside / "managed").mkdir(parents=True)
+            (outside / "managed" / "model.gguf").write_bytes(b"model")
+            try:
+                managed_parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+
+            with self.assertRaisesRegex(ChatProviderError, "Пути локального движка или модели"):
+                provider._verify_model()
+
+    def test_verify_model_rejects_runtime_ancestor_replaced_after_initialization(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            runtime_parent = base / "runtime-parent"
+            runtime_root = runtime_parent / "bundle"
+            runtime_root.mkdir(parents=True)
+            runtime = runtime_root / "llama-server.exe"
+            managed_root = base / "managed"
+            managed_root.mkdir()
+            model = managed_root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=model,
+                managed_root=managed_root,
+                runtime_root=runtime_root,
+                model_sha256=hashlib.sha256(b"model").hexdigest(),
+            )
+
+            moved_parent = base / "runtime-parent-original"
+            runtime_parent.rename(moved_parent)
+            outside = base / "outside-runtime"
+            (outside / "bundle").mkdir(parents=True)
+            (outside / "bundle" / "llama-server.exe").write_bytes(b"runtime")
+            try:
+                runtime_parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+
+            with self.assertRaisesRegex(ChatProviderError, "Пути локального движка или модели"):
+                provider._verify_model()
+
 if __name__ == "__main__":
     unittest.main()
