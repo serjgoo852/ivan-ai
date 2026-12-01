@@ -288,16 +288,30 @@ class ChatHistoryStore:
 
     def restore_json(self, backup_path: str | Path) -> str:
         path = Path(backup_path)
-        raw = path.read_bytes()
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise ChatHistoryError("Не удалось прочитать файл резервной копии.") from exc
         manifest_path = path.with_suffix(".json.manifest")
         if not manifest_path.is_file():
             raise ChatHistoryError("Манифест резервной копии отсутствует.")
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ChatHistoryError("Манифест резервной копии повреждён.") from exc
-        if hashlib.sha256(raw).hexdigest() != manifest.get("sha256"):
-            raise ChatHistoryError("Хеш резервной копии не совпадает.")
+        if not isinstance(manifest, dict):
+            raise ChatHistoryError("Манифест резервной копии имеет неверный формат.")
+        expected_hash = manifest.get("sha256")
+        if (
+            manifest.get("source_key") != "ivan-ai.chat-state.v1"
+            or manifest.get("schema_version") != SCHEMA_VERSION
+            or manifest.get("size_bytes") != len(raw)
+            or not isinstance(expected_hash, str)
+            or len(expected_hash) != 64
+            or any(char not in "0123456789abcdef" for char in expected_hash)
+            or hashlib.sha256(raw).hexdigest() != expected_hash
+        ):
+            raise ChatHistoryError("Метаданные или хеш резервной копии не совпадают.")
         try:
             parsed = normalize_state(json.loads(raw.decode("utf-8")))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
