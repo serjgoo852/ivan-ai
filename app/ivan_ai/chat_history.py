@@ -183,11 +183,18 @@ class ChatHistoryStore:
         marker = db.execute(
             "SELECT value FROM metadata WHERE key='state_sha256'"
         ).fetchone()
+        source_marker = db.execute(
+            "SELECT value FROM metadata WHERE key='source_sha256'"
+        ).fetchone()
         has_rows = db.execute(
             "SELECT EXISTS(SELECT 1 FROM chats) OR "
             "EXISTS(SELECT 1 FROM messages) OR EXISTS(SELECT 1 FROM app_state)"
         ).fetchone()[0]
         if marker is None:
+            if source_marker:
+                raise ChatHistoryError(
+                    "Маркер импорта найден без контрольной суммы состояния."
+                )
             if has_rows:
                 raise ChatHistoryError(
                     "В базе истории отсутствует контрольная сумма; автоматическое чтение запрещено."
@@ -220,6 +227,9 @@ class ChatHistoryStore:
                     )
                 state = self._read_verified_state(db, check_integrity=True)
                 return {"status": "existing", "state": state}
+            # A marker-free database must also be verified as truly empty before
+            # importing; nonempty untracked rows are never treated as a fresh store.
+            self._read_verified_state(db, check_integrity=True)
         imported = self.import_json(source_json)
         return {**imported, "state": self.load_state()}
 
