@@ -126,7 +126,10 @@ class ChatHistoryStore:
             return connection
         except BaseException:
             # A partially configured handle must not leak if PRAGMA setup fails.
-            connection.close()
+            try:
+                connection.close()
+            except Exception:
+                pass
             raise
 
     @contextmanager
