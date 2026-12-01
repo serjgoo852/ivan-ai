@@ -9,6 +9,8 @@
   let modelRefreshTimer = null;
   const historyList = $("chatHistory"), titleNode = $("topTitle");
   const STORAGE_KEY = "ivan-ai.chat-state.v1";
+  // Keep the new SQLite adapter dormant until all platform and GUI gates pass.
+  const SQLITE_HISTORY_ENABLED = false;
   const TRANSLATIONS = {
     "Личный помощник":"Personal assistant","＋ Новый чат":"＋ New chat","РАБОТА":"WORKSPACE",
     "История чатов":"Chat history","Плагины":"Plugins","Инструменты":"Tools","Настройки":"Settings",
@@ -106,6 +108,11 @@
   let historySaveQueue = Promise.resolve();
   function persist() {
     if (!historyReady || historyFailed) return;
+    if (!SQLITE_HISTORY_ENABLED) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (_) { setStatus("История только в текущем сеансе"); }
+      return;
+    }
     let snapshot;
     try { snapshot = JSON.parse(JSON.stringify(state)); }
     catch (_) { setStatus("Не удалось сохранить историю."); return; }
@@ -132,8 +139,33 @@
     conversation.replaceChildren(panel);
     setStatus("Ошибка загрузки истории");
   }
+  function initializeLegacyHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.chats)) state = { ...initial(), ...saved };
+    } catch (_) { /* Preserve the previous session-only fallback when storage is unavailable. */ }
+    state.chats.forEach(chat => {
+      if (!Array.isArray(chat.messages)) return;
+      chat.messages.forEach(message => {
+        if (message.pending) {
+          message.pending = false;
+          message.text = "Запрос не был завершён. Отправьте сообщение повторно.";
+          recoveredPendingMessages = true;
+        }
+      });
+    });
+    if (state.activeId && !state.chats.some(chat => chat.id === state.activeId)) state.activeId = null;
+    if (!state.activeId && state.chats.length) state.activeId = state.chats[state.chats.length - 1].id;
+    historyReady = true;
+    document.body.classList.toggle("compact-messages", !!state.compact);
+    if ($("newChat")) $("newChat").disabled = false;
+    if (sendButton) sendButton.disabled = !bridgeReady;
+    renderHistory();
+    renderChat();
+    if (recoveredPendingMessages) persist();
+  }
   async function initializeHistory() {
-    if (historyInitializing || historyReady || historyFailed) return;
+    if (!SQLITE_HISTORY_ENABLED || historyInitializing || historyReady || historyFailed) return;
     historyInitializing = true;
     try {
       const api = window.pywebview?.api;
@@ -180,8 +212,12 @@
   }
   function markBridgeReady() {
     bridgeReady = Boolean(window.pywebview?.api?.chat);
-    if (sendButton) sendButton.disabled = true;
-    if (bridgeReady) { refreshBridgeStatus(); loadLocale(); initializeHistory(); }
+    if (sendButton) sendButton.disabled = !bridgeReady || !historyReady;
+    if (bridgeReady) {
+      refreshBridgeStatus();
+      loadLocale();
+      if (SQLITE_HISTORY_ENABLED) initializeHistory();
+    }
   }
   if (sendButton) sendButton.disabled = true;
   if ($("newChat")) $("newChat").disabled = true;
@@ -490,4 +526,9 @@
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
   applyLocale("ru");
   setStatus("Подключение к Ивану…");
+  if (SQLITE_HISTORY_ENABLED) {
+    if (bridgeReady) initializeHistory();
+  } else {
+    initializeLegacyHistory();
+  }
 })();
