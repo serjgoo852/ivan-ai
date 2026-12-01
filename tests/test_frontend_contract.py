@@ -150,6 +150,9 @@ class FrontendContractTests(unittest.TestCase):
     def test_chat_response_does_not_replace_another_active_panel(self):
         self.assertIn("if (document.querySelector('.nav-item[data-panel=\"chats\"].active')) renderChat();", self.js)
 
+    def test_deleting_history_item_preserves_non_chat_panel(self):
+        self.assertIn("persist(); renderHistory(); if (document.querySelector(", self.js)
+
     def test_desktop_host_is_valid_python_and_points_to_local_ui(self):
         source = (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8")
         ast.parse(source)
