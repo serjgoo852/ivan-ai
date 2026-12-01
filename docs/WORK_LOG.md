@@ -2116,3 +2116,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Windows GUI Recording run 46580517620 — SUCCESS on 7897202. Real packaged desktop + Qwen3-1.7B returned 42 to 17 + 25; desktop exited 0 and llama-server child exited. H.264 1024x768, 11.416667 sec.
 - Artifacts: smoke 15454887283; GUI evidence 15454792408; installer 15455376949; Windows folder 15455346992. Installer ZIP SHA-256 5a54334bc2200a07e8da7997f7b30b941780a97debc4553392adf156a6b313e6; EXE ZIP integrity verified.
 - SQLite rollout remains OFF. Remaining audit: bridge unavailable, backup/restore integrity, malformed/partial snapshot and conflict/recovery UX. Never clear or rewrite localStorage; do not migrate or install on user PC. PRIZORA/Android untouched.
+
+
+## Контрольная точка 0115 — 2026-12-01: защита манифеста backup и CI
+
+- Commit `99ef8e5eee847b5c59e62ad61817d8fae37a73d3`: добавлен Bridge regression test на symlink манифеста JSON backup; отказ не изменяет текущую историю.
+- Basic Checks #661 и Windows Checks #627 — SUCCESS на этом commit.
+- Local Model Smoke #124 — `in_progress` на момент записи; требуется повторная проверка результата.
+- Проверен путь restore: валидация манифеста/хеша и нормализация выполняются до создания backup текущей БД и записи восстановленного состояния. SQLite online backup проверяется `integrity_check`.
+- Следующая задача: завершить Local Model Smoke; продолжить негативные тесты backup/restore (ошибка backup до записи, повреждённая копия текущей БД, DB/WAL consistency) и оценить TOCTOU/path ancestor limitations. Rollout выключен.
