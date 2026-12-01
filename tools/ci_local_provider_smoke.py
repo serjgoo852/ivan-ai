@@ -95,6 +95,8 @@ def main() -> None:
             raise RuntimeError("The test server stdout was not captured by the CI process factory.")
         if "IVAN_FAKE_SERVER_STDERR_READY" not in stderr_text:
             raise RuntimeError("The test server stderr was not captured by the CI process factory.")
+        if os.environ.get("IVAN_CI_FORCE_DIAGNOSTIC_FAILURE") == "1":
+            raise RuntimeError("Synthetic failure: verify captured server output is printed by CI.")
     except BaseException as primary_error:
         try:
             provider.close()
