@@ -1497,8 +1497,7 @@ Status: SPECIFICATION RECORDED ONLY; NOT IMPLEMENTED OR TESTED. Do not interrupt
 - На этапе установки пользователь должен выбрать язык мастера установки.
 - Выбор должен быть применён и к установленному приложению: интерфейс, первое приветствие и основной язык диалога Ивана.
 - Если выбран English, Иван начинает общение на английском, а не на русском; аналогично для русского и будущих поддерживаемых языков.
-- Основной язык сохраняется после перезапуска и меняется в настройках.
-- Иван может учитывать язык отдельного сообщения и отвечать на нём, но не должен самопроизвольно менять сохранённый основной язык.
+- Основной язык сохраняется после перезапуска и меняется в настройках.- Иван может учитывать язык отдельного сообщения и отвечать на нём, но не должен самопроизвольно менять сохранённый основной язык.
 - Первая обязательная пара языков: русский и английский. Французский, немецкий, испанский — будущие расширения после перевода и тестирования.
 - Язык установщика и язык приложения связаны через явную передачу настройки первого запуска; наличие перевода Inno Setup само по себе не локализует UI приложения.
 
@@ -2095,3 +2094,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Требование к следующему этапу: единый async startup barrier — получить исходный localStorage snapshot, выполнить идемпотентный импорт через Bridge API, загрузить и проверить SQLite state, и только затем делать первый render. Все последующие записи должны идти через сериализованную очередь, чтобы быстрые пользовательские действия не меняли порядок commits.
 - Ошибка Bridge/импорта/чтения не должна отображаться как пустая история. Нельзя очищать или переписывать исходный localStorage; не добавлять dual-write без отдельной стратегии разрешения конфликтов. Сначала подготовить unit/contract tests на startup race, write ordering, bridge unavailable, malformed snapshot, duplicate import и сохранность исходного snapshot.
 - Код не изменялся; UI остаётся на localStorage. Дождаться Windows Checks на `de1493f` и Local Model Smoke на `aefad06` до начала реализации адаптера.
+## Контрольная точка 0113 — 2026-12-01: CI gates завершены, модель и установщик проверены
+
+- Basic Checks run 46577634647 — SUCCESS (d4b962d). Python syntax, JavaScript syntax и consolidated unittest suite прошли.
+- Windows Checks run 46577534599 — SUCCESS (d4b962d).
+- Windows GUI Recording run 46577547075 — SUCCESS (2bac02a).
+- Windows Package run 46577547071 — SUCCESS (2bac02a): llama.cpp CPU server собран, desktop bundle проверен, DXGI probe включён, Inno Setup installer собран; clean install/uninstall на hosted runner — SUCCESS. Installer artifact: 22,474,597 bytes; Windows folder artifact: 26,452,321 bytes.
+- Local Model Smoke run 46577552921 — SUCCESS (d3da6a0). Qwen3-1.7B Q4_K_M candidate прошёл 5/5 проверок; peak working set 1,932,103,680 bytes. Qwen3-0.6B baseline прошёл 4/5; один точный форматный тест (direction) не прошёл. CPU inference; GPU на runner не обнаружен.
+- Реальный packaged desktop с Qwen3-1.7B ответил на арифметический prompt значением 42; приложение и дочерний llama-server корректно завершились. Видео evidence: H.264 1024x768, 11.916667 s.
+- Main HEAD: d4b962d8d2790c2701c316f1d2f911e54c92707a. CI подтверждает hosted runner, не компьютер пользователя.
+- SQLite rollout gate остаётся false. Следующая работа — отдельный аудит race/order/error/backup/restore сценариев и дополнительные тесты. Не выполнять миграцию, не менять localStorage, не устанавливать на ASUS.
+- PRIZORA и Android не затрагивались.
