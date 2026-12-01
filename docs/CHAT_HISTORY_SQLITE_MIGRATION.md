@@ -221,3 +221,14 @@ Restore проверяет манифест (source key, schema version, раз�
 На этом HEAD все CI gates завершились SUCCESS: Basic Checks #668 (46612009498), Windows Checks #634 (46612009432), Local Model Smoke #128 (46612009348), Windows Package #167 (46612009352), Windows GUI Recording #125 (46612009501). Package/GUI/model проверки прошли на hosted runners; пользовательский компьютер не затрагивался.
 
 **Rollout не включать:** `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать. До обсуждения rollout продолжить негативный аудит backup/restore: ошибки backup и integrity_check, частичный snapshot, DB/WAL consistency, атомарность restore и ограничения TOCTOU/ancestor reparse points. Миграция истории и установка на ПК пользователя не выполнялись.
+
+
+## Дополнение 2026-12-01 — checkpoint 0117: restore failure atomicity tests
+
+На HEAD `0e440e0b9fa030a82138697730949e698b9abb9f` добавлены два regression tests в `tests/test_chat_history.py`: ошибка создания pre-restore snapshot не должна менять текущую историю; ошибка записи после частичного удаления должна приводить к rollback с сохранением прежнего состояния и проверяемой резервной копии. Basic Checks #672 (run 46616649487), Windows Checks #638 (46616649484) и Local Model Smoke #129 (46616649468) завершились SUCCESS на этом SHA.
+
+Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русскоязычных smoke checks; peak working set 1,932,173,312 bytes. Qwen3-0.6B прошла 4/5 (direction exact-output assertion). Smoke также подтвердил loopback-only listener, отказ запросу без API key, успешный authenticated chat и clean shutdown. Это ограниченный smoke gate на hosted Windows CPU runner, не полная оценка качества модели.
+
+Windows Package #167 и Windows GUI Recording #125 успешны на родительском HEAD `8fb86a6`; они не запускались на `0e440e0`, поэтому не считаются gates этого SHA. `SQLITE_HISTORY_ENABLED = false`; localStorage остаётся нетронутым, миграция и установка на ПК пользователя не выполнялись.
+
+Следующий аудит: отказ backup и `integrity_check`, частичный snapshot, DB/WAL consistency, атомарность restore и ограничения TOCTOU/ancestor reparse points. Не включать SQLite до завершения всех проверок.
