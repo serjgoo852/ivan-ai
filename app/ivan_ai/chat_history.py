@@ -381,6 +381,7 @@ class ChatHistoryStore:
         self._reject_reparse_point(destination)
         source = self._connect()
         target = None
+        completed = False
         try:
             target = sqlite3.connect(destination)
             target.execute("PRAGMA synchronous = FULL")
@@ -389,17 +390,20 @@ class ChatHistoryStore:
             check = [row[0] for row in target.execute("PRAGMA integrity_check")]
             if check != ["ok"]:
                 raise ChatHistoryError("Резервная копия базы перед восстановлением повреждена.")
-        except Exception:
-            # Never leave a partial snapshot that could be mistaken for a valid backup.
-            try:
-                destination.unlink(missing_ok=True)
-            except OSError:
-                pass
-            raise
+            completed = True
         finally:
-            if target is not None:
-                target.close()
-            source.close()
+            try:
+                if target is not None:
+                    target.close()
+            finally:
+                source.close()
+                if not completed:
+                    # Close SQLite handles before unlinking; Windows forbids deleting
+                    # an open database file and partial snapshots are never valid backups.
+                    try:
+                        destination.unlink(missing_ok=True)
+                    except OSError:
+                        pass
         return destination
 
     def restore_json(self, backup_path: str | Path) -> str:
