@@ -2026,3 +2026,15 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Тест опубликован в commit aefad0658ecc55bd538967788a98e825e9a94d8a. GitHub Actions для этого SHA запущены: Basic Checks и Windows Checks — in_progress; Local Model Smoke — pending на момент записи.
 - Обновлена спецификация docs/CHAT_HISTORY_SQLITE_MIGRATION.md: этап A завершён, этап B частично реализован, C–F ещё впереди. Отмечено, что frontend использует localStorage, а GUI/package gates на b006929 не подтверждены.
 - Следующий шаг: дождаться CI на aefad065, исправить только подтверждённые ошибки, затем обновить журнал фактическими результатами. После зелёных тестов проектировать асинхронный frontend adapter с безопасной первичной загрузкой; исходный localStorage не удалять и не затирать. Компьютер пользователя и его данные не затрагивались.
+
+
+## Контрольная точка 0111 — 2026-12-01: восстановление актуального состояния и аудит HEAD
+
+- Проверены главный блокнот, последние записи журнала, спецификация миграции SQLite, стратегия тестирования, текущая ветка и последние коммиты GitHub.
+- Единственная ветка — `main`; HEAD на момент аудита — `de1493f139fabcb98452ec37d0766c9489d076f4` (`docs: log safe history bridge and symlink test`). Последние изменения кода и тестов находятся в `4814062`, `b006929`, `aefad06`; более поздние коммиты — документационные.
+- Bridge-контракт и тесты найдены в `app/ivan_ai/main.py`, `app/ivan_ai/chat_history.py`, `tests/test_main.py`. Импорт создаёт backup исходной JSON-строки до разбора и записи; повторный импорт с тем же source hash не дублирует данные; конфликтный импорт не перезаписывает непустую БД. Restore проверяет имя файла, symlink, принадлежность managed backup directory и manifest.
+- Открытых GitHub issues и pull requests не обнаружено.
+- Combined status для docs HEAD не вернул status checks; endpoint commit workflow-runs вернул пустой список (он ограничен PR-triggered runs). Поэтому CI для новых Bridge изменений не объявляется зелёным: последняя документированная информация — Basic Checks и Windows Checks in_progress, Local Model Smoke pending на `aefad06`.
+- Локальные тесты в этом окружении не запускались; код не менялся. UI по-прежнему использует localStorage; миграция пользовательских данных не выполнялась.
+- Следующий шаг: получить подтверждённые результаты Basic Checks, Windows Checks и Local Model Smoke для `aefad06`/последнего соответствующего SHA. При успехе — проектировать асинхронный frontend adapter с безопасной первичной загрузкой, сериализацией записи и сохранением localStorage как неизменяемого источника до проверки миграции. Не переключать UI и не выполнять миграцию на компьютере пользователя.
+- PRIZORA, Android-проект и ASUS X751SA не затрагивались.
