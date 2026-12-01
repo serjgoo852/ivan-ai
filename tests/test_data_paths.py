@@ -69,6 +69,25 @@ class ManagedDataRootTests(unittest.TestCase):
                 )
             self.assertFalse((real_parent / "data" / "IvanAI").exists())
 
+    def test_managed_root_rejects_symlink_parent_traversal_before_creation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            real_parent = root / "real-parent"
+            target = real_parent / "subdir"
+            target.mkdir(parents=True)
+            linked_parent = root / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks are unavailable on this runner")
+            traversal = linked_parent / ".." / "managed"
+            with self.assertRaisesRegex(ValueError, "parent-directory traversal"):
+                get_managed_data_root(
+                    environ={"XDG_DATA_HOME": str(traversal)},
+                    platform_name="Linux",
+                )
+            self.assertFalse((real_parent / "managed" / "IvanAI").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
