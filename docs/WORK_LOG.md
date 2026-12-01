@@ -2213,3 +2213,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - PR №1: SQLite ancestor-path hardening; code HEAD `8877e0b` прошёл Basic #699, Windows #665, Local Model Smoke #148. После обновления журналов Basic #700 и Windows #666 также SUCCESS на documentation HEAD. PR №1 и №2 остаются отдельными Draft PR.
 - SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`); localStorage и пользовательская история не затронуты. На пользовательский ПК и ASUS не устанавливалось/не запускалось.
 - Следующий шаг: завершить review обоих PR и сверить ограничения/гейты; не сливать PR и не включать SQLite без отдельного решения владельца.
+
+
+## 2026-12-01 — контрольная точка 0123: закрыт symlink + parent traversal bypass
+
+- Дополнительный review выявил, что `os.path.abspath()` нормализует `..` до проверки предков и тем самым может скрыть symlink/junction в исходном пути. Сценарий `symlink-to-subdir/../managed` воспроизведён отдельным тестом файловой системы.
+- В PR №1 оба path guard теперь отклоняют `..` до нормализации; `restore_json()` проверяет исходный backup path до `abspath()`. Добавлены тесты для data root, SQLite root и restore path.
+- Basic Checks #708 на HEAD `7d4e26d`: 209 tests — SUCCESS. Windows Checks #674 — SUCCESS. Local Model Smoke #153 на том же HEAD выполняется; на момент записи собирается llama.cpp. Окончательный результат PR №1 пока не объявлен.
+- PR №1 Draft: title «Harden managed storage against symlink and parent traversal», 20 commits ahead, 11 changed files; merge не выполнялся. `SQLITE_HISTORY_ENABLED = false`.
+- Отдельный PR №2 diagnostics, HEAD `2447926`: Basic #705, Windows #671, GUI Recording #133 — SUCCESS. Artifact #133 вручную проверен: failure diagnostic output содержит оба stream markers и traceback, run-details сохраняет PASS marker.
+- Никакой миграции истории и установки на пользовательский ПК не было; PRIZORA, Android и ASUS не затрагивались.
+- Следующий шаг: дождаться Local Model Smoke #153, затем завершить review PR №1. Не включать SQLite и не сливать PR без отдельного решения владельца.
