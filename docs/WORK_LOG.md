@@ -2105,3 +2105,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Main HEAD: d4b962d8d2790c2701c316f1d2f911e54c92707a. CI подтверждает hosted runner, не компьютер пользователя.
 - SQLite rollout gate остаётся false. Следующая работа — отдельный аудит race/order/error/backup/restore сценариев и дополнительные тесты. Не выполнять миграцию, не менять localStorage, не устанавливать на ASUS.
 - PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0114 — 2026-12-01: hardening SQLite и повторные Windows/model gates
+
+- HEAD 8ffe892100fcf7de2783180eaeb68c537dd53f25.
+- Basic Checks run 46580538728 — SUCCESS; Windows Checks run 46580538802 — SUCCESS. 179 tests passed, including concurrent first-import serialization test.
+- Local Model Smoke run 46580539009 — SUCCESS. Qwen3-1.7B Q4_K_M: 5/5; peak working set 1,932,263,424 bytes. Qwen3-0.6B: 4/5; direction exact-output assertion failed. CPU-only, no GPU detected. Smoke report confirms loopback-only listener, auth rejection (401/403) without API key, authenticated chat success and clean server shutdown.
+- Windows Package run 46580517545 — SUCCESS on 78972023a926204d1927565652fedc0ba3640aca. Installer built (EXE 22,469,142 bytes), clean install/uninstall succeeded on hosted runner. Comparison 7897202..8ffe892 differs only by an added test in tests/test_chat_history.py; packaged production code matches current HEAD.
+- Windows GUI Recording run 46580517620 — SUCCESS on 7897202. Real packaged desktop + Qwen3-1.7B returned 42 to 17 + 25; desktop exited 0 and llama-server child exited. H.264 1024x768, 11.416667 sec.
+- Artifacts: smoke 15454887283; GUI evidence 15454792408; installer 15455376949; Windows folder 15455346992. Installer ZIP SHA-256 5a54334bc2200a07e8da7997f7b30b941780a97debc4553392adf156a6b313e6; EXE ZIP integrity verified.
+- SQLite rollout remains OFF. Remaining audit: bridge unavailable, backup/restore integrity, malformed/partial snapshot and conflict/recovery UX. Never clear or rewrite localStorage; do not migrate or install on user PC. PRIZORA/Android untouched.
