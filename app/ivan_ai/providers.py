@@ -231,6 +231,20 @@ class LocalLlamaServerProvider:
 
     def _verify_model(self):
         import hashlib
+        # Paths may have been replaced after provider construction. Recheck the
+        # resolved roots and assets immediately before touching files or launch.
+        try:
+            for path in (
+                self._runtime_root,
+                self._managed_root,
+                self._runtime_exe,
+                self._model_path,
+            ):
+                reject_reparse_point(path)
+        except (OSError, ValueError):
+            raise ChatProviderError(
+                "Пути локального движка или модели изменились либо стали небезопасными. Запуск отменён."
+            ) from None
         if not self._runtime_exe.is_file():
             raise ChatProviderError("Локальный движок llama-server не найден.")
         if not self._model_path.is_file():
