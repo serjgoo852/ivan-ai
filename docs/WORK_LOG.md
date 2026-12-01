@@ -2125,3 +2125,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Local Model Smoke #124 — `in_progress` на момент записи; требуется повторная проверка результата.
 - Проверен путь restore: валидация манифеста/хеша и нормализация выполняются до создания backup текущей БД и записи восстановленного состояния. SQLite online backup проверяется `integrity_check`.
 - Следующая задача: завершить Local Model Smoke; продолжить негативные тесты backup/restore (ошибка backup до записи, повреждённая копия текущей БД, DB/WAL consistency) и оценить TOCTOU/path ancestor limitations. Rollout выключен.
+
+
+## Контрольная точка 0116 — 2026-12-01: snapshot cleanup и CI gates
+
+- HEAD `8fb86a6eebc238bff95431f49551b1fe51d1596c`: исправлена очистка неуспешной резервной SQLite-копии перед restore. Теперь SQLite target закрывается до unlink; source закрывается гарантированно через вложенный `finally`. Успешная копия остаётся только после integrity_check.
+- История исправлений: `03da1af` — закрытие source при ошибке открытия target; `57d3dac` — regression test; `cfb4791` — закрытие handles до очистки; `8fb86a6` — гарантия source close при ошибке target.close.
+- На актуальном HEAD все gates SUCCESS: Basic #668 / run 46612009498; Windows #634 / 46612009432; Local Model Smoke #128 / 46612009348; Windows Package #167 / 46612009352; GUI Recording #125 / 46612009501.
+- Package/GUI/model CI выполнены на hosted runners. Это не проверка или установка на ПК пользователя.
+- SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`); localStorage и пользовательскую историю не менять. PRIZORA/Android/ASUS не затрагивались.
+- Далее: негативные тесты backup failure, integrity-check failure, partial snapshot, DB/WAL consistency и атомарности restore; документировать ограничения TOCTOU/ancestor reparse points.
