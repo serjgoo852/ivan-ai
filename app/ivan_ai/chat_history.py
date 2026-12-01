@@ -377,16 +377,28 @@ class ChatHistoryStore:
             return None
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         destination = self.backup_dir / f"ivan-history-before-restore-{stamp}.sqlite3"
+        self._reject_reparse_point(self.backup_dir)
+        self._reject_reparse_point(destination)
         source = self._connect()
-        target = sqlite3.connect(destination)
+        target = None
         try:
+            target = sqlite3.connect(destination)
+            target.execute("PRAGMA synchronous = FULL")
             source.backup(target)
             target.commit()
             check = [row[0] for row in target.execute("PRAGMA integrity_check")]
             if check != ["ok"]:
                 raise ChatHistoryError("Резервная копия базы перед восстановлением повреждена.")
+        except Exception:
+            # Never leave a partial snapshot that could be mistaken for a valid backup.
+            try:
+                destination.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
         finally:
-            target.close()
+            if target is not None:
+                target.close()
             source.close()
         return destination
 
