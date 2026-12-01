@@ -45,20 +45,27 @@ def main() -> None:
 
     def close_log_streams():
         for stream in log_streams:
+            if stream.closed:
+                continue
             try:
                 stream.flush()
-            except OSError:
+            except (OSError, ValueError):
                 pass
             try:
                 stream.close()
-            except OSError:
+            except (OSError, ValueError):
                 pass
 
     def print_server_diagnostics():
         for path in (stdout_log, stderr_log):
             print(f"--- {path.name} ---", file=sys.stderr)
             if path.is_file():
-                print(path.read_text(encoding="utf-8", errors="replace"), file=sys.stderr)
+                try:
+                    details = path.read_text(encoding="utf-8", errors="replace")
+                except OSError as read_error:
+                    print(f"Could not read diagnostic log: {read_error!r}", file=sys.stderr)
+                else:
+                    print(details, file=sys.stderr)
 
     provider = LocalLlamaServerProvider(
         runtime_exe=runtime,
