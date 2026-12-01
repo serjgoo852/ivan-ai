@@ -58,6 +58,23 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           python tools/ci_local_provider_smoke.py
+      - name: Verify failure diagnostics are printed to CI output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $diagnosticOutput = "evidence/failure-diagnostic-output.txt"
+          $env:IVAN_CI_FORCE_DIAGNOSTIC_FAILURE = "1"
+          python tools/ci_local_provider_smoke.py 2> $diagnosticOutput
+          $exitCode = $LASTEXITCODE
+          Remove-Item Env:IVAN_CI_FORCE_DIAGNOSTIC_FAILURE -ErrorAction SilentlyContinue
+          if ($exitCode -eq 0) { throw "Synthetic smoke failure unexpectedly returned exit code 0." }
+          $diagnostics = Get-Content $diagnosticOutput -Raw
+          foreach ($marker in @("IVAN_FAKE_SERVER_STDOUT_READY", "IVAN_FAKE_SERVER_STDERR_READY")) {
+            if ($diagnostics -notmatch [regex]::Escape($marker)) {
+              throw "Failure output did not include captured server marker: $marker"
+            }
+          }
+          "PASS: both child-process output streams were printed after an expected smoke failure." | Add-Content evidence/run-details.txt
       - name: Build Windows application
         run: |
           pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-data "fake-server-dist/IvanFakeLocalServer;ci-fake-server" --collect-all webview run_ivan_ai.py
