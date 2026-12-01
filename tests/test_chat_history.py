@@ -320,5 +320,66 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(self.store.backup_dir, self.root / "backups")
 
 
+    def test_concurrent_full_state_writes_remain_atomic_and_verifiable(self):
+        worker_count = 6
+        writes_per_worker = 5
+        barrier = Barrier(worker_count)
+        expected = {}
+
+        for worker in range(worker_count):
+            for sequence in range(writes_per_worker):
+                state = {
+                    "chats": [{
+                        "id": f"worker-{worker}-{sequence}",
+                        "title": f"Worker {worker} write {sequence}",
+                        "messages": [
+                            {"role": "user", "text": f"payload-{worker}-{sequence}-" + "x" * 2048},
+                            {"role": "assistant", "text": f"response-{worker}-{sequence}"},
+                        ],
+                    }],
+                    "activeId": f"worker-{worker}-{sequence}",
+                    "compact": bool(sequence % 2),
+                    "writer": worker,
+                    "sequence": sequence,
+                }
+                expected[state_sha256(normalize_state(state))] = normalize_state(state)
+
+        def writer(worker):
+            barrier.wait(timeout=5)
+            digests = []
+            for sequence in range(writes_per_worker):
+                state = {
+                    "chats": [{
+                        "id": f"worker-{worker}-{sequence}",
+                        "title": f"Worker {worker} write {sequence}",
+                        "messages": [
+                            {"role": "user", "text": f"payload-{worker}-{sequence}-" + "x" * 2048},
+                            {"role": "assistant", "text": f"response-{worker}-{sequence}"},
+                        ],
+                    }],
+                    "activeId": f"worker-{worker}-{sequence}",
+                    "compact": bool(sequence % 2),
+                    "writer": worker,
+                    "sequence": sequence,
+                }
+                digests.append(self.store.save_state(state))
+            return digests
+
+        with ThreadPoolExecutor(max_workers=worker_count) as executor:
+            futures = [executor.submit(writer, worker) for worker in range(worker_count)]
+            written_digests = [
+                digest
+                for future in futures
+                for digest in future.result(timeout=30)
+            ]
+
+        final_state = self.store.load_state()
+        final_digest = state_sha256(final_state)
+        self.assertIn(final_digest, written_digests)
+        self.assertEqual(final_state, expected[final_digest])
+        self.assertEqual(self.store.integrity_check()["integrity"], ["ok"])
+        self.assertEqual(self.store.integrity_check()["foreign_key_violations"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
