@@ -2030,3 +2030,15 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - SQLite rollout по-прежнему OFF (`SQLITE_HISTORY_ENABLED = false`); UI/local history остаются на localStorage. Никакой миграции, установки на пользовательский ПК или действий на ASUS не выполнялось.
 - Следующий этап: выполнить полный ручной security/code review PR №1 и отдельный review PR №2, затем сверить release/package/install gates. Не сливать PR и не включать SQLite без отдельного решения владельца.
 - PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0126 — 2026-12-02: сохранение исходной ошибки при сбое SQLite snapshot cleanup
+
+- В продолжение аудита PR №1 найден отдельный дефект в `_backup_database_before_restore()`: исключение при `target.close()` или `source.close()` могло заменить исходную ошибку backup/`integrity_check`; при ошибке закрытия после формально успешной проверки неполный snapshot мог остаться на диске и ошибочно считаться готовым.
+- Добавлены regression tests: (1) ошибка `integrity_check` сохраняется основной, даже если оба close завершаются ошибками; обе ошибки очистки добавляются в notes, оба соединения закрываются, partial snapshot удаляется; (2) ошибка close после успешного backup не позволяет принять snapshot и приводит к его удалению.
+- Исправлен cleanup flow: оба SQLite handle закрываются независимо друг от друга; первичная ошибка операции сохраняется, дополнительные ошибки закрытия/удаления записываются как notes; snapshot возвращается только если backup, integrity_check и оба close завершились успешно.
+- Кодовый HEAD: `4a2b8c25de1d21dde30cd6790c9dd2ec3374ec5f`. Basic Checks #715 (run `46750833495`) — SUCCESS; Windows Checks #681 (run `46750833508`) — SUCCESS, включая полный test suite, DXGI GPU probe/build/compile/output validation и Windows desktop host imports.
+- Local Model Smoke #156 (run `46743708216`) ранее прошёл на ancestor `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`; он не запускался на новом SQLite-only HEAD `4a2b8c2`. Не приписывать ему проверку нового commit. Package/GUI gates на точном HEAD `4a2b8c2` также ещё не подтверждены.
+- PR №1 остаётся открытым Draft: 31 commit ahead / 0 behind main. PR №2 остаётся отдельным открытым Draft: 9 ahead / 0 behind main. Ни один PR не слит.
+- `SQLITE_HISTORY_ENABLED = false`; localStorage и пользовательская история не изменялись. Миграция и установка на ПК пользователя не выполнялись. PRIZORA, Android и ASUS не затрагивались.
+- Следующий этап: завершить ручной security review PR №1 (включая reparse-point/TOCTOU ограничения), затем отдельный review PR №2; после этого проверить Local Model Smoke и Package/GUI gates на актуальном кодовом HEAD. Merge и SQLite rollout не выполнять без отдельного разрешения.
