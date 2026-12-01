@@ -5,8 +5,8 @@
 **Репозиторий:** `serjgoo852/ivan-ai`  
 **Основная ветка:** `main`  
 **Последнее обновление:** 2026-12-01  
-**Контрольная точка:** 0106 — исправление старой DOM-ссылки в UI; проверки CI выполняются  
-**Общий статус:** checkpoint 0105 остаётся подтверждённой базой. В checkpoint 0106 удалён обработчик несуществующей `micButton`, который прерывал инициализацию JS до `applyLocale()` и первичного render. Basic Checks `46534593095` — SUCCESS на HEAD `d9dd18e1cd6c4d630618c51a6dcf0d833a4bc2ce`; Windows Checks `46534593202`, Local Model Smoke `46534593053`, GUI Recording `46534587476` и Windows Package `46534587472` ещё выполняются/проверяются. UI-код находится в commit `d452cac0e3c339cdf1353373e1c368bf49954118`; регрессионный тест — в HEAD. ASUS не затрагивался. Settings UI обновлён: компактная ширина 700px, согласованная подпись UI locale, live status regions, доступная подпись progress, сохранение feedback сообщений model manager между polling refresh, обработка ошибок model actions и переводы ошибок. Windows Checks `46447288754` — SUCCESS; Basic Checks `46447288741` — SUCCESS; GUI Settings recording `46447288807` — SUCCESS: Settings открыт клавиатурной навигацией, сделаны и проверены screenshot панели и screenshot списка моделей/кнопок без запуска скачивания. WebView2 на GitHub runner не раскрывает HTML DOM в UI Automation tree, поэтому тест использует Tab navigation, а не координатные клики для Settings. ASUS пользователя не менялся; TTS/ASR не подключены. Подробности — checkpoint 0105 в [журнале работ](WORK_LOG.md).
+**Контрольная точка:** 0108 — устранены ошибки отправки/восстановления чатов и навигации; все текущие CI gates зелёные  
+**Общий статус:** checkpoint 0108 — актуальная проверенная база на HEAD 396439b72b84697acb89afe0e87ae8b774df0d6f. Basic Checks 46546252513, Windows Checks 46546252622, Local Model Smoke 46546252652, GUI Recording 46546248520 и Windows Package 46546248412 — SUCCESS. Подробности ниже. В checkpoint 0106 удалён обработчик несуществующей `micButton`, который прерывал инициализацию JS до `applyLocale()` и первичного render. Basic Checks `46534593095` — SUCCESS на HEAD `d9dd18e1cd6c4d630618c51a6dcf0d833a4bc2ce`; Windows Checks `46534593202`, Local Model Smoke `46534593053`, GUI Recording `46534587476` и Windows Package `46534587472` ещё выполняются/проверяются. UI-код находится в commit `d452cac0e3c339cdf1353373e1c368bf49954118`; регрессионный тест — в HEAD. ASUS не затрагивался. Settings UI обновлён: компактная ширина 700px, согласованная подпись UI locale, live status regions, доступная подпись progress, сохранение feedback сообщений model manager между polling refresh, обработка ошибок model actions и переводы ошибок. Windows Checks `46447288754` — SUCCESS; Basic Checks `46447288741` — SUCCESS; GUI Settings recording `46447288807` — SUCCESS: Settings открыт клавиатурной навигацией, сделаны и проверены screenshot панели и screenshot списка моделей/кнопок без запуска скачивания. WebView2 на GitHub runner не раскрывает HTML DOM в UI Automation tree, поэтому тест использует Tab navigation, а не координатные клики для Settings. ASUS пользователя не менялся; TTS/ASR не подключены. Подробности — checkpoint 0105 в [журнале работ](WORK_LOG.md).
 
 
 ## Контрольная точка 0106 — 2026-12-01: исправлена остановка инициализации UI из-за удалённой кнопки микрофона
@@ -1756,3 +1756,24 @@ Evidence inspected, not merely job summaries:
 Checkpoint 0106's stale `micButton` reference is covered by a frontend regression assertion; no microphone control was added. Settings remain audited. Do not equate the fake-server GUI recording with a real-model GUI recording. No changes were made to PRIZORA, Android or the user's ASUS computer. TTS/ASR remain unconnected.
 
 Next: continue the remaining core chat/history/navigation user-scenario audit against the actual UI and bridge contracts. Specifically verify new chat, send button and keyboard focus, message rendering/role order, history open/switch/empty states, and navigation to Settings/Plugins/Tools. Add regression tests only for concrete findings. Durable SQLite persistence and backup/restore remain separate data-safety work; do not silently replace current storage.
+
+
+## Контрольная точка 0108 — 2026-12-01: устойчивость отправки и восстановления чатов; CI завершён
+
+- В ui/app.js предотвращена повторная отправка второго сообщения, пока первый запрос ещё выполняется: send button отключается на время запроса и восстанавливается в finally, в том числе после ошибки.
+- При следующем запуске приложения незавершённые сохранённые сообщения assistant больше не остаются в вечном состоянии ожидания: pending-флаг очищается, а пользователю показывается сообщение о прерванном запросе с просьбой отправить его повторно. Добавлен перевод EN.
+- Завершение ответа больше не перерисовывает чат поверх другой открытой панели (например, Settings); обновление истории выполняется, но chat view показывается только если активна панель Chats.
+- В tests/test_frontend_contract.py добавлены регрессии для блокировки параллельной отправки, восстановления pending-сообщений и сохранения активной панели при завершении запроса.
+- Ранее обнаруженная гонка в Windows GUI workflow исправлена: после регистрации вызова bridge тест ждёт появления PID и request-файлов дочернего процесса, прежде чем проверять их.
+
+Проверки на актуальном application/test HEAD 396439b72b84697acb89afe0e87ae8b774df0d6f:
+- Basic Checks 46546252513 — SUCCESS.
+- Windows Checks 46546252622 — SUCCESS.
+- Local Model Smoke 46546252652 — SUCCESS.
+- Windows GUI Recording 46546248520 — SUCCESS на commit 94b75a4842328412b8916c2cc94def424a4f73dd, содержащем актуальный UI-код и исправление ожидания дочернего процесса; workflow использует fake local server и fixture-модель, поэтому подтверждает GUI-взаимодействие и lifecycle, а не качество ответа модели.
+- Windows Package 46546248412 — SUCCESS на commit 94b75a4842328412b8916c2cc94def424a4f73dd; сборка установщика и clean install/uninstall прошли.
+- Дополнительно Local Model Smoke на конечном HEAD 396439b завершился SUCCESS, подтверждая, что тестовые изменения не нарушили реальный локальный model gate.
+
+Вывод: текущие изменения чата прошли frontend/backend checks и real-model smoke; packaged GUI interaction и Windows package gates также зелёные на commit с тем же application code. Это hosted CI evidence, не физический тест ASUS X751SA. Qwen3-1.7B остаётся кандидатом, а не полной оценкой качества для всех задач. TTS/ASR не подключены. PRIZORA, Android и компьютер пользователя не затрагивались.
+
+Следующий этап: продолжить аудит сценариев нового чата, отправки кнопкой/клавиатурой, порядка отображения ролей, открытия/переключения/пустого состояния истории и навигации Settings/Plugins/Tools. Исправлять только подтверждённые дефекты и добавлять адресные тесты. SQLite и резервное копирование требуют отдельного плана миграции и защиты пользовательских данных.
