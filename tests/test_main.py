@@ -46,6 +46,60 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertTrue(provider.configuration()["configured"])
             self.assertEqual(provider.configuration()["model"], "qwen.gguf")
 
+    def test_explicit_data_root_rejects_symlink_parent_traversal_before_creation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_parent = base / "real-parent"
+            target = real_parent / "subdir"
+            target.mkdir(parents=True)
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            data_root = linked_parent / ".." / "managed"
+            with self.assertRaisesRegex(ChatProviderError, "Параметры локальной модели некорректны"):
+                main_module.create_chat_provider(
+                    environ={
+                        main_module.LOCAL_RUNTIME_ENV: "runtime/llama-server.exe",
+                        main_module.LOCAL_MODEL_ENV: "models/qwen.gguf",
+                        main_module.LOCAL_MODEL_SHA256_ENV: "0" * 64,
+                    },
+                    data_root=data_root,
+                )
+            self.assertFalse((real_parent / "managed").exists())
+
+    def test_default_provider_rejects_unsafe_data_root_before_selection_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_parent = base / "real-parent"
+            target = real_parent / "subdir"
+            target.mkdir(parents=True)
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            data_root = linked_parent / ".." / "managed"
+            with self.assertRaisesRegex(ChatProviderError, "Путь к каталогу пользовательских данных небезопасен"):
+                main_module.create_chat_provider(environ={}, data_root=data_root)
+            self.assertFalse((real_parent / "managed").exists())
+
+    def test_selection_file_symlink_is_rejected_before_reading(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            data_root = base / "managed"
+            data_root.mkdir()
+            outside = base / "outside-selection.json"
+            outside.write_text('{"model_id":"qwen3-0.6b-q4_0"}', encoding="utf-8")
+            selection = data_root / "selected-model.json"
+            try:
+                selection.symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("File symlinks are unavailable on this runner.")
+            with self.assertRaisesRegex(ChatProviderError, "Файл выбора локальной модели"):
+                main_module.create_chat_provider(environ={}, data_root=data_root)
+
     def test_explicit_data_root_environment_is_used_for_packaged_runtime(self):
         import hashlib
         with tempfile.TemporaryDirectory() as folder:
