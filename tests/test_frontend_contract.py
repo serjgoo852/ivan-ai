@@ -133,6 +133,14 @@ class FrontendContractTests(unittest.TestCase):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
             self.assertIn(token, self.js)
 
+    def test_chat_submission_prevents_overlapping_requests_and_restores_send_state(self):
+        self.assertIn("let chatRequestInFlight = false;", self.js)
+        self.assertIn("if (chatRequestInFlight) return;", self.js)
+        self.assertIn("chatRequestInFlight = true;", self.js)
+        self.assertIn("if (sendButton) sendButton.disabled = true;", self.js)
+        self.assertIn("} finally {\n      chatRequestInFlight = false;", self.js)
+        self.assertIn("if (sendButton) sendButton.disabled = !bridgeReady;", self.js)
+
     def test_desktop_host_is_valid_python_and_points_to_local_ui(self):
         source = (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8")
         ast.parse(source)
