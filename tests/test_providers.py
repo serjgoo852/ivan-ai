@@ -241,6 +241,9 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             command = options["args"]
             self.assertEqual(options["cwd"], str(root.resolve()))
             self.assertFalse(options["shell"])
+            self.assertIs(options["stdin"], subprocess.DEVNULL)
+            self.assertIs(options["stdout"], subprocess.DEVNULL)
+            self.assertIs(options["stderr"], subprocess.DEVNULL)
             self.assertIn("127.0.0.1", command)
             self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
             self.assertEqual(command[command.index("--port") + 1], "43123")
