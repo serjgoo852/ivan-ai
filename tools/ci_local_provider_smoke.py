@@ -22,11 +22,43 @@ def main() -> None:
     os.environ["IVAN_FAKE_SERVER_REQUEST_FILE"] = str(request_file)
 
     processes: list[subprocess.Popen] = []
+    stdout_log = root / "evidence" / "fake-server-stdout.log"
+    stderr_log = root / "evidence" / "fake-server-stderr.log"
+    log_streams = []
 
     def process_factory(*args, **kwargs):
+        # The production provider intentionally suppresses child-process output.
+        # This CI-only factory redirects it to artifact files for crash diagnosis.
+        stdout_stream = stdout_log.open("ab", buffering=0)
+        log_streams.append(stdout_stream)
+        try:
+            stderr_stream = stderr_log.open("ab", buffering=0)
+        except OSError:
+            close_log_streams()
+            raise
+        log_streams.append(stderr_stream)
+        kwargs["stdout"] = stdout_stream
+        kwargs["stderr"] = stderr_stream
         process = subprocess.Popen(*args, **kwargs)
         processes.append(process)
         return process
+
+    def close_log_streams():
+        for stream in log_streams:
+            try:
+                stream.flush()
+            except OSError:
+                pass
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    def print_server_diagnostics():
+        for path in (stdout_log, stderr_log):
+            print(f"--- {path.name} ---", file=sys.stderr)
+            if path.is_file():
+                print(path.read_text(encoding="utf-8", errors="replace"), file=sys.stderr)
 
     provider = LocalLlamaServerProvider(
         runtime_exe=runtime,
@@ -44,13 +76,32 @@ def main() -> None:
             raise RuntimeError("The fake local server did not receive the expected user message.")
         if not processes:
             raise RuntimeError("Local provider did not create its server process.")
-    finally:
         provider.close()
+        process = processes[0]
+        if process.poll() is None:
+            raise RuntimeError(
+                f"Local server process {process.pid} remained alive after provider.close()."
+            )
+        stdout_text = stdout_log.read_text(encoding="utf-8", errors="replace")
+        stderr_text = stderr_log.read_text(encoding="utf-8", errors="replace")
+        if "IVAN_FAKE_SERVER_STDOUT_READY" not in stdout_text:
+            raise RuntimeError("The test server stdout was not captured by the CI process factory.")
+        if "IVAN_FAKE_SERVER_STDERR_READY" not in stderr_text:
+            raise RuntimeError("The test server stderr was not captured by the CI process factory.")
+    except BaseException as primary_error:
+        try:
+            provider.close()
+        except BaseException as cleanup_error:
+            primary_error.add_note(f"Provider cleanup also failed: {cleanup_error!r}")
+        finally:
+            close_log_streams()
+        print_server_diagnostics()
+        raise
+    else:
+        close_log_streams()
 
     process = processes[0]
     pid = process.pid
-    if process.poll() is None:
-        raise RuntimeError(f"Local server process {pid} remained alive after provider.close().")
 
     report = (
         "LocalLlamaServerProvider CI smoke: PASS\n"
@@ -58,6 +109,8 @@ def main() -> None:
         "Authenticated local chat: PASS\n"
         "Received request: GUI test 123\n"
         "Provider close terminated child process: PASS\n"
+        f"Server stdout log: {stdout_log.name} (capture verified)\n"
+        f"Server stderr log: {stderr_log.name} (capture verified)\n"
     )
     (root / "evidence" / "local-provider-smoke.txt").write_text(report, encoding="utf-8")
     print(report, end="")
