@@ -77,7 +77,7 @@ def check_model_storage(
     """Return free bytes or raise before starting a download."""
     root_input = Path(managed_root).expanduser()
     reject_reparse_point(root_input)
-    root = Path(os.path.abspath(os.fspath(root_input)))
+    root = root_input.resolve()
     if not root.is_dir():
         raise FileNotFoundError("Managed model directory does not exist")
     if required_bytes <= 0 or reserve_bytes < 0:
@@ -124,14 +124,14 @@ def install_verified_model(
     """
     root_input = Path(managed_root).expanduser()
     reject_reparse_point(root_input)
-    root = Path(os.path.abspath(os.fspath(root_input)))
+    root = root_input.resolve()
     source_input = Path(staged_file).expanduser()
     if source_input.is_symlink():
         raise ValueError("Staged model file must not be a symbolic link")
     reject_reparse_point(source_input.parent)
     reject_reparse_point(source_input)
-    source = Path(os.path.abspath(os.fspath(source_input)))
-    destination = root / spec.filename
+    source = source_input.resolve()
+    destination = (root / spec.filename).resolve()
     if not root.is_dir():
         raise FileNotFoundError("Managed model directory does not exist")
     if not source.is_relative_to(root) or source == destination:
@@ -200,7 +200,7 @@ def download_model_asset(
         raise ValueError("A fixed HTTPS source URL and host allowlist are required")
     root_input = Path(managed_root).expanduser()
     reject_reparse_point(root_input)
-    root = Path(os.path.abspath(os.fspath(root_input)))
+    root = root_input.resolve()
     root.mkdir(parents=True, exist_ok=True)
     reject_reparse_point(root)
     check_model_storage(root, spec.size_bytes, reserve_bytes=reserve_bytes)
@@ -209,7 +209,7 @@ def download_model_asset(
     reject_reparse_point(downloads_dir)
     downloads_dir.mkdir(parents=True, exist_ok=True)
     reject_reparse_point(downloads_dir)
-    downloads_root = Path(os.path.abspath(os.fspath(downloads_dir)))
+    downloads_root = downloads_dir.resolve()
     if not downloads_root.is_relative_to(root):
         raise ValueError("Download staging directory must stay inside managed storage")
     staged_input = downloads_root / (spec.filename + ".part")
@@ -217,10 +217,10 @@ def download_model_asset(
         raise ModelDownloadError("Файл частичной загрузки не должен быть символической ссылкой.")
     reject_reparse_point(staged_input.parent)
     reject_reparse_point(staged_input)
-    staged = staged_input
+    staged = staged_input.resolve()
     if not staged.is_relative_to(root):
         raise ValueError("Staged model path must stay inside managed storage")
-    destination = root / spec.filename
+    destination = (root / spec.filename).resolve()
     reject_reparse_point(destination)
     if not destination.is_relative_to(root):
         raise ValueError("Model destination must stay inside managed storage")
