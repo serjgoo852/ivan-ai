@@ -2,6 +2,16 @@ name: Ivan AI Windows GUI recording
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-gui-recording.yml"
+      - "app/ivan_ai/providers.py"
+      - "ui/**"
+      - "tests/test_providers.py"
+      - "tools/ci_fake_local_server.py"
+      - "tools/ci_local_provider_smoke.py"
+      - "run_ivan_ai.py"
   push:
     branches: [main]
     paths:
