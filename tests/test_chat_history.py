@@ -888,5 +888,105 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(db.calls, ["rollback", "close"])
 
 
+
+    def test_restore_snapshot_preserves_integrity_error_when_both_closes_fail(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        real_connect = sqlite3.connect
+        source = real_connect(self.store.database_path)
+        opened_targets = []
+
+        class TargetProxy:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def execute(self, sql, *args):
+                if sql == "PRAGMA integrity_check":
+                    raise ChatHistoryError("primary snapshot integrity failure")
+                return self.connection.execute(sql, *args)
+
+            def commit(self):
+                return self.connection.commit()
+
+            def close(self):
+                self.connection.close()
+                raise OSError("target close cleanup failure")
+
+        class SourceProxy:
+            def backup(self, target):
+                source.backup(target.connection)
+
+            def close(self):
+                source.close()
+                raise OSError("source close cleanup failure")
+
+        def tracked_target(path, *args, **kwargs):
+            connection = real_connect(path, *args, **kwargs)
+            opened_targets.append(connection)
+            return TargetProxy(connection)
+
+        with patch.object(self.store, "_connect", return_value=SourceProxy()):
+            with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=tracked_target):
+                with self.assertRaisesRegex(ChatHistoryError, "primary snapshot integrity failure") as raised:
+                    self.store._backup_database_before_restore()
+
+        self.assertTrue(any("target close cleanup failure" in note for note in raised.exception.__notes__))
+        self.assertTrue(any("source close cleanup failure" in note for note in raised.exception.__notes__))
+        self.assertEqual(len(opened_targets), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_targets[0].execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            source.execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
+
+    def test_restore_snapshot_is_removed_when_connection_close_fails_after_success(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        real_connect = sqlite3.connect
+        source = real_connect(self.store.database_path)
+        opened_targets = []
+
+        class TargetProxy:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def execute(self, sql, *args):
+                return self.connection.execute(sql, *args)
+
+            def commit(self):
+                return self.connection.commit()
+
+            def close(self):
+                self.connection.close()
+                raise OSError("target close failed after successful backup")
+
+        class SourceProxy:
+            def backup(self, target):
+                source.backup(target.connection)
+
+            def close(self):
+                source.close()
+
+        def tracked_target(path, *args, **kwargs):
+            connection = real_connect(path, *args, **kwargs)
+            opened_targets.append(connection)
+            return TargetProxy(connection)
+
+        with patch.object(self.store, "_connect", return_value=SourceProxy()):
+            with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=tracked_target):
+                with self.assertRaisesRegex(OSError, "target close failed after successful backup"):
+                    self.store._backup_database_before_restore()
+
+        self.assertEqual(len(opened_targets), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_targets[0].execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            source.execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
+
 if __name__ == "__main__":
     unittest.main()
