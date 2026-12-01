@@ -142,7 +142,7 @@ jobs:
           $env:IVAN_FAKE_SERVER_PID_FILE = $pidFile
           $env:IVAN_FAKE_SERVER_REQUEST_FILE = $requestFile
           $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnosticsFile
-          "Starting Windows desktop capture and packaged Ivan AI local-chat test." | Out-File evidence/run-details.txt
+          "Starting Windows desktop capture and packaged Ivan AI local-chat test." | Add-Content evidence/run-details.txt
           "Local runtime: $env:IVAN_AI_LOCAL_RUNTIME; model fixture: $env:IVAN_AI_LOCAL_MODEL" | Add-Content evidence/run-details.txt
           $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
           # Hide the runner PowerShell console before desktop capture so it cannot cover Ivan AI.
