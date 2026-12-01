@@ -318,10 +318,13 @@ class LocalLlamaServerProvider:
         raise ChatProviderError("Локальный движок ИИ не запустился за отведённое время.")
 
     def complete(self, messages: list[dict[str, str]]) -> str:
+        # Keep shutdown from terminating the child while an HTTP request is
+        # still using it. The RLock also protects lazy startup and serializes
+        # requests against close(); close() waits for the active completion.
         with self._lock:
             self._start_locked()
             provider = self._chat_provider
-        return provider.complete(messages)
+            return provider.complete(messages)
 
     def close(self):
         with self._lock:
