@@ -1,6 +1,9 @@
 **Последнее обновление:** 2026-12-01  
-**Контрольная точка:** 0111 — восстановление актуального состояния истории SQLite/Bridge и сверка GitHub HEAD  
-**Общий статус:** последние коммиты `main` — документационные (`0cbcd739` и `98534628`); последний прикладной/тестовый HEAD, на котором проверялись CI, — `de1493f139fabcb98452ec37d0766c9489d076f4`. Последние прикладные изменения: одноразовый импорт browser localStorage через `IvanBridge.import_chat_state_json` (commit `4814062`), тесты импорта/конфликта и отказа от symlink-backup (последний тестовый commit `aefad06`). Безопасные Bridge-методы загрузки, сохранения, экспорта и восстановления есть; UI всё ещё использует localStorage. Этап B миграции реализован частично, C–F не выполнены. По последнему подтверждённому результату из предыдущего рабочего чата: Basic Checks на `de1493f` — SUCCESS; Windows Checks на `de1493f` — in_progress; Local Model Smoke на `aefad06` — in_progress. Combined status GitHub connector в текущей сессии возвращает пустые status checks, поэтому эти состояния зафиксированы по переданной последней контрольной информации, а не как независимо перепроверенные live-run записи. Следующий шаг — подтвердить CI на прикладных/тестовых SHA, затем проектировать frontend adapter, не переключая UI до полного набора безопасных тестов. На ASUS и данные пользователя не воздействовали.
+**Контрольная точка:** 0112 — первый frontend adapter SQLite с безопасным startup barrier  
+**Текущий HEAD:** `71ed4feae3f2720ff05a515aa30355dce6f70d2d`. Предыдущая проверенная точка `de1493f`: Basic Checks и Windows Checks — SUCCESS; на `aefad06`: Local Model Smoke — SUCCESS (run `46573139457`). Для нового HEAD `71ed4fe`: Basic Checks — SUCCESS (run `46577303330`); Windows Checks (run `46577303566`) и Local Model Smoke (run `46577303332`) ещё выполняются.  
+**Общий статус:** этап A SQLite завершён; этап B Bridge реализован; этап C frontend adapter начат. Добавлен `ChatHistoryStore.initialize_from_json()` и Bridge-метод `initialize_chat_state_json()`: первоначальный импорт выполняется только при отсутствии сохранённого состояния; после инициализации SQLite становится источником истины и не перезаписывается устаревшим localStorage snapshot. `ui/app.js` теперь ожидает успешной загрузки/проверки SQLite до первого отображения истории, оставляет localStorage нетронутым и сериализует записи через Promise-очередь. При ошибке загрузки отображается явное сообщение, пустая история не подставляется. Добавлены backend и frontend contract tests. На пользовательском ПК миграция/установка не выполнялись; PRIZORA и Android не затрагивались.
+
+
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
 
@@ -11,7 +14,7 @@
 - Спецификация `docs/CHAT_HISTORY_SQLITE_MIGRATION.md`: этап A завершён, этап B частично реализован, C–F впереди.
 - CI для `aefad065` на момент записи: Basic Checks и Windows Checks — in_progress; Local Model Smoke — pending. GUI/Package gates для этих изменений не подтверждены.
 
-## Контрольная точка 0111 — 2026-12-01: восстановление актуального состояния и аудит HEAD
+## Контрольная точка 0111 — 2026-12-01: восстановление актуального состояния и аудит HEAD (историческая запись)
 
 - Проверены `docs/PROJECT_NOTEBOOK.md`, последние записи `docs/WORK_LOG.md`, `docs/CHAT_HISTORY_SQLITE_MIGRATION.md`, `docs/TEST_STRATEGY.md`, текущая ветка и последние коммиты GitHub.
 - Единственная ветка — `main`; HEAD — `de1493f139fabcb98452ec37d0766c9489d076f4` (`docs: log safe history bridge and symlink test`). Последние изменения кода и тестов находятся в `4814062`, `b006929`, `aefad06`; более поздние коммиты — документационные.
