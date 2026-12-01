@@ -232,3 +232,14 @@ Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русск
 Windows Package #167 и Windows GUI Recording #125 успешны на родительском HEAD `8fb86a6`; они не запускались на `0e440e0`, поэтому не считаются gates этого SHA. `SQLITE_HISTORY_ENABLED = false`; localStorage остаётся нетронутым, миграция и установка на ПК пользователя не выполнялись.
 
 Следующий аудит: отказ backup и `integrity_check`, частичный snapshot, DB/WAL consistency, атомарность restore и ограничения TOCTOU/ancestor reparse points. Не включать SQLite до завершения всех проверок.
+
+
+## Дополнение 2026-12-01 — checkpoint 0118: snapshot integrity exception и packaged model GUI smoke
+
+На HEAD `8d88ef19638ecb1592323c7d217a6c1315a44e01` добавлен regression test для случая, когда сам SQL-вызов `PRAGMA integrity_check` выбрасывает исключение после online backup. Проверяется, что оба SQLite connection закрыты, а частичный snapshot удалён.
+
+На этом SHA все три проверки завершились успешно: Basic Checks #678 (run `46622758824`, 192 tests), Windows Checks #644 (run `46622758636`) и Local Model Smoke #132 (run `46622758716`). Последний собрал packaged Ivan AI и выполнил реальный Qwen3-1.7B Q4_K_M запрос через desktop GUI; ответ получен от LocalLlamaServerProvider, приложение завершилось с кодом 0, llama-server child остановился. GUI evidence video прошёл валидацию и был загружен как artifact. Проверка выполнялась на hosted Windows x64 CPU runner, не на устройстве пользователя.
+
+Отдельные Windows Package #167 и GUI Recording #125 были успешны на старом HEAD `8fb86a6`, а не на `8d88ef1`; не считать их gates текущего SHA. При этом run #132 включает собственную packaged real-model GUI smoke-проверку.
+
+`SQLITE_HISTORY_ENABLED = false`. Rollout не включать; localStorage не очищать/не переписывать; миграция пользовательской истории и установка на ПК не выполнялись. Следующий аудит: транзакционный restore, close/cleanup exceptions, reparse-point и ancestor/TOCTOU ограничения. Абсолютную защиту от файловых гонок не заявлять.
