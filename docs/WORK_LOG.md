@@ -2145,3 +2145,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Windows Package #167 и GUI Recording #125 успешны на предыдущем `8fb86a6`, но не запускались повторно на `0e440e0`; не считать их gates текущего SHA.
 - SQLite rollout остаётся OFF (`SQLITE_HISTORY_ENABLED = false`). localStorage и пользовательскую историю не менять; на ПК пользователя не устанавливать и не мигрировать. PRIZORA/Android/ASUS не затрагивались.
 - Далее: негативный аудит backup/integrity_check failure, partial snapshot, DB/WAL consistency, restore atomicity и TOCTOU/ancestor reparse-point limitations.
+
+
+## Контрольная точка 0118 — 2026-12-01: SQLite snapshot exception test и model GUI smoke
+
+- HEAD `8d88ef19638ecb1592323c7d217a6c1315a44e01`: добавлен тест исключения непосредственно из `PRAGMA integrity_check`; проверяется закрытие source/target handles и удаление частичного файла.
+- Basic Checks #678 (run 46622758824) — SUCCESS, 192 теста; Windows Checks #644 (46622758636) — SUCCESS; Local Model Smoke #132 (46622758716) — SUCCESS. Все на одном SHA `8d88ef1`.
+- Local Model Smoke выполнил сборку packaged Ivan AI и real Qwen3-1.7B Q4_K_M GUI round-trip: prompt на русском через desktop UI, реальный ответ от LocalLlamaServerProvider, штатное завершение приложения (exit 0) и llama-server child. Видео evidence 1024x768, около 12.92 секунд, валидировано и загружено как artifact.
+- Это hosted Windows x64 CPU runner, не компьютер пользователя. Отдельные Windows Package #167 и GUI Recording #125 относятся к старому HEAD `8fb86a6`; не считать их повторными gates на `8d88ef1`.
+- `SQLITE_HISTORY_ENABLED = false`; localStorage и пользовательские данные не затрагивались; установка/миграция не выполнялись.
+- Далее: аудит транзакционного restore, исключений close/cleanup и ограничений reparse-point/ancestor/TOCTOU; проверить необходимость отдельного package/GUI workflow на новом SHA. PRIZORA и Android не трогались.
