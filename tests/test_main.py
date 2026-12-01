@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from app.ivan_ai import main as main_module
-from app.ivan_ai.providers import (
+from app.ivan_ai.chat_history import ChatHistoryStore\nfrom app.ivan_ai.providers import (
     ChatProviderError,
     LocalLlamaServerProvider,
     OpenAICompatibleChatProvider,
@@ -249,6 +249,49 @@ class DesktopLifecycleTests(unittest.TestCase):
         result = bridge.get_speech_capabilities()
         self.assertFalse(result["ok"])
         self.assertIsNone(result["engine"])
+
+
+    def test_bridge_load_save_and_export_chat_history(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChatHistoryStore(Path(folder))
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            state = {"chats": [{"id": "a", "title": "Тест", "messages": [
+                {"role": "user", "text": "Привет 🌍"}
+            ]}], "activeId": "a", "compact": False}
+            saved = bridge.save_chat_state(state)
+            self.assertTrue(saved["ok"])
+            loaded = bridge.load_chat_state()
+            self.assertTrue(loaded["ok"])
+            self.assertEqual(loaded["state"], state)
+            exported = bridge.export_chat_backup()
+            self.assertTrue(exported["ok"])
+            self.assertTrue((store.backup_dir / exported["filename"]).is_file())
+
+    def test_bridge_restore_accepts_only_backup_filename_inside_managed_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChatHistoryStore(Path(folder))
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            original = {"chats": [{"id": "old", "title": "Old", "messages": []}],
+                        "activeId": "old", "compact": False}
+            bridge.save_chat_state(original)
+            exported = bridge.export_chat_backup()
+            self.assertTrue(exported["ok"])
+            bridge.save_chat_state({"chats": [], "activeId": None, "compact": False})
+            restored = bridge.restore_chat_backup(exported["filename"])
+            self.assertTrue(restored["ok"])
+            self.assertEqual(bridge.load_chat_state()["state"], original)
+            self.assertFalse(bridge.restore_chat_backup("../outside.json")["ok"])
+            self.assertFalse(bridge.restore_chat_backup("..\\\\outside.json")["ok"])
+
+    def test_bridge_invalid_history_state_returns_error_without_destroying_saved_state(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChatHistoryStore(Path(folder))
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            original = {"chats": [{"id": "keep", "title": "Keep", "messages": []}],
+                        "activeId": "keep", "compact": False}
+            self.assertTrue(bridge.save_chat_state(original)["ok"])
+            self.assertFalse(bridge.save_chat_state({"chats": "invalid"})["ok"])
+            self.assertEqual(bridge.load_chat_state()["state"], original)
 
     def test_bridge_close_is_idempotent(self):
         provider = Mock()
