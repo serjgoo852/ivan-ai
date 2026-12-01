@@ -130,6 +130,37 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(first["status"], "imported")
         self.assertEqual(second["status"], "already_imported")
 
+    def test_existing_import_rejects_state_hash_mismatch(self):
+        source = json.dumps({
+            "chats": [{"id": "a", "title": "A", "messages": [
+                {"role": "user", "text": "original"}
+            ]}],
+            "activeId": "a",
+            "compact": False,
+        })
+        self.store.initialize_from_json(source)
+        with self.store._session() as db:
+            db.execute("UPDATE messages SET text='tampered' WHERE chat_id='a'")
+        with self.assertRaisesRegex(ChatHistoryError, "Контрольная сумма"):
+            self.store.initialize_from_json(source)
+        with self.assertRaisesRegex(ChatHistoryError, "Контрольная сумма"):
+            self.store.load_state()
+
+    def test_nonempty_database_without_state_hash_is_not_readable(self):
+        self.store.save_state({
+            "chats": [{"id": "a", "title": "A", "messages": []}],
+            "activeId": "a",
+            "compact": False,
+        })
+        with self.store._session() as db:
+            db.execute("DELETE FROM metadata WHERE key='state_sha256'")
+        with self.assertRaisesRegex(ChatHistoryError, "отсутствует контрольная сумма"):
+            self.store.load_state()
+        with self.assertRaisesRegex(ChatHistoryError, "отсутствует контрольная сумма"):
+            self.store.initialize_from_json(json.dumps({
+                "chats": [], "activeId": None, "compact": False
+            }))
+
     def test_conflicting_source_does_not_overwrite_imported_data(self):
         first = json.dumps({"chats": [], "activeId": None, "compact": False})
         second = json.dumps({"chats": [{"id": "b", "title": "B", "messages": []}],
