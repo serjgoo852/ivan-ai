@@ -1,0 +1,123 @@
+"""Tests for transactional SQLite chat history storage."""
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.ivan_ai.chat_history import (
+    ChatHistoryError,
+    ChatHistoryStore,
+    INTERRUPTED_RU,
+    normalize_state,
+    state_sha256,
+)
+
+
+class ChatHistoryStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.store = ChatHistoryStore(self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_empty_state_round_trip(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        self.assertEqual(self.store.load_state(), {
+            "chats": [], "activeId": None, "compact": False
+        })
+
+    def test_preserves_order_unicode_newlines_and_unknown_fields(self):
+        state = {
+            "chats": [
+                {"id": "second", "title": "Второй", "custom": {"n": 2}, "messages": [
+                    {"role": "user", "text": "Привет 🌍\nстрока 2", "client_tag": "x"},
+                    {"role": "assistant", "text": "Ответ"},
+                ]},
+                {"id": "first", "title": "First", "messages": [
+                    {"role": "user", "text": "quote: \"ok\""}
+                ]},
+            ],
+            "activeId": "first",
+            "compact": True,
+            "futureFlag": {"enabled": True},
+        }
+        self.store.save_state(state)
+        self.assertEqual(self.store.load_state(), state)
+        self.assertEqual(state_sha256(self.store.load_state()), state_sha256(state))
+
+    def test_pending_message_is_recovered_using_existing_ui_behavior(self):
+        state = {"chats": [{"id": "a", "title": "A", "messages": [
+            {"role": "assistant", "text": "partial", "pending": True}
+        ]}]}
+        normalized = normalize_state(state)
+        self.assertEqual(normalized["chats"][0]["messages"][0]["text"], INTERRUPTED_RU)
+        self.assertNotIn("pending", normalized["chats"][0]["messages"][0])
+
+    def test_invalid_duplicate_chat_ids_are_rejected(self):
+        state = {"chats": [
+            {"id": "same", "title": "A", "messages": []},
+            {"id": "same", "title": "B", "messages": []},
+        ]}
+        with self.assertRaises(ChatHistoryError):
+            self.store.save_state(state)
+        self.assertEqual(self.store.load_state()["chats"], [])
+
+    def test_invalid_role_is_rejected(self):
+        with self.assertRaises(ChatHistoryError):
+            self.store.save_state({"chats": [{"id": "a", "title": "A",
+                "messages": [{"role": "root", "text": "bad"}]}]})
+
+    def test_import_creates_verified_backup_before_writing(self):
+        source = json.dumps({"chats": [{"id": "a", "title": "A",
+            "messages": [{"role": "user", "text": "тест"}]}],
+            "activeId": "a", "compact": False}, ensure_ascii=False)
+        result = self.store.import_json(source)
+        backup = Path(result["backup"])
+        self.assertTrue(backup.is_file())
+        self.assertEqual(backup.read_text(encoding="utf-8"), source)
+        self.assertEqual(hashlib.sha256(backup.read_bytes()).hexdigest(),
+                         hashlib.sha256(source.encode("utf-8")).hexdigest())
+        self.assertEqual(self.store.load_state()["chats"][0]["id"], "a")
+
+    def test_import_is_idempotent_for_same_source(self):
+        source = json.dumps({"chats": [], "activeId": None, "compact": False})
+        first = self.store.import_json(source)
+        second = self.store.import_json(source)
+        self.assertEqual(first["status"], "imported")
+        self.assertEqual(second["status"], "already_imported")
+
+    def test_conflicting_source_does_not_overwrite_imported_data(self):
+        first = json.dumps({"chats": [], "activeId": None, "compact": False})
+        second = json.dumps({"chats": [{"id": "b", "title": "B", "messages": []}],
+                             "activeId": "b", "compact": False})
+        self.store.import_json(first)
+        with self.assertRaises(ChatHistoryError):
+            self.store.import_json(second)
+        self.assertEqual(self.store.load_state()["chats"], [])
+
+    def test_export_and_restore_round_trip(self):
+        state = {"chats": [{"id": "a", "title": "A", "messages": [
+            {"role": "user", "text": "line 1\nline 2"}]}], "activeId": "a", "compact": True}
+        self.store.save_state(state)
+        backup = self.store.backup_source(self.store.export_json())
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        self.store.restore_json(backup)
+        self.assertEqual(self.store.load_state(), state)
+
+    def test_integrity_and_foreign_key_checks(self):
+        self.store.save_state({"chats": [{"id": "a", "title": "A",
+            "messages": [{"role": "user", "text": "ok"}]}]})
+        result = self.store.integrity_check()
+        self.assertEqual(result["integrity"], ["ok"])
+        self.assertEqual(result["foreign_key_violations"], [])
+
+    def test_database_and_backups_live_under_managed_root(self):
+        self.assertEqual(self.store.database_path, self.root / "ivan-history.sqlite3")
+        self.assertEqual(self.store.backup_dir, self.root / "backups")
+
+
+if __name__ == "__main__":
+    unittest.main()
