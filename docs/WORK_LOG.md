@@ -2265,3 +2265,25 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage. История пользователя не мигрировалась и не переписывалась; приложение на ПК пользователя не устанавливалось.
 - PRIZORA, Android-проект и ASUS не затрагивались.
 - Следующие задачи: завершить ручной security review PR №1 и отдельный review PR №2; затем повторить Local Model Smoke и Package/GUI gates на актуальном кодовом HEAD. Не сливать PR и не включать SQLite без отдельного разрешения.
+
+
+## 2026-12-02 — контрольная точка 0127: runtime/model path revalidation
+
+### Найдено и исправлено
+- В ходе review `LocalLlamaServerProvider` обнаружено, что безопасные пути проверялись только в `__init__`. Если родительский каталог runtime или модели заменялся после создания provider, позднейшая проверка могла обратиться к новому target по прежнему пути.
+- В `_verify_model()` добавлена повторная проверка четырёх resolved paths: runtime root, managed root, runtime executable и model file. Проверка выполняется до `is_file()`, чтения модели и запуска процесса. Небезопасный/подменённый путь приводит к безопасному `ChatProviderError`.
+- Добавлены regression tests для подмены model ancestor и runtime ancestor после инициализации provider. Оба сценария проверяют отказ до доступа к файлу.
+
+### CI
+- Кодовый HEAD `cae957df8af1b428b388cb33b3ceef16e8e2e93b`.
+- Basic Checks #719 / run `46751491765` — SUCCESS.
+- Windows Checks #685 / run `46751491671` — SUCCESS: syntax checks, полный test suite, DXGI GPU probe, compile/validation и Windows desktop host imports.
+- Предыдущий commit `4a2b8c2` (SQLite snapshot cleanup) прошёл Basic #715 и Windows #681.
+- Local Model Smoke #156 / run `46743708216` успешно прошёл на ancestor `74ffb56`; не засчитывать его как запуск на текущем HEAD. Package/GUI gates на `cae957d` ещё не подтверждены.
+- Отдельный PR №2: Windows GUI Recording #133 / run `46639994433` — SUCCESS; шаги isolated provider smoke, synthetic failure-diagnostics check, Windows app package и GUI recording завершились успешно. MP4 artifact доступен в GitHub Actions.
+
+### Состояние
+- PR №1 открыт как Draft: 35 commits ahead / 0 behind main. PR №2 открыт как отдельный Draft: 9 ahead / 0 behind main. Merge не выполнялся.
+- `SQLITE_HISTORY_ENABLED = false`; localStorage и пользовательская история не затронуты. Миграция/установка на ПК пользователя не выполнялись.
+- PRIZORA, Android и ASUS не затрагивались.
+- Дальше: повторить Local Model Smoke и Package/GUI gates на актуальном HEAD, завершить review PR №1 и отдельно проверить PR №2/release gates. Без merge и SQLite rollout без отдельного разрешения.
