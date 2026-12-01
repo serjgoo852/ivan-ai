@@ -1891,3 +1891,15 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Дополнительный аудит подтвердил, что `restore_json` проверяет source key, schema version, размер, SHA-256, JSON и нормализацию до восстановления; текущая SQLite база копируется через SQLite online backup и проверяется `PRAGMA integrity_check` перед заменой состояния.
 - Ограничения остаются: path checks не доказывают защиту от TOCTOU и symlink/junction в любом ancestor-компоненте; требуется отдельная проверка отказов при создании/чтении backup и согласованности DB/WAL. Не заявлять абсолютную защиту.
 - `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать; миграцию и установку на ПК пользователя не выполнять. PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0116 — 2026-12-01: backup cleanup hardening и полный CI SUCCESS
+
+- Актуальный HEAD: `8fb86a6eebc238bff95431f49551b1fe51d1596c` (`fix: guarantee failed snapshot cleanup after connection close`).
+- В `_backup_database_before_restore` устранен риск оставления частичной SQLite-копии на Windows: target connection закрывается до удаления неуспешного snapshot; закрытие source connection гарантируется вложенным `finally`, даже если закрытие target завершилось ошибкой. Успешная копия сохраняется только после `PRAGMA integrity_check == ["ok"]`.
+- Предшествующее исправление resource leak при ошибке открытия target snapshot: commit `03da1af45d16e12047cb7a9116edda9a3a355178`; regression test закрытия source при target-open failure добавлен в `57d3dac23c50d9931ed1d9d964bc366b3f565c8e`. Финальное исправление порядка cleanup — commit `cfb47915ee47e466834e98120f3ec1a8bf21305a`, затем усилена гарантия source close — HEAD `8fb86a6`.
+- На HEAD `8fb86a6`: Basic Checks #668 (run 46612009498) — SUCCESS; Windows Checks #634 (46612009432) — SUCCESS; Local Model Smoke #128 (46612009348) — SUCCESS; Windows Package #167 (46612009352) — SUCCESS; Windows GUI Recording #125 (46612009501) — SUCCESS.
+- Все пять gates относятся к одному и тому же HEAD. Это подтверждает тесты, packaged build, clean install/uninstall на hosted Windows runner и GUI/local-model smoke на hosted runner; это не является установкой или проверкой на компьютере пользователя.
+- SQLite rollout по-прежнему выключен: `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать; миграцию пользовательской истории и установку на ПК пользователя не выполнять без отдельного согласия.
+- Следующий этап: продолжить узкий негативный аудит backup/restore (ошибка backup/integrity_check, частичный snapshot, DB/WAL consistency, restore failure atomicity) и отдельно оценить TOCTOU/ancestor reparse-point ограничения. Не заявлять абсолютную защиту.
+- PRIZORA, Android-проект и ASUS пользователя не затрагивались.
