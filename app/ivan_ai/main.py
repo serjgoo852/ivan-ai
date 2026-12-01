@@ -213,6 +213,18 @@ class IvanBridge:
             _write_diagnostic(f"Chat history save failed: {type(exc).__name__}.")
             return {"ok": False, "error": "Не удалось сохранить историю. Исходные данные не удалены."}
 
+    def import_chat_state_json(self, source_json: str) -> dict[str, object]:
+        """Import the browser snapshot once, preserving its exact source backup."""
+        try:
+            if not isinstance(source_json, str):
+                raise ChatHistoryError("Исходная история должна быть JSON-строкой.")
+            with self._chat_history_lock:
+                result = self._history_store().import_json(source_json)
+            return {"ok": True, **result}
+        except (ChatHistoryError, OSError, TypeError, ValueError, RuntimeError) as exc:
+            _write_diagnostic(f"Chat history import failed: {type(exc).__name__}.")
+            return {"ok": False, "error": "Не удалось безопасно перенести историю. Исходная история сохранена."}
+
     def export_chat_backup(self) -> dict[str, object]:
         """Create a verified JSON backup in the managed backup directory."""
         try:
