@@ -256,6 +256,19 @@ class ChatHistoryStore:
                 return {"status": "already_imported", "backup": str(backup), "sha256": digest}
             if existing:
                 raise ChatHistoryError("Обнаружен конфликт источника истории; база не изменена.")
+            # A database with saved state but no source marker is not a blank
+            # migration target. Never replace it with a browser snapshot.
+            has_saved_state = db.execute(
+                "SELECT 1 FROM metadata WHERE key='state_sha256'"
+            ).fetchone()
+            has_rows = db.execute(
+                "SELECT EXISTS(SELECT 1 FROM chats) OR EXISTS(SELECT 1 FROM app_state)"
+            ).fetchone()[0]
+            if has_saved_state or has_rows:
+                raise ChatHistoryError(
+                    "База истории уже содержит данные без отметки импорта; "
+                    "автоматическая перезапись запрещена."
+                )
             db.execute("BEGIN IMMEDIATE")
             restored_digest = self._write_state(db, normalized)
             if restored_digest != digest or state_sha256(self._read_state(db)) != digest:
