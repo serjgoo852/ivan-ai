@@ -137,6 +137,32 @@ class ChatHistoryStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ChatHistoryError, "Манифест"):
             self.store.restore_json(backup)
 
+    def test_restore_rejects_manifest_metadata_mismatch(self):
+        for field, value in (
+            ("size_bytes", 0),
+            ("schema_version", 999),
+            ("source_key", "unexpected-source"),
+        ):
+            with self.subTest(field=field):
+                backup = self.store.backup_source(json.dumps({
+                    "chats": [], "activeId": None, "compact": False
+                }))
+                manifest_path = backup.with_suffix(".json.manifest")
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                manifest[field] = value
+                manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                with self.assertRaisesRegex(ChatHistoryError, "Метаданные"):
+                    self.store.restore_json(backup)
+                self.assertEqual(self.store.load_state()["chats"], [])
+
+    def test_restore_rejects_non_object_manifest(self):
+        backup = self.store.backup_source(json.dumps({
+            "chats": [], "activeId": None, "compact": False
+        }))
+        backup.with_suffix(".json.manifest").write_text("[]", encoding="utf-8")
+        with self.assertRaisesRegex(ChatHistoryError, "неверный формат"):
+            self.store.restore_json(backup)
+
     def test_restore_snapshots_current_database_before_replacing_it(self):
         original = {"chats": [{"id": "before", "title": "Before", "messages": []}],
                     "activeId": "before", "compact": False}
