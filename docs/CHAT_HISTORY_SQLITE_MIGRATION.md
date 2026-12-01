@@ -212,3 +212,12 @@ Qwen3-1.7B Q4_K_M passed 5/5 deterministic Russian checks; peak working set 1,93
 На commit `99ef8e5eee847b5c59e62ad61817d8fae37a73d3` Basic Checks #661 и Windows Checks #627 завершились SUCCESS. Local Model Smoke #124 на момент фиксации ещё выполнялся, поэтому этот gate не засчитан.
 
 Restore проверяет манифест (source key, schema version, размер, SHA-256), JSON и нормализованное состояние до резервирования текущей базы и применения нового состояния. Предварительная копия SQLite создаётся через SQLite online backup и проверяется `PRAGMA integrity_check`. Это не доказывает устойчивость ко всем TOCTOU/ancestor reparse-point сценариям; их ограничения сохраняются в аудите. `SQLITE_HISTORY_ENABLED` остаётся `false`; localStorage и пользовательская история не затрагиваются.
+
+
+## Дополнение 2026-12-01 — cleanup резервной копии и повторный полный CI gate
+
+В `_backup_database_before_restore` исправлен порядок закрытия ресурсов при неуспешном создании snapshot текущей SQLite базы перед restore. Target connection закрывается до удаления частичного файла (важно для Windows); source connection закрывается гарантированно даже при исключении во время закрытия target. Snapshot считается завершённым только после успешного `PRAGMA integrity_check`. HEAD: `8fb86a6eebc238bff95431f49551b1fe51d1596c`.
+
+На этом HEAD все CI gates завершились SUCCESS: Basic Checks #668 (46612009498), Windows Checks #634 (46612009432), Local Model Smoke #128 (46612009348), Windows Package #167 (46612009352), Windows GUI Recording #125 (46612009501). Package/GUI/model проверки прошли на hosted runners; пользовательский компьютер не затрагивался.
+
+**Rollout не включать:** `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать. До обсуждения rollout продолжить негативный аудит backup/restore: ошибки backup и integrity_check, частичный snapshot, DB/WAL consistency, атомарность restore и ограничения TOCTOU/ancestor reparse points. Миграция истории и установка на ПК пользователя не выполнялись.
