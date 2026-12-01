@@ -184,13 +184,17 @@ class LocalLlamaServerProvider:
 
         managed_root_input = Path(managed_root)
         model_path_input = Path(model_path)
-        # Validate original lexical paths before resolve() can erase a symlink
-        # ancestor or a parent-directory traversal component.
+        runtime_root_input = Path(runtime_root if runtime_root is not None else managed_root)
+        runtime_exe_input = Path(runtime_exe)
+        # Validate every original lexical path before resolve() can erase a
+        # symlink/junction ancestor or a parent-directory traversal component.
         reject_reparse_point(managed_root_input)
         reject_reparse_point(model_path_input)
+        reject_reparse_point(runtime_root_input)
+        reject_reparse_point(runtime_exe_input)
         self._managed_root = managed_root_input.resolve()
-        self._runtime_root = Path(runtime_root if runtime_root is not None else managed_root).resolve()
-        self._runtime_exe = self._managed_path(runtime_exe, self._runtime_root)
+        self._runtime_root = runtime_root_input.resolve()
+        self._runtime_exe = self._managed_path(runtime_exe_input, self._runtime_root)
         self._model_path = self._managed_path(model_path_input, self._managed_root)
         self._model_sha256 = model_sha256.lower()
         if len(self._model_sha256) != 64 or any(c not in "0123456789abcdef" for c in self._model_sha256):
