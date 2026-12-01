@@ -725,6 +725,26 @@ class ChatHistoryStoreTests(unittest.TestCase):
             keeper.close()
 
 
+
+    def test_backup_write_rejects_backup_directory_replaced_by_symlink(self):
+        with tempfile.TemporaryDirectory() as outside:
+            original = self.root / "backups-original"
+            self.store.backup_dir.rename(original)
+            try:
+                self.store.backup_dir.symlink_to(Path(outside), target_is_directory=True)
+            except (OSError, NotImplementedError):
+                original.rename(self.store.backup_dir)
+                self.skipTest("directory symlinks are unavailable on this runner")
+            with self.assertRaises(ChatHistoryError):
+                self.store.backup_source('{"chats":[]}')
+            self.assertEqual(list(Path(outside).iterdir()), [])
+
+    def test_restore_rejects_backup_outside_managed_backup_directory(self):
+        outside = self.root / "outside-backup.json"
+        outside.write_text('{"chats":[]}', encoding="utf-8")
+        with self.assertRaisesRegex(ChatHistoryError, "непосредственно"):
+            self.store.restore_json(outside)
+
     def test_session_preserves_operation_error_when_rollback_and_close_fail(self):
         class BrokenConnection:
             def __init__(self):

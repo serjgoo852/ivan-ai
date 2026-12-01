@@ -333,18 +333,27 @@ class ChatHistoryStore:
         return digest
 
     def _atomic_write(self, destination: Path, payload: bytes) -> None:
+        self._reject_reparse_point(destination.parent)
         destination.parent.mkdir(parents=True, exist_ok=True)
+        self._reject_reparse_point(destination.parent)
+        self._reject_reparse_point(destination)
         fd, temp_name = tempfile.mkstemp(prefix=".ivan-backup-", dir=destination.parent)
         try:
+            self._reject_reparse_point(destination.parent)
+            self._reject_reparse_point(Path(temp_name))
             with os.fdopen(fd, "wb") as stream:
                 stream.write(payload)
                 stream.flush()
                 os.fsync(stream.fileno())
+            self._reject_reparse_point(destination.parent)
+            self._reject_reparse_point(destination)
             os.replace(temp_name, destination)
         except Exception:
             try:
+                self._reject_reparse_point(destination.parent)
+                self._reject_reparse_point(Path(temp_name))
                 os.unlink(temp_name)
-            except OSError:
+            except (OSError, ChatHistoryError):
                 pass
             raise
 
@@ -363,6 +372,8 @@ class ChatHistoryStore:
         self._atomic_write(path, raw)
         self._atomic_write(path.with_suffix(".json.manifest"),
                            canonical_json(manifest).encode("utf-8"))
+        self._reject_reparse_point(self.backup_dir)
+        self._reject_reparse_point(path)
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ChatHistoryError("Проверка резервной копии не пройдена.")
         return path
@@ -450,12 +461,23 @@ class ChatHistoryStore:
         return destination
 
     def restore_json(self, backup_path: str | Path) -> str:
-        path = Path(backup_path)
+        path = Path(os.path.abspath(os.fspath(backup_path)))
+        managed_backup_dir = Path(os.path.abspath(os.fspath(self.backup_dir)))
+        if path.parent != managed_backup_dir:
+            raise ChatHistoryError(
+                "Файл резервной копии должен находиться непосредственно в каталоге резервных копий."
+            )
+        manifest_path = path.with_suffix(".json.manifest")
+        self._reject_reparse_point(self.backup_dir)
+        self._reject_reparse_point(path)
+        self._reject_reparse_point(manifest_path)
         try:
             raw = path.read_bytes()
         except OSError as exc:
             raise ChatHistoryError("Не удалось прочитать файл резервной копии.") from exc
-        manifest_path = path.with_suffix(".json.manifest")
+        self._reject_reparse_point(self.backup_dir)
+        self._reject_reparse_point(path)
+        self._reject_reparse_point(manifest_path)
         if not manifest_path.is_file():
             raise ChatHistoryError("Манифест резервной копии отсутствует.")
         try:

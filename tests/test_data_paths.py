@@ -52,6 +52,23 @@ class ManagedDataRootTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             get_managed_data_root("../outside", platform_name="Linux", create=False)
 
+    def test_managed_root_rejects_symlinked_ancestor_before_creation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            real_parent = root / "real-parent"
+            real_parent.mkdir()
+            linked_parent = root / "linked-parent"
+            try:
+                linked_parent.symlink_to(real_parent, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlinks are unavailable on this runner")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                get_managed_data_root(
+                    environ={"XDG_DATA_HOME": str(linked_parent / "data")},
+                    platform_name="Linux",
+                )
+            self.assertFalse((real_parent / "data" / "IvanAI").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

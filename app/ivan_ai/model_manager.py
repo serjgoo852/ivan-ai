@@ -6,14 +6,16 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from .data_paths import get_managed_data_root
+from .data_paths import get_managed_data_root, reject_reparse_point
 from .model_assets import DownloadCancelled, ModelDownloadError, download_model_asset, sha256_file
 from .model_manifest import MODEL_CANDIDATES
 
 class ModelManager:
     def __init__(self, root: str | Path | None = None):
         self.root = Path(root) if root is not None else get_managed_data_root()
+        reject_reparse_point(self.root)
         self.root.mkdir(parents=True, exist_ok=True)
+        reject_reparse_point(self.root)
         self._lock = threading.RLock()
         self._cancel = threading.Event()
         self._thread: threading.Thread | None = None
