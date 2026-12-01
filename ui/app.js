@@ -86,6 +86,7 @@
     const attach=$("attachButton"); if(attach){attach.setAttribute("aria-label",t("Прикрепить файл"));attach.title=t("Загрузка файлов пока не подключена");}
     const send=form.querySelector('button[type="submit"]'); if(send)send.setAttribute("aria-label",t("Отправить"));
     const hint=document.querySelector(".composer-hint"); if(hint)hint.textContent=t("Иван будет работать локально и сможет выходить в интернет, когда он доступен.");
+    if (!historyReady) return;
     renderHistory();
     if(document.querySelector('.nav-item[data-panel="settings"].active')) activatePanel("settings");
     else if(document.querySelector('.nav-item[data-panel="plugins"].active')) activatePanel("plugins");
@@ -98,27 +99,78 @@
   const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const initial = () => ({ chats: [], activeId: null, compact: false });
   let state = initial();
+  let historyReady = false;
+  let historyInitializing = false;
+  let historyFailed = false;
   let recoveredPendingMessages = false;
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (saved && Array.isArray(saved.chats)) state = { ...initial(), ...saved };
-  } catch (_) { /* Storage may be disabled; the current session still works. */ }
-  state.chats.forEach(chat => {
-    if (!Array.isArray(chat.messages)) return;
-    chat.messages.forEach(message => {
-      if (message.pending) {
-        message.pending = false;
-        message.text = "Запрос не был завершён. Отправьте сообщение повторно.";
-        recoveredPendingMessages = true;
-      }
-    });
-  });
+  let historySaveQueue = Promise.resolve();
   function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-    catch (_) { setStatus("История только в текущем сеансе"); }
+    if (!historyReady || historyFailed) return;
+    let snapshot;
+    try { snapshot = JSON.parse(JSON.stringify(state)); }
+    catch (_) { setStatus("Не удалось сохранить историю."); return; }
+    const write = historySaveQueue.then(async () => {
+      const api = window.pywebview?.api;
+      if (!api?.save_chat_state) throw new Error("Связь с хранилищем истории недоступна.");
+      const result = await api.save_chat_state(snapshot);
+      if (!result?.ok) throw new Error(result?.error || "Не удалось сохранить историю.");
+    });
+    historySaveQueue = write.catch(() => {
+      setStatus("Не удалось сохранить историю. Данные текущего сеанса сохранены в памяти.");
+    });
   }
-  if (recoveredPendingMessages) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  function showHistoryError(message) {
+    historyFailed = true;
+    if (sendButton) sendButton.disabled = true;
+    const panel = document.createElement("div");
+    panel.className = "feature-panel";
+    const heading = document.createElement("h1");
+    heading.textContent = "История диалогов недоступна";
+    const detail = document.createElement("p");
+    detail.textContent = message || "Не удалось безопасно загрузить сохранённую историю. Данные не были заменены пустой историей.";
+    panel.append(heading, detail);
+    conversation.replaceChildren(panel);
+    setStatus("Ошибка загрузки истории");
+  }
+  async function initializeHistory() {
+    if (historyInitializing || historyReady || historyFailed) return;
+    historyInitializing = true;
+    try {
+      const api = window.pywebview?.api;
+      if (!api?.initialize_chat_state_json || !api?.save_chat_state) {
+        throw new Error("Подключение к безопасному хранилищу истории недоступно.");
+      }
+      let source = localStorage.getItem(STORAGE_KEY);
+      if (source === null) source = JSON.stringify(initial());
+      const result = await api.initialize_chat_state_json(source);
+      if (!result?.ok || !result.state || !Array.isArray(result.state.chats)) {
+        throw new Error(result?.error || "Не удалось проверить сохранённую историю.");
+      }
+      state = result.state;
+      state.chats.forEach(chat => {
+        if (!Array.isArray(chat.messages)) return;
+        chat.messages.forEach(message => {
+          if (message.pending) {
+            message.pending = false;
+            message.text = "Запрос не был завершён. Отправьте сообщение повторно.";
+            recoveredPendingMessages = true;
+          }
+        });
+      });
+      if (state.activeId && !state.chats.some(chat => chat.id === state.activeId)) state.activeId = null;
+      if (!state.activeId && state.chats.length) state.activeId = state.chats[state.chats.length - 1].id;
+      historyReady = true;
+      document.body.classList.toggle("compact-messages", !!state.compact);
+      if ($("newChat")) $("newChat").disabled = false;
+      if (sendButton) sendButton.disabled = !bridgeReady;
+      renderHistory();
+      renderChat();
+      if (recoveredPendingMessages) persist();
+    } catch (error) {
+      showHistoryError(error?.message || "Не удалось безопасно загрузить сохранённую историю.");
+    } finally {
+      historyInitializing = false;
+    }
   }
   function activeChat() { return state.chats.find(chat => chat.id === state.activeId); }
   function setStatus(message) { const node = $("connectionLabel"); if (node) node.textContent = t(message); }
@@ -128,14 +180,16 @@
   }
   function markBridgeReady() {
     bridgeReady = Boolean(window.pywebview?.api?.chat);
-    if (sendButton) sendButton.disabled = !bridgeReady;
-    if (bridgeReady) { refreshBridgeStatus(); loadLocale(); }
+    if (sendButton) sendButton.disabled = true;
+    if (bridgeReady) { refreshBridgeStatus(); loadLocale(); initializeHistory(); }
   }
   if (sendButton) sendButton.disabled = true;
+  if ($("newChat")) $("newChat").disabled = true;
   window.addEventListener("pywebviewready", markBridgeReady);
   if (window.pywebview?.api?.chat) markBridgeReady();
   function safeText(node, value) { node.textContent = String(value ?? ""); }
   function renderHistory() {
+    if (!historyReady) return;
     historyList.replaceChildren();
     state.chats.slice().reverse().forEach(chat => {
       const row = document.createElement("div"); row.className = "history-row" + (chat.id === state.activeId ? " selected" : "");
@@ -147,6 +201,7 @@
     });
   }
   function renderChat() {
+    if (!historyReady) return;
     conversation.replaceChildren();
     const chat = activeChat();
     titleNode.textContent = chat?.title || "Новый диалог";
@@ -161,6 +216,7 @@
     if (scroll) conversation.scrollTop = conversation.scrollHeight;
   }
   function createChat() {
+    if (!historyReady || historyFailed) return;
     const chat = { id: makeId(), title: "Новый диалог", messages: [] };
     state.chats.push(chat); state.activeId = chat.id; persist(); renderHistory(); renderChat(); activatePanel("chats"); input.value = ""; input.focus();
   }
@@ -386,6 +442,10 @@
   }
   form.addEventListener("submit", async event => {
     event.preventDefault();
+    if (!historyReady || historyFailed) {
+      setStatus("История диалогов ещё не загружена.");
+      return;
+    }
     if (!bridgeReady || !window.pywebview?.api?.chat) {
       setStatus("Ожидаю подключения к Ивану");
       return;
@@ -428,8 +488,6 @@
   input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,150) + "px"; });
   $("newChat").addEventListener("click", createChat);
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
-  if (state.activeId && !activeChat()) state.activeId = null;
   applyLocale("ru");
-  if (!state.activeId && state.chats.length) state.activeId = state.chats[state.chats.length - 1].id;
-  renderHistory(); renderChat(); setStatus("Подключение к Ивану…");
+  setStatus("Подключение к Ивану…");
 })();
