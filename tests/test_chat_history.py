@@ -589,6 +589,55 @@ class ChatHistoryStoreTests(unittest.TestCase):
             [],
         )
 
+    def test_restore_snapshot_integrity_check_exception_closes_handles_and_removes_partial_file(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        source = sqlite3.connect(self.store.database_path)
+        opened_targets = []
+
+        class TargetProxy:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def execute(self, sql, *args):
+                if sql == "PRAGMA integrity_check":
+                    raise OSError("simulated integrity check execution failure")
+                return self.connection.execute(sql, *args)
+
+            def commit(self):
+                return self.connection.commit()
+
+            def close(self):
+                return self.connection.close()
+
+        class SourceProxy:
+            def backup(self, target):
+                source.backup(target.connection)
+
+            def close(self):
+                source.close()
+
+        real_connect = sqlite3.connect
+
+        def tracked_target(path, *args, **kwargs):
+            connection = real_connect(path, *args, **kwargs)
+            opened_targets.append(connection)
+            return TargetProxy(connection)
+
+        with patch.object(self.store, "_connect", return_value=SourceProxy()):
+            with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=tracked_target):
+                with self.assertRaisesRegex(OSError, "integrity check execution failure"):
+                    self.store._backup_database_before_restore()
+
+        self.assertEqual(len(opened_targets), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_targets[0].execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            source.execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
+
     def test_restore_snapshot_includes_committed_wal_state(self):
         keeper = sqlite3.connect(self.store.database_path)
         try:
