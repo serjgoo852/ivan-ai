@@ -289,6 +289,39 @@ class DesktopLifecycleTests(unittest.TestCase):
             self.assertFalse(conflict["ok"])
             self.assertEqual(bridge.load_chat_state()["state"], original)
 
+    def test_bridge_initializes_empty_history_once_and_keeps_sqlite_authoritative(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChatHistoryStore(Path(folder))
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            original = {"chats": [{"id": "browser", "title": "Browser", "messages": [
+                {"role": "user", "text": "Исходное сообщение"}
+            ]}], "activeId": "browser", "compact": False}
+            source = json.dumps(original, ensure_ascii=False)
+            first = bridge.initialize_chat_state_json(source)
+            self.assertTrue(first["ok"])
+            self.assertEqual(first["status"], "imported")
+            self.assertEqual(first["state"], original)
+            updated = {"chats": [{"id": "sqlite", "title": "SQLite", "messages": [
+                {"role": "assistant", "text": "Новое сообщение"}
+            ]}], "activeId": "sqlite", "compact": True}
+            self.assertTrue(bridge.save_chat_state(updated)["ok"])
+            second = bridge.initialize_chat_state_json(json.dumps(original, ensure_ascii=False))
+            self.assertTrue(second["ok"])
+            self.assertEqual(second["status"], "existing")
+            self.assertEqual(second["state"], updated)
+            self.assertEqual(bridge.load_chat_state()["state"], updated)
+
+    def test_bridge_initialization_rejects_malformed_snapshot_without_empty_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = ChatHistoryStore(Path(folder))
+            bridge = main_module.IvanBridge(chat_provider=Mock(), chat_history_store=store)
+            result = bridge.initialize_chat_state_json("{broken")
+            self.assertFalse(result["ok"])
+            self.assertEqual(bridge.load_chat_state()["state"], {
+                "chats": [], "activeId": None, "compact": False
+            })
+
     def test_bridge_load_save_and_export_chat_history(self):
         with tempfile.TemporaryDirectory() as folder:
             store = ChatHistoryStore(Path(folder))
