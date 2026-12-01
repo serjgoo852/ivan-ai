@@ -2188,3 +2188,15 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Офлайн-режим не блокирует приложение и не приводит к потере уже установленной версии. После восстановления связи проверка возобновляется.
 - Принцип добровольной установки распространить на три приложения; исключения для управляемых устройств возможны только при отдельной политике и полномочиях владельца.
 - Это уточнение требований, не реализация updater.
+
+
+## 2026-12-01 — контрольная точка 0120/0121: архитектура обновлений и аудит CI/SQLite
+
+- В WORK_LOG добавлена запись по контрольной точке 0120 из PROJECT_NOTEBOOK: единый управляемый release/update pipeline при независимых версиях и пакетах трёх приложений; автоматическая проверка доступных обновлений и добровольная установка пользователем («Обновить» / «Позже»). Updater, подпись пакетов, release service и rollback ещё не реализованы.
+- На ветке `hardening/sqlite-ancestor-reparse-check`, HEAD `8877e0bd7d5d1da0c64075f031149c8bd654c068`, PR №1 остаётся Draft. Basic Checks #699 (run `46637040055`), Windows Checks #665 (run `46637040103`) и Local Model Smoke #148 (run `46637029798`) завершились SUCCESS на одном SHA. Local Model Smoke прошёл real Qwen3 inference и packaged GUI; evidence/report сохранены в artifacts.
+- Проверены существующие SQLite regression tests: первоначальная ошибка операции сохраняется, даже если `rollback()` и `close()` также выбрасывают исключения; аналогично покрыт сбой `commit()`, а ошибка `close()` после успешного commit не скрывается. Повторные тесты не создавались.
+- Windows Package #170 (run `46628511323`) — SUCCESS на commit `6ece454`, включая clean install/uninstall на hosted runner; это не package gate текущего PR HEAD. Package #169 и Local Model Smoke #135 ранее прошли на `497b385`.
+- В отдельной ветке `diagnostics/ci-local-provider-output` подготовлено CI-only перенаправление stdout/stderr дочернего тестового EXE в evidence-файлы и печать этих файлов при ошибке. Production provider по-прежнему запускает движок с `DEVNULL`; тест фиксирует этот контракт. Однако GUI diagnostic workflow не был запущен на этой версии: workflow пока срабатывает на push в main или workflow_dispatch, не на pull_request. Полная проверка crash-output harness остаётся незавершённой.
+- `SQLITE_HISTORY_ENABLED = false`; UI продолжает использовать localStorage. Миграция истории и установка на ПК пользователя не выполнялись.
+- Следующий этап: отдельно обеспечить pull-request запуск Windows GUI diagnostic workflow и проверяемые stdout/stderr markers; затем продолжить review SQLite backup/restore, ancestor reparse points и документированных TOCTOU ограничений.
+- PRIZORA, Android и ASUS пользователя не затрагивались.
