@@ -201,6 +201,18 @@ class IvanBridge:
             _write_diagnostic(f"Chat history load failed: {type(exc).__name__}.")
             return {"ok": False, "error": "Не удалось прочитать сохранённую историю."}
 
+    def initialize_chat_state_json(self, source_json: str) -> dict[str, object]:
+        """Import the untouched browser snapshot only when SQLite has no saved state."""
+        try:
+            if not isinstance(source_json, str):
+                raise ChatHistoryError("Исходная история должна быть JSON-строкой.")
+            with self._chat_history_lock:
+                result = self._history_store().initialize_from_json(source_json)
+            return {"ok": True, **result}
+        except (ChatHistoryError, OSError, TypeError, ValueError, RuntimeError) as exc:
+            _write_diagnostic(f"Chat history initialization failed: {type(exc).__name__}.")
+            return {"ok": False, "error": "Не удалось безопасно загрузить историю. Исходные данные не изменены."}
+
     def save_chat_state(self, state: object) -> dict[str, object]:
         """Persist a complete validated state; UI cannot choose database paths or SQL."""
         try:
