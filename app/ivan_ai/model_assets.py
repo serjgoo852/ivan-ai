@@ -126,9 +126,10 @@ def install_verified_model(
     reject_reparse_point(root_input)
     root = Path(os.path.abspath(os.fspath(root_input)))
     source_input = Path(staged_file).expanduser()
-    reject_reparse_point(source_input)
     if source_input.is_symlink():
         raise ValueError("Staged model file must not be a symbolic link")
+    reject_reparse_point(source_input.parent)
+    reject_reparse_point(source_input)
     source = Path(os.path.abspath(os.fspath(source_input)))
     destination = root / spec.filename
     if not root.is_dir():
@@ -212,9 +213,10 @@ def download_model_asset(
     if not downloads_root.is_relative_to(root):
         raise ValueError("Download staging directory must stay inside managed storage")
     staged_input = downloads_root / (spec.filename + ".part")
-    reject_reparse_point(staged_input)
     if staged_input.is_symlink():
         raise ModelDownloadError("Файл частичной загрузки не должен быть символической ссылкой.")
+    reject_reparse_point(staged_input.parent)
+    reject_reparse_point(staged_input)
     staged = staged_input
     if not staged.is_relative_to(root):
         raise ValueError("Staged model path must stay inside managed storage")
