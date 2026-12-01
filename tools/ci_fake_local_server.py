@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -90,6 +91,9 @@ def main() -> None:
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
+    # Stable markers prove that the CI-only process factory captures both pipes.
+    print("IVAN_FAKE_SERVER_STDOUT_READY", flush=True)
+    print("IVAN_FAKE_SERVER_STDERR_READY", file=sys.stderr, flush=True)
     server.serve_forever()
 
 
