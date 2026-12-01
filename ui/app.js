@@ -5,6 +5,7 @@
   const form = $("chatForm"), input = $("messageInput"), conversation = $("conversation");
   const sendButton = form.querySelector('button[type="submit"]');
   let bridgeReady = false;
+  let chatRequestInFlight = false;
   let modelRefreshTimer = null;
   const historyList = $("chatHistory"), titleNode = $("topTitle");
   const STORAGE_KEY = "ivan-ai.chat-state.v1";
@@ -375,7 +376,10 @@
       setStatus("Ожидаю подключения к Ивану");
       return;
     }
+    if (chatRequestInFlight) return;
     const text = input.value.trim(); if (!text) return;
+    chatRequestInFlight = true;
+    if (sendButton) sendButton.disabled = true;
     if (!activeChat()) { state.chats.push({id:makeId(),title:"Новый диалог",messages:[]}); state.activeId=state.chats[state.chats.length - 1].id; }
     const chat = activeChat();
     chat.messages.push({role:"user",text});
@@ -400,6 +404,9 @@
       const index = chat.messages.indexOf(pending);
       if (index >= 0) chat.messages[index] = {role:"assistant",text:error?.message || "Не удалось связаться с Иваном."};
       setStatus("Ошибка подключения");
+    } finally {
+      chatRequestInFlight = false;
+      if (sendButton) sendButton.disabled = !bridgeReady;
     }
     persist(); renderChat(); renderHistory();
   });
