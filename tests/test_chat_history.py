@@ -348,6 +348,36 @@ class ChatHistoryStoreTests(unittest.TestCase):
             self.store._write_state = write_state
         self.assertEqual(self.store.load_state(), original)
 
+    def test_connect_closes_handle_when_pragma_setup_fails(self):
+        real_connect = sqlite3.connect
+        opened = []
+
+        class ConnectionProxy:
+            def __init__(self, connection):
+                self.connection = connection
+                self.closed = False
+
+            def execute(self, sql, *args):
+                raise OSError("simulated PRAGMA setup failure")
+
+            def close(self):
+                self.closed = True
+                self.connection.close()
+
+        def failing_setup(path, *args, **kwargs):
+            proxy = ConnectionProxy(real_connect(path, *args, **kwargs))
+            opened.append(proxy)
+            return proxy
+
+        with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=failing_setup):
+            with self.assertRaisesRegex(OSError, "PRAGMA setup failure"):
+                self.store._connect()
+
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].closed)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened[0].connection.execute("SELECT 1")
+
     def test_restore_snapshot_closes_source_when_target_open_fails(self):
         self.store.save_state({"chats": [], "activeId": None, "compact": False})
         real_connect = sqlite3.connect
