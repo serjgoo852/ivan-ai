@@ -208,8 +208,21 @@ jobs:
             if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
             throw "Ivan AI exited unexpectedly after the chat request."
           }
-          if (-not (Test-Path $pidFile)) { throw "Local provider did not start its CI fake server from the packaged app." }
-          if (-not (Test-Path $requestFile)) { throw "The CI fake server did not receive the GUI chat request." }
+          # Bridge invocation is logged before the provider starts its child process.
+          # Wait for the process and request evidence instead of racing that startup.
+          $serverReady = $false
+          for ($i = 1; $i -le 20; $i++) {
+            if ((Test-Path $pidFile) -and (Test-Path $requestFile)) {
+              $serverReady = $true
+              break
+            }
+            Start-Sleep -Milliseconds 500
+            Write-Host "Waiting for fake local server startup and request evidence ($i/20)."
+          }
+          if (-not $serverReady) {
+            if (Test-Path $diagnosticsFile) { Get-Content $diagnosticsFile | Add-Content evidence/run-details.txt }
+            throw "Local provider did not finish starting its CI fake server and receiving the GUI request."
+          }
           $receivedText = Get-Content $requestFile -Raw
           if ($receivedText -ne "GUI test 123") { throw "Unexpected GUI request received by local server: $receivedText" }
           $fakeServerPid = [int](Get-Content $pidFile -Raw)
