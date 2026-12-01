@@ -1916,3 +1916,16 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - SQLite rollout остаётся выключенным: `SQLITE_HISTORY_ENABLED = false`. Исходный localStorage не очищать и не переписывать; миграцию пользовательской истории и установку на ПК пользователя не выполнять без отдельного согласия.
 - Следующий этап аудита: негативные сценарии backup failure и integrity_check failure, неполный snapshot, согласованность DB/WAL, атомарность restore и документирование ограничений TOCTOU/ancestor reparse points. Не заявлять абсолютную защиту.
 - PRIZORA, Android-проект и ASUS пользователя не затрагивались.
+
+
+## Контрольная точка 0118 — 2026-12-01: backup/restore exception coverage и полный model smoke
+
+- Кодовый HEAD: `8d88ef19638ecb1592323c7d217a6c1315a44e01` (`test: cover SQLite snapshot integrity check exceptions`).
+- В `tests/test_chat_history.py` добавлен `test_restore_snapshot_integrity_check_exception_closes_handles_and_removes_partial_file`: SQL-вызов `PRAGMA integrity_check` выбрасывает исключение после online backup; тест проверяет закрытие target/source connections и удаление неполного snapshot.
+- На одном и том же HEAD `8d88ef1` все три gates завершились SUCCESS: Basic Checks #678 / run `46622758824`; Windows Checks #644 / run `46622758636`; Local Model Smoke #132 / run `46622758716`.
+- Basic Checks выполнил 192 теста — OK. Windows smoke завершился SUCCESS.
+- Local Model Smoke #132 собрал packaged Ivan AI и запустил GUI с реальной Qwen3-1.7B Q4_K_M; SHA-256 модели проверен. Русский арифметический prompt отправлен через packaged desktop UI, ответ вернулся через LocalLlamaServerProvider; приложение завершилось с exit code 0, дочерний llama-server остановился. GUI evidence video прошёл проверку (1024x768, ~12.92 s). Артефакты smoke и GUI evidence загружены в run #132.
+- Это hosted Windows x64 CPU runner; не является установкой или проверкой на ПК пользователя. Отдельные workflow Windows Package #167 и GUI Recording #125 ранее прошли на HEAD `8fb86a6`, не на `8d88ef1`; не приписывать им новый SHA. Run #132 содержит отдельную packaged real-model GUI smoke-проверку.
+- Проверено: `ui/app.js` по-прежнему содержит `const SQLITE_HISTORY_ENABLED = false`. SQLite rollout OFF; localStorage не очищать/не переписывать; пользовательскую историю не мигрировать; на ПК пользователя ничего не устанавливать.
+- Следующий этап: продолжить аудит transactional restore, ошибок close/cleanup и reparse-point/ancestor/TOCTOU ограничений; проверить workflow/package coverage на актуальном HEAD. Не заявлять абсолютную защиту от файловых гонок.
+- PRIZORA, Android-проект и пользовательский компьютер не затрагивались.
