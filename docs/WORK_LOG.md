@@ -2235,3 +2235,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - На момент записи GitHub ещё не вернул workflow runs/status для нового HEAD. Проверка не завершена; не объявлять исправление готовым до CI на точном SHA.
 - PR №1 остаётся Draft, merge не выполнялся. SQLite rollout OFF; localStorage, история пользователя и устройства не затронуты.
 - PRIZORA, Android, ASUS и PR №2 не изменялись.
+
+## 2026-12-02 — контрольная точка 0125: полный Local Model Smoke SUCCESS
+
+- Local Model Smoke #156 / run `46743708216` — SUCCESS на кодовом SHA `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`; docs-only commit `936d50a` добавлен после проверенного кода. Basic Checks #712 и Windows Checks #678 на `936d50a` — SUCCESS.
+- Windows CPU llama.cpp build, GGUF metadata/architecture validation, model comparison и local server security checks прошли. Qwen3-1.7B Q4_K_M: 5/5 детерминированных русскоязычных проверок, peak working set 1,932,316,672 bytes (~1.93 GB). Qwen3-0.6B baseline не прошла все строгие проверки; peak 821,256,192 bytes (~0.82 GB). Hosted Windows runner; это не измерение на компьютере пользователя.
+- Loopback 127.0.0.1, API-key rejection, authenticated chat, clean shutdown и LocalLlamaServerProvider end-to-end подтверждены. IvanBridge проверен на 14 вариантах prompt/history с 3/3 правильными арифметическими повторами на каждый вариант; память диалога сохранила кодовое слово после смены языка.
+- Packaged GUI собран и проверен с настоящей Qwen3: ответ получен, приложение завершилось exit code 0, дочерний llama-server остановлен. H.264 GUI evidence 1024x768, 13.92 s: artifact ID `15540277236`; smoke report artifact ID `15541025202`.
+- PR №1 Draft: 27 ahead / 0 behind main. PR №2 Draft: 1 ahead / 3 behind, diverged; не обновлял и не переписывал историю. Ни один PR не слит.
+- SQLite rollout OFF; localStorage и пользовательская история не затронуты. На ПК пользователя/ASUS не устанавливалось. PRIZORA и Android не тронуты.
+- Следующий шаг: отдельный тщательный security/code review PR №1 и диагностики PR №2, затем проверка package/install gates; без merge и SQLite rollout.
