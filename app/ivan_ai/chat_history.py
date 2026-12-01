@@ -306,12 +306,15 @@ class ChatHistoryStore:
             manifest.get("source_key") != "ivan-ai.chat-state.v1"
             or manifest.get("schema_version") != SCHEMA_VERSION
             or manifest.get("size_bytes") != len(raw)
-            or not isinstance(expected_hash, str)
+        ):
+            raise ChatHistoryError("Метаданные резервной копии не совпадают.")
+        if (
+            not isinstance(expected_hash, str)
             or len(expected_hash) != 64
             or any(char not in "0123456789abcdef" for char in expected_hash)
             or hashlib.sha256(raw).hexdigest() != expected_hash
         ):
-            raise ChatHistoryError("Метаданные или хеш резервной копии не совпадают.")
+            raise ChatHistoryError("Хеш резервной копии не совпадает.")
         try:
             parsed = normalize_state(json.loads(raw.decode("utf-8")))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
