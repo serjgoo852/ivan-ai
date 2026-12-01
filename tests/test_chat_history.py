@@ -501,5 +501,117 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(self.store.integrity_check()["foreign_key_violations"], [])
 
 
+    def test_restore_snapshot_backup_failure_closes_handles_and_removes_partial_file(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        source = sqlite3.connect(self.store.database_path)
+        opened_targets = []
+
+        class SourceProxy:
+            def backup(self, target):
+                raise OSError("simulated online backup failure")
+
+            def close(self):
+                source.close()
+
+        real_connect = sqlite3.connect
+
+        def track_target(path, *args, **kwargs):
+            target = real_connect(path, *args, **kwargs)
+            opened_targets.append(target)
+            return target
+
+        with patch.object(self.store, "_connect", return_value=SourceProxy()):
+            with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=track_target):
+                with self.assertRaisesRegex(OSError, "online backup failure"):
+                    self.store._backup_database_before_restore()
+
+        self.assertEqual(len(opened_targets), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_targets[0].execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            source.execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
+
+    def test_restore_snapshot_integrity_check_failure_closes_handles_and_removes_partial_file(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        source = sqlite3.connect(self.store.database_path)
+        opened_targets = []
+
+        class CursorProxy:
+            def fetchall(self):
+                return [("simulated corruption",)]
+
+        class TargetProxy:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def execute(self, sql, *args):
+                if sql == "PRAGMA integrity_check":
+                    return CursorProxy()
+                return self.connection.execute(sql, *args)
+
+            def commit(self):
+                return self.connection.commit()
+
+            def close(self):
+                return self.connection.close()
+
+        class SourceProxy:
+            def backup(self, target):
+                source.backup(target.connection)
+
+            def close(self):
+                source.close()
+
+        real_connect = sqlite3.connect
+
+        def tracked_target(path, *args, **kwargs):
+            connection = real_connect(path, *args, **kwargs)
+            proxy = TargetProxy(connection)
+            opened_targets.append(connection)
+            return proxy
+
+        with patch.object(self.store, "_connect", return_value=SourceProxy()):
+            with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=tracked_target):
+                with self.assertRaisesRegex(ChatHistoryError, "повреждена"):
+                    self.store._backup_database_before_restore()
+
+        self.assertEqual(len(opened_targets), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_targets[0].execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            source.execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
+
+    def test_restore_snapshot_includes_committed_wal_state(self):
+        keeper = sqlite3.connect(self.store.database_path)
+        try:
+            keeper.execute("PRAGMA journal_mode = WAL")
+            keeper.execute("PRAGMA wal_autocheckpoint = 0")
+            state = {
+                "chats": [{"id": "wal", "title": "WAL state", "messages": [
+                    {"role": "user", "text": "committed while WAL is active"}
+                ]}],
+                "activeId": "wal",
+                "compact": True,
+            }
+            self.store.save_state(state)
+            wal_path = Path(str(self.store.database_path) + "-wal")
+            self.assertTrue(wal_path.exists())
+            snapshot = self.store._backup_database_before_restore()
+            self.assertIsNotNone(snapshot)
+            snapshot_store = ChatHistoryStore(self.root / "snapshot-data")
+            snapshot_store.database_path = snapshot
+            self.assertEqual(snapshot_store.load_state(), state)
+        finally:
+            keeper.close()
+
+
 if __name__ == "__main__":
     unittest.main()
