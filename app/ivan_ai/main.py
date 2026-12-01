@@ -227,7 +227,8 @@ class IvanBridge:
     def restore_chat_backup(self, filename: str) -> dict[str, object]:
         """Restore only a named backup inside the managed backup directory."""
         try:
-            if (not isinstance(filename, str) or not filename or Path(filename).name != filename\n                    or "/" in filename or "\\" in filename):
+            if (not isinstance(filename, str) or not filename or Path(filename).name != filename
+                    or "/" in filename or "\\" in filename):
                 raise ChatHistoryError("Недопустимое имя резервной копии.")
             with self._chat_history_lock:
                 store = self._history_store()
