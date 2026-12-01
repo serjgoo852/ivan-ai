@@ -130,8 +130,19 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn(".settings-panel{width:min(700px,100%);padding:22px}", self.css)
 
     def test_chat_interaction_contract(self):
-        for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'localStorage.setItem'):
+        for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'initialize_chat_state_json', 'api.save_chat_state(snapshot)'):
             self.assertIn(token, self.js)
+        self.assertNotIn("localStorage.setItem", self.js)
+
+    def test_sqlite_history_startup_barrier_and_serialized_writes(self):
+        self.assertIn("let historyReady = false;", self.js)
+        self.assertIn("async function initializeHistory()", self.js)
+        self.assertIn("if (!historyReady) return;", self.js)
+        self.assertIn("let historySaveQueue = Promise.resolve();", self.js)
+        self.assertIn("historySaveQueue.then(async () =>", self.js)
+        self.assertIn("if (!result?.ok || !result.state || !Array.isArray(result.state.chats))", self.js)
+        self.assertIn("showHistoryError(error?.message", self.js)
+        self.assertIn("initializeHistory();", self.js)
 
     def test_chat_submission_prevents_overlapping_requests_and_restores_send_state(self):
         self.assertIn("let chatRequestInFlight = false;", self.js)
