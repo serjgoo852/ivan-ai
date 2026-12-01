@@ -2007,3 +2007,15 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage, миграция пользовательской истории не выполнялась. Компьютер пользователя и ASUS не затрагивались.
 - Следующий шаг: дождаться Local Model Smoke #153; после результата выполнить финальный review PR №1. Не включать SQLite и не сливать ни один PR без отдельного решения владельца.
 - PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0124 — 2026-12-02: защита исходных путей локального runtime
+
+- Дополнительный security review выявил, что LocalLlamaServerProvider проверял managed root и model path до нормализации, но runtime_root и runtime_exe разрешались через resolve() без предварительной проверки исходной цепочки.
+- В providers.py добавлена проверка reject_reparse_point() для исходных lexical paths runtime root и runtime executable до resolve() и проверки containment.
+- Добавлены регрессионные тесты на symlinked runtime root и symlinked ancestor runtime executable. Тесты пропускаются только если runner не поддерживает создание directory symlink.
+- main.create_chat_provider() уже передавал bundle root без преждевременного resolve(); отдельное изменение main.py не требуется.
+- Изменения кода и тестов внесены в PR №1: commits afd5cb9 и 74ffb56. На момент записи workflow runs для нового HEAD ещё не появились; исправление не считать проверенным до Basic Checks, Windows Checks и Local Model Smoke на точном HEAD.
+- PR остаётся Draft; merge не выполнялся. SQLite rollout выключен; localStorage и пользовательская история не затронуты. Установка на ПК пользователя не выполнялась.
+- PR №2, PRIZORA, Android-проект и ASUS не затрагивались.
+- Следующий шаг: дождаться CI на HEAD 74ffb56, проверить результаты и при необходимости исправить регрессии.
