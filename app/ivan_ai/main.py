@@ -256,17 +256,18 @@ class IvanBridge:
                 raise ChatHistoryError("Недопустимое имя резервной копии.")
             with self._chat_history_lock:
                 store = self._history_store()
-                backup_root = store.backup_dir.resolve()
+                # Keep the lexical managed path: resolve() can hide a symlinked
+                # ancestor and can also change the path spelling on Windows.
+                store._reject_reparse_point(store.backup_dir)
                 candidate = store.backup_dir / filename
-                if candidate.is_symlink():
-                    raise ChatHistoryError("Символьные ссылки резервных копий запрещены.")
-                resolved_candidate = candidate.resolve(strict=True)
-                if resolved_candidate.parent != backup_root or not resolved_candidate.is_file():
-                    raise ChatHistoryError("Путь резервной копии вне разрешённого каталога.")
-                manifest_candidate = resolved_candidate.with_suffix(".json.manifest")
-                if manifest_candidate.is_symlink() or manifest_candidate.resolve(strict=True).parent != backup_root:
-                    raise ChatHistoryError("Путь метаданных резервной копии вне разрешённого каталога.")
-                digest = store.restore_json(resolved_candidate)
+                store._reject_reparse_point(candidate)
+                if not candidate.is_file():
+                    raise ChatHistoryError("Файл резервной копии не найден.")
+                manifest_candidate = candidate.with_suffix(".json.manifest")
+                store._reject_reparse_point(manifest_candidate)
+                if not manifest_candidate.is_file():
+                    raise ChatHistoryError("Манифест резервной копии не найден.")
+                digest = store.restore_json(candidate)
             return {"ok": True, "sha256": digest}
         except (ChatHistoryError, OSError, TypeError, ValueError, RuntimeError) as exc:
             _write_diagnostic(f"Chat history restore failed: {type(exc).__name__}.")

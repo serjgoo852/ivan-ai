@@ -229,7 +229,7 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(self.store.load_state()["chats"], [])
 
     def test_restore_requires_manifest(self):
-        backup = self.root / "unverified.json"
+        backup = self.store.backup_dir / "unverified.json"
         backup.write_text(json.dumps({
             "chats": [], "activeId": None, "compact": False
         }), encoding="utf-8")

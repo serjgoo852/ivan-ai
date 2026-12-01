@@ -339,9 +339,11 @@ class ChatHistoryStore:
         self._reject_reparse_point(destination)
         fd, temp_name = tempfile.mkstemp(prefix=".ivan-backup-", dir=destination.parent)
         try:
-            self._reject_reparse_point(destination.parent)
-            self._reject_reparse_point(Path(temp_name))
             with os.fdopen(fd, "wb") as stream:
+                # Enter the context before rechecking: if the parent changed
+                # after mkstemp(), the descriptor is still closed on rejection.
+                self._reject_reparse_point(destination.parent)
+                self._reject_reparse_point(Path(temp_name))
                 stream.write(payload)
                 stream.flush()
                 os.fsync(stream.fileno())
