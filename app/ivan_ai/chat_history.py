@@ -70,6 +70,8 @@ def normalize_state(state: Any) -> dict[str, Any]:
         normalized_chats.append(clean_chat)
     result["chats"] = normalized_chats
     active_id = result.get("activeId")
+    if active_id is not None and not isinstance(active_id, str):
+        raise ChatHistoryError("Поле activeId должно быть строкой или null.")
     if active_id not in seen_ids:
         # Match ui/app.js startup behavior: select the newest chat when the
         # persisted active ID is absent or stale; use null when there are none.
@@ -304,7 +306,9 @@ class ChatHistoryStore:
         expected_hash = manifest.get("sha256")
         if (
             manifest.get("source_key") != "ivan-ai.chat-state.v1"
+            or type(manifest.get("schema_version")) is not int
             or manifest.get("schema_version") != SCHEMA_VERSION
+            or type(manifest.get("size_bytes")) is not int
             or manifest.get("size_bytes") != len(raw)
         ):
             raise ChatHistoryError("Метаданные резервной копии не совпадают.")
