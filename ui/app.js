@@ -12,7 +12,7 @@
   const TRANSLATIONS = {
     "Личный помощник":"Personal assistant","＋ Новый чат":"＋ New chat","РАБОТА":"WORKSPACE",
     "История чатов":"Chat history","Плагины":"Plugins","Инструменты":"Tools","Настройки":"Settings",
-    "Локальное приложение":"Local application","Новый диалог":"New chat","Локальная основа":"Local runtime","ГБ":"GB","МБ":"MB","Подключение к Ивану…":"Connecting to Ivan…","Ошибка связи":"Connection error",
+    "Локальное приложение":"Local application","Новый диалог":"New chat","Локальная основа":"Local runtime","ГБ":"GB","МБ":"MB","Подключение к Ивану…":"Connecting to Ivan…","Ошибка связи":"Connection error","Запрос не был завершён. Отправьте сообщение повторно.":"The request was interrupted. Please send your message again.",
     "Я Иван.":"I'm Ivan.","Пока я только начинаю. Будем постепенно добавлять мне новые способности.":"I'm just getting started. We'll add new capabilities step by step.",
     "Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.":"First, we'll learn to communicate and perform simple tasks. More capabilities will arrive with plugins.",
     "Напишите Ивану сообщение...":"Write a message to Ivan...","Сообщение":"Message","Прикрепить файл":"Attach file",
@@ -98,13 +98,27 @@
   const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const initial = () => ({ chats: [], activeId: null, compact: false });
   let state = initial();
+  let recoveredPendingMessages = false;
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (saved && Array.isArray(saved.chats)) state = { ...initial(), ...saved };
   } catch (_) { /* Storage may be disabled; the current session still works. */ }
+  state.chats.forEach(chat => {
+    if (!Array.isArray(chat.messages)) return;
+    chat.messages.forEach(message => {
+      if (message.pending) {
+        message.pending = false;
+        message.text = "Запрос не был завершён. Отправьте сообщение повторно.";
+        recoveredPendingMessages = true;
+      }
+    });
+  });
   function persist() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     catch (_) { setStatus("История только в текущем сеансе"); }
+  }
+  if (recoveredPendingMessages) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
   function activeChat() { return state.chats.find(chat => chat.id === state.activeId); }
   function setStatus(message) { const node = $("connectionLabel"); if (node) node.textContent = t(message); }
@@ -408,7 +422,8 @@
       chatRequestInFlight = false;
       if (sendButton) sendButton.disabled = !bridgeReady;
     }
-    persist(); renderChat(); renderHistory();
+    persist(); renderHistory();
+    if (document.querySelector('.nav-item[data-panel="chats"].active')) renderChat();
   });
   input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,150) + "px"; });
   $("newChat").addEventListener("click", createChat);
