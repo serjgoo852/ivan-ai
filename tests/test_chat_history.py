@@ -156,7 +156,7 @@ class ChatHistoryStoreTests(unittest.TestCase):
             db.execute("DELETE FROM metadata WHERE key='state_sha256'")
         with self.assertRaisesRegex(ChatHistoryError, "отсутствует контрольная сумма"):
             self.store.load_state()
-        with self.assertRaisesRegex(ChatHistoryError, "уже содержит данные"):
+        with self.assertRaisesRegex(ChatHistoryError, "отсутствует контрольная сумма"):
             self.store.initialize_from_json(json.dumps({
                 "chats": [], "activeId": None, "compact": False
             }))
