@@ -14,7 +14,10 @@ from typing import Mapping
 
 def reject_reparse_point(path: str | Path) -> None:
     """Reject symlinks and Windows reparse points anywhere in an existing path."""
-    absolute_path = Path(os.path.abspath(os.fspath(path)))
+    raw_path = Path(path)
+    if os.pardir in raw_path.parts:
+        raise ValueError("Managed storage paths must not contain parent-directory traversal.")
+    absolute_path = Path(os.path.abspath(os.fspath(raw_path)))
     for candidate in (absolute_path, *absolute_path.parents):
         try:
             info = candidate.lstat()
