@@ -169,12 +169,41 @@ class ChatHistoryStore:
         state.setdefault("compact", False)
         return state
 
+    def _read_verified_state(
+        self, db: sqlite3.Connection, *, check_integrity: bool = False
+    ) -> dict[str, Any]:
+        if check_integrity:
+            integrity = [row[0] for row in db.execute("PRAGMA integrity_check")]
+            if integrity != ["ok"]:
+                raise ChatHistoryError("Проверка целостности базы истории не пройдена.")
+            foreign_keys = list(db.execute("PRAGMA foreign_key_check"))
+            if foreign_keys:
+                raise ChatHistoryError("В базе истории обнаружены нарушенные связи.")
+        state = self._read_state(db)
+        marker = db.execute(
+            "SELECT value FROM metadata WHERE key='state_sha256'"
+        ).fetchone()
+        has_rows = db.execute(
+            "SELECT EXISTS(SELECT 1 FROM chats) OR "
+            "EXISTS(SELECT 1 FROM messages) OR EXISTS(SELECT 1 FROM app_state)"
+        ).fetchone()[0]
+        if marker is None:
+            if has_rows:
+                raise ChatHistoryError(
+                    "В базе истории отсутствует контрольная сумма; автоматическое чтение запрещено."
+                )
+        elif marker["value"] != state_sha256(state):
+            raise ChatHistoryError(
+                "Контрольная сумма сохранённой истории не совпадает; данные не загружены."
+            )
+        return state
+
     def load_state(self) -> dict[str, Any]:
         with self._session() as db:
-            return self._read_state(db)
+            return self._read_verified_state(db)
 
     def initialize_from_json(self, source_json: str) -> dict[str, Any]:
-        """Initialize an empty store once; thereafter SQLite is authoritative."""
+        """Initialize an empty store once; thereafter verify SQLite before trusting it."""
         if not isinstance(source_json, str):
             raise ChatHistoryError("Исходная история должна быть JSON-строкой.")
         with self._session() as db:
@@ -185,7 +214,12 @@ class ChatHistoryStore:
                 "SELECT value FROM metadata WHERE key='state_sha256'"
             ).fetchone()
             if source_marker or saved_marker:
-                return {"status": "existing", "state": self._read_state(db)}
+                if source_marker and not saved_marker:
+                    raise ChatHistoryError(
+                        "Маркер импорта найден без контрольной суммы состояния."
+                    )
+                state = self._read_verified_state(db, check_integrity=True)
+                return {"status": "existing", "state": state}
         imported = self.import_json(source_json)
         return {**imported, "state": self.load_state()}
 
