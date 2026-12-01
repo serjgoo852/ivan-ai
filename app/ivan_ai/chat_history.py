@@ -85,15 +85,23 @@ class ChatHistoryStore:
 
     @staticmethod
     def _reject_reparse_point(path: Path) -> None:
-        """Reject symlinks and Windows reparse points at managed storage paths."""
-        try:
-            info = path.lstat()
-        except FileNotFoundError:
-            return
-        attributes = getattr(info, "st_file_attributes", 0)
-        is_reparse_point = bool(attributes & 0x400)
-        if path.is_symlink() or is_reparse_point:
-            raise ChatHistoryError("Путь хранилища не может быть символической ссылкой или junction.")
+        """Reject symlinks and Windows reparse points in the full existing path chain."""
+        absolute_path = Path(os.path.abspath(os.fspath(path)))
+        # lstat() on the leaf alone follows any symlink/junction in its parents.
+        # Inspect every existing component without resolving it so an ancestor
+        # reparse point is rejected before mkdir(), SQLite open, or backup I/O.
+        for candidate in (absolute_path, *absolute_path.parents):
+            try:
+                info = candidate.lstat()
+            except FileNotFoundError:
+                continue
+            attributes = getattr(info, "st_file_attributes", 0)
+            is_reparse_point = bool(attributes & 0x400)
+            if candidate.is_symlink() or is_reparse_point:
+                raise ChatHistoryError(
+                    "Путь хранилища или его родительский каталог не может быть "
+                    "символической ссылкой или junction."
+                )
 
     def __init__(self, data_root: str | Path):
         self.data_root = Path(data_root)

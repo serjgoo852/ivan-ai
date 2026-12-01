@@ -436,6 +436,39 @@ class ChatHistoryStoreTests(unittest.TestCase):
             with self.assertRaises(ChatHistoryError):
                 ChatHistoryStore(linked)
 
+    def test_managed_root_rejects_symlinked_ancestor_before_creating_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            target = base / "real-parent"
+            target.mkdir()
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed_root = linked_parent / "managed"
+            with self.assertRaises(ChatHistoryError):
+                ChatHistoryStore(managed_root)
+            self.assertFalse((target / "managed").exists())
+
+    def test_existing_store_rejects_ancestor_replaced_by_symlink(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            parent = base / "parent"
+            parent.mkdir()
+            store = ChatHistoryStore(parent / "managed")
+            moved_parent = base / "moved-parent"
+            parent.rename(moved_parent)
+            outside = base / "outside"
+            outside.mkdir()
+            try:
+                parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            with self.assertRaises(ChatHistoryError):
+                store.load_state()
+            self.assertFalse((outside / "managed").exists())
+
     def test_backup_directory_symlink_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "managed"
