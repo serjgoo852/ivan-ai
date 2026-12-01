@@ -170,6 +170,58 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                     model_sha256="0" * 64,
                 )
 
+    def test_rejects_symlinked_runtime_root_before_resolution(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            target = base / "real-runtime"
+            target.mkdir()
+            linked_root = base / "linked-runtime"
+            try:
+                linked_root.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed = base / "managed"
+            managed.mkdir()
+            model = managed / "model.gguf"
+            model.write_bytes(b"model")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=linked_root / "llama-server.exe",
+                    model_path=model,
+                    managed_root=managed,
+                    runtime_root=linked_root,
+                    model_sha256="0" * 64,
+                )
+
+    def test_rejects_symlinked_runtime_executable_ancestor(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_dir = base / "real-runtime"
+            real_dir.mkdir()
+            linked_dir = base / "linked-runtime"
+            try:
+                linked_dir.symlink_to(real_dir, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed = base / "managed"
+            managed.mkdir()
+            model = managed / "model.gguf"
+            model.write_bytes(b"model")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=linked_dir / "llama-server.exe",
+                    model_path=model,
+                    managed_root=managed,
+                    runtime_root=real_dir,
+                    model_sha256="0" * 64,
+                )
+
     def test_runtime_can_be_in_immutable_bundle_while_model_stays_in_data_root(self):
         import hashlib
         import tempfile
