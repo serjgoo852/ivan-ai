@@ -541,8 +541,8 @@ class ChatHistoryStoreTests(unittest.TestCase):
         opened_targets = []
 
         class CursorProxy:
-            def fetchall(self):
-                return [("simulated corruption",)]
+            def __iter__(self):
+                return iter([("simulated corruption",)])
 
         class TargetProxy:
             def __init__(self, connection):
