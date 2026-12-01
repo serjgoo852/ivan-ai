@@ -74,6 +74,9 @@ jobs:
               throw "Failure output did not include captured server marker: $marker"
             }
           }
+          # The non-zero exit is expected in this negative test; clear it only
+          # after the failure and both captured streams have been verified.
+          $global:LASTEXITCODE = 0
           "PASS: both child-process output streams were printed after an expected smoke failure." | Add-Content evidence/run-details.txt
       - name: Build Windows application
         run: |
