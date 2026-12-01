@@ -281,6 +281,53 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(snapshot_store.load_state(), original)
         self.assertEqual(self.store.load_state(), replacement)
 
+    def test_restore_does_not_change_history_when_current_database_snapshot_fails(self):
+        original = {"chats": [{"id": "safe", "title": "Safe", "messages": [
+            {"role": "user", "text": "keep current history"}
+        ]}], "activeId": "safe", "compact": False}
+        replacement = {"chats": [{"id": "replacement", "title": "Replacement",
+                                   "messages": []}],
+                       "activeId": "replacement", "compact": True}
+        self.store.save_state(original)
+        backup = self.store.backup_source(json.dumps(replacement))
+
+        with patch.object(self.store, "_backup_database_before_restore",
+                          side_effect=ChatHistoryError("simulated snapshot failure")):
+            with self.assertRaisesRegex(ChatHistoryError, "simulated snapshot failure"):
+                self.store.restore_json(backup)
+
+        self.assertEqual(self.store.load_state(), original)
+
+    def test_restore_write_failure_rolls_back_and_keeps_pre_restore_snapshot(self):
+        original = {"chats": [{"id": "safe", "title": "Safe", "messages": [
+            {"role": "user", "text": "preserve after failed restore"}
+        ]}], "activeId": "safe", "compact": False}
+        replacement = {"chats": [{"id": "replacement", "title": "Replacement",
+                                   "messages": []}],
+                       "activeId": "replacement", "compact": True}
+        self.store.save_state(original)
+        backup = self.store.backup_source(json.dumps(replacement))
+        write_state = self.store._write_state
+
+        def fail_after_partial_delete(db, normalized):
+            db.execute("DELETE FROM messages")
+            db.execute("DELETE FROM chats")
+            raise RuntimeError("simulated restore write failure")
+
+        self.store._write_state = fail_after_partial_delete
+        try:
+            with self.assertRaisesRegex(RuntimeError, "simulated restore write failure"):
+                self.store.restore_json(backup)
+        finally:
+            self.store._write_state = write_state
+
+        self.assertEqual(self.store.load_state(), original)
+        snapshots = list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3"))
+        self.assertEqual(len(snapshots), 1)
+        snapshot_store = ChatHistoryStore(self.root / "snapshot-data")
+        snapshot_store.database_path = snapshots[0]
+        self.assertEqual(snapshot_store.load_state(), original)
+
     def test_failed_write_rolls_back_without_losing_previous_history(self):
         original = {"chats": [{"id": "safe", "title": "Safe", "messages": [
             {"role": "user", "text": "preserve me"}
