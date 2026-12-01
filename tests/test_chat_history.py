@@ -452,6 +452,22 @@ class ChatHistoryStoreTests(unittest.TestCase):
                 ChatHistoryStore(managed_root)
             self.assertFalse((target / "managed").exists())
 
+    def test_managed_root_rejects_symlink_parent_traversal_before_creation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            real_parent = base / "real-parent"
+            target = real_parent / "subdir"
+            target.mkdir(parents=True)
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed_root = linked_parent / ".." / "managed"
+            with self.assertRaisesRegex(ChatHistoryError, "переходы к родительскому"):
+                ChatHistoryStore(managed_root)
+            self.assertFalse((real_parent / "managed").exists())
+
     def test_existing_store_rejects_ancestor_replaced_by_symlink(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
@@ -770,6 +786,12 @@ class ChatHistoryStoreTests(unittest.TestCase):
         outside.write_text('{"chats":[]}', encoding="utf-8")
         with self.assertRaisesRegex(ChatHistoryError, "непосредственно"):
             self.store.restore_json(outside)
+
+    def test_restore_rejects_parent_traversal_before_path_normalization(self):
+        backup = self.store.backup_source('{"chats":[]}')
+        traversal = self.store.backup_dir / ".." / self.store.backup_dir.name / backup.name
+        with self.assertRaisesRegex(ChatHistoryError, "переходы к родительскому"):
+            self.store.restore_json(traversal)
 
     def test_session_preserves_operation_error_when_rollback_and_close_fail(self):
         class BrokenConnection:
