@@ -4,6 +4,8 @@ import json
 import shutil
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from pathlib import Path
 
 from app.ivan_ai.chat_history import (
@@ -160,6 +162,41 @@ class ChatHistoryStoreTests(unittest.TestCase):
             self.store.initialize_from_json(json.dumps({
                 "chats": [], "activeId": None, "compact": False
             }))
+
+    def test_concurrent_first_imports_are_serialized_without_overwrite(self):
+        barrier = Barrier(2)
+        sources = [
+            json.dumps({
+                "chats": [{"id": "first", "title": "First", "messages": []}],
+                "activeId": "first",
+                "compact": False,
+            }),
+            json.dumps({
+                "chats": [{"id": "second", "title": "Second", "messages": []}],
+                "activeId": "second",
+                "compact": False,
+            }),
+        ]
+
+        def initialize(source):
+            barrier.wait(timeout=5)
+            return self.store.initialize_from_json(source)
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [executor.submit(initialize, source) for source in sources]
+            results = []
+            errors = []
+            for future in futures:
+                try:
+                    results.append(future.result(timeout=10))
+                except ChatHistoryError as exc:
+                    errors.append(exc)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["status"], "imported")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("конфликт источника", str(errors[0]))
+        self.assertIn(self.store.load_state()["chats"][0]["id"], {"first", "second"})
 
     def test_conflicting_source_does_not_overwrite_imported_data(self):
         first = json.dumps({"chats": [], "activeId": None, "compact": False})
