@@ -5,7 +5,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from app.ivan_ai import main as main_module
-from app.ivan_ai.chat_history import ChatHistoryStore\nfrom app.ivan_ai.providers import (
+from app.ivan_ai.chat_history import ChatHistoryStore
+from app.ivan_ai.providers import (
     ChatProviderError,
     LocalLlamaServerProvider,
     OpenAICompatibleChatProvider,
