@@ -2200,3 +2200,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - `SQLITE_HISTORY_ENABLED = false`; UI продолжает использовать localStorage. Миграция истории и установка на ПК пользователя не выполнялись.
 - Следующий этап: отдельно обеспечить pull-request запуск Windows GUI diagnostic workflow и проверяемые stdout/stderr markers; затем продолжить review SQLite backup/restore, ancestor reparse points и документированных TOCTOU ограничений.
 - PRIZORA, Android и ASUS пользователя не затрагивались.
+
+
+## 2026-12-01 — контрольная точка 0122: аварийная диагностика CI подтверждена на Windows
+
+- PR №2 `ci/provider-crash-diagnostics`, HEAD `2447926ddb7788b608f0579d84a3b3edb37e0e06`, остаётся Draft и отделён от SQLite PR №1. Изменены только CI script, fake server fixture, provider contract test и Windows GUI workflow; production launcher остаётся с `DEVNULL` для stdin/stdout/stderr.
+- На одном HEAD `2447926`: Basic Checks #705 (run `46639994697`) — SUCCESS; Windows Checks #671 (run `46639994515`) — SUCCESS; Windows GUI Recording #133 (run `46639994433`) — SUCCESS.
+- В GUI workflow fake server собирается в EXE. Test-only process factory перенаправляет stdout/stderr в evidence-файлы. Маркеры обоих потоков проверяются в обычном smoke.
+- Отдельный negative self-test принудительно вызывает синтетическую ошибку и проверяет, что stdout marker, stderr marker и Python traceback выводятся в stderr GitHub Actions. Первый вариант шага выявил передачу ожидаемого non-zero exit code PowerShell как итогового кода шага; исправлено: workflow сбрасывает `$global:LASTEXITCODE` только после успешной проверки обоих маркеров. Финальный artifact #133 (ID `15485206220`) проверен: диагностические потоки и traceback присутствуют; PASS marker в `run-details.txt` сохранён; приложение и дочерний сервер завершились штатно.
+- Run #131 был неуспешен только из-за обработки ожидаемого кода возврата в PowerShell; содержимое artifact доказало, что диагностика уже работала. Повторный #132 прошёл, финальный #133 прошёл после исправления сохранения evidence.
+- Local Model Smoke #149 (run `46638425914`) — SUCCESS: Qwen3-1.7B candidate прошла 5/5 deterministic Russian checks; peak working set 1,931,919,360 bytes. Qwen3-0.6B baseline не прошла все строгие проверки. Loopback-only, API key rejection, authenticated chat, clean shutdown и packaged GUI round-trip подтверждены. Проверка выполнялась на hosted Windows CPU runner.
+- PR №1: SQLite ancestor-path hardening; code HEAD `8877e0b` прошёл Basic #699, Windows #665, Local Model Smoke #148. После обновления журналов Basic #700 и Windows #666 также SUCCESS на documentation HEAD. PR №1 и №2 остаются отдельными Draft PR.
+- SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`); localStorage и пользовательская история не затронуты. На пользовательский ПК и ASUS не устанавливалось/не запускалось.
+- Следующий шаг: завершить review обоих PR и сверить ограничения/гейты; не сливать PR и не включать SQLite без отдельного решения владельца.
