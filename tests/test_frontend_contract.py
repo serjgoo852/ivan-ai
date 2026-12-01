@@ -132,11 +132,15 @@ class FrontendContractTests(unittest.TestCase):
     def test_chat_interaction_contract(self):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'initialize_chat_state_json', 'api.save_chat_state(snapshot)'):
             self.assertIn(token, self.js)
-        self.assertNotIn("localStorage.setItem", self.js)
+        self.assertIn("const SQLITE_HISTORY_ENABLED = false;", self.js)
+        self.assertIn("if (!SQLITE_HISTORY_ENABLED)", self.js)
+        self.assertIn("localStorage.setItem(STORAGE_KEY, JSON.stringify(state))", self.js)
 
     def test_sqlite_history_startup_barrier_and_serialized_writes(self):
         self.assertIn("let historyReady = false;", self.js)
         self.assertIn("async function initializeHistory()", self.js)
+        self.assertIn("if (!SQLITE_HISTORY_ENABLED || historyInitializing", self.js)
+        self.assertIn("function initializeLegacyHistory()", self.js)
         self.assertIn("if (!historyReady) return;", self.js)
         self.assertIn("let historySaveQueue = Promise.resolve();", self.js)
         self.assertIn("historySaveQueue.then(async () =>", self.js)
