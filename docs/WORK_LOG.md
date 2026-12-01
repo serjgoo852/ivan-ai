@@ -1930,3 +1930,24 @@ Inspected Windows Package artifact `15435245318` and folder artifact `1543273928
 Inspected real-model smoke artifact `15434646136`: Qwen3-1.7B passed 5/5 deterministic Russian checks; 0.6B baseline did not pass all five. Local server loopback binding, API-key rejection/authenticated request, and shutdown passed. Real IvanBridge arithmetic passed repeatedly with and without history; language switching RU→EN→RU and conversation recall passed. Longer/alternate system-prompt diagnostic variants sometimes returned 32, but the current short per-turn production language instruction passed the actual bridge regression set. The 1.7B model remains a candidate pending broader language-quality evaluation.
 
 No microphone control was added; the stale DOM reference is fixed and regression-tested. No ASUS, PRIZORA or Android changes. Next: audit core UI chat/history/navigation scenarios and add tests only for confirmed defects. SQLite persistence/backup remain a separately designed migration.
+
+
+## Контрольная точка 0108 — 2026-12-01: устойчивость отправки и восстановления чатов; CI завершён
+
+- В ui/app.js предотвращена повторная отправка второго сообщения, пока первый запрос ещё выполняется: send button отключается на время запроса и восстанавливается в finally, в том числе после ошибки.
+- При следующем запуске приложения незавершённые сохранённые сообщения assistant больше не остаются в вечном состоянии ожидания: pending-флаг очищается, а пользователю показывается сообщение о прерванном запросе с просьбой отправить его повторно. Добавлен перевод EN.
+- Завершение ответа больше не перерисовывает чат поверх другой открытой панели (например, Settings); обновление истории выполняется, но chat view показывается только если активна панель Chats.
+- В tests/test_frontend_contract.py добавлены регрессии для блокировки параллельной отправки, восстановления pending-сообщений и сохранения активной панели при завершении запроса.
+- Ранее обнаруженная гонка в Windows GUI workflow исправлена: после регистрации вызова bridge тест ждёт появления PID и request-файлов дочернего процесса, прежде чем проверять их.
+
+Проверки на актуальном application/test HEAD 396439b72b84697acb89afe0e87ae8b774df0d6f:
+- Basic Checks 46546252513 — SUCCESS.
+- Windows Checks 46546252622 — SUCCESS.
+- Local Model Smoke 46546252652 — SUCCESS.
+- Windows GUI Recording 46546248520 — SUCCESS на commit 94b75a4842328412b8916c2cc94def424a4f73dd, содержащем актуальный UI-код и исправление ожидания дочернего процесса; workflow использует fake local server и fixture-модель, поэтому подтверждает GUI-взаимодействие и lifecycle, а не качество ответа модели.
+- Windows Package 46546248412 — SUCCESS на commit 94b75a4842328412b8916c2cc94def424a4f73dd; сборка установщика и clean install/uninstall прошли.
+- Дополнительно Local Model Smoke на конечном HEAD 396439b завершился SUCCESS, подтверждая, что тестовые изменения не нарушили реальный локальный model gate.
+
+Вывод: текущие изменения чата прошли frontend/backend checks и real-model smoke; packaged GUI interaction и Windows package gates также зелёные на commit с тем же application code. Это hosted CI evidence, не физический тест ASUS X751SA. Qwen3-1.7B остаётся кандидатом, а не полной оценкой качества для всех задач. TTS/ASR не подключены. PRIZORA, Android и компьютер пользователя не затрагивались.
+
+Следующий этап: продолжить аудит сценариев нового чата, отправки кнопкой/клавиатурой, порядка отображения ролей, открытия/переключения/пустого состояния истории и навигации Settings/Plugins/Tools. Исправлять только подтверждённые дефекты и добавлять адресные тесты. SQLite и резервное копирование требуют отдельного плана миграции и защиты пользовательских данных.
