@@ -1,6 +1,7 @@
 """Tests for transactional SQLite chat history storage."""
 import hashlib
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,6 +56,18 @@ class ChatHistoryStoreTests(unittest.TestCase):
         normalized = normalize_state(state)
         self.assertEqual(normalized["chats"][0]["messages"][0]["text"], INTERRUPTED_RU)
         self.assertNotIn("pending", normalized["chats"][0]["messages"][0])
+
+    def test_stale_active_chat_falls_back_to_newest_chat(self):
+        state = {"chats": [
+            {"id": "older", "title": "Older", "messages": []},
+            {"id": "newest", "title": "Newest", "messages": []},
+        ], "activeId": "deleted-chat"}
+        self.assertEqual(normalize_state(state)["activeId"], "newest")
+
+    def test_missing_active_chat_selects_newest_and_empty_history_uses_null(self):
+        state = {"chats": [{"id": "only", "title": "Only", "messages": []}]}
+        self.assertEqual(normalize_state(state)["activeId"], "only")
+        self.assertIsNone(normalize_state({"chats": [], "activeId": "stale"})["activeId"])
 
     def test_invalid_duplicate_chat_ids_are_rejected(self):
         state = {"chats": [
@@ -140,6 +153,35 @@ class ChatHistoryStoreTests(unittest.TestCase):
         snapshot_store.database_path = snapshot
         self.assertEqual(snapshot_store.load_state(), original)
         self.assertEqual(self.store.load_state(), replacement)
+
+    def test_failed_write_rolls_back_without_losing_previous_history(self):
+        original = {"chats": [{"id": "safe", "title": "Safe", "messages": [
+            {"role": "user", "text": "preserve me"}
+        ]}], "activeId": "safe", "compact": False}
+        self.store.save_state(original)
+        write_state = self.store._write_state
+
+        def fail_after_partial_delete(db, normalized):
+            db.execute("DELETE FROM messages")
+            db.execute("DELETE FROM chats")
+            raise RuntimeError("simulated write failure")
+
+        self.store._write_state = fail_after_partial_delete
+        try:
+            with self.assertRaisesRegex(RuntimeError, "simulated write failure"):
+                self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        finally:
+            self.store._write_state = write_state
+        self.assertEqual(self.store.load_state(), original)
+
+    def test_database_handles_are_released_for_directory_removal(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "managed"
+            store = ChatHistoryStore(root)
+            store.save_state({"chats": [], "activeId": None, "compact": False})
+            store.load_state()
+            shutil.rmtree(root)
+            self.assertFalse(root.exists())
 
     def test_integrity_and_foreign_key_checks(self):
         self.store.save_state({"chats": [{"id": "a", "title": "A",
