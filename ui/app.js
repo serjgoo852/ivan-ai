@@ -142,7 +142,7 @@
       const open = document.createElement("button"); open.type = "button"; open.className = "history-open"; open.textContent = t(chat.title || "Новый диалог"); open.title = open.textContent;
       open.addEventListener("click", () => { state.activeId = chat.id; persist(); renderChat(); renderHistory(); activatePanel("chats"); });
       const remove = document.createElement("button"); remove.type = "button"; remove.className = "history-delete"; remove.textContent = "×"; remove.setAttribute("aria-label", t("Удалить диалог"));
-      remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = (state.chats.length ? state.chats[state.chats.length - 1].id : null); persist(); renderChat(); renderHistory(); });
+      remove.addEventListener("click", () => { state.chats = state.chats.filter(item => item.id !== chat.id); if (state.activeId === chat.id) state.activeId = (state.chats.length ? state.chats[state.chats.length - 1].id : null); persist(); renderHistory(); if (document.querySelector('.nav-item[data-panel="chats"].active')) renderChat(); });
       row.append(open, remove); historyList.append(row);
     });
   }
