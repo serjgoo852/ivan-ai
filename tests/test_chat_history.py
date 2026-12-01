@@ -319,6 +319,52 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(self.store.database_path, self.root / "ivan-history.sqlite3")
         self.assertEqual(self.store.backup_dir, self.root / "backups")
 
+    def test_managed_root_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            target = base / "target"
+            target.mkdir()
+            linked = base / "linked"
+            try:
+                linked.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            with self.assertRaises(ChatHistoryError):
+                ChatHistoryStore(linked)
+
+    def test_backup_directory_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "managed"
+            root.mkdir()
+            target = Path(temporary) / "outside"
+            target.mkdir()
+            (root / "backups").symlink_to(target, target_is_directory=True)
+            with self.assertRaises(ChatHistoryError):
+                ChatHistoryStore(root)
+            self.assertEqual(list(target.iterdir()), [])
+
+    def test_database_symlink_is_rejected_before_open(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "managed"
+            root.mkdir()
+            outside = Path(temporary) / "outside.sqlite3"
+            outside.write_bytes(b"do not touch")
+            (root / "ivan-history.sqlite3").symlink_to(outside)
+            with self.assertRaises(ChatHistoryError):
+                ChatHistoryStore(root)
+            self.assertEqual(outside.read_bytes(), b"do not touch")
+
+    def test_wal_symlink_is_rejected_before_open(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "managed"
+            store = ChatHistoryStore(root)
+            outside = Path(temporary) / "outside-wal"
+            outside.write_bytes(b"do not touch")
+            Path(str(store.database_path) + "-wal").symlink_to(outside)
+            with self.assertRaises(ChatHistoryError):
+                store.load_state()
+            self.assertEqual(outside.read_bytes(), b"do not touch")
+
 
     def test_concurrent_full_state_writes_remain_atomic_and_verifiable(self):
         worker_count = 6
