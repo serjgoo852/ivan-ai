@@ -1903,3 +1903,16 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - SQLite rollout по-прежнему выключен: `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать; миграцию пользовательской истории и установку на ПК пользователя не выполнять без отдельного согласия.
 - Следующий этап: продолжить узкий негативный аудит backup/restore (ошибка backup/integrity_check, частичный snapshot, DB/WAL consistency, restore failure atomicity) и отдельно оценить TOCTOU/ancestor reparse-point ограничения. Не заявлять абсолютную защиту.
 - PRIZORA, Android-проект и ASUS пользователя не затрагивались.
+
+
+## Контрольная точка 0117 — 2026-12-01: отказоустойчивость SQLite restore и Local Model Smoke
+
+- Актуальный кодовый HEAD: `0e440e0b9fa030a82138697730949e698b9abb9f` (`test: preserve history when SQLite restore fails`). Ветка `main` проверена перед записью; новых коммитов поверх этого HEAD не обнаружено.
+- В `tests/test_chat_history.py` добавлены два regression tests: `test_restore_does_not_change_history_when_current_database_snapshot_fails` проверяет, что ошибка создания snapshot текущей БД не изменяет историю; `test_restore_write_failure_rolls_back_and_keeps_pre_restore_snapshot` инъецирует сбой после частичного DELETE и проверяет rollback, сохранность прежнего состояния и доступность проверенной предварительной копии.
+- На commit `0e440e0` live GitHub Actions подтверждает: Basic Checks #672 / run 46616649487 — SUCCESS; Windows Checks #638 / run 46616649484 — SUCCESS; Local Model Smoke #129 / run 46616649468 — SUCCESS.
+- Local Model Smoke #129: Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русскоязычных проверок; peak working set 1,932,173,312 bytes (~1.93 GB). Qwen3-0.6B baseline прошла 4/5, единственный сбой — точный формат ответа direction. Проверки выполнены на Windows x64 CPU runner; GPU не использовался. Это ограниченный smoke-набор, а не полная оценка качества модели.
+- В том же smoke run подтверждены loopback-only listener (127.0.0.1), отказ неаутентифицированного запроса (401/403), успешный аутентифицированный OpenAI-compatible запрос и штатное завершение llama-server. Отчёт и артефакты smoke были скачаны и проверены.
+- Windows Package #167 и Windows GUI Recording #125 ранее завершились SUCCESS на родительском commit `8fb86a6`; они не запускались повторно на `0e440e0`. Не приписывать им проверку нового SHA. На `0e440e0` подтверждены именно три перечисленных выше gates.
+- SQLite rollout остаётся выключенным: `SQLITE_HISTORY_ENABLED = false`. Исходный localStorage не очищать и не переписывать; миграцию пользовательской истории и установку на ПК пользователя не выполнять без отдельного согласия.
+- Следующий этап аудита: негативные сценарии backup failure и integrity_check failure, неполный snapshot, согласованность DB/WAL, атомарность restore и документирование ограничений TOCTOU/ancestor reparse points. Не заявлять абсолютную защиту.
+- PRIZORA, Android-проект и ASUS пользователя не затрагивались.
