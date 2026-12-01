@@ -311,6 +311,10 @@ class ChatHistoryStore:
         digest = state_sha256(normalized)
         source_digest = hashlib.sha256(source_json.encode("utf-8")).hexdigest()
         with self._session() as db:
+            # Acquire the write reservation before checking import markers.
+            # Concurrent first-start processes must serialize here; otherwise
+            # both could observe an empty database before either writes.
+            db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT value FROM metadata WHERE key='source_sha256'").fetchone()
             if existing and existing["value"] == source_digest:
                 return {"status": "already_imported", "backup": str(backup), "sha256": digest}
@@ -329,7 +333,6 @@ class ChatHistoryStore:
                     "База истории уже содержит данные без отметки импорта; "
                     "автоматическая перезапись запрещена."
                 )
-            db.execute("BEGIN IMMEDIATE")
             restored_digest = self._write_state(db, normalized)
             if restored_digest != digest or state_sha256(self._read_state(db)) != digest:
                 raise ChatHistoryError("Проверка импортированной истории не пройдена.")
