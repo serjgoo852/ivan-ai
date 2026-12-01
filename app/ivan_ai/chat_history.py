@@ -10,13 +10,13 @@ import json
 import os
 import sqlite3
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 
 SCHEMA_VERSION = 1
-DEFAULT_STATE = {"chats": [], "activeId": None, "compact": False}
 INTERRUPTED_RU = "Запрос не был завершён. Отправьте сообщение повторно."
 INTERRUPTED_EN = "The request was interrupted. Please send your message again."
 
@@ -46,9 +46,7 @@ def normalize_state(state: Any) -> dict[str, Any]:
     for chat in chats:
         if not isinstance(chat, dict):
             raise ChatHistoryError("Каждый чат должен быть объектом.")
-        chat_id = chat.get("id")
-        title = chat.get("title")
-        messages = chat.get("messages")
+        chat_id, title, messages = chat.get("id"), chat.get("title"), chat.get("messages")
         if not isinstance(chat_id, str) or not chat_id.strip() or chat_id in seen_ids:
             raise ChatHistoryError("ID чата должен быть непустым и уникальным.")
         if not isinstance(title, str) or not isinstance(messages, list):
@@ -59,13 +57,13 @@ def normalize_state(state: Any) -> dict[str, Any]:
         for message in messages:
             if not isinstance(message, dict):
                 raise ChatHistoryError("Каждое сообщение должно быть объектом.")
-            role, text = message.get("role"), message.get("text")
-            if role not in ("user", "assistant", "system") or not isinstance(text, str):
+            role, message_text = message.get("role"), message.get("text")
+            if role not in ("user", "assistant", "system") or not isinstance(message_text, str):
                 raise ChatHistoryError("Некорректная роль или текст сообщения.")
             clean_message = dict(message)
             if clean_message.pop("pending", False):
                 clean_message["text"] = (
-                    INTERRUPTED_EN if text.startswith("The request was interrupted")
+                    INTERRUPTED_EN if message_text.startswith("The request was interrupted")
                     else INTERRUPTED_RU
                 )
             clean_messages.append(clean_message)
@@ -95,8 +93,21 @@ class ChatHistoryStore:
         connection.execute("PRAGMA synchronous = FULL")
         return connection
 
+    @contextmanager
+    def _session(self) -> Iterator[sqlite3.Connection]:
+        """Commit/rollback and always close the handle (including on Windows)."""
+        db = self._connect()
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
     def _initialize(self) -> None:
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS chats (
@@ -125,10 +136,8 @@ class ChatHistoryStore:
             """)
             current = db.execute("SELECT value FROM metadata WHERE key='schema_version'").fetchone()
             if current is None:
-                db.execute(
-                    "INSERT INTO metadata(key, value) VALUES('schema_version', ?)",
-                    (str(SCHEMA_VERSION),),
-                )
+                db.execute("INSERT INTO metadata(key,value) VALUES('schema_version',?)",
+                           (str(SCHEMA_VERSION),))
             elif int(current["value"]) != SCHEMA_VERSION:
                 raise ChatHistoryError("Версия базы истории не поддерживается.")
 
@@ -149,45 +158,47 @@ class ChatHistoryStore:
                 item["messages"].append(msg)
             chats.append(item)
         state = {"chats": chats}
-        for row in db.execute("SELECT key, value_json FROM app_state"):
+        for row in db.execute("SELECT key,value_json FROM app_state"):
             state[row["key"]] = json.loads(row["value_json"])
         state.setdefault("activeId", None)
         state.setdefault("compact", False)
         return state
 
     def load_state(self) -> dict[str, Any]:
-        with self._connect() as db:
+        with self._session() as db:
             return self._read_state(db)
+
+    def _write_state(self, db: sqlite3.Connection, normalized: dict[str, Any]) -> str:
+        db.execute("DELETE FROM messages")
+        db.execute("DELETE FROM chats")
+        db.execute("DELETE FROM app_state")
+        for position, chat in enumerate(normalized["chats"]):
+            db.execute(
+                "INSERT INTO chats(id,title,position,extra_json) VALUES(?,?,?,?)",
+                (chat["id"], chat["title"], position,
+                 canonical_json(self._split_extra(chat, {"id", "title", "messages"}))),
+            )
+            for msg_position, message in enumerate(chat["messages"]):
+                db.execute(
+                    "INSERT INTO messages(chat_id,position,role,text,extra_json) VALUES(?,?,?,?,?)",
+                    (chat["id"], msg_position, message["role"], message["text"],
+                     canonical_json(self._split_extra(message, {"role", "text"}))),
+                )
+        for key, value in normalized.items():
+            if key != "chats":
+                db.execute("INSERT INTO app_state(key,value_json) VALUES(?,?)",
+                           (key, canonical_json(value)))
+        digest = state_sha256(normalized)
+        db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('state_sha256',?)",
+                   (digest,))
+        return digest
 
     def save_state(self, state: dict[str, Any]) -> str:
         normalized = normalize_state(state)
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("DELETE FROM messages")
-            db.execute("DELETE FROM chats")
-            db.execute("DELETE FROM app_state")
-            for position, chat in enumerate(normalized["chats"]):
-                db.execute(
-                    "INSERT INTO chats(id,title,position,extra_json) VALUES(?,?,?,?)",
-                    (chat["id"], chat["title"], position,
-                     canonical_json(self._split_extra(chat, {"id", "title", "messages"}))),
-                )
-                for msg_position, message in enumerate(chat["messages"]):
-                    db.execute(
-                        """INSERT INTO messages(chat_id,position,role,text,extra_json)
-                           VALUES(?,?,?,?,?)""",
-                        (chat["id"], msg_position, message["role"], message["text"],
-                         canonical_json(self._split_extra(message, {"role", "text"}))),
-                    )
-            for key, value in normalized.items():
-                if key != "chats":
-                    db.execute(
-                        "INSERT INTO app_state(key,value_json) VALUES(?,?)",
-                        (key, canonical_json(value)),
-                    )
-            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('state_sha256',?)",
-                       (state_sha256(normalized),))
-        return state_sha256(normalized)
+            digest = self._write_state(db, normalized)
+        return digest
 
     def _atomic_write(self, destination: Path, payload: bytes) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -233,42 +244,21 @@ class ChatHistoryStore:
             raise ChatHistoryError("Исходная история содержит некорректный JSON.") from exc
         normalized = normalize_state(parsed)
         digest = state_sha256(normalized)
-        with self._connect() as db:
+        source_digest = hashlib.sha256(source_json.encode("utf-8")).hexdigest()
+        with self._session() as db:
             existing = db.execute("SELECT value FROM metadata WHERE key='source_sha256'").fetchone()
-            if existing and existing["value"] == hashlib.sha256(source_json.encode("utf-8")).hexdigest():
+            if existing and existing["value"] == source_digest:
                 return {"status": "already_imported", "backup": str(backup), "sha256": digest}
             if existing:
                 raise ChatHistoryError("Обнаружен конфликт источника истории; база не изменена.")
             db.execute("BEGIN IMMEDIATE")
-            db.execute("DELETE FROM messages")
-            db.execute("DELETE FROM chats")
-            db.execute("DELETE FROM app_state")
-            for position, chat in enumerate(normalized["chats"]):
-                db.execute(
-                    "INSERT INTO chats(id,title,position,extra_json) VALUES(?,?,?,?)",
-                    (chat["id"], chat["title"], position,
-                     canonical_json(self._split_extra(chat, {"id", "title", "messages"}))),
-                )
-                for msg_position, message in enumerate(chat["messages"]):
-                    db.execute(
-                        "INSERT INTO messages(chat_id,position,role,text,extra_json) VALUES(?,?,?,?,?)",
-                        (chat["id"], msg_position, message["role"], message["text"],
-                         canonical_json(self._split_extra(message, {"role", "text"}))),
-                    )
-            for key, value in normalized.items():
-                if key != "chats":
-                    db.execute("INSERT INTO app_state(key,value_json) VALUES(?,?)",
-                               (key, canonical_json(value)))
-            restored = self._read_state(db)
-            if state_sha256(restored) != digest:
+            restored_digest = self._write_state(db, normalized)
+            if restored_digest != digest or state_sha256(self._read_state(db)) != digest:
                 raise ChatHistoryError("Проверка импортированной истории не пройдена.")
-            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('source_sha256',?)",
-                       (hashlib.sha256(source_json.encode("utf-8")).hexdigest(),))
-            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('state_sha256',?)",
-                       (digest,))
-            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('imported_chat_count',?)",
+            db.execute("INSERT INTO metadata(key,value) VALUES('source_sha256',?)", (source_digest,))
+            db.execute("INSERT INTO metadata(key,value) VALUES('imported_chat_count',?)",
                        (str(len(normalized["chats"])),))
-            db.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('imported_message_count',?)",
+            db.execute("INSERT INTO metadata(key,value) VALUES('imported_message_count',?)",
                        (str(sum(len(c["messages"]) for c in normalized["chats"])),))
         return {"status": "imported", "backup": str(backup), "sha256": digest}
 
@@ -287,7 +277,7 @@ class ChatHistoryStore:
         return self.save_state(parsed)
 
     def integrity_check(self) -> dict[str, Any]:
-        with self._connect() as db:
+        with self._session() as db:
             integrity = [row[0] for row in db.execute("PRAGMA integrity_check")]
             foreign_keys = [tuple(row) for row in db.execute("PRAGMA foreign_key_check")]
             return {"integrity": integrity, "foreign_key_violations": foreign_keys}
