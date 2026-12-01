@@ -1,4 +1,5 @@
 """Tests for transactional SQLite chat history storage."""
+import os
 import hashlib
 import json
 import shutil
@@ -725,6 +726,31 @@ class ChatHistoryStoreTests(unittest.TestCase):
             keeper.close()
 
 
+
+    def test_atomic_write_closes_temp_descriptor_when_path_check_fails(self):
+        real_mkstemp = tempfile.mkstemp
+        captured = {}
+        calls = 0
+
+        def capture_mkstemp(*args, **kwargs):
+            fd, name = real_mkstemp(*args, **kwargs)
+            captured["fd"] = fd
+            return fd, name
+
+        def reject_on_post_create_check(path):
+            nonlocal calls
+            calls += 1
+            if calls == 4:
+                raise ChatHistoryError("simulated path replacement")
+
+        with patch("app.ivan_ai.chat_history.tempfile.mkstemp", side_effect=capture_mkstemp):
+            with patch.object(self.store, "_reject_reparse_point",
+                              side_effect=reject_on_post_create_check):
+                with self.assertRaisesRegex(ChatHistoryError, "simulated"):
+                    self.store._atomic_write(self.store.backup_dir / "descriptor-test.json", b"{}")
+
+        with self.assertRaises(OSError):
+            os.fstat(captured["fd"])
 
     def test_backup_write_rejects_backup_directory_replaced_by_symlink(self):
         with tempfile.TemporaryDirectory() as outside:
