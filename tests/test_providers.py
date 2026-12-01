@@ -212,6 +212,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
 
     def test_server_command_is_loopback_only_and_never_uses_shell(self):
         import hashlib
+        import subprocess
         import tempfile
         from pathlib import Path
         from unittest.mock import Mock
@@ -241,6 +242,11 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             command = options["args"]
             self.assertEqual(options["cwd"], str(root.resolve()))
             self.assertFalse(options["shell"])
+            # Production desktop launches must remain silent; only the CI test
+            # process factory redirects child output to diagnostic artifacts.
+            self.assertIs(options["stdin"], subprocess.DEVNULL)
+            self.assertIs(options["stdout"], subprocess.DEVNULL)
+            self.assertIs(options["stderr"], subprocess.DEVNULL)
             self.assertIn("127.0.0.1", command)
             self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
             self.assertEqual(command[command.index("--port") + 1], "43123")
