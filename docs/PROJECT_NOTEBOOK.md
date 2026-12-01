@@ -1880,3 +1880,14 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Артефакты: smoke report ID 15454887283 (31,617 bytes); real-Qwen3 GUI ID 15454792408 (193,006 bytes); installer ID 15455376949 (ZIP 21,920,230 bytes; EXE 22,469,142 bytes); Windows folder ID 15455346992 (26,452,817 bytes). Smoke ZIP SHA-256 54d543ce2fdcc5862d5a60fbe29980e64016f08c43ce88efd5c5aec73f4a15f5; GUI ZIP SHA-256 232dd74b00011d994d38c4d93f08926ccd446e94ef7e55d2cf30ef5fe2682c01.
 - SQLite rollout остаётся OFF (SQLITE_HISTORY_ENABLED = false). Новый concurrency guard и checksum integrity checks прошли тесты, но перед включением остаются аудит поведения при Bridge недоступен, backup/restore, snapshot conflict, повреждённого/частично записанного состояния и UX отказа/восстановления. localStorage не очищать и не переписывать.
 - Ничего не установлено на компьютер пользователя, его история не переносилась. PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0115 — 2026-12-01: проверка CI после защиты манифеста резервной копии
+
+- HEAD: `99ef8e5eee847b5c59e62ad61817d8fae37a73d3` (`test: reject symlinked SQLite backup manifests`).
+- В `tests/test_main.py` добавлен сценарий: Bridge отклоняет восстановление, если JSON manifest резервной копии подменён символической ссылкой; исходная история остаётся неизменной. Это дополняет существующую проверку symlink самого backup JSON.
+- Basic Checks #661 — SUCCESS; Windows Checks #627 — SUCCESS на `99ef8e5`.
+- Local Model Smoke #124 на `99ef8e5` при последней проверке оставался `in_progress`; не считать его завершённым до получения итогового статуса.
+- Дополнительный аудит подтвердил, что `restore_json` проверяет source key, schema version, размер, SHA-256, JSON и нормализацию до восстановления; текущая SQLite база копируется через SQLite online backup и проверяется `PRAGMA integrity_check` перед заменой состояния.
+- Ограничения остаются: path checks не доказывают защиту от TOCTOU и symlink/junction в любом ancestor-компоненте; требуется отдельная проверка отказов при создании/чтении backup и согласованности DB/WAL. Не заявлять абсолютную защиту.
+- `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать; миграцию и установку на ПК пользователя не выполнять. PRIZORA и Android не затрагивались.
