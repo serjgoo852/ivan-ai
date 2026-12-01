@@ -119,10 +119,15 @@ class ChatHistoryStore:
         ):
             self._reject_reparse_point(path)
         connection = sqlite3.connect(self.database_path, timeout=10)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        connection.execute("PRAGMA synchronous = FULL")
-        return connection
+        try:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute("PRAGMA synchronous = FULL")
+            return connection
+        except BaseException:
+            # A partially configured handle must not leak if PRAGMA setup fails.
+            connection.close()
+            raise
 
     @contextmanager
     def _session(self) -> Iterator[sqlite3.Connection]:
