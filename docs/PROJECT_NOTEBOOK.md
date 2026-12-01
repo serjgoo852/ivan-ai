@@ -1,13 +1,26 @@
-# Рабочая записная книжка Иван AI
-
-> Главная точка восстановления контекста для любого нового чата. Перед продолжением работы сначала прочитать этот файл, затем последние записи в [журнале работ](WORK_LOG.md) и связанные документы. Этот файл — оперативная доска состояния; журнал — неизменяемая история этапов и решений.
-
-**Репозиторий:** `serjgoo852/ivan-ai`  
-**Основная ветка:** `main`  
 **Последнее обновление:** 2026-12-01  
-**Контрольная точка:** 0109 — аудит основных сценариев чата/истории и завершение Windows/model CI gates  
-**Общий статус:** checkpoint 0109 — актуальный код на HEAD `81c491ee8cb20259dc45af024f83b63735aaa68d`. Basic Checks `46548163029`, Windows Checks `46548162918`, Local Model Smoke `46548162921` — SUCCESS на HEAD; Windows GUI Recording `46548157869` и Windows Package `46548158152` — SUCCESS на application commit `0ee580390c539fe279c53db028dc3164610cc410`, который содержит тот же UI-код, а HEAD `81c491e` добавляет регрессионный тест. История удаления, переключение панелей и восстановление незавершённых запросов проверены по коду и тестовым контрактам. Подробности ниже. В checkpoint 0106 удалён обработчик несуществующей `micButton`, который прерывал инициализацию JS до `applyLocale()` и первичного render. Basic Checks `46534593095` — SUCCESS на HEAD `d9dd18e1cd6c4d630618c51a6dcf0d833a4bc2ce`; Windows Checks `46534593202`, Local Model Smoke `46534593053`, GUI Recording `46534587476` и Windows Package `46534587472` ещё выполняются/проверяются. UI-код находится в commit `d452cac0e3c339cdf1353373e1c368bf49954118`; регрессионный тест — в HEAD. ASUS не затрагивался. Settings UI обновлён: компактная ширина 700px, согласованная подпись UI locale, live status regions, доступная подпись progress, сохранение feedback сообщений model manager между polling refresh, обработка ошибок model actions и переводы ошибок. Windows Checks `46447288754` — SUCCESS; Basic Checks `46447288741` — SUCCESS; GUI Settings recording `46447288807` — SUCCESS: Settings открыт клавиатурной навигацией, сделаны и проверены screenshot панели и screenshot списка моделей/кнопок без запуска скачивания. WebView2 на GitHub runner не раскрывает HTML DOM в UI Automation tree, поэтому тест использует Tab navigation, а не координатные клики для Settings. ASUS пользователя не менялся; TTS/ASR не подключены. Подробности — checkpoint 0105 в [журнале работ](WORK_LOG.md).
+**Контрольная точка:** 0111 — восстановление актуального состояния истории SQLite/Bridge и сверка GitHub HEAD  
+**Общий статус:** HEAD `de1493f139fabcb98452ec37d0766c9489d076f4` в `main`. Последние прикладные изменения: одноразовый импорт browser localStorage через `IvanBridge.import_chat_state_json` (commit `4814062`), тесты импорта/конфликта и отказа от symlink-backup (последний тестовый commit `aefad06`). Безопасные Bridge-методы загрузки, сохранения, экспорта и восстановления есть; UI всё ещё использует localStorage. Этап B миграции реализован частично, C–F не выполнены. По WORK_LOG checkpoint 0110: Basic Checks и Windows Checks на `aefad06` были in_progress, Local Model Smoke — pending; более поздний подтверждённый результат этих трёх gates в документах отсутствует. Текущий combined status HEAD не содержит опубликованных status checks; это не доказывает прохождение CI. Следующий шаг — подтвердить CI на прикладных/тестовых SHA, затем проектировать frontend adapter, не переключая UI до полного набора безопасных тестов. На ASUS и данные пользователя не воздействовали.
 
+## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
+
+- В Bridge добавлены методы загрузки/сохранения состояния, экспорта/восстановления backup и одноразового импорта JSON-снимка browser localStorage.
+- UI не переключён на SQLite.
+- Добавлен тест, который создаёт symlink вместо backup-файла и проверяет, что restore отклоняет ссылку, а сохранённое состояние БД не меняется. На платформах, где создание symlink запрещено, тест корректно помечается skipped.
+- Изменения: импорт — `48140627`; тест импорта — `b0069297`; тест symlink — `aefad065`.
+- Спецификация `docs/CHAT_HISTORY_SQLITE_MIGRATION.md`: этап A завершён, этап B частично реализован, C–F впереди.
+- CI для `aefad065` на момент записи: Basic Checks и Windows Checks — in_progress; Local Model Smoke — pending. GUI/Package gates для этих изменений не подтверждены.
+
+## Контрольная точка 0111 — 2026-12-01: восстановление актуального состояния и аудит HEAD
+
+- Проверены `docs/PROJECT_NOTEBOOK.md`, последние записи `docs/WORK_LOG.md`, `docs/CHAT_HISTORY_SQLITE_MIGRATION.md`, `docs/TEST_STRATEGY.md`, текущая ветка и последние коммиты GitHub.
+- Единственная ветка — `main`; HEAD — `de1493f139fabcb98452ec37d0766c9489d076f4` (`docs: log safe history bridge and symlink test`). Последние изменения кода и тестов находятся в `4814062`, `b006929`, `aefad06`; более поздние коммиты — документационные.
+- Bridge-контракт и тесты найдены в `app/ivan_ai/main.py`, `app/ivan_ai/chat_history.py`, `tests/test_main.py`. Импорт делает резервную копию исходной JSON-строки до разбора и записи; повторный импорт с тем же source hash не дублирует данные; конфликтный импорт не перезаписывает непустую БД. Restore проверяет имя файла, symlink, принадлежность managed backup directory и manifest.
+- Открытых GitHub issues и pull requests не обнаружено.
+- По состоянию GitHub connector: combined status для docs HEAD не вернул status checks; commit workflow-runs endpoint вернул пустой список (этот endpoint ограничен PR-triggered runs). Поэтому CI для новых Bridge изменений не объявляется зелёным: последняя документированная информация — Basic/Windows in_progress, Local Model Smoke pending на `aefad06`.
+- Не запускались локальные тесты в этом окружении; код не менялся. UI по-прежнему localStorage; миграция пользовательских данных не выполнялась.
+- Следующий шаг: получить подтверждённые результаты Basic Checks, Windows Checks и Local Model Smoke для `aefad06`/последнего соответствующего SHA. При успехе — проектировать асинхронный frontend adapter с безопасной первичной загрузкой, сериализацией записи и сохранением localStorage как неизменяемого источника до проверки миграции. Не переключать UI и не выполнять миграцию на компьютере пользователя.
+- PRIZORA, Android-проект и ASUS X751SA не затрагивались.
 
 ## Контрольная точка 0106 — 2026-12-01: исправлена остановка инициализации UI из-за удалённой кнопки микрофона
 
