@@ -86,7 +86,12 @@ class ChatHistoryStore:
     @staticmethod
     def _reject_reparse_point(path: Path) -> None:
         """Reject symlinks and Windows reparse points in the full existing path chain."""
-        absolute_path = Path(os.path.abspath(os.fspath(path)))
+        raw_path = Path(path)
+        if os.pardir in raw_path.parts:
+            raise ChatHistoryError(
+                "Путь хранилища не может содержать переходы к родительскому каталогу."
+            )
+        absolute_path = Path(os.path.abspath(os.fspath(raw_path)))
         # lstat() on the leaf alone follows any symlink/junction in its parents.
         # Inspect every existing component without resolving it so an ancestor
         # reparse point is rejected before mkdir(), SQLite open, or backup I/O.
@@ -472,7 +477,9 @@ class ChatHistoryStore:
         return destination
 
     def restore_json(self, backup_path: str | Path) -> str:
-        path = Path(os.path.abspath(os.fspath(backup_path)))
+        raw_path = Path(backup_path)
+        self._reject_reparse_point(raw_path)
+        path = Path(os.path.abspath(os.fspath(raw_path)))
         managed_backup_dir = Path(os.path.abspath(os.fspath(self.backup_dir)))
         if path.parent != managed_backup_dir:
             raise ChatHistoryError(
