@@ -203,3 +203,12 @@ Package and GUI runs used 78972023a926204d1927565652fedc0ba3640aca; comparison w
 Qwen3-1.7B Q4_K_M passed 5/5 deterministic Russian checks; peak working set 1,932,263,424 bytes. Qwen3-0.6B baseline passed 4/5 (direction exact-output assertion failed). The smoke report additionally verified loopback-only binding, API-key rejection for unauthenticated requests, authenticated chat success, and clean server shutdown. The packaged desktop answered 42 to 17 + 25; app and child server exited cleanly. The installer was built and its clean install/uninstall test passed on a hosted Windows runner.
 
 **Rollout remains disabled.** SQLITE_HISTORY_ENABLED = false. Before any enablement, still audit Bridge-unavailable behavior, backup/restore integrity, malformed or partial snapshots, source conflicts, and recovery UX. Keep localStorage untouched; no migration or installation on the user's PC has occurred.
+
+
+## Дополнение 2026-12-01 — защита манифеста резервной копии
+
+Добавлен тест `test_bridge_restore_rejects_symlinked_manifest_without_changing_history`: восстановление должно отклоняться, если манифест JSON backup является символической ссылкой; сохранённое состояние остаётся неизменным. Проверка дополняет тест на symlink самого backup-файла.
+
+На commit `99ef8e5eee847b5c59e62ad61817d8fae37a73d3` Basic Checks #661 и Windows Checks #627 завершились SUCCESS. Local Model Smoke #124 на момент фиксации ещё выполнялся, поэтому этот gate не засчитан.
+
+Restore проверяет манифест (source key, schema version, размер, SHA-256), JSON и нормализованное состояние до резервирования текущей базы и применения нового состояния. Предварительная копия SQLite создаётся через SQLite online backup и проверяется `PRAGMA integrity_check`. Это не доказывает устойчивость ко всем TOCTOU/ancestor reparse-point сценариям; их ограничения сохраняются в аудите. `SQLITE_HISTORY_ENABLED` остаётся `false`; localStorage и пользовательская история не затрагиваются.
