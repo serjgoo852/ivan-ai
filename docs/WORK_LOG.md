@@ -2245,3 +2245,23 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - PR №1 Draft: 27 ahead / 0 behind main. PR №2 Draft: 1 ahead / 3 behind, diverged; не обновлял и не переписывал историю. Ни один PR не слит.
 - SQLite rollout OFF; localStorage и пользовательская история не затронуты. На ПК пользователя/ASUS не устанавливалось. PRIZORA и Android не тронуты.
 - Следующий шаг: отдельный тщательный security/code review PR №1 и диагностики PR №2, затем проверка package/install gates; без merge и SQLite rollout.
+
+
+## 2026-12-02 — контрольная точка 0126: SQLite snapshot cleanup и CI
+
+### Изменения
+- В `app/ivan_ai/chat_history.py`, методе `_backup_database_before_restore()`, исправлен порядок обработки ошибок backup snapshot. Ранее исключение из `target.close()`/ `source.close()` могло замаскировать исходную ошибку backup или `PRAGMA integrity_check`; close failure после успешной проверки мог оставить файл snapshot, который нельзя считать подтверждённым.
+- Теперь target и source закрываются независимо, даже если закрытие первого соединения падает. Исходная ошибка операции сохраняется; ошибки cleanup добавляются к ней через exception notes. Если любой close завершается ошибкой, snapshot не возвращается и выполняется попытка удалить partial file. Snapshot считается готовым только после успешных backup, integrity_check и обоих close.
+- В `tests/test_chat_history.py` добавлены два regression tests: сохранение primary integrity error при сбое обоих close; удаление snapshot при сбое close после успешного backup.
+
+### Проверки
+- Кодовый HEAD: `4a2b8c25de1d21dde30cd6790c9dd2ec3374ec5f`.
+- Basic Checks #715 / run `46750833495` — SUCCESS (syntax + consolidated tests).
+- Windows Checks #681 / run `46750833508` — SUCCESS: Python/JS syntax, полный Windows test suite, DXGI GPU probe, compile/validation и desktop host imports.
+- Local Model Smoke #156 / run `46743708216` успешно завершился на ancestor `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`, но не на текущем HEAD после SQLite-only изменений. Package/GUI gates на точном HEAD `4a2b8c2` не засчитаны.
+
+### Статус и ограничения
+- PR №1: открыт, Draft, 31 commit ahead / 0 behind main. PR №2: открыт, Draft, 9 ahead / 0 behind main. Merge не выполнялся.
+- `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage. История пользователя не мигрировалась и не переписывалась; приложение на ПК пользователя не устанавливалось.
+- PRIZORA, Android-проект и ASUS не затрагивались.
+- Следующие задачи: завершить ручной security review PR №1 и отдельный review PR №2; затем повторить Local Model Smoke и Package/GUI gates на актуальном кодовом HEAD. Не сливать PR и не включать SQLite без отдельного разрешения.
