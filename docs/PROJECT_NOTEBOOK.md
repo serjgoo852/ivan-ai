@@ -1995,3 +1995,15 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage. Пользовательская история не мигрировалась. Установки на ПК пользователя и любые действия на ASUS не выполнялись.
 - Следующий шаг: завершить ручной review обоих PR, сверить все gates и ограничения безопасности; оставить PR в Draft до отдельного решения владельца о готовности/слиянии. SQLite rollout не включать.
 - PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0123 — 2026-12-01: закрыт обход проверки через symlink + ..
+
+- При дополнительном security review обнаружен реальный обход: `os.path.abspath()` лексически схлопывает компонент `..` до проверки предков. Путь вида `symlink-to-subdir/../managed` может фактически разрешаться относительно цели ссылки, тогда как нормализованный путь проверяет другую ветвь. Поведение подтверждено отдельным тестом файловой системы.
+- Исправление в PR №1: `data_paths.reject_reparse_point()` и `ChatHistoryStore._reject_reparse_point()` отклоняют компонент `..` до вызова `abspath()`. `restore_json()` сначала проверяет исходный путь резервной копии и только затем нормализует его.
+- Добавлены регрессионные тесты для managed data root, SQLite managed root и restore path. Linux Basic Checks #708 на HEAD `7d4e26d` прошли 209 тестов — SUCCESS; Windows Checks #674 — SUCCESS. Local Model Smoke #153 на том же HEAD ещё выполняется (сборка llama.cpp); до завершения не объявлять все gates зелёными.
+- PR №1 обновлён: заголовок «Harden managed storage against symlink and parent traversal», Draft, 20 коммитов впереди main, 11 файлов. Слияние не выполнялось.
+- PR №2 diagnostics остаётся отдельным Draft PR; HEAD `2447926` прошёл Basic #705, Windows #671 и GUI Recording #133 — SUCCESS. Артефакт #133 проверен: stdout/stderr и traceback после ожидаемой ошибки присутствуют в CI output; PASS запись сохранена в run-details.
+- `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage, миграция пользовательской истории не выполнялась. Компьютер пользователя и ASUS не затрагивались.
+- Следующий шаг: дождаться Local Model Smoke #153; после результата выполнить финальный review PR №1. Не включать SQLite и не сливать ни один PR без отдельного решения владельца.
+- PRIZORA и Android-проект не затрагивались.
