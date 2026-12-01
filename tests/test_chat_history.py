@@ -78,6 +78,12 @@ class ChatHistoryStoreTests(unittest.TestCase):
             self.store.save_state(state)
         self.assertEqual(self.store.load_state()["chats"], [])
 
+    def test_invalid_active_id_type_is_rejected(self):
+        for active_id in ([], {}, 42, True):
+            with self.subTest(active_id=active_id):
+                with self.assertRaisesRegex(ChatHistoryError, "activeId"):
+                    self.store.save_state({"chats": [], "activeId": active_id})
+
     def test_invalid_role_is_rejected(self):
         with self.assertRaises(ChatHistoryError):
             self.store.save_state({"chats": [{"id": "a", "title": "A",
@@ -142,6 +148,8 @@ class ChatHistoryStoreTests(unittest.TestCase):
         for field, value in (
             ("size_bytes", 0),
             ("schema_version", 999),
+            ("schema_version", True),
+            ("size_bytes", True),
             ("source_key", "unexpected-source"),
         ):
             with self.subTest(field=field):
