@@ -1497,8 +1497,7 @@ Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0
 ## Checkpoint 0085 — 2026-11-30: first RU/EN interface localization pass
 
 ### Implemented
-- Added a RU/EN translation catalog in the desktop UI script for the main shell, welcome screen, navigation, plugin/tools panels, settings descriptions, language labels, and a first set of chat/status messages.
-- Added a language selector to Settings with Russian and English options.
+- Added a RU/EN translation catalog in the desktop UI script for the main shell, welcome screen, navigation, plugin/tools panels, settings descriptions, language labels, and a first set of chat/status messages.- Added a language selector to Settings with Russian and English options.
 - The selected locale is loaded through the existing `IvanBridge.get_ui_locale()` API when the desktop bridge becomes ready.
 - Changing the selector calls `IvanBridge.set_ui_locale()`; the selection continues to use the existing persistent `%LOCALAPPDATA%\\IvanAI\\ui-locale.json` store.
 - Switching locale updates document language/title, shell navigation, composer labels/placeholders, welcome content, and the settings/panel copy without changing the language policy for model responses.
@@ -1853,3 +1852,18 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 Зафиксированы направления: минимизация раскрываемого кода; компиляция/обфускация только как дополнительные барьеры; перенос секретов, выпуска лицензий и подходящих критических операций на защищённую серверную сторону; проверка лицензии непосредственно при запуске защищённого модуля и выполнении backend-операции; контроль целостности компонентов; цифровая подпись обновлений; журналирование значимых событий без секретов. Сохранить утверждённые базовый режим и офлайн-проверку подписанной лицензии. Нельзя помещать закрытый ключ подписи или постоянные серверные секреты в клиент.
 
 Это требования к будущей реализации, не утверждение, что защита уже готова. После стабилизации Иван Windows провести модель угроз и определить границы клиентской/серверной логики. Текущий приоритет и очередность трёх основных программ не меняются; Android остаётся последним этапом.
+## Контрольная точка 0113 — 2026-12-01: все Windows/local-model CI gates зелёные
+
+- Basic Checks: run 46577634647 — SUCCESS на d4b962d8d2790c2701c316f1d2f911e54c92707a.
+- Windows Checks: run 46577534599 — SUCCESS на d4b962d8d2790c2701c316f1d2f911e54c92707a.
+- Windows GUI Recording: run 46577547075 — SUCCESS на 2bac02a941df31b926ea219f89a31751396bf4b4.
+- Windows Package: run 46577547071 — SUCCESS на 2bac02a941df31b926ea219f89a31751396bf4b4.
+- Local Model Smoke: run 46577552921 — SUCCESS на d3da6a01ce8c881a625bcb3c13860aa32d2e5eac.
+- Windows Package собрал установщик IvanAI Setup размером 22,474,597 байт и приложение folder artifact 26,452,321 байт. Проверка установки и удаления в чистой пользовательской директории hosted Windows runner завершилась SUCCESS. Это не проверка на ASUS пользователя.
+- Local Model Smoke: Qwen3-1.7B Q4_K_M candidate прошёл 5/5 тестов (арифметика, столица, подсчёт слов, стороны света, перевод). Пиковая working set memory — 1,932,103,680 байт (~1.8 GiB). Qwen3-0.6B baseline прошёл 4/5: тест направления света провалил точный формат (модель вернула РЕЗУЛЬТ вместо ожидаемого РЕЗУЛЬТАТ). По этому набору тестов кандидат 1.7B предпочтительнее; это ограниченный smoke-набор, не общая оценка качества модели.
+- Упакованный desktop E2E с реальной Qwen3-1.7B: запрос из UI «17 + 25» вернул 42; приложение завершилось с кодом 0, дочерний llama-server остановился. GUI evidence: H.264, 1024x768, 11.916667 сек. GPU на hosted runner не обнаружен; inference выполнен CPU.
+- Артефакты smoke report, real-Qwen3 GUI evidence и Windows installer скачаны и проверены по содержимому.
+- Текущий main HEAD на момент фиксации: d4b962d8d2790c2701c316f1d2f911e54c92707a.
+- SQLite rollout по-прежнему выключен (SQLITE_HISTORY_ENABLED = false). Все gates прошли, но до включения требуется отдельный аудит startup barrier, последовательности writes, недоступного Bridge, повреждённого snapshot, повторного импорта и целостности backup/restore. localStorage не очищать и не переписывать.
+- На ПК пользователя ничего не устанавливалось, история не переносилась. PRIZORA, Android и ASUS не затрагивались.
+- Следующий шаг: провести отдельный аудит SQLite adapter и миграционного UX, расширить тесты по выявленным пробелам, затем повторно прогнать обязательные CI. Только после этого обсуждать включение rollout; пользовательская миграция и установка на ПК остаются отдельным шагом с явным согласием.
