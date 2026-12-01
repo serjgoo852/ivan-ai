@@ -89,6 +89,28 @@ class ChatHistoryStoreTests(unittest.TestCase):
             self.store.save_state({"chats": [{"id": "a", "title": "A",
                 "messages": [{"role": "root", "text": "bad"}]}]})
 
+    def test_first_import_never_overwrites_existing_sqlite_state(self):
+        existing = {"chats": [{"id": "local", "title": "Local", "messages": [
+            {"role": "user", "text": "SQLite data must survive"}
+        ]}], "activeId": "local", "compact": True}
+        incoming = {"chats": [{"id": "browser", "title": "Browser", "messages": [
+            {"role": "user", "text": "older browser snapshot"}
+        ]}], "activeId": "browser", "compact": False}
+        self.store.save_state(existing)
+        with self.assertRaisesRegex(ChatHistoryError, "уже содержит данные"):
+            self.store.import_json(json.dumps(incoming, ensure_ascii=False))
+        self.assertEqual(self.store.load_state(), existing)
+
+    def test_first_import_rejects_nonempty_app_state_even_without_chat_rows(self):
+        with self.store._session() as db:
+            db.execute("INSERT INTO app_state(key,value_json) VALUES('custom','true')")
+        incoming = json.dumps({"chats": [], "activeId": None, "compact": False})
+        with self.assertRaisesRegex(ChatHistoryError, "уже содержит данные"):
+            self.store.import_json(incoming)
+        with self.store._session() as db:
+            value = db.execute("SELECT value_json FROM app_state WHERE key='custom'").fetchone()
+        self.assertEqual(value["value_json"], "true")
+
     def test_import_creates_verified_backup_before_writing(self):
         source = json.dumps({"chats": [{"id": "a", "title": "A",
             "messages": [{"role": "user", "text": "тест"}]}],
