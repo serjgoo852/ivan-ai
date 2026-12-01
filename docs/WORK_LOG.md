@@ -2135,3 +2135,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Package/GUI/model CI выполнены на hosted runners. Это не проверка или установка на ПК пользователя.
 - SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`); localStorage и пользовательскую историю не менять. PRIZORA/Android/ASUS не затрагивались.
 - Далее: негативные тесты backup failure, integrity-check failure, partial snapshot, DB/WAL consistency и атомарности restore; документировать ограничения TOCTOU/ancestor reparse points.
+
+
+## Контрольная точка 0117 — 2026-12-01: restore failure tests и Local Model Smoke
+
+- HEAD `0e440e0b9fa030a82138697730949e698b9abb9f`: добавлены два теста сохранности истории при сбое restore. Первый проверяет, что ошибка snapshot текущей БД не меняет историю. Второй вводит ошибку после частичного DELETE и проверяет rollback, старое состояние и пригодность pre-restore snapshot.
+- Live CI на этом SHA: Basic Checks #672 (46616649487) — SUCCESS; Windows Checks #638 (46616649484) — SUCCESS; Local Model Smoke #129 (46616649468) — SUCCESS.
+- Local Model Smoke: Qwen3-1.7B Q4_K_M — 5/5; Qwen3-0.6B — 4/5 (строгий direction output); peak working set кандидата 1,932,173,312 bytes. CPU-only Windows x64 hosted runner. Loopback-only bind, API-key rejection, authenticated chat round-trip и clean shutdown подтверждены.
+- Windows Package #167 и GUI Recording #125 успешны на предыдущем `8fb86a6`, но не запускались повторно на `0e440e0`; не считать их gates текущего SHA.
+- SQLite rollout остаётся OFF (`SQLITE_HISTORY_ENABLED = false`). localStorage и пользовательскую историю не менять; на ПК пользователя не устанавливать и не мигрировать. PRIZORA/Android/ASUS не затрагивались.
+- Далее: негативный аудит backup/integrity_check failure, partial snapshot, DB/WAL consistency, restore atomicity и TOCTOU/ancestor reparse-point limitations.
