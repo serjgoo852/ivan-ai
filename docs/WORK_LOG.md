@@ -1,17 +1,21 @@
 # Журнал работ Иван AI
 
-## 2026-12-01 — контрольная точка 0112: безопасный frontend adapter истории SQLite
+## 2026-12-01 — контрольная точка 0112: frontend adapter подготовлен за rollout gate
 
 ### Подтверждённые CI результаты до начала этапа
 - `de1493f139fabcb98452ec37d0766c9489d076f4`: Basic Checks — SUCCESS; Windows Checks — SUCCESS.
 - `aefad0658ecc55bd538967788a98e825e9a94d8a`: Local Model Smoke — SUCCESS (run `46573139457`).
 
-### Реализовано
+### Реализовано в коде
 - `app/ivan_ai/chat_history.py`: добавлен `initialize_from_json()`. Если база пуста и ещё не содержит сохранённого состояния, выполняется защищённый импорт browser snapshot с backup. Если SQLite уже инициализирована или содержит сохранённое состояние, метод возвращает SQLite state и не импортирует повторно возможный устаревший localStorage.
-- `app/ivan_ai/main.py`: добавлен узкий Bridge API `initialize_chat_state_json()`; UI передаёт только исходную JSON-строку, произвольные пути и SQL не принимаются.
-- `ui/app.js`: убрана синхронная загрузка истории из localStorage и все записи в localStorage. Первичная загрузка ждёт Bridge initialization и валидный SQLite state до первого render. При ошибке показывается явное сообщение, пустая история не имитируется. Создание чата и отправка заблокированы до готовности истории.
-- Записи состояния сериализуются через Promise-очередь с отдельным снимком состояния на каждую операцию, сохраняя порядок быстрых изменений. Прерванные pending-сообщения восстанавливаются по существующему правилу и затем сохраняются в SQLite.
-- Добавлены backend tests на однократную инициализацию, сохранение SQLite как источника истины и отказ при повреждённом JSON; frontend contract tests на startup barrier, последовательную запись и отсутствие localStorage writes.
+- `app/ivan_ai/main.py`: добавлен Bridge API `initialize_chat_state_json()`; UI передаёт только исходную JSON-строку, произвольные пути и SQL не принимаются.
+- `ui/app.js`: подготовлен SQLite startup barrier, обработка ошибки без подмены истории пустым состоянием и Promise-очередь сериализованных записей.
+- Добавлены backend tests на однократную инициализацию, сохранение SQLite как источника истины и отказ при повреждённом JSON; frontend contract tests на startup barrier, ordered writes и защитный rollout gate.
+
+### Защитное решение
+- Переключение интерфейса на SQLite **не включено**: `SQLITE_HISTORY_ENABLED = false`. Пока gate выключен, приложение продолжает использовать прежнее localStorage-поведение.
+- SQLite adapter не может стать рабочим путём до завершения всех CI gates, полного тестирования и GUI/Package проверок. Исходный localStorage не очищается и не перезаписывается SQLite-веткой.
+- Это предотвращает преждевременное переключение до подтверждения Windows/Local Model/GUI/Package.
 
 ### Коммиты
 - `26a62865dbc7c9291ecf5e09ddcc8941788a8c21` — storage initialization.
@@ -19,19 +23,18 @@
 - `0e0e9cb779d5f3c99f8482547ca328df53ab9fae` — backend tests.
 - `e53d4aab5033b02d02de3eaa1b206804ba8bcfd6` — frontend startup barrier and serialized persistence.
 - `71ed4feae3f2720ff05a515aa30355dce6f70d2d` — frontend contract tests.
+- `2bac02a941df31b926ea219f89a31751396bf4b4` — disable SQLite rollout until validation.
+- `d3da6a01ce8c881a625bcb3c13860aa32d2e5eac` — test gated rollout.
 
-### Проверки нового HEAD
-- Basic Checks run `46577303330` — SUCCESS; шаги Python syntax, JavaScript syntax и consolidated tests завершились успешно.
-- Windows Checks run `46577303566` — IN_PROGRESS.
-- Local Model Smoke run `46577303332` — IN_PROGRESS.
-- GUI Recording и Windows Package на этом HEAD пока не подтверждены.
+### CI
+- На HEAD `71ed4fe`: Basic Checks run `46577303330` — SUCCESS; Windows Checks `46577303566` и Local Model Smoke `46577303332` — IN_PROGRESS на последней проверке.
+- На текущем HEAD `d3da6a0`: Basic Checks `46577552903`, Windows Checks `46577553089` и Local Model Smoke `46577552921` — PENDING на момент записи.
+- GUI Recording и Windows Package на новых изменениях ещё не подтверждены.
 
-### Ограничения и следующий шаг
-- Это начало этапа C, а не разрешение на окончательный релиз/миграцию пользовательских данных. UI теперь использует SQLite, но до полного CI и GUI/package gates нельзя считать переключение окончательно принятым.
-- Исходный localStorage не очищается и не перезаписывается; пользовательский компьютер не затрагивался.
-- Дождаться Windows Checks и Local Model Smoke, изучить jobs/logs; исправлять только подтверждённые ошибки. После зелёных gate провести GUI/Package проверку и отдельный аудит startup failure/write ordering.
-- PRIZORA, Android и ASUS X751SA не затрагивались.
-
+### Следующий шаг
+- Дождаться CI на актуальном HEAD `d3da6a0`, проверить jobs/logs, затем выполнить GUI Recording и Windows Package.
+- После полного зелёного набора проверить adapter startup failure, malformed snapshot, сохранение legacy localStorage и порядок быстрых записей. Только после этого отдельно снять rollout gate.
+- Не выполнять миграцию/установку на ПК пользователя. PRIZORA, Android и ASUS X751SA не затрагивались.
 ---
 
 
