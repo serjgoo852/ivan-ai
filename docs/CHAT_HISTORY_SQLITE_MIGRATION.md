@@ -168,3 +168,19 @@ F. Только после всех gate считать SQLite основным 
 - Записи SQLite сериализованы Promise-очередью; localStorage читается только как исходный snapshot и не изменяется после чтения.
 - Backend и frontend contract tests добавлены. На HEAD `71ed4fe` Basic Checks SUCCESS; Windows Checks и Local Model Smoke ещё выполняются.
 - UI-переключение подготовлено, но не включено. Этап C не считается принятым до завершения Windows/Local Model CI и последующих GUI/Package gates. Миграция на компьютере пользователя не выполнялась.
+
+## Результаты CI gate — 2026-12-01
+
+Все обязательные текущие CI gates завершились успешно:
+
+| Gate | Run | Tested commit | Result |
+|---|---:|---|---|
+| Basic Checks | 46577634647 | d4b962d | SUCCESS |
+| Windows Checks | 46577534599 | d4b962d | SUCCESS |
+| Windows GUI Recording | 46577547075 | 2bac02a | SUCCESS |
+| Windows Package | 46577547071 | 2bac02a | SUCCESS |
+| Local Model Smoke | 46577552921 | d3da6a0 | SUCCESS |
+
+Windows Package подтвердил сборку установщика и clean install/uninstall на hosted Windows runner. Local Model Smoke подтвердил Qwen3-1.7B Q4_K_M candidate: 5/5 тестов, peak working set 1,932,103,680 bytes. Qwen3-0.6B baseline: 4/5, ошибка точного формата в direction test. Реальный packaged desktop ответил 42 на арифметический prompt и корректно остановил дочерний llama-server. Все результаты относятся к CI runner, не к ПК пользователя.
+
+**Решение по rollout:** SQLITE_HISTORY_ENABLED остаётся false. Полный CI зелёный, но перед переключением требуется отдельный audit startup race, write ordering, bridge unavailable, malformed snapshot, duplicate import, backup integrity/restore и миграционного UX. localStorage и пользовательскую историю не удалять и не переписывать. Не выполнять миграцию и не устанавливать приложение на ПК пользователя без отдельного согласия.
