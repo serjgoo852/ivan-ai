@@ -1,5 +1,40 @@
 # Журнал работ Иван AI
 
+## 2026-12-01 — контрольная точка 0112: безопасный frontend adapter истории SQLite
+
+### Подтверждённые CI результаты до начала этапа
+- `de1493f139fabcb98452ec37d0766c9489d076f4`: Basic Checks — SUCCESS; Windows Checks — SUCCESS.
+- `aefad0658ecc55bd538967788a98e825e9a94d8a`: Local Model Smoke — SUCCESS (run `46573139457`).
+
+### Реализовано
+- `app/ivan_ai/chat_history.py`: добавлен `initialize_from_json()`. Если база пуста и ещё не содержит сохранённого состояния, выполняется защищённый импорт browser snapshot с backup. Если SQLite уже инициализирована или содержит сохранённое состояние, метод возвращает SQLite state и не импортирует повторно возможный устаревший localStorage.
+- `app/ivan_ai/main.py`: добавлен узкий Bridge API `initialize_chat_state_json()`; UI передаёт только исходную JSON-строку, произвольные пути и SQL не принимаются.
+- `ui/app.js`: убрана синхронная загрузка истории из localStorage и все записи в localStorage. Первичная загрузка ждёт Bridge initialization и валидный SQLite state до первого render. При ошибке показывается явное сообщение, пустая история не имитируется. Создание чата и отправка заблокированы до готовности истории.
+- Записи состояния сериализуются через Promise-очередь с отдельным снимком состояния на каждую операцию, сохраняя порядок быстрых изменений. Прерванные pending-сообщения восстанавливаются по существующему правилу и затем сохраняются в SQLite.
+- Добавлены backend tests на однократную инициализацию, сохранение SQLite как источника истины и отказ при повреждённом JSON; frontend contract tests на startup barrier, последовательную запись и отсутствие localStorage writes.
+
+### Коммиты
+- `26a62865dbc7c9291ecf5e09ddcc8941788a8c21` — storage initialization.
+- `9408efe6afe5276ff9c2ebb4feb2b5ab5665269` — Bridge initialization API.
+- `0e0e9cb779d5f3c99f8482547ca328df53ab9fae` — backend tests.
+- `e53d4aab5033b02d02de3eaa1b206804ba8bcfd6` — frontend startup barrier and serialized persistence.
+- `71ed4feae3f2720ff05a515aa30355dce6f70d2d` — frontend contract tests.
+
+### Проверки нового HEAD
+- Basic Checks run `46577303330` — SUCCESS; шаги Python syntax, JavaScript syntax и consolidated tests завершились успешно.
+- Windows Checks run `46577303566` — IN_PROGRESS.
+- Local Model Smoke run `46577303332` — IN_PROGRESS.
+- GUI Recording и Windows Package на этом HEAD пока не подтверждены.
+
+### Ограничения и следующий шаг
+- Это начало этапа C, а не разрешение на окончательный релиз/миграцию пользовательских данных. UI теперь использует SQLite, но до полного CI и GUI/package gates нельзя считать переключение окончательно принятым.
+- Исходный localStorage не очищается и не перезаписывается; пользовательский компьютер не затрагивался.
+- Дождаться Windows Checks и Local Model Smoke, изучить jobs/logs; исправлять только подтверждённые ошибки. После зелёных gate провести GUI/Package проверку и отдельный аудит startup failure/write ordering.
+- PRIZORA, Android и ASUS X751SA не затрагивались.
+
+---
+
+
 ## 2026-11-28 — контрольная точка 0001
 
 ### Выполнено
