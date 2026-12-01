@@ -18,6 +18,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .data_paths import reject_reparse_point
+
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -73,7 +75,9 @@ def check_model_storage(
     reserve_bytes: int = _DEFAULT_FREE_SPACE_RESERVE,
 ) -> int:
     """Return free bytes or raise before starting a download."""
-    root = Path(managed_root).expanduser().resolve()
+    root_input = Path(managed_root).expanduser()
+    reject_reparse_point(root_input)
+    root = Path(os.path.abspath(os.fspath(root_input)))
     if not root.is_dir():
         raise FileNotFoundError("Managed model directory does not exist")
     if required_bytes <= 0 or reserve_bytes < 0:
@@ -118,12 +122,15 @@ def install_verified_model(
     The staging file must be on the same managed filesystem so os.replace is
     atomic. Existing final files are never silently overwritten.
     """
-    root = Path(managed_root).expanduser().resolve()
+    root_input = Path(managed_root).expanduser()
+    reject_reparse_point(root_input)
+    root = Path(os.path.abspath(os.fspath(root_input)))
     source_input = Path(staged_file).expanduser()
+    reject_reparse_point(source_input)
     if source_input.is_symlink():
         raise ValueError("Staged model file must not be a symbolic link")
-    source = source_input.resolve()
-    destination = (root / spec.filename).resolve()
+    source = Path(os.path.abspath(os.fspath(source_input)))
+    destination = root / spec.filename
     if not root.is_dir():
         raise FileNotFoundError("Managed model directory does not exist")
     if not source.is_relative_to(root) or source == destination:
@@ -133,6 +140,9 @@ def install_verified_model(
     if destination.exists():
         raise FileExistsError("A model file already exists; explicit replacement is required")
     verify_model_file(source, spec)
+    reject_reparse_point(root)
+    reject_reparse_point(source)
+    reject_reparse_point(destination)
     os.replace(source, destination)
     try:
         with destination.open("rb") as stream:
@@ -187,22 +197,29 @@ def download_model_asset(
     """
     if not spec.source_url or not spec.allowed_hosts:
         raise ValueError("A fixed HTTPS source URL and host allowlist are required")
-    root = Path(managed_root).expanduser().resolve()
+    root_input = Path(managed_root).expanduser()
+    reject_reparse_point(root_input)
+    root = Path(os.path.abspath(os.fspath(root_input)))
     root.mkdir(parents=True, exist_ok=True)
+    reject_reparse_point(root)
     check_model_storage(root, spec.size_bytes, reserve_bytes=reserve_bytes)
 
     downloads_dir = root / ".downloads"
+    reject_reparse_point(downloads_dir)
     downloads_dir.mkdir(parents=True, exist_ok=True)
-    downloads_root = downloads_dir.resolve()
+    reject_reparse_point(downloads_dir)
+    downloads_root = Path(os.path.abspath(os.fspath(downloads_dir)))
     if not downloads_root.is_relative_to(root):
         raise ValueError("Download staging directory must stay inside managed storage")
     staged_input = downloads_root / (spec.filename + ".part")
+    reject_reparse_point(staged_input)
     if staged_input.is_symlink():
         raise ModelDownloadError("Файл частичной загрузки не должен быть символической ссылкой.")
-    staged = staged_input.resolve()
+    staged = staged_input
     if not staged.is_relative_to(root):
         raise ValueError("Staged model path must stay inside managed storage")
-    destination = (root / spec.filename).resolve()
+    destination = root / spec.filename
+    reject_reparse_point(destination)
     if not destination.is_relative_to(root):
         raise ValueError("Model destination must stay inside managed storage")
     if destination.exists():
