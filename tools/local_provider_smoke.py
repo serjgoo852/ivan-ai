@@ -509,6 +509,15 @@ def main() -> int:
                     "repetition": repetition,
                     "variant": case["name"],
                     "messages": list(repeat_history),
+                    "messages_sent": list(repeat_capture.last_messages),
+                    "system_prompt_sent": next(
+                        (
+                            str(item.get("content", ""))
+                            for item in repeat_capture.last_messages
+                            if item.get("role") == "system"
+                        ),
+                        "",
+                    ),
                     "assistant": repeat_answer,
                     "expected_tokens": repeat_required,
                     "expected_alternative_tokens": repeat_alternatives,
