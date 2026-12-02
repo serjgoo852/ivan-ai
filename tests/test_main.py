@@ -272,6 +272,31 @@ class DesktopLifecycleTests(unittest.TestCase):
             "Use concise answers.",
         )
 
+    def test_context_update_instruction_prioritizes_new_values_and_preserves_others(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        russian_prompt = bridge._system_prompt_for_message(
+            "Измени только дату поездки на 18 июля. Город и бюджет не меняй."
+        )
+        self.assertIn("новые значения заменяют прежние конфликтующие значения", russian_prompt)
+        self.assertIn("Сохраняй все остальные сведения", russian_prompt)
+
+        english_prompt = bridge._system_prompt_for_message(
+            "Update only the trip date to July 18. Keep the city and budget unchanged."
+        )
+        self.assertIn("new values replace conflicting earlier values", english_prompt)
+        self.assertIn("Preserve all other information", english_prompt)
+
+    def test_context_update_instruction_is_not_added_to_ordinary_messages(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        self.assertEqual(
+            bridge._system_prompt_for_message("Сколько будет 17 + 25?"),
+            "Отвечай по-русски.",
+        )
+        self.assertEqual(
+            bridge._system_prompt_for_message("Не меняй бюджет поездки."),
+            "Отвечай по-русски.",
+        )
+
     def test_bridge_reports_unconfigured_speech_without_fake_capabilities(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
         result = bridge.get_speech_capabilities()

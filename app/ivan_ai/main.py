@@ -293,8 +293,35 @@ class IvanBridge:
             return {"ok": False, "error": "Не удалось восстановить историю из резервной копии."}
 
     def _system_prompt_for_message(self, message: str) -> str:
-        """Return a short tested instruction matching the current user's language."""
-        return self._custom_system_prompt or _language_instruction_for_message(message)
+        """Return a language instruction, adding update precedence only when relevant."""
+        if self._custom_system_prompt:
+            return self._custom_system_prompt
+
+        instruction = _language_instruction_for_message(message)
+        normalized = str(message or "").casefold()
+        update_request = re.search(
+            r"\b(?:измени|изменить|обнови|обновить|замени|заменить|исправь|исправить|"
+            r"исправлен\w*|перенеси|перенести)\b|\bвместо\b|"
+            r"\b(?:update|updated|change|changed|replace|replaced|correct|correction|instead)\b|"
+            r"\bnew\s+(?:date|value|version|address|budget)\b",
+            normalized,
+        )
+        if not update_request:
+            return instruction
+
+        if instruction == "Отвечай по-русски.":
+            return (
+                instruction
+                + " Если пользователь исправляет или обновляет сведения из истории, "
+                "новые значения заменяют прежние конфликтующие значения. Сохраняй все "
+                "остальные сведения, которые пользователь не просил менять."
+            )
+        return (
+            instruction
+            + " When the user corrects or updates information from the conversation, "
+            "new values replace conflicting earlier values. Preserve all other "
+            "information the user did not ask to change."
+        )
 
     def model_catalog(self) -> dict[str, object]:
         return self.model_manager.catalog()
