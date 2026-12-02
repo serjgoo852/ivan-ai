@@ -2419,3 +2419,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Exploratory prompt/history matrix exposed model sensitivity: 10/19 variants returned 42 in all repetitions; 9/19 returned 32 in all repetitions. These are diagnostic variants, not acceptance gates. The concise production prompt currently selected by IvanBridge passed; next work should target longer natural conversation/context validation without expanding the system prompt prematurely.
 - SQLite remains disabled; localStorage remains active. TTS/ASR not connected; no UI changes. PRs remain Draft/open, no merge. No user-PC install; PRIZORA/Android/ASUS untouched.
 - Next: finish targeted production-prompt language/context tests, then proceed to voice work once dialogue reliability is established.
+
+
+## 2026-12-02 — контрольная точка 0135: расширен real-Qwen3 natural dialogue smoke
+
+- Added a seven-step natural planning conversation to `tools/local_provider_smoke.py`: store city/date/budget, recall city/date, recall budget, update only date, verify budget retained, switch to English, switch back to Russian and summarize. Uses actual production `IvanBridge`; records every turn and fails on missing expected facts. No production app code changed.
+- Commit `abbe8f358c2b71c9b0f13253d3f29a82084b3e4d`; Local Model Smoke #165 / run `46788281158` was still compiling pinned llama.cpp CPU server at log time. New Qwen3 conversation test has NOT yet run.
+- Basic Checks #739 SUCCESS; Windows Checks #705 SUCCESS; Windows GUI Recording #141 SUCCESS. GUI artifact `15559753828`; isolated fake-provider smoke, failure diagnostics, Windows app build, GUI launch/chat/exit and recording all succeeded.
+- Windows Package #187 / run `46788289893` still building pinned llama.cpp CPU server at log time.
+- Re-downloaded Package #184 artifacts and independently recalculated SHA-256: Windows folder ZIP `15559931879` = `38905fb45d0a2c44b5427585e98527b20d92bf18999715d55dc8d93a1b9582b2`; Setup ZIP `15559472670` = `4f590e1fac8d8a5b6f893f3a2df2487224fcc7d6e9c55b940db734bf27e1770c`. Both match previously logged hashes.
+- Next: wait for #165 and #187; inspect actual model transcript and packaged real-Qwen3 GUI evidence. Do not loosen a failed test without diagnosing exact output. No production prompt changes yet.
+- SQLite OFF; localStorage active; TTS/ASR not connected; no UI changes or user-PC install. PR #3 remains Draft/open, not merged. PRIZORA/Android/ASUS untouched.
