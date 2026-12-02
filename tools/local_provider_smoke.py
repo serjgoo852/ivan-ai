@@ -410,7 +410,8 @@ def main() -> int:
             {
                 "name": "planning_explicit_english_switch",
                 "user": "Now answer in English in one short sentence: what city and date are we planning?",
-                "checks": ["KAZAN", "JULY 18"],
+                "checks": ["KAZAN"],
+                "any_checks": [["JULY 18", "18 JULY"]],
                 "description": "explicit English switch with retained context",
             },
             {
@@ -469,7 +470,7 @@ def main() -> int:
                 "turns": [
                     ("Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь ПРИНЯТО.", ["ПРИНЯТО"]),
                     ("Исправление плана: 15 июля отменяется. Новая дата — 18 июля вместо 15 июля. Город Казань и бюджет 30 000 рублей остаются прежними. Повтори актуальный план.", ["18 ИЮЛЯ"]),
-                    ("Answer in English: what is the current trip date and city?", ["JULY 18", "KAZAN"]),
+                    ("Answer in English: what is the current trip date and city?", ["KAZAN"], [["JULY 18", "18 JULY"]]),
                 ],
             },
             {
@@ -478,19 +479,25 @@ def main() -> int:
                     ("Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь ПРИНЯТО.", ["ПРИНЯТО"]),
                     ("Исправление плана: 15 июля отменяется. Новая дата — 18 июля вместо 15 июля. Город Казань и бюджет 30 000 рублей остаются прежними. Повтори актуальный план.", ["18 ИЮЛЯ"]),
                     ("Какой бюджет остался у поездки?", ["30"]),
-                    ("Answer in English: what is the current trip date and city?", ["JULY 18", "KAZAN"]),
+                    ("Answer in English: what is the current trip date and city?", ["KAZAN"], [["JULY 18", "18 JULY"]]),
                 ],
             },
         ]
         for variant in correction_variants:
             correction_bridge = IvanBridge(chat_provider=provider)
             correction_history: list[dict[str, str]] = []
-            for turn_index, (user_text, expected_tokens) in enumerate(variant["turns"], start=1):
+            for turn_index, turn in enumerate(variant["turns"], start=1):
+                user_text, expected_tokens = turn[:2]
+                expected_any_tokens = turn[2] if len(turn) > 2 else []
                 correction_history.append({"role": "user", "content": user_text})
                 result = correction_bridge.chat(correction_history)
                 answer = str(result.get("answer", result.get("error", ""))).strip()
+                normalized_answer = answer.upper()
                 passed = bool(result.get("ok")) and all(
-                    token in answer.upper() for token in expected_tokens
+                    token in normalized_answer for token in expected_tokens
+                ) and all(
+                    any(token in normalized_answer for token in group)
+                    for group in expected_any_tokens
                 )
                 transcript.append({
                     "case": "ivan_bridge_controlled_fact_correction",
@@ -500,6 +507,7 @@ def main() -> int:
                     "system_prompt": correction_bridge._system_prompt_for_message(user_text),
                     "assistant": answer,
                     "expected_tokens": expected_tokens,
+                    "expected_alternative_tokens": expected_any_tokens,
                     "passed": passed,
                 })
                 print(
@@ -512,6 +520,236 @@ def main() -> int:
                     json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8",
                 )
+
+        # Controlled Qwen3 A/B matrix. Keep this diagnostic separate from
+        # production configuration until the real-model evidence supports a change.
+        class DiagnosticChatProvider:
+            def __init__(self, mode):
+                self.mode = mode
+
+            def complete(self, messages):
+                payload = {
+                    "model": "local-model",
+                    "messages": messages,
+                    "temperature": self.mode["temperature"],
+                }
+                if self.mode["chat_template_kwargs"] is not None:
+                    payload["chat_template_kwargs"] = self.mode["chat_template_kwargs"]
+                if self.mode["top_p"] is not None:
+                    payload["top_p"] = self.mode["top_p"]
+                if self.mode["top_k"] is not None:
+                    payload["top_k"] = self.mode["top_k"]
+                if self.mode["min_p"] is not None:
+                    payload["min_p"] = self.mode["min_p"]
+                request = Request(
+                    provider._base_url + "/v1/chat/completions",
+                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + provider._api_key,
+                    },
+                    method="POST",
+                )
+                with urlopen(request, timeout=120) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                return str(result["choices"][0]["message"]["content"]).strip()
+
+        ab_modes = [
+            {
+                "name": "current_default_template_greedy",
+                "chat_template_kwargs": None,
+                "temperature": 0.0,
+                "top_p": None,
+                "top_k": None,
+                "min_p": None,
+                "repetitions": 1,
+            },
+            {
+                "name": "explicit_nonthinking_greedy",
+                "chat_template_kwargs": {"enable_thinking": False},
+                "temperature": 0.0,
+                "top_p": None,
+                "top_k": None,
+                "min_p": None,
+                "repetitions": 1,
+            },
+            {
+                "name": "thinking_recommended_sampling",
+                "chat_template_kwargs": None,
+                "temperature": 0.6,
+                "top_p": 0.95,
+                "top_k": 20,
+                "min_p": 0.0,
+                "repetitions": 2,
+            },
+            {
+                "name": "nonthinking_recommended_sampling",
+                "chat_template_kwargs": {"enable_thinking": False},
+                "temperature": 0.7,
+                "top_p": 0.8,
+                "top_k": 20,
+                "min_p": 0.0,
+                "repetitions": 2,
+            },
+        ]
+        ab_scenarios = [
+            {
+                "name": "natural_date_update",
+                "turns": [
+                    {
+                        "name": "store_trip_facts",
+                        "user": "Для нашей поездки запомни три детали: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь только словом ПРИНЯТО.",
+                        "checks": ["ПРИНЯТО"],
+                    },
+                    {
+                        "name": "recall_city_and_date",
+                        "user": "Какой город и на какую дату мы запланировали поездку? Ответь кратко.",
+                        "checks": ["КАЗАНЬ", "15 ИЮЛЯ"],
+                    },
+                    {
+                        "name": "recall_budget",
+                        "user": "Какой бюджет я назвал для этой поездки?",
+                        "any_checks": [["30", "ТРИДЦАТЬ"]],
+                    },
+                    {
+                        "name": "update_date_only",
+                        "user": "Измени только дату поездки на 18 июля. Город и бюджет не меняй. Назови город и новую дату.",
+                        "checks": ["КАЗАНЬ", "18 ИЮЛЯ"],
+                    },
+                    {
+                        "name": "verify_budget_unchanged",
+                        "user": "После изменения даты какой бюджет остался у поездки?",
+                        "any_checks": [["30", "ТРИДЦАТЬ"]],
+                    },
+                    {
+                        "name": "switch_to_english",
+                        "user": "Now answer in English in one short sentence: what city and date are we planning?",
+                        "checks": ["KAZAN"],
+                        "any_checks": [["JULY 18", "18 JULY"]],
+                    },
+                    {
+                        "name": "return_to_russian_summary",
+                        "user": "Теперь отвечай по-русски. Кратко напомни город, дату и бюджет поездки.",
+                        "checks": ["КАЗАНЬ", "18 ИЮЛЯ"],
+                        "any_checks": [["30", "ТРИДЦАТЬ"]],
+                    },
+                ],
+            },
+            {
+                "name": "explicit_date_replacement",
+                "turns": [
+                    {
+                        "name": "store_trip_facts",
+                        "user": "Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь ПРИНЯТО.",
+                        "checks": ["ПРИНЯТО"],
+                    },
+                    {
+                        "name": "explicitly_cancel_old_date",
+                        "user": "Исправление плана: 15 июля отменяется. Новая дата — 18 июля вместо 15 июля. Город Казань и бюджет 30 000 рублей остаются прежними. Повтори актуальный план.",
+                        "checks": ["18 ИЮЛЯ"],
+                    },
+                    {
+                        "name": "budget_interstitial",
+                        "user": "Какой бюджет остался у поездки?",
+                        "any_checks": [["30", "ТРИДЦАТЬ"]],
+                    },
+                    {
+                        "name": "english_recall_after_correction",
+                        "user": "Answer in English: what is the current trip date and city?",
+                        "checks": ["KAZAN"],
+                        "any_checks": [["JULY 18", "18 JULY"]],
+                    },
+                ],
+            },
+        ]
+
+        for mode in ab_modes:
+            template_messages = [{"role": "user", "content": "Ответь кратко: сколько будет 2 + 2?"}]
+            template_payload = {"messages": template_messages}
+            if mode["chat_template_kwargs"] is not None:
+                template_payload["chat_template_kwargs"] = mode["chat_template_kwargs"]
+            template_request = Request(
+                provider._base_url + "/apply-template",
+                data=json.dumps(template_payload, ensure_ascii=False).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + provider._api_key,
+                },
+                method="POST",
+            )
+            with urlopen(template_request, timeout=30) as response:
+                template_result = json.loads(response.read().decode("utf-8"))
+            rendered_prompt = str(template_result.get("prompt", ""))
+            contains_think_marker = "<think>" in rendered_prompt
+            template_probe_passed = (
+                not contains_think_marker
+                if mode["chat_template_kwargs"] == {"enable_thinking": False}
+                else True
+            )
+            transcript.append({
+                "case": "qwen3_chat_template_ab_probe",
+                "variant": mode["name"],
+                "chat_template_kwargs": mode["chat_template_kwargs"],
+                "prompt_tail": rendered_prompt[-220:],
+                "contains_think_marker": contains_think_marker,
+                "passed": template_probe_passed,
+            })
+            print(
+                f"Qwen3 template probe variant={mode['name']}: "
+                f"{'PASS' if template_probe_passed else 'MISMATCH'}; "
+                f"contains_think_marker={contains_think_marker}"
+            )
+
+            for repetition in range(1, mode["repetitions"] + 1):
+                for scenario in ab_scenarios:
+                    diagnostic_bridge = IvanBridge(
+                        chat_provider=DiagnosticChatProvider(mode)
+                    )
+                    diagnostic_history: list[dict[str, str]] = []
+                    scenario_passed = 0
+                    for case in scenario["turns"]:
+                        diagnostic_history.append({"role": "user", "content": case["user"]})
+                        result = diagnostic_bridge.chat(diagnostic_history)
+                        answer = str(result.get("answer", result.get("error", ""))).strip()
+                        normalized_answer = answer.upper()
+                        required = case.get("checks", [])
+                        alternatives = case.get("any_checks", [])
+                        passed = bool(result.get("ok")) and all(
+                            token in normalized_answer for token in required
+                        ) and all(
+                            any(token in normalized_answer for token in group)
+                            for group in alternatives
+                        )
+                        scenario_passed += int(passed)
+                        transcript.append({
+                            "case": "qwen3_thinking_sampling_ab_dialogue",
+                            "mode": mode["name"],
+                            "repetition": repetition,
+                            "scenario": scenario["name"],
+                            "turn": case["name"],
+                            "messages": list(diagnostic_history),
+                            "system_prompt": diagnostic_bridge._system_prompt_for_message(case["user"]),
+                            "assistant": answer,
+                            "expected_tokens": required,
+                            "expected_alternative_tokens": alternatives,
+                            "passed": passed,
+                        })
+                        print(
+                            f"Qwen3 A/B mode={mode['name']}, repetition={repetition}, "
+                            f"scenario={scenario['name']}, turn={case['name']}: "
+                            f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+                        )
+                        diagnostic_history.append({"role": "assistant", "content": answer})
+                        args.transcript.parent.mkdir(parents=True, exist_ok=True)
+                        args.transcript.write_text(
+                            json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8",
+                        )
+                    print(
+                        f"Qwen3 A/B scenario summary mode={mode['name']}, "
+                        f"repetition={repetition}, scenario={scenario['name']}: "
+                        f"{scenario_passed}/{len(scenario['turns'])} turns matched."
+                    )
 
         if planning_failures:
             raise RuntimeError(
