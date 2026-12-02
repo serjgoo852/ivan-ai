@@ -119,6 +119,129 @@ class ChatProviderTests(unittest.TestCase):
         )
 
     @patch("urllib.request.urlopen")
+    def test_local_token_guard_trims_old_turns_and_preserves_policy_anchor_and_latest(self, urlopen):
+        def response(body):
+            item = io.BytesIO(json.dumps(body).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def route(request, timeout):
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                payload = json.loads(request.data.decode("utf-8"))
+                return response({"input_tokens": len(payload["messages"]) * 100})
+            return response({"choices": [{"message": {"content": "Сохранено."}}]})
+
+        urlopen.side_effect = route
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            temperature=0.0,
+            context_size=512,
+            max_output_tokens=8,
+        )
+        messages = [
+            {"role": "system", "content": "ACTIVE POLICY: keep all rules."},
+            {"role": "user", "content": "INITIAL FACT: KAZAN."},
+            {"role": "user", "content": "OLD QUESTION 1"},
+            {"role": "assistant", "content": "OLD ANSWER 1"},
+            {"role": "user", "content": "OLD QUESTION 2"},
+            {"role": "assistant", "content": "OLD ANSWER 2"},
+            {"role": "user", "content": "LATEST QUESTION"},
+        ]
+
+        self.assertEqual(provider.complete(messages), "Сохранено.")
+        count_calls = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions/input_tokens")
+        ]
+        inference_calls = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions")
+        ]
+        self.assertGreaterEqual(len(count_calls), 2)
+        self.assertEqual(len(inference_calls), 1)
+        payload = json.loads(inference_calls[0].data.decode("utf-8"))
+        prepared = payload["messages"]
+        self.assertEqual(payload["max_tokens"], 8)
+        self.assertLessEqual(len(prepared) * 100, 504)
+        self.assertEqual(prepared[0]["content"], "ACTIVE POLICY: keep all rules.")
+        self.assertEqual(prepared[1]["content"], "INITIAL FACT: KAZAN.")
+        self.assertEqual(prepared[-1]["content"], "LATEST QUESTION")
+        self.assertNotIn("OLD QUESTION 1", [item["content"] for item in prepared])
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_guard_rejects_mandatory_prompt_that_exceeds_budget_without_inference(self, urlopen):
+        count_response = io.BytesIO(b'{"input_tokens": 512}')
+        count_response.__enter__ = lambda: count_response
+        count_response.__exit__ = lambda *args: False
+        urlopen.return_value = count_response
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            context_size=512,
+            max_output_tokens=8,
+        )
+        with self.assertRaisesRegex(ChatProviderError, "не помещаются в контекст"):
+            provider.complete([
+                {"role": "system", "content": "ACTIVE POLICY"},
+                {"role": "user", "content": "INITIAL FACT"},
+                {"role": "user", "content": "LATEST MESSAGE"},
+            ])
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertTrue(urlopen.call_args.args[0].full_url.endswith("/chat/completions/input_tokens"))
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_guard_fails_closed_when_token_count_endpoint_fails(self, urlopen):
+        urlopen.side_effect = OSError("count endpoint unavailable")
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            context_size=2048,
+            max_output_tokens=512,
+        )
+        with self.assertRaisesRegex(ChatProviderError, "Запрос не отправлен"):
+            provider.complete([{"role": "user", "content": "Проверка"}])
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertTrue(urlopen.call_args.args[0].full_url.endswith("/chat/completions/input_tokens"))
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_guard_rejects_oversized_message_instead_of_truncating(self, urlopen):
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            context_size=2048,
+        )
+        with self.assertRaisesRegex(ChatProviderError, "не было обрезано"):
+            provider.complete([{"role": "user", "content": "x" * 12001}])
+        urlopen.assert_not_called()
+
+    @patch("urllib.request.urlopen")
+    def test_external_provider_does_not_use_local_token_endpoint_or_output_cap(self, urlopen):
+        body = {"choices": [{"message": {"content": "Ответ"}}]}
+        response = io.BytesIO(json.dumps(body).encode("utf-8"))
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        urlopen.return_value = response
+        provider = OpenAICompatibleChatProvider(environ={
+            "IVAN_AI_BASE_URL": "https://example.invalid/v1",
+            "IVAN_AI_MODEL": "remote-model",
+        })
+        self.assertEqual(provider.complete([{"role": "user", "content": "Привет"}]), "Ответ")
+        self.assertEqual(urlopen.call_count, 1)
+        request = urlopen.call_args.args[0]
+        self.assertTrue(request.full_url.endswith("/chat/completions"))
+        self.assertNotIn("max_tokens", json.loads(request.data.decode("utf-8")))
+
+    @patch("urllib.request.urlopen")
     def test_openai_compatible_temperature_can_be_set_to_deterministic(self, urlopen):
         body = {"choices": [{"message": {"content": "42"}}]}
         response = io.BytesIO(json.dumps(body).encode("utf-8"))
