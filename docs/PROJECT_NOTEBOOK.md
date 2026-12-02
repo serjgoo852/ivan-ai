@@ -2393,3 +2393,12 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Новый acceptance сценарий: initial facts Kazan / July 15 / 30,000; corrections date→July 18, budget→35,000, date→July 20; финальный EN recall обязан содержать Kazan / July 20 / 35,000 и не содержать July 15. Baseline + два повторения.
 - GitHub Actions API пока не показывает runs, привязанные к новым commits, хотя workflow local-model-smoke-test имеет push trigger для `tools/local_provider_smoke.py`, `app/**` и `tests/**`. Не подменять отсутствие run зелёным статусом; дальнейший шаг — получить фактический запуск и transcript.
 - PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0150 — 2026-12-03: ручной запуск Basic CI и блокировка интерфейса GitHub Actions
+
+- В `.github/workflows/ci.yml` добавлен trigger `workflow_dispatch`, чтобы Basic Checks можно было запускать вручную на integration branch, поскольку новые commits, записанные через GitHub contents API, не породили ожидаемых CI runs. Другие основные workflows (Windows Checks, Windows Package, Windows GUI Recording, Local Model Smoke) уже поддерживают workflow_dispatch.
+- Предпринята попытка запустить Basic Checks через сохранённую GitHub browser session. GitHub Actions workflow page была открыта, но UI automation после 132 шагов не смогла обнаружить доступную кнопку Run workflow и не отправила dispatch. Run ID отсутствует; workflow не запущен. Не считать тесты выполненными.
+- Последний code HEAD: `54a0001955ba6c5731171c28c026aa4972e4f132`; последняя версия real-model smoke script: `bc434398a649a444420084a8278d6b0e650eedd1`; последний общий branch HEAD после документации/CI настройки — проверить перед следующим этапом.
+- Следующий практический шаг: вручную запустить с branch `integration/pr1-plus-ci-diagnostics` workflows Basic Checks, Windows Checks, Windows Package, Windows GUI Recording и Local Model Smoke. Для Local Model Smoke дождаться полного run и изучить новый transcript, включая multi-correction sequence и forbidden stale-date assertions. Если UI не позволяет ручной запуск, потребуется пользовательский запуск через GitHub Actions.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
