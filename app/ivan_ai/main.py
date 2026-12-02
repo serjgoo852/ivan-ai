@@ -386,12 +386,15 @@ class IvanBridge:
         *,
         prior_correction: bool = False,
         prior_correction_message: str | None = None,
+        fallback_language_instruction: str | None = None,
     ) -> str:
         """Keep the latest factual correction authoritative across later turns."""
         if self._custom_system_prompt:
             return self._custom_system_prompt
 
-        instruction = _language_instruction_for_message(message)
+        instruction = _language_instruction_for_message(
+            message, fallback_instruction=fallback_language_instruction
+        )
         explicit_english_request = bool(re.search(
             r"(?:in english|to english|into english|answer in english|write in english|respond in english)",
             str(message or "").casefold(),
@@ -557,12 +560,24 @@ class IvanBridge:
                     None,
                 )
                 prior_correction = prior_correction_message is not None
+                generic_language = "Reply in the language of the user's latest message."
+                prior_language_instruction = next(
+                    (
+                        instruction
+                        for item in reversed(prepared_messages[:last_user_index])
+                        if isinstance(item, dict) and item.get("role") == "user"
+                        for instruction in [_language_instruction_for_message(str(item.get("content", "")))]
+                        if instruction != generic_language
+                    ),
+                    None,
+                )
                 prepared_messages.insert(0, {
                     "role": "system",
                     "content": self._system_prompt_for_message(
                         last_user_message,
                         prior_correction=prior_correction,
                         prior_correction_message=prior_correction_message,
+                        fallback_language_instruction=prior_language_instruction,
                     ),
                 })
             answer = self.chat_provider.complete(prepared_messages)
