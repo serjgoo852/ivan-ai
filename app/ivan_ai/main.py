@@ -77,7 +77,10 @@ def _detect_language_code(message: str) -> str | None:
     if len(letters) < 4:
         return None
 
-    if _LANGUAGE_IDENTIFIER is not None:
+    # Statistical classification is unreliable for very short phrases
+    # (for example, "Hello again" can be mistaken for another Latin language).
+    # Let the deterministic word-profile fallback handle short messages.
+    if _LANGUAGE_IDENTIFIER is not None and len(letters) >= 12:
         try:
             language, confidence = _LANGUAGE_IDENTIFIER.classify(text)
             if confidence >= 0.50:
