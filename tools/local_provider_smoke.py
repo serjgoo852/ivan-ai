@@ -588,7 +588,7 @@ def main() -> int:
                 reminder_history.append({"role": "assistant", "content": answer})
                 args.transcript.parent.mkdir(parents=True, exist_ok=True)
                 args.transcript.write_text(
-                    json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                    json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8",
                 )
         if reminder_failures:
