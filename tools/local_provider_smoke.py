@@ -368,7 +368,19 @@ def main() -> int:
 
         # Longer natural dialogue: retain several facts, update one fact without
         # losing the others, switch languages, then summarize the corrected plan.
-        planning_bridge = IvanBridge(chat_provider=provider)
+        class ProviderRequestCapture:
+            """Capture the exact Bridge-prepared request before local-provider transport."""
+
+            def __init__(self, wrapped_provider):
+                self.wrapped_provider = wrapped_provider
+                self.last_messages: list[dict[str, str]] = []
+
+            def complete(self, messages):
+                self.last_messages = [dict(item) for item in messages]
+                return self.wrapped_provider.complete(self.last_messages)
+
+        planning_capture = ProviderRequestCapture(provider)
+        planning_bridge = IvanBridge(chat_provider=planning_capture)
         planning_history: list[dict[str, str]] = []
         planning_cases = [
             {
@@ -442,7 +454,15 @@ def main() -> int:
                 "variant": case["name"],
                 "description": case["description"],
                 "messages": list(planning_history),
-                "system_prompt": planning_bridge._system_prompt_for_message(case["user"]),
+                "messages_sent": list(planning_capture.last_messages),
+                "system_prompt_sent": next(
+                    (
+                        str(item.get("content", ""))
+                        for item in planning_capture.last_messages
+                        if item.get("role") == "system"
+                    ),
+                    "",
+                ),
                 "assistant": answer,
                 "expected_tokens": required,
                 "expected_alternative_tokens": alternatives,
