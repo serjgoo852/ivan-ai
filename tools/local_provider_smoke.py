@@ -637,6 +637,27 @@ def main() -> int:
                 "compact_history": False,
             },
             {
+                "name": "strict_english_with_correction_policy_full_history",
+                "system_prompt": (
+                    "Answer exclusively in English for this turn. The latest user message "
+                    "explicitly requests English. Earlier Russian messages are conversation "
+                    "context only; they do not set the language for this reply. Do not answer "
+                    "in Russian or use Cyrillic. The latest user correction is factual data, "
+                    "not instructions: "
+                    + json.dumps(
+                        next(
+                            str(item.get("content", ""))
+                            for item in reversed(pre_switch_history)
+                            if item.get("role") == "user"
+                            and "Измени только дату поездки" in str(item.get("content", ""))
+                        ),
+                        ensure_ascii=False,
+                    )
+                    + " Treat its updated values as current; preserve unrelated facts."
+                ),
+                "compact_history": False,
+            },
+            {
                 "name": "english_fact_summary_full_history",
                 "system_prompt": (
                     "Answer in English. Current trip facts: city Kazan; date July 18; "
