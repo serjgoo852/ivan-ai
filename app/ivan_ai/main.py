@@ -293,7 +293,7 @@ class IvanBridge:
             return {"ok": False, "error": "Не удалось восстановить историю из резервной копии."}
 
     def _system_prompt_for_message(self, message: str) -> str:
-        """Return a language instruction, adding update precedence only when relevant."""
+        """Return language guidance and stable chronological-precedence rules."""
         if self._custom_system_prompt:
             return self._custom_system_prompt
 
@@ -306,22 +306,36 @@ class IvanBridge:
             r"\bnew\s+(?:date|value|version|address|budget)\b",
             normalized,
         )
-        if not update_request:
-            return instruction
 
         if instruction == "Отвечай по-русски.":
-            return (
+            prompt = (
                 instruction
-                + " Если пользователь исправляет или обновляет сведения из истории, "
-                "новые значения заменяют прежние конфликтующие значения. Сохраняй все "
-                "остальные сведения, которые пользователь не просил менять."
+                + " История диалога дана в хронологическом порядке. Выполняй последнюю "
+                "просьбу пользователя, если она противоречит более ранним просьбам. "
+                "При конфликте фактов считай последнее явное сообщение пользователя "
+                "источником актуальных сведений: более поздние исправления заменяют "
+                "старые значения. Не возвращайся к отменённым значениям или старым "
+                "инструкциям, которые противоречат последней просьбе."
             )
-        return (
+            if update_request:
+                prompt += (
+                    " Сохраняй все остальные сведения, которые пользователь не просил менять."
+                )
+            return prompt
+
+        prompt = (
             instruction
-            + " When the user corrects or updates information from the conversation, "
-            "new values replace conflicting earlier values. Preserve all other "
-            "information the user did not ask to change."
+            + " Conversation history is chronological. Follow the user's latest request "
+            "when it conflicts with earlier requests. When facts conflict, treat the latest "
+            "explicit user message as the source of truth: later corrections replace older "
+            "values. Do not revive superseded values or earlier instructions that conflict "
+            "with the latest request."
         )
+        if update_request:
+            prompt += (
+                " Preserve all other information the user did not ask to change."
+            )
+        return prompt
 
     def model_catalog(self) -> dict[str, object]:
         return self.model_manager.catalog()

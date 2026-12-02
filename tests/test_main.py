@@ -272,30 +272,41 @@ class DesktopLifecycleTests(unittest.TestCase):
             "Use concise answers.",
         )
 
-    def test_context_update_instruction_prioritizes_new_values_and_preserves_others(self):
+    def test_context_precedence_instruction_is_stable_across_language_and_turn_changes(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        russian_prompt = bridge._system_prompt_for_message("Сколько будет 17 + 25?")
+        self.assertIn("История диалога дана в хронологическом порядке", russian_prompt)
+        self.assertIn("последнюю просьбу пользователя", russian_prompt)
+        self.assertIn("последнее явное сообщение пользователя", russian_prompt)
+
+        english_prompt = bridge._system_prompt_for_message(
+            "Now answer in English: what date are we planning?"
+        )
+        self.assertTrue(english_prompt.startswith("Answer in English."))
+        self.assertIn("Conversation history is chronological", english_prompt)
+        self.assertIn("latest explicit user message as the source of truth", english_prompt)
+        self.assertIn("earlier instructions that conflict", english_prompt)
+
+    def test_context_update_instruction_preserves_unmodified_facts(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
         russian_prompt = bridge._system_prompt_for_message(
             "Измени только дату поездки на 18 июля. Город и бюджет не меняй."
         )
-        self.assertIn("новые значения заменяют прежние конфликтующие значения", russian_prompt)
+        self.assertIn("более поздние исправления заменяют старые значения", russian_prompt)
         self.assertIn("Сохраняй все остальные сведения", russian_prompt)
 
         english_prompt = bridge._system_prompt_for_message(
             "Update only the trip date to July 18. Keep the city and budget unchanged."
         )
-        self.assertIn("new values replace conflicting earlier values", english_prompt)
+        self.assertIn("later corrections replace older values", english_prompt)
         self.assertIn("Preserve all other information", english_prompt)
 
-    def test_context_update_instruction_is_not_added_to_ordinary_messages(self):
+    def test_non_update_messages_keep_precedence_without_update_specific_preservation(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
-        self.assertEqual(
-            bridge._system_prompt_for_message("Сколько будет 17 + 25?"),
-            "Отвечай по-русски.",
-        )
-        self.assertEqual(
-            bridge._system_prompt_for_message("Не меняй бюджет поездки."),
-            "Отвечай по-русски.",
-        )
+        for message in ("Сколько будет 17 + 25?", "Не меняй бюджет поездки."):
+            prompt = bridge._system_prompt_for_message(message)
+            self.assertIn("последнее явное сообщение пользователя", prompt)
+            self.assertNotIn("Сохраняй все остальные сведения", prompt)
 
     def test_bridge_reports_unconfigured_speech_without_fake_capabilities(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
