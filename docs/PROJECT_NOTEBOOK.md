@@ -1,6 +1,6 @@
-**Последнее обновление:** 2026-12-02  
-**Контрольная точка:** 0139 — Qwen3 real-provider dialogue gate повторно не пройден; production code не менялся  
-**Последний документальный HEAD перед этой записью:** `bf62ca67db4e17869be5204820c1fcdbd0afbdf8`. Контрольная точка 0119 — документационное решение; CI-статусы кодовых изменений в этой записи не переоцениваются. SQLite rollout остаётся выключенным (`SQLITE_HISTORY_ENABLED = false`); пользовательская история не мигрируется.  
+**Последнее обновление:** 2026-12-03  
+**Контрольная точка:** 0156 — точный token accounting подтверждён на настоящем llama-server; найдено превышение контекста у 12 000-символьного сообщения  
+**Последний документальный HEAD перед этой записью:** `7235f55354a9a5f39ac236ecd5df95a5ef48c5a4`. Последние проверенные исходники token-accounting smoke находятся в `f109b481a316a100f9a45b71236b4ab50716a294`; PR head включает этот код и последующие docs-only commits.
 **Общий статус:** этап A SQLite завершён; этап B Bridge реализован; этап C frontend adapter подготовлен, но **отключён флагом `SQLITE_HISTORY_ENABLED = false`**. Добавлены `ChatHistoryStore.initialize_from_json()` и Bridge-метод `initialize_chat_state_json()`: импорт выполняется только в ещё не инициализированную базу; существующее состояние SQLite не перезаписывается устаревшим localStorage. Код адаптера обеспечивает startup barrier, явную ошибку вместо пустой истории и сериализованную очередь записей. Пока rollout gate выключен, приложение продолжает работать на прежнем localStorage поведении. Переключение на SQLite не считается принятым до полного CI, тестов и GUI/Package gates. Пользовательский ПК/данные не затрагивались; PRIZORA и Android не затрагивались.
 
 
@@ -2519,3 +2519,27 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
   - Windows Package `46989975856`: IN PROGRESS, сборка pinned llama.cpp CPU server.
 - Local Model Smoke `46989296311` остаётся привязан к code commit `f109b481a316a100f9a45b71236b4ab50716a294`; первые 9 шагов SUCCESS, сейчас выполняется `Exercise LocalLlamaServerProvider end to end`. Token-count results ещё не получены.
 - Чтобы не создавать лишние циклы CI при дальнейшей записи журналов, последующие docs-only commits будут помечаться `[skip ci]`.
+
+
+## Контрольная точка 0156 — 2026-12-03: точный token accounting подтверждён; стресс-тест выявил превышение контекста
+
+### Результаты настоящего Local Model Smoke
+- Local Model Smoke run `46989296311` на code commit `f109b481a316a100f9a45b71236b4ab50716a294` завершился SUCCESS. Все 14 основных шагов, включая `Exercise LocalLlamaServerProvider end to end`, packaged Windows desktop с настоящей Qwen3 и upload artifacts, завершились успешно.
+- Smoke artifact `15664961699` (`ivan-local-model-smoke-test`) скачан и разобран напрямую; JSON transcript содержит 39 измеренных production planning requests. Все 39/39 имеют `passed=true`.
+- Для 39 фактических outbound payload, измеренных llama.cpp v1.1.0 endpoint `/v1/chat/completions/input_tokens`: минимум 73 токена, медиана 458, максимум 847; минимальный остаток из контекста 2048 — 1201 токен. Максимум outbound сообщений — 24.
+- В transcript также найден no-inference стресс-тест `context_token_budget_oversized_message_probe`: сообщение пользователя длиной ровно 12 000 символов вместе с system prompt заняло 6021 токен при context size 2048. `inference_performed=false`: модель не запускалась на заведомо переполненном запросе. Проверка подтвердила, что per-message character cap 12 000 не защищает от превышения контекста.
+- Вывод: обычный 13-turn planning сценарий комфортно помещается в 2048 токенов, но один допустимый по character cap запрос может быть почти в 3 раза больше контекстного окна. Это доказанный риск, а не предположение. Автоматический silent truncation/потерю данных не вводить.
+
+### CI и состояние PR
+- На PR head `d09531e9c548e1511a1a1eaaab64b722feb328a9` завершились SUCCESS: Basic Checks `46989975885`, Windows Checks `46989975888`, Windows GUI Recording `46989975835`, Windows Package `46989975856`. Job-level read-back подтвердил completed/success для всех четырёх.
+- Windows Package включал build pinned llama.cpp CPU server, сборку приложения и Inno Setup installer, clean install/uninstall в чистой пользовательской директории.
+- Local Model Smoke `46989296311` отдельно завершился SUCCESS на `f109b481`; его job-level read-back подтвердил все 14 основных шагов.
+- PR #3 остаётся Draft/open, не merged. Его актуальный head на момент восстановления — `7235f55354a9a5f39ac236ecd5df95a5ef48c5a4`; этот более поздний commit содержит только документационную запись о статусе CI и помечен `[skip ci]`. Новые workflow runs на docs-only head не требуются.
+- Smoke artifact ID `15664961699`, размер 49,192 bytes; artifact доступен до 2027-03-02. GUI evidence artifact ID `15664831852`.
+
+### Следующий инженерный этап
+- До token-aware guard проверить и явно зафиксировать лимит генерации: pinned llama-server help сообщает `--n-predict` default `-1` (infinity), а приложение задаёт `--ctx-size 2048`, но не задаёт `--n-predict`. Значит одного input budget недостаточно: нужно зарезервировать место под ответ и установить явный output cap для локального запроса.
+- Проектировать local-only guard на основе точного `/v1/chat/completions/input_tokens`: сохранять активные system policies, исходный user anchor и последний user turn; удалять только самые старые необязательные части истории до попадания в input budget; считать payload тем же chat template и теми же параметрами, что и inference.
+- Если обязательные system + anchor + latest user сами превышают бюджет, не отправлять запрос и не обрезать молча; вернуть понятную ошибку с предложением сократить сообщение/начать новый чат. Raw transcript в UI/localStorage не удалять.
+- До выбора response reserve проверить, как llama.cpp трактует `max_tokens` в закреплённой версии, определить разумный предел ответа и покрыть это unit + real-Qwen3 tests. Не повышать 2048 вслепую.
+- Не включать SQLite, не менять UI/TTS/ASR и не трогать ASUS, PRIZORA или Android.
