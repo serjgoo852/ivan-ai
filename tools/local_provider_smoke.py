@@ -483,6 +483,54 @@ def main() -> int:
                 encoding="utf-8",
             )
 
+        # Repeat the complete unmodified production-path planning dialogue from a fresh
+        # Bridge twice more. The first run above remains the baseline; these repetitions
+        # measure run-to-run stability without prompt wrappers or sampling changes.
+        for repetition in range(2, 4):
+            repeat_bridge = IvanBridge(chat_provider=provider)
+            repeat_history: list[dict[str, str]] = []
+            for case in planning_cases:
+                repeat_history.append({"role": "user", "content": case["user"]})
+                repeat_result = repeat_bridge.chat(repeat_history)
+                repeat_answer = str(
+                    repeat_result.get("answer", repeat_result.get("error", ""))
+                ).strip()
+                repeat_normalized = repeat_answer.upper()
+                repeat_required = case.get("checks", [])
+                repeat_alternatives = case.get("any_checks", [])
+                repeat_passed = bool(repeat_result.get("ok")) and all(
+                    token in repeat_normalized for token in repeat_required
+                ) and all(
+                    any(token in repeat_normalized for token in group)
+                    for group in repeat_alternatives
+                )
+                transcript.append({
+                    "case": "ivan_bridge_natural_planning_repeatability",
+                    "repetition": repetition,
+                    "variant": case["name"],
+                    "messages": list(repeat_history),
+                    "assistant": repeat_answer,
+                    "expected_tokens": repeat_required,
+                    "expected_alternative_tokens": repeat_alternatives,
+                    "passed": repeat_passed,
+                })
+                print(
+                    f"IvanBridge planning repeat={repetition}, case={case['name']}: "
+                    f"{'PASS' if repeat_passed else 'MISMATCH'}; "
+                    f"answer={repeat_answer!r}"
+                )
+                args.transcript.parent.mkdir(parents=True, exist_ok=True)
+                args.transcript.write_text(
+                    json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                    encoding="utf-8",
+                )
+                if not repeat_passed:
+                    raise RuntimeError(
+                        f"Natural planning repeat {repetition}, case {case['name']} "
+                        f"failed: {repeat_answer!r}"
+                    )
+                repeat_history.append({"role": "assistant", "content": repeat_answer})
+
         # Exercise automatic language detection after a 30-message history.
         # The user changes language repeatedly without restarting the Bridge.
         multilingual_bridge = IvanBridge(chat_provider=provider)
