@@ -2512,3 +2512,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - После активации открываются веб-поиск и расширенные сетевые возможности в рамках лицензии.
 - Реализация должна использовать ограниченный allowlist официальных endpoint-ов, а не общий сетевой доступ. Список endpoint-ов и модель защиты ещё предстоит спроектировать.
 - Это согласованное продуктовое требование, не реализованная функция. Код и тесты не менялись.
+
+
+## 2026-12-02 — Windows Package #249: сборка и clean install/uninstall успешно завершены
+
+- Exact HEAD: `ede969eca6598e0f8d7aeeac92be9ed511266c97`. Basic Checks #801, Windows Checks #767, GUI Recording #203 и Windows Package #249 — SUCCESS.
+- Package #249 завершил сборку llama.cpp CPU server, приложения, DXGI probe, runtime bundle и Inno Setup installer. Clean-user install/uninstall — SUCCESS на GitHub-hosted Windows runner.
+- Setup artifact #`15612925120` скачан и проверен: ZIP integrity OK, SHA-256 `ebb2601176786c80935e08c94b28389507e0072b764b97cbdcffa7e6814f9f00`; внутри `IvanAI-Setup.exe` (31,306,536 bytes). Windows-folder artifact #`15612180657` опубликован, но ещё не скачан для независимой проверки.
+- Local Model Smoke #221 на предшествующем кодовом HEAD `fdf75e7b` — SUCCESS; Qwen3-1.7B deterministic checks 5/5, loopback/API-key/authenticated chat/shutdown — PASS. JSON transcript (265 records) проверен: основные сценарии прошли; одна расширенная thinking/recommended-sampling A/B запись провалила проверку сохранения бюджета после естественного обновления даты. Это диагностический провал, не основной gate; полное качество диалога не объявляется закрытым.
+- Commit `ede969ec` — только документация, поэтому smoke на `fdf75e7b` относится к тому же коду. Установка проверена только на CI runner, не на устройстве пользователя.
+- PR #3 остаётся Draft/open, без merge. SQLite rollout OFF, localStorage active; TTS/ASR и UI не менялись. Следующий шаг — проверить folder artifact и продолжить read-only аудит PR/диагностического результата. Не трогать ASUS, PRIZORA и Android.
