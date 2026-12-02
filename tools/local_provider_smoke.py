@@ -681,7 +681,7 @@ def main() -> int:
                 template_result = json.loads(response.read().decode("utf-8"))
             rendered_prompt = str(template_result.get("prompt", ""))
             contains_think_marker = "<think>" in rendered_prompt
-            empty_think_block = "<think>\\n\\n</think>" in rendered_prompt
+            empty_think_block = "<think>\n\n</think>" in rendered_prompt
             if mode["chat_template_kwargs"] == {"enable_thinking": True}:
                 expected_empty_think_block = False
             else:
