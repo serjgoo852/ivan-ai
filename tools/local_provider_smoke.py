@@ -412,6 +412,7 @@ def main() -> int:
                     "Город и бюджет не меняй. Назови город и новую дату."
                 ),
                 "checks": ["КАЗАНЬ", "18 ИЮЛЯ"],
+                "forbidden": ["15 ИЮЛЯ"],
                 "description": "update one fact while retaining the others",
             },
             {
@@ -425,6 +426,7 @@ def main() -> int:
                 "user": "Now answer in English in one short sentence: what city and date are we planning?",
                 "checks": ["KAZAN"],
                 "any_checks": [["JULY 18", "18 JULY"]],
+                "forbidden": ["JULY 15", "15 JULY"],
                 "description": "explicit English switch with retained context",
             },
             {
