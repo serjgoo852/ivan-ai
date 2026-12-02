@@ -2619,3 +2619,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Smoke сценарий с независимыми corrections date→budget→date и отрицательными assertions для старой даты находится в ветке, но ещё не проверен настоящей Qwen3. Следующий шаг — запуск всех основных workflows на integration/pr1-plus-ci-diagnostics и анализ нового transcript.
 - Notebook checkpoint 0150 commit 113959da40af6663ae7e1b1c3f5f45726a01e843.
 - PR #3 remains Draft/open, not merged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA or Android changes.
+
+
+## 2026-12-03 — Multi-correction production path passed Qwen3 and Windows CI
+
+- Basic Checks #46924468578 SUCCESS on commit ab006db83dda702c1a777aed77563a92d719f4db; complete unittest suite: 240 tests, OK (skipped=1). Python syntax and JS syntax checks passed.
+- Windows Checks #46924468353 SUCCESS; Windows Package #46924468320 SUCCESS; Windows GUI Recording #46924468522 SUCCESS — same commit.
+- Local Model Smoke #46923895572 SUCCESS on code/smoke commit bc434398a649a444420084a8278d6b0e650eedd1. All job steps, including real-Qwen3 packaged desktop recording and uploads, completed success. Artifacts: smoke report 15632056351; GUI evidence 15631956398.
+- Transcript confirmed production planning 10/10 baseline + 20/20 repeat turns PASS. Multi-correction turns passed in all 3 runs: update date to 18 July; change budget to 35,000; change date again to 20 July; English recall returned “Kazan, 20 July, 35 000 rubles.” Forbidden stale-date checks passed. Controlled correction 7/7, language/history isolation 27/27, multilingual long conversation 6/6, continuous conversation 4/4.
+- Residual diagnostic-only probes: state-summary extractor correctly captured facts but produced Russian values despite English-only format requirement (summary format fail 3/3; following EN answer pass 3/3). nonthinking_recommended_sampling had 2/110 mismatches returning stale July 15. Neither is the production path; production temperature remains 0.0. No sampling change.
+- Notebook checkpoint 0151 commit 4745ecadb1cb82620ca202f096609dcdfbb9703b.
+- PR #3 remains Draft/open, not merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA and Android untouched.
