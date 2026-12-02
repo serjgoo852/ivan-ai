@@ -110,13 +110,44 @@ class OpenAICompatibleChatProvider:
             raise ChatProviderError(
                 "ИИ ещё не настроен. Нужны адрес совместимого сервера и название модели."
             )
-        clean_messages = []
-        for item in messages[-24:]:
+        normalized_messages = []
+        for item in messages:
             role = item.get("role")
             content = item.get("content")
             if role not in ("system", "user", "assistant") or not isinstance(content, str):
                 continue
-            clean_messages.append({"role": role, "content": content[:12000]})
+            normalized_messages.append({"role": role, "content": content[:12000]})
+
+        # Keep the active system policy and the first user turn (which commonly
+        # contains the initial facts for a task) even when the rolling history
+        # exceeds the message window. The remaining slots go to the newest turns.
+        system_messages = [
+            item for item in normalized_messages if item["role"] == "system"
+        ]
+        conversation_messages = [
+            item for item in normalized_messages if item["role"] != "system"
+        ]
+        if len(system_messages) > 23:
+            system_messages = [system_messages[0], *system_messages[-22:]]
+        conversation_budget = max(0, 24 - len(system_messages))
+        recent_messages = (
+            conversation_messages[-conversation_budget:]
+            if conversation_budget else []
+        )
+        anchor_message = next(
+            (item for item in conversation_messages if item["role"] == "user"),
+            None,
+        )
+        if (
+            anchor_message is not None
+            and anchor_message not in recent_messages
+            and conversation_budget > 1
+        ):
+            recent_messages = [
+                anchor_message,
+                *conversation_messages[-(conversation_budget - 1):],
+            ]
+        clean_messages = [*system_messages, *recent_messages]
         if not clean_messages or clean_messages[-1]["role"] != "user":
             raise ChatProviderError("Не найдено последнее сообщение пользователя.")
         payload = json.dumps({
