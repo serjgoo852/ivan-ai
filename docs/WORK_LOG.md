@@ -2610,3 +2610,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Commits: 0b56900dd2a3782a3420e4b3b3982cb761024d8c и bc434398a649a444420084a8278d6b0e650eedd1; notebook checkpoint 0149 commit ca8018e32e0648fa5c46c8aa2c933c5e3fe70f27.
 - CI пока не стартовал/не виден для новых commits; результат smoke остаётся PENDING. Ранее завершённый run 46919900645 не включает эти изменения и не валидирует multi-correction patch.
 - PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## 2026-12-03 — Manual CI dispatch support and blocked UI trigger
+
+- В .github/workflows/ci.yml добавлен workflow_dispatch, чтобы Basic Checks можно было запускать на integration branch вручную; остальные основные workflows уже имеют такой trigger.
+- Попытка запустить Basic Checks через GitHub Actions UI не удалась: browser automation открыла workflow page, но после 132 шагов не смогла обнаружить Run workflow button. Dispatch не отправлен, run ID не получен. Никакой workflow не объявляется PASS на новом patch.
+- Smoke сценарий с независимыми corrections date→budget→date и отрицательными assertions для старой даты находится в ветке, но ещё не проверен настоящей Qwen3. Следующий шаг — запуск всех основных workflows на integration/pr1-plus-ci-diagnostics и анализ нового transcript.
+- Notebook checkpoint 0150 commit 113959da40af6663ae7e1b1c3f5f45726a01e843.
+- PR #3 remains Draft/open, not merged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA or Android changes.
