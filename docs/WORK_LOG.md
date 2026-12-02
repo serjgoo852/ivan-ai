@@ -2406,3 +2406,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - PR #3 remains open Draft, mergeable/clean; no reviews/comments. PR #1/#2 remain separate Draft. No merge.
 - Local Model Smoke #164 remains on earlier commit `1d9a74b`, not exact code SHA `9f23438`; do not claim exact-HEAD real Qwen3 validation. SQLite rollout OFF/localStorage active; TTS/ASR unavailable; no UI work.
 - Next: obtain Local Model Smoke on current code SHA when workflow dispatch or a code-trigger is available, then continue language-quality and voice-track validation. No install on user's PC. PRIZORA/Android/ASUS untouched.
+
+
+## 2026-12-02 — контрольная точка 0134: Package #184 и реальная проверка Qwen3
+
+- На PR #3 HEAD `4242b6e4adf46743d30814632f9d2197642473b6` все четыре gates SUCCESS: Basic Checks, Windows Checks, Windows Package #184 (`46785891591`), Windows GUI Recording. Package включал сборку llama.cpp CPU, приложения, DXGI probe, проверку runtime manifest/SHA-256, создание установщика и clean-user install/uninstall.
+- Package artifacts: Windows folder `15559931879` (26,460,363 bytes; SHA-256 `38905fb45d0a2c44b5427585e98527b20d92bf18999715d55dc8d93a1b9582b2`); Setup `15559472670` (21,933,744 bytes; SHA-256 `4f590e1fac8d8a5b6f893f3a2df2487224fcc7d6e9c55b940db734bf27e1770c`). Установка выполнялась только в CI.
+- Smoke report #164 и GUI artifact скачаны и проверены. Хотя smoke run SHA `1d9a74b` старше, compare до `9f23438` показал, что последующие code changes касались только CI fake-server diagnostics; production app/provider/runtime и `tools/local_provider_smoke.py` не менялись. Smoke therefore validates same app/provider code as current integration branch.
+- Qwen3-1.7B Q4_K_M: 5/5 deterministic Russian tasks; peak working set 1,932,378,112 bytes (~1.80 GiB), ~14.99 s for five tasks. Qwen3-0.6B baseline: 4/5; direction answer semantically correct, but failed exact prefix format (`РЕЗУЛЬТ` instead of `РЕЗУЛЬТАТ`).
+- Server loopback/API-key/shutdown tests SUCCESS; LocalLlamaServerProvider E2E SUCCESS; packaged desktop real-Qwen3 GUI SUCCESS (IvanBridge answer 42, clean app exit 0, child server stopped; H.264 1024x768, 11.92 s).
+- IvanBridge production prompt: four production-path variants 3/3 each; default prompt 3/3; continuous RU → EN → RU → recall «БЕРЁЗА» 4/4; separate two-turn memory recall SUCCESS.
+- Exploratory prompt/history matrix exposed model sensitivity: 10/19 variants returned 42 in all repetitions; 9/19 returned 32 in all repetitions. These are diagnostic variants, not acceptance gates. The concise production prompt currently selected by IvanBridge passed; next work should target longer natural conversation/context validation without expanding the system prompt prematurely.
+- SQLite remains disabled; localStorage remains active. TTS/ASR not connected; no UI changes. PRs remain Draft/open, no merge. No user-PC install; PRIZORA/Android/ASUS untouched.
+- Next: finish targeted production-prompt language/context tests, then proceed to voice work once dialogue reliability is established.
