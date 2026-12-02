@@ -2508,3 +2508,14 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Проверить точное число токенов у 12 000-char stress case.
 - Только после этих измерений спроектировать token-aware trimming и reserve для ответа. Не менять context size 2048 и не добавлять автоматическое удаление raw chat history на глаз.
 - PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI пока не начинать. ASUS, PRIZORA и Android не затрагивались.
+
+
+### Статусная поправка к checkpoint 0155 — 2026-12-03
+- Первоначальный Windows Package run `46989301609` (run #284 на commit f109) был отменён после журнальных коммитов, которые обновили PR head и автоматически запустили новый набор PR checks. Это не был тестовый отказ.
+- На текущем PR head `d09531e9c548e1511a1a1eaaab64b722feb328a9`:
+  - Basic Checks `46989975885`: SUCCESS.
+  - Windows Checks `46989975888`: SUCCESS.
+  - Windows GUI Recording `46989975835`: SUCCESS.
+  - Windows Package `46989975856`: IN PROGRESS, сборка pinned llama.cpp CPU server.
+- Local Model Smoke `46989296311` остаётся привязан к code commit `f109b481a316a100f9a45b71236b4ab50716a294`; первые 9 шагов SUCCESS, сейчас выполняется `Exercise LocalLlamaServerProvider end to end`. Token-count results ещё не получены.
+- Чтобы не создавать лишние циклы CI при дальнейшей записи журналов, последующие docs-only commits будут помечаться `[skip ci]`.
