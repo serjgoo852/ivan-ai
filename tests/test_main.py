@@ -477,6 +477,39 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertIn('"Замени дату поездки на 20 июля."', prepared[0]["content"])
         self.assertNotIn("18 июля", prepared[0]["content"])
 
+    def test_multiple_independent_corrections_remain_authoritative(self):
+        provider = Mock()
+        provider.complete.return_value = "Kazan, July 20, budget 35,000 rubles."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "ПРИНЯТО"},
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет сохрани."},
+            {"role": "assistant", "content": "Казань, 18 июля, 30 000 рублей."},
+            {"role": "user", "content": "Измени только бюджет поездки на 35 000 рублей. Город и дата прежние."},
+            {"role": "assistant", "content": "Бюджет — 35 000 рублей."},
+            {"role": "user", "content": "Замени дату поездки на 20 июля. Город и бюджет не меняй."},
+            {"role": "assistant", "content": "Казань, 20 июля, 35 000 рублей."},
+            {"role": "user", "content": "Answer in English: what are the current city, date, and budget?"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        system_prompt = prepared[0]["content"]
+        self.assertIn("Измени только дату поездки на 18 июля.", system_prompt)
+        self.assertIn("Измени только бюджет поездки на 35 000 рублей.", system_prompt)
+        self.assertIn("Замени дату поездки на 20 июля.", system_prompt)
+        self.assertIn("Authoritative corrected date value: July 20 (20 июля).", system_prompt)
+        self.assertIn("latest value explicitly supplied by the user", system_prompt)
+        self.assertEqual(prepared[1:-1], messages[:-1])
+        self.assertEqual(
+            prepared[-1]["content"],
+            messages[-1]["content"] + "\n\n[Reply only in English.]",
+        )
+        self.assertEqual(messages[-1]["content"], "Answer in English: what are the current city, date, and budget?")
+
     def test_correction_policy_is_not_added_without_prior_correction(self):
         provider = Mock()
         provider.complete.return_value = "42"
