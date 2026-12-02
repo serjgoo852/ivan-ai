@@ -2383,3 +2383,13 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Последний code/test/smoke HEAD после документации — commit `318afe72f15cdb1d1904d1b41e292a05d2b8a3f1` (ветка `integration/pr1-plus-ci-diagnostics`). Smoke script commits: `e31d71cd`, `fd575272`; test expectation update: `318afe72`.
 - Попытка получить CI runs, привязанные к новым code commits, пока возвращает пустые списки; нет ни PASS, ни FAILURE для нового patch. Предыдущий smoke SUCCESS относится только к старому commit `b1f3a8f`. Не выдавать его за проверку нового multi-correction implementation. Требуется добиться запуска/получить актуальные runs и проверить artifact/transcript.
 - PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0149 — 2026-12-03: smoke проверяет отсутствие устаревшей даты
+
+- В production-path Qwen3 smoke добавлена отрицательная проверка superseded date: после обновления 15→18 июля ответ не должен содержать 15 июля; после последующего обновления 18→20 июля финальный ответ не должен содержать 15 июля. Положительные проверки города, актуальной даты и бюджета остаются обязательными.
+- Проверка forbidden tokens включена одинаково в baseline и два повторных planning прохода; список forbidden tokens сохраняется в transcript для аудита. Это закрывает слабость прежних assertions, которые проверяли наличие новой даты, но не запрещали одновременное упоминание старой как текущей.
+- Последние smoke script commits: `0b56900d` (negative assertion for final date) и `bc434398` (negative assertions for intermediate updated-date turns). CI на этих изменениях ещё не получен.
+- Новый acceptance сценарий: initial facts Kazan / July 15 / 30,000; corrections date→July 18, budget→35,000, date→July 20; финальный EN recall обязан содержать Kazan / July 20 / 35,000 и не содержать July 15. Baseline + два повторения.
+- GitHub Actions API пока не показывает runs, привязанные к новым commits, хотя workflow local-model-smoke-test имеет push trigger для `tools/local_provider_smoke.py`, `app/**` и `tests/**`. Не подменять отсутствие run зелёным статусом; дальнейший шаг — получить фактический запуск и transcript.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
