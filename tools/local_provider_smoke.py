@@ -501,22 +501,22 @@ def main() -> int:
             {
                 "name": "automatic_german_after_english",
                 "user": "Welche Stadt und welches Datum haben wir für die Reise festgelegt?",
-                "checks": ["KASAN", "KAZAN"],
-                "any_checks": [["18", "JULI"]],
+                "checks": [],
+                "any_checks": [["KASAN", "KAZAN"], ["18"], ["JULI"]],
                 "language": "Reply in German.",
             },
             {
                 "name": "automatic_french_after_german",
                 "user": "Rappelle-moi la ville et la date de notre voyage, s'il te plaît.",
-                "checks": ["KAZAN"],
-                "any_checks": [["18", "JUILLET"]],
+                "checks": [],
+                "any_checks": [["KAZAN"], ["18"], ["JUILLET"]],
                 "language": "Reply in French.",
             },
             {
                 "name": "automatic_spanish_after_french",
                 "user": "¿Qué ciudad y qué fecha habíamos elegido para el viaje?",
-                "checks": ["KAZAN", "KAZÁN"],
-                "any_checks": [["18", "JULIO"]],
+                "checks": [],
+                "any_checks": [["KAZAN", "KAZÁN"], ["18"], ["JULIO"]],
                 "language": "Reply in Spanish.",
             },
             {
