@@ -729,7 +729,7 @@ def main() -> int:
             ]
             raw_summary = provider.complete(summary_messages)
             summary_object = None
-            summary_match = re.search(r"\\{.*\\}", raw_summary, re.DOTALL)
+            summary_match = re.search(r"\{.*\}", raw_summary, re.DOTALL)
             if summary_match:
                 try:
                     candidate = json.loads(summary_match.group(0))
@@ -797,7 +797,7 @@ def main() -> int:
                 )
             args.transcript.parent.mkdir(parents=True, exist_ok=True)
             args.transcript.write_text(
-                json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
 
