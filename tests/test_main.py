@@ -474,8 +474,9 @@ class DesktopLifecycleTests(unittest.TestCase):
 
         self.assertTrue(result["ok"])
         prepared = provider.complete.call_args.args[0]
+        self.assertIn('"Измени дату поездки на 18 июля."', prepared[0]["content"])
         self.assertIn('"Замени дату поездки на 20 июля."', prepared[0]["content"])
-        self.assertNotIn("18 июля", prepared[0]["content"])
+        self.assertIn("Authoritative corrected date value: July 20 (20 июля).", prepared[0]["content"])
 
     def test_multiple_independent_corrections_remain_authoritative(self):
         provider = Mock()
