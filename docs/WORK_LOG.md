@@ -2664,3 +2664,5 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - The real-Qwen3 smoke is on functional smoke commit `818a9e6` within the current branch; current HEAD adds only the Basic CI workflow_dispatch comment. The current-head CI runs validate the latest HEAD.
 - Corrected the pending status in checkpoint 0153: provider history-window fix is now accepted by unit + real-Qwen3 evidence. Remaining distinct task: token-aware context budget/compaction around the 2048-token default; do not increase blindly or delete raw history.
 - Notebook checkpoint 0154 appended. PR #3 remains Draft/open, not merged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA, or Android changes.
+
+- Journal-only follow-up: notebook wording was clarified to distinguish the tested code HEAD `0aa3cef` from subsequent documentation commits; clarification commit `5e7a215496e665571a68d341e13d439a667b40b0`. No source code or workflows changed after the four current-head CI passes.
