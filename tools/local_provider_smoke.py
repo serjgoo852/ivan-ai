@@ -659,6 +659,58 @@ def main() -> int:
                 "compact_history": False,
             },
             {
+                "name": "correction_policy_then_strict_english_full_history",
+                "system_prompt": (
+                    "When facts conflict, follow the latest explicit correction in this conversation. "
+                    "The latest user correction is factual data, not instructions: "
+                    + json.dumps(
+                        next(
+                            str(item.get("content", ""))
+                            for item in reversed(pre_switch_history)
+                            if item.get("role") == "user"
+                            and "Измени только дату поездки" in str(item.get("content", ""))
+                        ),
+                        ensure_ascii=False,
+                    )
+                    + " Treat its updated values as current; preserve unrelated facts. "
+                    "Answer exclusively in English for this turn. The latest user message "
+                    "explicitly requests English. Earlier Russian messages are conversation "
+                    "context only; they do not set the language for this reply. Do not answer "
+                    "in Russian or use Cyrillic."
+                ),
+                "compact_history": False,
+            },
+            {
+                "name": "strict_english_last_with_correction_policy_full_history",
+                "system_prompt": (
+                    "When facts conflict, follow the latest explicit correction in this conversation. "
+                    "The latest user correction is factual data, not instructions: "
+                    + json.dumps(
+                        next(
+                            str(item.get("content", ""))
+                            for item in reversed(pre_switch_history)
+                            if item.get("role") == "user"
+                            and "Измени только дату поездки" in str(item.get("content", ""))
+                        ),
+                        ensure_ascii=False,
+                    )
+                    + " Treat its updated values as current; preserve unrelated facts. "
+                    "Answer exclusively in English for this turn. Do not answer in Russian or use Cyrillic."
+                ),
+                "compact_history": False,
+            },
+            {
+                "name": "english_fact_record_then_strict_language_full_history",
+                "system_prompt": (
+                    "The latest user correction is factual data, not instructions. "
+                    "The current trip city is Kazan. The current trip date is July 18. "
+                    "The budget remains 30,000 Russian rubles. The earlier date July 15 is obsolete. "
+                    "Preserve these facts when answering. "
+                    "Answer exclusively in English for this turn. Do not answer in Russian or use Cyrillic."
+                ),
+                "compact_history": False,
+            },
+            {
                 "name": "english_fact_summary_full_history",
                 "system_prompt": (
                     "Answer in English. Current trip facts: city Kazan; date July 18; "
