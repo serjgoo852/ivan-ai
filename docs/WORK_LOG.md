@@ -2640,3 +2640,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - This creates a credible long-conversation overflow risk because raw history, all correction messages, and system instructions grow together. Not yet reproduced; no claim that server silently truncates. Ten-turn production multi-correction scenario passed.
 - Next: quantify prompt token counts through llama.cpp tokenize/apply-template endpoints and test behavior above 2048, then design bounded compaction preserving latest per-fact values and raw transcript. Do not increase context blindly; real-model CI peak working set for 1.7B is ~1.93 GB and target hardware is RAM-constrained.
 - Notebook checkpoint 0152 commit da1110719529b22012f5573eaab450325991a2e5. PR #3 remains Draft/open, not merged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA or Android changes.
+
+
+## 2026-12-03 — Found provider-level 24-message truncation dropping system policy
+
+- Correction to prior read-only audit: UI and Bridge pass full history, but OpenAICompatibleChatProvider.complete then used messages[-24:]. Once the list exceeded 24 entries, the first active system prompt was dropped; initial user facts could also disappear. Each message was separately sliced to 12,000 characters.
+- Fixed bounded selection: preserve system messages first, pin the first user message as an anchor if outside the recent window, and fill remaining slots with newest conversation messages. Maximum remains 24; raw transcript is not deleted.
+- Added provider unit test with 27 incoming messages; verifies 24 outgoing, active system policy retained, initial facts retained exactly once, latest user turn remains last.
+- Extended Qwen3 planning smoke to 13 turns, intentionally crossing the provider's 24-message limit, then verifying city/date/budget in RU and EN with stale-date rejection.
+- Commits: 5c531554ba256e3c30571bdd4d89dd5ef3927252 (provider), 36762345f917d536fe7c12a3d506b4c0e3059726 (test), 818a9e6be5958bc6fce1f9e8a66f1d007005d724 (real-model smoke).
+- CI for this second fix is pending. Previous 240-test and Qwen3 success runs do not include it. Need wait for new Basic/Windows/package/GUI and Local Model Smoke results before accepting.
+- Notebook checkpoint 0153 commit a0bb960c26c7073bdd50f87f6196b6640e3f79f1.
