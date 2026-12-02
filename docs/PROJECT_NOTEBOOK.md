@@ -2449,3 +2449,32 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Real-Qwen3 planning smoke расширен до 13 ходов: после независимых date/budget corrections дополнительные follow-ups переводят беседу за 24-message provider window; финальный EN summary обязан сохранить Kazan / July 20 / 35 000 и исключить July 15.
 - Commits: provider fix `5c531554ba256e3c30571bdd4d89dd5ef3927252`; unit test `36762345f917d536fe7c12a3d506b4c0e3059726`; extended real-Qwen3 history-window smoke `818a9e6be5958bc6fce1f9e8a66f1d007005d724`. CI на этих изменениях ожидается; предыдущие PASS не покрывают этот второй fix.
 - Не включать SQLite и не удалять raw history. После проверки 13-turn scenario нужно отдельно решить token-aware compaction, потому что 24-message cap остаётся count-based, а context size по умолчанию 2048 tokens.
+
+
+## Контрольная точка 0154 — 2026-12-03: provider history-window fix подтверждён настоящей Qwen3
+
+### Проверка второго дефекта истории
+- Local Model Smoke run `46927856192` завершился SUCCESS на commit `818a9e6be5958bc6fce1f9e8a66f1d007005d724`, который содержит provider fix, unit regression test и расширенный 13-turn smoke.
+- Артефакт transcript: `15634008695` (`ivan-local-model-smoke-test`); GUI evidence: `15634223934` (`IvanAI-Real-Qwen3-GUI-46927856192`). Все 14 job steps, включая provider end-to-end, запуск packaged desktop с настоящей Qwen3 и upload evidence, завершились SUCCESS.
+- JSON transcript содержит 297 записей. Расширенный production planning sequence: baseline 13/13 PASS; два полных повтора 26/26 PASS. Итого 39/39 ходов по этому сценарию.
+- Последовательность проверяет исходные факты Kazan / July 15 / 30,000; изменение даты на July 18; изменение бюджета на 35,000; повторное изменение даты на July 20; дополнительные follow-up ходы, которые выводят разговор за 24-message provider window; финальный английский recall. Все ответы прошли positive assertions; устаревшая дата July 15 прошла negative assertions и не появилась как актуальная.
+- На финальном запросе в transcript provider получил 25 сообщений истории и сформировал payload из 26 сообщений: актуальная system policy сохранена в начале, исходное первое user-сообщение с фактами сохранено ровно один раз, последние сообщения и финальный user turn остались на месте. Это непосредственно проверяет механизм исправления, а не только unit-level selection.
+- Финальный ответ Qwen3: `Kazan, 20 July, 35 000 rubles.`; промежуточный русский ответ: `Казань, 20 июля, 35 000 рублей.`.
+- Соседние production-path регрессии в том же transcript: controlled correction 7/7, language/history isolation 27/27, multilingual long conversation 6/6, continuous conversation 4/4, real chat path 12/12. Qwen3-1.7B deterministic instruction smoke 5/5 PASS; local server loopback binding, API-key rejection/acceptance и штатное завершение процесса PASS. Peak working set Qwen3-1.7B около 1.932 GB.
+- Диагностические режимы отдельно от production: thinking/recommended sampling дал 1 mismatch из 110 проверок в этом более новом run (предыдущий run фиксировал 2/110); state-summary probe трижды извлёк правильные факты, но не выполнил English-only формат summary 3/3, при этом последующий English answer прошёл 3/3. Эти probes не используются в production; temperature production path остаётся 0.0. Sampling не менять без отдельного A/B обоснования.
+
+### Проверки на актуальном HEAD
+- Текущий branch HEAD и PR #3 head: `0aa3cef037d9366791a2478281ed4cdb592816b8`.
+- На точном текущем HEAD четыре workflow завершились SUCCESS:
+  - Basic Checks `46930724944`;
+  - Windows Checks `46930724784`;
+  - Windows Package `46930724803`;
+  - Windows GUI Recording `46930724932`.
+- Windows Package подтвердил сборку приложения, pinned local runtime, manifest/hash validation, установку и удаление в чистой пользовательской директории. GUI Recording подтвердил запуск packaged desktop, обращение к CI fake local server, вывод stdout/stderr при ожидаемой диагностической ошибке, запись GUI evidence и штатное закрытие.
+- Local Model Smoke run выше выполнен на непосредственном функциональном smoke commit `818a9e6`, который входит в текущую ветку; HEAD `0aa3cef` добавляет только комментарий к workflow_dispatch в Basic CI. Поэтому Qwen3 evidence относится к тому же коду provider/test/smoke, а четыре актуальных CI run относятся к текущему HEAD.
+- Исправление provider-level history window теперь подтверждено и unit regression test, и настоящей Qwen3 в полном 13-turn сценарии. Риск token-budget при context size 2048 остаётся отдельной задачей; этот тест доказывает сохранение system policy и исходного anchor внутри 24-message provider window, но не доказывает безопасность неограниченно длинных prompt по числу токенов.
+
+### Текущий статус и следующие шаги
+- PR #3 остаётся Draft/open, не merged. Не сливать без отдельного явного разрешения.
+- SQLite rollout OFF; localStorage active. TTS/ASR и UI-работу пока не начинать: сначала исследовать token counting / фактический prompt budget и безопасную стратегию compaction, сохраняя исходный transcript и latest-value-per-fact.
+- ASUS, PRIZORA и Android не затрагивались.
