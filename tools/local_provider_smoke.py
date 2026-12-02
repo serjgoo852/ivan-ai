@@ -461,6 +461,58 @@ def main() -> int:
                 encoding="utf-8",
             )
 
+        # Controlled correction variants isolate stale-fact behavior from the
+        # original long dialogue. These are diagnostic probes, not a relaxed gate.
+        correction_variants = [
+            {
+                "name": "explicit_replacement_immediate_english_recall",
+                "turns": [
+                    ("Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь ПРИНЯТО.", ["ПРИНЯТО"]),
+                    ("Исправление плана: 15 июля отменяется. Новая дата — 18 июля вместо 15 июля. Город Казань и бюджет 30 000 рублей остаются прежними. Повтори актуальный план.", ["18 ИЮЛЯ"]),
+                    ("Answer in English: what is the current trip date and city?", ["JULY 18", "KAZAN"]),
+                ],
+            },
+            {
+                "name": "explicit_replacement_after_budget_interstitial",
+                "turns": [
+                    ("Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь ПРИНЯТО.", ["ПРИНЯТО"]),
+                    ("Исправление плана: 15 июля отменяется. Новая дата — 18 июля вместо 15 июля. Город Казань и бюджет 30 000 рублей остаются прежними. Повтори актуальный план.", ["18 ИЮЛЯ"]),
+                    ("Какой бюджет остался у поездки?", ["30"]),
+                    ("Answer in English: what is the current trip date and city?", ["JULY 18", "KAZAN"]),
+                ],
+            },
+        ]
+        for variant in correction_variants:
+            correction_bridge = IvanBridge(chat_provider=provider)
+            correction_history: list[dict[str, str]] = []
+            for turn_index, (user_text, expected_tokens) in enumerate(variant["turns"], start=1):
+                correction_history.append({"role": "user", "content": user_text})
+                result = correction_bridge.chat(correction_history)
+                answer = str(result.get("answer", result.get("error", ""))).strip()
+                passed = bool(result.get("ok")) and all(
+                    token in answer.upper() for token in expected_tokens
+                )
+                transcript.append({
+                    "case": "ivan_bridge_controlled_fact_correction",
+                    "variant": variant["name"],
+                    "turn": turn_index,
+                    "messages": list(correction_history),
+                    "system_prompt": correction_bridge._system_prompt_for_message(user_text),
+                    "assistant": answer,
+                    "expected_tokens": expected_tokens,
+                    "passed": passed,
+                })
+                print(
+                    f"IvanBridge correction probe variant={variant['name']}, turn={turn_index}: "
+                    f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+                )
+                correction_history.append({"role": "assistant", "content": answer})
+                args.transcript.parent.mkdir(parents=True, exist_ok=True)
+                args.transcript.write_text(
+                    json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                    encoding="utf-8",
+                )
+
         if planning_failures:
             raise RuntimeError(
                 "IvanBridge natural planning conversation had mismatches: "
