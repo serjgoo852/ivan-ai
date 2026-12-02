@@ -434,6 +434,32 @@ def main() -> int:
                 "any_checks": [["30", "ТРИДЦАТЬ"]],
                 "description": "return to Russian and summarize all corrected facts",
             },
+            {
+                "name": "planning_update_budget_after_date",
+                "user": (
+                    "Измени только бюджет поездки на 35 000 рублей. "
+                    "Город и дату 18 июля не меняй. Назови все три актуальных факта."
+                ),
+                "checks": ["КАЗАНЬ", "18 ИЮЛЯ", "35 000"],
+                "description": "update budget without losing the prior date correction",
+            },
+            {
+                "name": "planning_update_date_after_budget",
+                "user": (
+                    "Теперь перенеси дату поездки на 20 июля. "
+                    "Город и бюджет 35 000 рублей оставь прежними. Назови актуальный план."
+                ),
+                "checks": ["КАЗАНЬ", "20 ИЮЛЯ", "35 000"],
+                "description": "update date again while retaining the independent budget correction",
+            },
+            {
+                "name": "planning_english_recall_after_multiple_corrections",
+                "user": (
+                    "Answer in English: what are the current city, date, and budget?"
+                ),
+                "checks": ["KAZAN", "JULY 20", "35,000"],
+                "description": "verify all independent corrections after language switch",
+            },
         ]
         planning_failures: list[str] = []
         for case in planning_cases:
