@@ -2290,3 +2290,5 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Commit `ede969ec` менял только документацию; поэтому Local Model Smoke #221 на `fdf75e7b` относится к тому же production-коду, но не запускался повторно на документальном commit.
 - PR #3 остаётся Draft/open; не сливать без прямого разрешения. SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`), localStorage active; TTS/ASR не подключены. UI не менять до закрытия качества диалога. Не устанавливать приложение на ПК пользователя/ASUS. PRIZORA и Android не затрагивать.
 - Следующий шаг: отдельно проверить Windows-folder artifact и провести read-only аудит PR #3, особенно границ production/runtime changes и CI diagnostics. Затем продолжить анализ единственного диагностического A/B провала, не меняя production prompt/model settings и не ослабляя критерии. Любой эксперимент сначала обосновать и ограничить тестовым кодом.
+
+- Дополнительная независимая проверка Windows-folder artifact #`15612180657`: архив `IvanAI-Windows-folder-ede969ec.zip` скачан, `unzip -t` завершился без ошибок; SHA-256 `b6777689ff5de7ff19afb9ea9f2b90ac0282d7505f39d286170bac873521141f`.
