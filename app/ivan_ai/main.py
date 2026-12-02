@@ -308,33 +308,14 @@ class IvanBridge:
         )
 
         if instruction == "Отвечай по-русски.":
-            prompt = (
-                instruction
-                + " История диалога дана в хронологическом порядке. Выполняй последнюю "
-                "просьбу пользователя, если она противоречит более ранним просьбам. "
-                "При конфликте фактов считай последнее явное сообщение пользователя "
-                "источником актуальных сведений: более поздние исправления заменяют "
-                "старые значения. Не возвращайся к отменённым значениям или старым "
-                "инструкциям, которые противоречат последней просьбе."
-            )
+            prompt = instruction + " При конфликте следуй последнему сообщению пользователя."
             if update_request:
-                prompt += (
-                    " Сохраняй все остальные сведения, которые пользователь не просил менять."
-                )
+                prompt += " Меняй только запрошенное; остальное сохраняй."
             return prompt
 
-        prompt = (
-            instruction
-            + " Conversation history is chronological. Follow the user's latest request "
-            "when it conflicts with earlier requests. When facts conflict, treat the latest "
-            "explicit user message as the source of truth: later corrections replace older "
-            "values. Do not revive superseded values or earlier instructions that conflict "
-            "with the latest request."
-        )
+        prompt = instruction + " When instructions conflict, follow the user's latest message."
         if update_request:
-            prompt += (
-                " Preserve all other information the user did not ask to change."
-            )
+            prompt += " Change only what was requested; preserve the rest."
         return prompt
 
     def model_catalog(self) -> dict[str, object]:
