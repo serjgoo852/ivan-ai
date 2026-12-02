@@ -75,6 +75,50 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 45.0)
 
     @patch("urllib.request.urlopen")
+    def test_history_window_preserves_system_policy_initial_facts_and_latest_turn(self, urlopen):
+        body = {"choices": [{"message": {"content": "Kazan, July 20."}}]}
+        response = io.BytesIO(json.dumps(body).encode("utf-8"))
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        urlopen.return_value = response
+        provider = OpenAICompatibleChatProvider(environ={
+            "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+            "IVAN_AI_MODEL": "local-model",
+        }, temperature=0.0)
+        messages = [
+            {"role": "system", "content": "ACTIVE POLICY: latest correction wins."},
+            {"role": "user", "content": "INITIAL FACTS: Kazan, July 15, budget 30,000."},
+        ]
+        for index in range(12):
+            messages.extend([
+                {"role": "user", "content": f"Follow-up question {index}: retain the trip facts."},
+                {"role": "assistant", "content": f"Follow-up answer {index}."},
+            ])
+        messages.append({"role": "user", "content": "LATEST QUERY: report current city and date."})
+
+        self.assertEqual(provider.complete(messages), "Kazan, July 20.")
+        payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        prepared = payload["messages"]
+        self.assertEqual(len(prepared), 24)
+        self.assertEqual(prepared[0], {
+            "role": "system",
+            "content": "ACTIVE POLICY: latest correction wins.",
+        })
+        self.assertEqual(prepared[1], {
+            "role": "user",
+            "content": "INITIAL FACTS: Kazan, July 15, budget 30,000.",
+        })
+        self.assertEqual(prepared[-1], {
+            "role": "user",
+            "content": "LATEST QUERY: report current city and date.",
+        })
+        self.assertEqual(
+            sum(item["content"] == "INITIAL FACTS: Kazan, July 15, budget 30,000."
+                for item in prepared),
+            1,
+        )
+
+    @patch("urllib.request.urlopen")
     def test_openai_compatible_temperature_can_be_set_to_deterministic(self, urlopen):
         body = {"choices": [{"message": {"content": "42"}}]}
         response = io.BytesIO(json.dumps(body).encode("utf-8"))
