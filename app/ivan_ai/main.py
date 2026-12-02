@@ -292,31 +292,34 @@ class IvanBridge:
             _write_diagnostic(f"Chat history restore failed: {type(exc).__name__}.")
             return {"ok": False, "error": "Не удалось восстановить историю из резервной копии."}
 
-    def _system_prompt_for_message(self, message: str) -> str:
-        """Return language guidance and stable chronological-precedence rules."""
-        if self._custom_system_prompt:
-            return self._custom_system_prompt
-
-        instruction = _language_instruction_for_message(message)
+    @staticmethod
+    def _is_context_update_request(message: str) -> bool:
         normalized = str(message or "").casefold()
-        update_request = re.search(
+        return bool(re.search(
             r"\b(?:измени|изменить|обнови|обновить|замени|заменить|исправь|исправить|"
             r"исправлен\w*|перенеси|перенести)\b|\bвместо\b|"
             r"\b(?:update|updated|change|changed|replace|replaced|correct|correction|instead)\b|"
             r"\bnew\s+(?:date|value|version|address|budget)\b",
             normalized,
-        )
+        ))
 
-        # Keep ordinary turns minimal: real Qwen3 regresses on arithmetic when
-        # chronology policy is appended to every system message. Add precedence
-        # guidance only when the latest user turn explicitly requests a change.
-        if not update_request:
+    def _system_prompt_for_message(
+        self, message: str, *, prior_correction: bool = False
+    ) -> str:
+        """Keep correction precedence active for the remainder of this conversation."""
+        if self._custom_system_prompt:
+            return self._custom_system_prompt
+
+        instruction = _language_instruction_for_message(message)
+        if not prior_correction and not self._is_context_update_request(message):
+            # Keep ordinary turns minimal: real Qwen3 regresses on arithmetic
+            # when chronology guidance is added to unrelated conversations.
             return instruction
 
         if instruction == "Отвечай по-русски.":
-            return instruction + " При конфликте следуй последнему сообщению пользователя. Меняй только запрошенное; остальное сохраняй."
+            return instruction + " При конфликте фактов следуй последнему явному исправлению в этой беседе. Остальное сохраняй."
 
-        return instruction + " When instructions conflict, follow the user's latest message. Change only what was requested; preserve the rest."
+        return instruction + " When facts conflict, follow the latest explicit correction in this conversation. Preserve unrelated facts."
 
     def model_catalog(self) -> dict[str, object]:
         return self.model_manager.catalog()
@@ -427,9 +430,17 @@ class IvanBridge:
                 # OpenAI-compatible chat templates expect system policy before
                 # conversation history; placing it between assistant and user turns
                 # can distort local model interpretation of the preceding exchange.
+                prior_correction = any(
+                    isinstance(item, dict)
+                    and item.get("role") == "user"
+                    and self._is_context_update_request(str(item.get("content", "")))
+                    for item in prepared_messages[:last_user_index]
+                )
                 prepared_messages.insert(0, {
                     "role": "system",
-                    "content": self._system_prompt_for_message(last_user_message),
+                    "content": self._system_prompt_for_message(
+                        last_user_message, prior_correction=prior_correction
+                    ),
                 })
             answer = self.chat_provider.complete(prepared_messages)
             expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()

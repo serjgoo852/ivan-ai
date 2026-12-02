@@ -296,6 +296,39 @@ class DesktopLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(english_prompt, "Answer in English. When instructions conflict, follow the user's latest message. Change only what was requested; preserve the rest.")
 
+    def test_correction_policy_persists_after_followup_and_language_switch(self):
+        provider = Mock()
+        provider.complete.return_value = "Kazan, 18 July."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Запомни поездку: Казань, 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "ПРИНЯТО"},
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет сохрани."},
+            {"role": "assistant", "content": "Казань, 18 июля, 30 000 рублей."},
+            {"role": "user", "content": "Now answer in English: what is the current trip date and city?"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        self.assertEqual(prepared[0]["role"], "system")
+        self.assertEqual(
+            prepared[0]["content"],
+            "Answer in English. When facts conflict, follow the latest explicit correction in this conversation. Preserve unrelated facts.",
+        )
+        self.assertEqual(prepared[1:], messages)
+
+    def test_correction_policy_is_not_added_without_prior_correction(self):
+        provider = Mock()
+        provider.complete.return_value = "42"
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        bridge.chat([
+            {"role": "user", "content": "What is 17 + 25? Reply with only the number."}
+        ])
+        prepared = provider.complete.call_args.args[0]
+        self.assertEqual(prepared[0]["content"], "Answer in English.")
+
     def test_non_update_messages_do_not_receive_chronology_policy(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
         for message, expected in (
