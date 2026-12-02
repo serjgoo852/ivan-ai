@@ -450,8 +450,15 @@ class LocalLlamaServerProvider:
     def status(self) -> ProviderStatus:
         with self._lock:
             running = self._process is not None and self._process.poll() is None
+            ready = running and self._chat_provider is not None
+            if ready:
+                detail = "Локальная модель запущена"
+            elif running:
+                detail = "Локальный движок запущен, но ещё не готов"
+            else:
+                detail = "Локальная модель ещё не запущена"
             return ProviderStatus(
                 name="llama.cpp",
-                available=running,
-                detail="Локальная модель запущена" if running else "Локальная модель ещё не запущена",
+                available=ready,
+                detail=detail,
             )
