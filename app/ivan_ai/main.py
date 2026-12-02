@@ -474,7 +474,7 @@ class IvanBridge:
         )
         authoritative_fact = (
             (" Актуальное исправленное значение даты: " if instruction == "Отвечай по-русски."
-             else " Authoritative corrected date value: ") + date_match.group(1)
+             else " Authoritative corrected date value: ") + date_match.group(1) + "."
             if date_match else ""
         )
         correction_data = (
