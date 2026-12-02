@@ -85,6 +85,28 @@ def _detect_language_code(message: str) -> str | None:
         except (ValueError, TypeError):
             pass
 
+    # A small deterministic fallback keeps Basic Checks and offline builds
+    # useful when the optional statistical classifier is not installed.
+    tokens = set(re.findall(r"[^\W\d_]+", text.casefold(), flags=re.UNICODE))
+    latin_markers = {
+        "en": {"hello", "again", "what", "is", "the", "and", "you", "we", "today", "please", "answer", "good", "morning", "how", "are", "do", "for", "trip", "city", "date", "did", "choose"},
+        "de": {"guten", "morgen", "wie", "geht", "dir", "heute", "ich", "möchte", "reise", "und", "das", "der", "die", "ist", "wir", "über", "unsere", "sprechen"},
+        "fr": {"bonjour", "comment", "allez", "vous", "aujourd", "hui", "je", "voudrais", "parler", "notre", "voyage", "merci", "est", "une", "et", "la", "le", "les"},
+        "es": {"buenos", "días", "como", "cómo", "estás", "hoy", "quiero", "viaje", "nuestro", "que", "qué", "para", "gracias", "ciudad", "fecha", "elegido"},
+        "it": {"buongiorno", "come", "stai", "oggi", "vorrei", "viaggio", "grazie", "che", "per", "il", "nostro", "parlare"},
+        "pl": {"dzień", "dobry", "jak", "dzisiaj", "masz", "chciałbym", "porozmawiać", "naszej", "podróży", "jest", "nasz"},
+        "pt": {"bom", "dia", "como", "você", "hoje", "quero", "viagem", "nosso", "obrigado", "para", "com"},
+    }
+    scores = {
+        language: len(tokens.intersection(markers))
+        for language, markers in latin_markers.items()
+    }
+    ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+    if ranked and ranked[0][1] >= 2 and (
+        len(ranked) == 1 or ranked[0][1] > ranked[1][1]
+    ):
+        return ranked[0][0]
+
     # Script-based fallback keeps non-Latin languages usable if the classifier
     # cannot be imported in a constrained or diagnostic environment.
     scripts = (
