@@ -2579,3 +2579,15 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - По пути правки обнаружен и исправлен временный escaping regression в строковом guard для Windows path separator; итоговый commit `17b9b99ff836e0459f1aa9841eb5a4bd3f5e3b5c` восстановил исходную проверку. Diff этого последнего коммита затрагивает только строку guard; bilingual date change находится в предыдущем коммите.
 - На момент записи GUI Recording #228 / run `46919566520` — pending; остальные CI результаты и real-Qwen3 повтор после bilingual change ещё не подтверждены. Исправление не считать принятым до Basic Checks и Local Model Smoke, включая повторные natural-planning диалоги.
 - PR #3 остаётся Draft/open, не merged. SQLite rollout OFF; localStorage active. TTS/ASR/UI не начинать до надёжного quality gate. Не устанавливать приложение на ПК пользователя/ASUS; PRIZORA и Android не затрагивать.
+
+
+## 2026-12-03 — Разбор завершённого Qwen3 smoke и multi-correction fix (CI pending)
+
+- Получен artifact 15631335415 для Local Model Smoke run 46919900645 и прочитан полный provider-conversation-smoke.json (279 записей). Workflow/job завершились SUCCESS на предыдущем code HEAD.
+- На production temperature 0.0: natural-planning baseline + 2 повторения — 21/21 ход PASS; controlled fact correction — 7/7 PASS; multilingual/history isolation — 27/27 PASS; real chat path — 12/12 PASS. Подтверждён packaged GUI запуск с Qwen3-1.7B Q4_K_M и штатное закрытие процесса приложения/llama-server.
+- Diagnostic-only thinking_recommended_sampling дал 3/110 mismatches; это не production sampling path, конфигурацию не менял. State-summary extraction 3 раза извлекла правильные факты, но не выполнила требование English-only format (ответила русскими значениями); последующий EN recall при этом 3/3 вернул правильные Казань / July 18. Extractor не внедрялся в production.
+- В IvanBridge.chat исправлен выбор correction context: вместо только последней correction собираются все пользовательские correction messages до текущего хода в хронологическом порядке. Prompt для нескольких исправлений указывает latest-value-per-fact, а canonical date берётся из последнего correction с датой. Одиночный correction prompt оставлен без изменения. Regex escaping проверен после коммита.
+- Добавлен unit regression test: дата 15→18 июля, бюджет 30 000→35 000 рублей, дата 18→20 июля, затем EN recall. Проверяются все correction entries, последняя дата July 20 и неизменность исходного messages payload.
+- Commits: production 573ec8c2f5a5f8293eaa4ff9b1449c06b388684d; test 8dea2e63b703c43cf1537e6feef307c8fe44423b; regex correction 54a0001955ba6c5731171c28c026aa4972e4f132. Документы: notebook checkpoint 0147 commit ebdee76c4554a3f55f9dbd6112893772f21cab8a.
+- Новый patch ещё не проверен CI. Старый smoke SUCCESS не переносится на новый HEAD. Следующий шаг — дождаться всех workflow runs на новом commit и изучить их logs/artifacts; при первом failure исправлять причину, не ослаблять assertions.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
