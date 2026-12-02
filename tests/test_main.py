@@ -263,6 +263,79 @@ class DesktopLifecycleTests(unittest.TestCase):
                     expected,
                 )
 
+    def test_language_instruction_detects_multiple_writing_systems_and_latin_languages(self):
+        cases = (
+            ("Guten Morgen, wie geht es dir heute? Ich möchte über unsere Reise sprechen.", "Reply in German."),
+            ("Bonjour, comment allez-vous aujourd'hui? Je voudrais parler de notre voyage.", "Reply in French."),
+            ("Buenos días, ¿cómo estás hoy? Quiero hablar sobre nuestro próximo viaje.", "Reply in Spanish."),
+            ("Buongiorno, come stai oggi? Vorrei parlare del nostro prossimo viaggio.", "Reply in Italian."),
+            ("Dzień dobry, jak się dzisiaj masz? Chciałbym porozmawiać o naszej podróży.", "Reply in Polish."),
+            ("مرحبا، كيف حالك اليوم؟ أريد أن أتحدث عن رحلتنا القادمة.", "Reply in Arabic."),
+            ("你好，今天过得怎么样？我想和你讨论一下我们的旅行计划。", "Reply in Chinese."),
+            ("こんにちは、今日は元気ですか？次の旅行について話したいです。", "Reply in Japanese."),
+            ("안녕하세요, 오늘 어떻게 지내세요? 다음 여행에 대해 이야기하고 싶습니다.", "Reply in Korean."),
+        )
+        for message, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(
+                    main_module._language_instruction_for_message(message),
+                    expected,
+                )
+
+    def test_explicit_language_request_overrides_the_detected_message_language(self):
+        self.assertEqual(
+            main_module._language_instruction_for_message(
+                "Please answer in French: what is the weather like today?"
+            ),
+            "Reply in French.",
+        )
+        self.assertEqual(
+            main_module._language_instruction_for_message(
+                "Пожалуйста, ответь по-немецки: как прошёл день?"
+            ),
+            "Reply in German.",
+        )
+
+    def test_ambiguous_short_latest_turn_inherits_last_clear_user_language(self):
+        provider = Mock()
+        provider.complete.return_value = "Très bien."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Bonjour, comment allez-vous aujourd'hui? Je voudrais parler de notre voyage."},
+            {"role": "assistant", "content": "Très bien, parlons de votre voyage."},
+            {"role": "user", "content": "OK"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        self.assertEqual(prepared[0]["content"], "Reply in French.")
+        self.assertEqual(prepared[1:], messages)
+
+    def test_latest_language_controls_reply_after_thirty_turns_without_losing_history(self):
+        provider = Mock()
+        provider.complete.return_value = "La ciudad es Madrid."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = []
+        for index in range(15):
+            messages.extend((
+                {"role": "user", "content": f"Сообщение {index}: сохрани факт номер {index}."},
+                {"role": "assistant", "content": f"Факт номер {index} сохранён."},
+            ))
+        messages.append({
+            "role": "user",
+            "content": "Buenos días, ¿puedes recordar la ciudad y responderme en español, por favor?",
+        })
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        self.assertEqual(prepared[0]["content"], "Reply in Spanish.")
+        self.assertEqual(prepared[1:], messages)
+        self.assertEqual(len(prepared), 32)
+
     def test_custom_system_prompt_overrides_automatic_language_selection(self):
         bridge = main_module.IvanBridge(
             chat_provider=Mock(),
