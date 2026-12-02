@@ -2464,7 +2464,7 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Диагностические режимы отдельно от production: thinking/recommended sampling дал 1 mismatch из 110 проверок в этом более новом run (предыдущий run фиксировал 2/110); state-summary probe трижды извлёк правильные факты, но не выполнил English-only формат summary 3/3, при этом последующий English answer прошёл 3/3. Эти probes не используются в production; temperature production path остаётся 0.0. Sampling не менять без отдельного A/B обоснования.
 
 ### Проверки на актуальном HEAD
-- Текущий branch HEAD и PR #3 head: `0aa3cef037d9366791a2478281ed4cdb592816b8`.
+- Проверенный code/test HEAD: `0aa3cef037d9366791a2478281ed4cdb592816b8`. После проверки добавлены только журнальные изменения: notebook commit `19470bc040433591e9e325e399ba271449a3bdef` и work-log commit `df96477d46fb8357e821c7702cb255d5a92f0c56`; application/workflow source code не менялся.
 - На точном текущем HEAD четыре workflow завершились SUCCESS:
   - Basic Checks `46930724944`;
   - Windows Checks `46930724784`;
