@@ -2651,3 +2651,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Commits: 5c531554ba256e3c30571bdd4d89dd5ef3927252 (provider), 36762345f917d536fe7c12a3d506b4c0e3059726 (test), 818a9e6be5958bc6fce1f9e8a66f1d007005d724 (real-model smoke).
 - CI for this second fix is pending. Previous 240-test and Qwen3 success runs do not include it. Need wait for new Basic/Windows/package/GUI and Local Model Smoke results before accepting.
 - Notebook checkpoint 0153 commit a0bb960c26c7073bdd50f87f6196b6640e3f79f1.
+
+
+## 2026-12-03 — Provider history-window fix verified with real Qwen3; current-head CI green
+
+- Local Model Smoke run `46927856192` SUCCESS on `818a9e6be5958bc6fce1f9e8a66f1d007005d724`; all job steps succeeded, including LocalLlamaServerProvider end-to-end and packaged Windows desktop with real Qwen3 GUI recording. Artifacts: transcript ZIP `15634008695`, GUI evidence `15634223934`.
+- Reviewed the downloaded JSON transcript directly (297 records). The 13-turn production planning sequence passed 13/13 in baseline and 26/26 across two repeats. It updated date 15→18 July, budget 30,000→35,000, date 18→20 July, then crossed the 24-message provider history window and recalled Kazan / July 20 / 35,000 in English. Final answer: “Kazan, 20 July, 35 000 rubles.” All stale July 15 negative assertions passed.
+- Inspected final request payload: 25 messages entered the provider; 26 messages were sent including system policy. The system policy stayed first, the original user anchor with initial facts was retained once, recent history and final user request were preserved. This validates the second fix against real model inference, not only a mocked unit test.
+- Additional same-run production regression counts: controlled correction 7/7; language/history isolation 27/27; multilingual long conversation 6/6; continuous conversation 4/4; real chat path 12/12. Qwen3-1.7B deterministic smoke 5/5. Loopback-only server, API-key checks, and shutdown passed; peak working set ~1.932 GB.
+- Diagnostic-only probes remain separate: recommended thinking/sampling had 1 mismatch / 110 in this run (previous run had 2/110); generated state summary extracted correct facts but missed English-only formatting 3/3, while subsequent English answer passed 3/3. Production temperature remains 0.0; no sampling change.
+- Current HEAD `0aa3cef037d9366791a2478281ed4cdb592816b8` has four successful workflows: Basic Checks `46930724944`, Windows Checks `46930724784`, Windows Package `46930724803`, Windows GUI Recording `46930724932`. Package build/install/uninstall and GUI app/local fake-server/diagnostics/shutdown checks all passed.
+- The real-Qwen3 smoke is on functional smoke commit `818a9e6` within the current branch; current HEAD adds only the Basic CI workflow_dispatch comment. The current-head CI runs validate the latest HEAD.
+- Corrected the pending status in checkpoint 0153: provider history-window fix is now accepted by unit + real-Qwen3 evidence. Remaining distinct task: token-aware context budget/compaction around the 2048-token default; do not increase blindly or delete raw history.
+- Notebook checkpoint 0154 appended. PR #3 remains Draft/open, not merged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA, or Android changes.
