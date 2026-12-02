@@ -2478,3 +2478,33 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - PR #3 остаётся Draft/open, не merged. Не сливать без отдельного явного разрешения.
 - SQLite rollout OFF; localStorage active. TTS/ASR и UI-работу пока не начинать: сначала исследовать token counting / фактический prompt budget и безопасную стратегию compaction, сохраняя исходный transcript и latest-value-per-fact.
 - ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0155 — 2026-12-03: точный token accounting для local llama-server
+
+### Найденный штатный механизм
+- В закреплённом runtime `llama.cpp v1.1.0` уже есть `POST /v1/chat/completions/input_tokens`. Он принимает тот же chat-completion JSON, что и обычный inference, и возвращает `input_tokens` без генерации ответа.
+- Проверен исходный код v1.1.0: endpoint вызывает тот же `oaicompat_chat_params_parse`, что и реальный chat completion, затем токенизирует получившийся chat-template prompt через `tokenize_mixed(..., true, true)` — с BOS и разбором special tokens. Это точный счётчик именно для установленной модели и её chat template, а не оценка по символам.
+- Дополнительно подтверждены `POST /apply-template` и `POST /tokenize`, но для production достаточно прямого `/v1/chat/completions/input_tokens`.
+- Локальный движок стартует с `--ctx-size 2048` и не передаёт `--context-shift`. В v1.1.0 context-shift по умолчанию выключен; при исчерпании контекста сервер останавливает генерацию по лимиту и помечает результат `truncated`. Следовательно, ограничение 24 сообщений само по себе не гарантирует, что prompt поместится в 2048 токенов.
+
+### Диагностический smoke
+- Commit `f109b481a316a100f9a45b71236b4ab50716a294` расширил только `tools/local_provider_smoke.py`; production source code не менялся.
+- Для каждого из 39 ходов 13-turn planning sequence smoke теперь перехватывает фактический HTTP body до отправки, вызывает token-count endpoint с тем же payload, сохраняет `provider_input_tokens`, размер фактического outbound payload и оставшийся запас из 2048 токенов.
+- На фактическом outbound payload проверяются: максимум 24 сообщения, system policy в начале, исходный anchor с Казанью/15 июля сохранён, последний элемент — актуальное user-сообщение.
+- Добавлен no-inference stress probe: пользовательское сообщение ровно 12 000 символов (текущий provider per-message cap) должно измеряться как prompt больше 2048 токенов. Это демонстрирует, что character cap не является защитой контекстного окна.
+- Smoke run `46989296311` (push event, commit f109...) ещё выполняется на шаге сборки llama.cpp CPU CLI/server; token counts и стресс-результат пока НЕ подтверждены. Артефакта нового запуска пока нет.
+
+### CI на commit f109...
+- Basic Checks `46989301563`: SUCCESS.
+- Windows Checks `46989301643`: SUCCESS (Python/JS syntax, полный test suite, DXGI GPU probe и Windows host imports).
+- Windows GUI Recording `46989301694`: SUCCESS (app build, isolated local chat, desktop recording/evidence).
+- Windows Package `46989301609`: IN PROGRESS, build pinned llama.cpp CPU server.
+- Local Model Smoke `46989296311`: IN PROGRESS, build llama.cpp CPU CLI/server.
+- Предыдущий Local Model Smoke на функциональном commit `818a9e6` уже подтвердил 13-turn Qwen3 planning 39/39; новый запуск нужен для реальных token counts и stress probe.
+
+### Следующий шаг
+- Дождаться run `46989296311`, скачать transcript artifact и рассчитать min/median/max token usage и минимальный остаток контекста на 39 ходах.
+- Проверить точное число токенов у 12 000-char stress case.
+- Только после этих измерений спроектировать token-aware trimming и reserve для ответа. Не менять context size 2048 и не добавлять автоматическое удаление raw chat history на глаз.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI пока не начинать. ASUS, PRIZORA и Android не затрагивались.
