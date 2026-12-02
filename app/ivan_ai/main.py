@@ -127,6 +127,10 @@ def _language_instruction_for_message(
         (r"(?:in chinese|into chinese|中文)", "Reply in Chinese."),
         (r"(?:in japanese|into japanese|日本語)", "Reply in Japanese."),
         (r"(?:in korean|into korean|한국어)", "Reply in Korean."),
+    ) + tuple(
+        (rf"\b(?:in|into)\s+{re.escape(name.casefold())}\b", f"Reply in {name}.")
+        for code, name in _LANGUAGE_NAMES.items()
+        if code not in {"en", "ru"}
     )
     matches = [
         (match.start(), instruction)
