@@ -388,7 +388,7 @@ class IvanBridge:
         """Restore only a named backup inside the managed backup directory."""
         try:
             if (not isinstance(filename, str) or not filename or Path(filename).name != filename
-                    or "/" in filename or "\\" in filename):
+                    or "/" in filename or "\" in filename):
                 raise ChatHistoryError("Недопустимое имя резервной копии.")
             with self._chat_history_lock:
                 store = self._history_store()
@@ -482,9 +482,9 @@ class IvanBridge:
                 "октября": "October", "ноября": "November", "декабря": "December",
             }
             english_months = {value.casefold(): key for key, value in russian_months.items()}
-            russian_date = re.fullmatch(r"(\\d{1,2})\\s+([а-яё]+)", raw_date, re.IGNORECASE)
+            russian_date = re.fullmatch(r"(\d{1,2})\s+([а-яё]+)", raw_date, re.IGNORECASE)
             english_date = re.fullmatch(
-                r"(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(\\d{1,2})",
+                r"(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})",
                 raw_date,
                 re.IGNORECASE,
             )
