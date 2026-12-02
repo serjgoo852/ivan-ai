@@ -2679,3 +2679,10 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - CI on f109: Basic Checks `46989301563` SUCCESS; Windows Checks `46989301643` SUCCESS; Windows GUI Recording `46989301694` SUCCESS; Windows Package `46989301609` still building pinned llama.cpp; Local Model Smoke `46989296311` still building llama.cpp. No new token-count evidence yet.
 - Next: inspect run 46989296311 artifact, calculate min/median/max prompt tokens and remaining context across the 39 real-Qwen3 planning turns, and record stress-case token count. Design a token-aware context guard only after those measurements; do not increase 2048 or discard raw history without evidence.
 - PR #3 remains Draft/open and unmerged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA, or Android changes.
+
+
+### CI status correction after checkpoint 0155
+- Windows Package run #284 `46989301609` was cancelled when journal commits updated the PR head and triggered a fresh PR workflow set; this was not a test failure.
+- Current PR head `d09531e9c548e1511a1a1eaaab64b722feb328a9`: Basic Checks #837 `46989975885` SUCCESS; Windows Checks #803 `46989975888` SUCCESS; Windows GUI Recording #239 `46989975835` SUCCESS; Windows Package #285 `46989975856` IN PROGRESS at pinned llama.cpp CPU server build.
+- Local Model Smoke #248 `46989296311` runs the smoke code commit `f109b481a316a100f9a45b71236b4ab50716a294`; first nine steps passed and the LocalLlamaServerProvider end-to-end step is still running. Token-count measurements are not yet confirmed.
+- Future docs-only commits will use `[skip ci]` to avoid needlessly restarting PR workflows.
