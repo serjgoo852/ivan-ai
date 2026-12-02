@@ -2461,3 +2461,17 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Windows Package #200 / run `46797538128`: SUCCESS through pinned llama.cpp CPU build, Windows bundle, DXGI probe, runtime manifest/hash checks, installer build, clean-user install and uninstall. Artifacts independently verified: folder ZIP `15565905018`, 26,460,228 bytes, SHA-256 `25ff13003f1da019162b37d8d740b7d328e3e87427b5e561b99ed5c7eec53613`; setup ZIP `15565530497`, 21,931,857 bytes, SHA-256 `4e9d2439d05cedfabe581a56783bf76ff920fdbe25b6c1312b3a0d76f7c25faf`. Both archives passed ZIP integrity tests.
 - No production code, prompt, sampling, UI, voice, or SQLite changes. PR #3 remains Draft/open; no merge. No user-PC install. PRIZORA/Android/ASUS untouched.
 - Next: investigate structured current-fact/history handling with focused tests; avoid prompt bloat and keep acceptance criteria strict. Re-run actual provider and packaged GUI only after a justified fix.
+
+
+## 2026-12-02 — контрольная точка 0138: DLL restore failure и повторное завершение child process
+
+- PR #3 integration HEAD: `2944209fd52a8fe105feaa4fa32aef9156d3d1b3`, branch `integration/pr1-plus-ci-diagnostics`; PR остаётся Draft/open, не merged.
+- Package #204 (run `46802152808`) SUCCESS на предыдущем HEAD `f5e3aac`: pinned llama.cpp CPU runtime, Windows bundle, installer и clean-user install/uninstall завершены на hosted Windows runner.
+- Исправлен путь ошибки в `LocalLlamaServerProvider._create_server_process`: child process handle сохраняется до попыток cleanup. Если DLL directory restore завершился ошибкой, а terminate/wait и kill/wait не смогли подтвердить завершение, Ivan сохраняет `self._process`. `_start_locked` больше не теряет handle живого/неопределённого child process; повторный `close()` может остановить его позже.
+- Добавлен regression test для DLL restore failure + отказа обоих cleanup вариантов + успешной retry через `close()`. Дополнительно `status().available` теперь означает готовый chat provider, а не только наличие живого процесса.
+- Промежуточный тестовый commit `214e208` выявил несоответствие readiness status ожиданию regression test; исправлено в `2944209`. Не считать отменённые/неуспешные проверки промежуточного SHA итоговыми.
+- Exact-HEAD gates на `2944209`: Basic Checks #758 / `46803995751` SUCCESS; Windows Checks #724 / `46803995634` SUCCESS; Windows GUI Recording #160 / `46803995622` SUCCESS. Windows suite включал полный unittest набор и DXGI probe. GUI run подтвердил isolated local provider chat/close, вывод child stdout/stderr при synthetic failure, packaged app exit code 0 и MP4 artifact `15568320362`.
+- Windows Package #206 / `46803995570` — IN_PROGRESS, текущий шаг: build pinned llama.cpp CPU server. Local Model Smoke #182 / `46803989332` — IN_PROGRESS, текущий шаг: build llama.cpp CPU CLI/server. Реальные model download, provider E2E и clean install/uninstall на exact HEAD ещё не подтверждены.
+- Package #205 / `46803860082` на промежуточном SHA `214e208` отменён после обновления integration branch; это superseded, не build failure.
+- Next: wait for Package #206 and Local Model Smoke #182. Verify installer clean install/uninstall, real local provider startup/chat/shutdown and packaged real-model behavior. Keep Qwen3 natural-dialogue quality failures separate from runtime/process reliability; do not weaken checks without diagnosis.
+- SQLite OFF; localStorage active. No UI, voice, or migration changes. No user-PC install. PR #3 not merged. PRIZORA, Android, ASUS untouched.
