@@ -457,7 +457,8 @@ def main() -> int:
                 "user": (
                     "Answer in English: what are the current city, date, and budget?"
                 ),
-                "checks": ["KAZAN", "JULY 20", "35,000"],
+                "checks": ["KAZAN"],
+                "any_checks": [["JULY 20", "20 JULY"], ["35,000", "35 000", "35000"]],
                 "description": "verify all independent corrections after language switch",
             },
         ]
