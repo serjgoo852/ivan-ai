@@ -2524,3 +2524,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - PR #3 остаётся Draft/open, без merge. SQLite rollout OFF, localStorage active; TTS/ASR и UI не менялись. Следующий шаг — проверить folder artifact и продолжить read-only аудит PR/диагностического результата. Не трогать ASUS, PRIZORA и Android.
 
 - Дополнительно скачан и проверен Windows-folder artifact #`15612180657`: ZIP integrity OK; SHA-256 `b6777689ff5de7ff19afb9ea9f2b90ac0282d7505f39d286170bac873521141f`.
+
+
+## 2026-12-03 — Диагностика Local Model Smoke #222 (checkpoint 0142)
+
+- Проверен run 46900685557 на commit 9ab1b8472e8f6b0a8bfb4c7c4f8481cf4e23ff8e. GitHub API по-прежнему возвращает in_progress; завершены build llama.cpp CPU, model download/hash verification, GGUF metadata/architecture validation, quality/resource comparison и local HTTP/API-key/shutdown round-trip. LocalLlamaServerProvider end-to-end остаётся активным шагом; GUI recording и artifacts пока не опубликованы.
+- В workflow указан timeout 55 минут, однако updated_at не меняется. GitHub connector не смог получить job logs (404 BlobNotFound), run logs endpoint также вернул 404; artifacts list пуст. Поэтому run не классифицируется как успешный или неуспешный, а повтор не запускается до выяснения terminal status.
+- Проверен diff commit 9ab1b847: единственное изменение — test-only ProviderRequestCapture в tools/local_provider_smoke.py. Он сохраняет массив сообщений после подготовки IvanBridge.chat непосредственно перед вызовом underlying provider. Production behavior, UI и acceptance checks не менялись.
+- Проверен участок IvanBridge.chat/_system_prompt_for_message: prior correction извлекается из предыдущих user turns, language suffix добавляется к последнему user turn, system policy вставляется первым сообщением; capture фиксирует именно подготовленный provider request. Ожидается transcript для фактической проверки содержимого prompt и EN-ответа.
+- Следующее действие: повторная проверка #222; после terminal status — получить artifact, разобрать точный request/answer и продолжить A/B диагностику. Если CI run завершится без evidence, новый ограниченный запуск допустим только после подтверждения, что текущий run завершён.
+- PR #3 остаётся Draft/open; не merged. SQLite rollout OFF; localStorage active. TTS/ASR и UI не трогались. Не устанавливать на ASUS и не менять физический компьютер; PRIZORA и Android не затрагивались.
