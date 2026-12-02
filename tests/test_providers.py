@@ -627,5 +627,67 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             with self.assertRaisesRegex(ChatProviderError, "Пути локального движка или модели"):
                 provider._verify_model()
 
+    def test_frozen_windows_launch_clears_and_restores_pyinstaller_dll_directory(self):
+        from unittest.mock import Mock, patch
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        events = []
+        process = Mock()
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._process_factory = lambda **options: events.append("launch") or process
+        set_dll_directory = Mock(side_effect=lambda path: events.append(("dll", path)) or 1)
+        windll = Mock()
+        windll.kernel32.SetDllDirectoryW = set_dll_directory
+
+        with patch("sys.platform", "win32"), \
+             patch("sys.frozen", True, create=True), \
+             patch("sys._MEIPASS", r"C:\\IvanAI\\_internal", create=True), \
+             patch("ctypes.windll", windll, create=True):
+            result = provider._create_server_process({"args": ["fake-server.exe"]})
+
+        self.assertIs(result, process)
+        self.assertEqual(events, [
+            ("dll", None),
+            "launch",
+            ("dll", r"C:\\IvanAI\\_internal"),
+        ])
+
+    def test_unfrozen_launch_does_not_change_dll_directory(self):
+        from unittest.mock import Mock, patch
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        process = Mock()
+        factory = Mock(return_value=process)
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._process_factory = factory
+
+        with patch("sys.platform", "win32"), \
+             patch("sys.frozen", False, create=True):
+            result = provider._create_server_process({"args": ["fake-server.exe"]})
+
+        self.assertIs(result, process)
+        factory.assert_called_once_with(args=["fake-server.exe"])
+
+    def test_failed_pyinstaller_dll_restore_terminates_spawned_child(self):
+        from unittest.mock import Mock, patch
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        process = Mock()
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._process_factory = Mock(return_value=process)
+        set_dll_directory = Mock(side_effect=[1, 0])
+        windll = Mock()
+        windll.kernel32.SetDllDirectoryW = set_dll_directory
+
+        with patch("sys.platform", "win32"), \
+             patch("sys.frozen", True, create=True), \
+             patch("sys._MEIPASS", r"C:\\IvanAI\\_internal", create=True), \
+             patch("ctypes.windll", windll, create=True):
+            with self.assertRaisesRegex(OSError, "restore the application DLL"):
+                provider._create_server_process({"args": ["fake-server.exe"]})
+
+        process.terminate.assert_called_once()
+        process.wait.assert_called_once_with(timeout=5)
+
 if __name__ == "__main__":
     unittest.main()
