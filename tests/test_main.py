@@ -289,12 +289,12 @@ class DesktopLifecycleTests(unittest.TestCase):
         russian_prompt = bridge._system_prompt_for_message(
             "Измени только дату поездки на 18 июля. Город и бюджет не меняй."
         )
-        self.assertEqual(russian_prompt, "Отвечай по-русски. При конфликте следуй последнему сообщению пользователя. Меняй только запрошенное; остальное сохраняй.")
+        self.assertEqual(russian_prompt, "Отвечай по-русски. При конфликте фактов следуй последнему явному исправлению в этой беседе. Остальное сохраняй.")
 
         english_prompt = bridge._system_prompt_for_message(
             "Update only the trip date to July 18. Keep the city and budget unchanged."
         )
-        self.assertEqual(english_prompt, "Answer in English. When instructions conflict, follow the user's latest message. Change only what was requested; preserve the rest.")
+        self.assertEqual(english_prompt, "Answer in English. When facts conflict, follow the latest explicit correction in this conversation. Preserve unrelated facts.")
 
     def test_correction_policy_persists_after_followup_and_language_switch(self):
         provider = Mock()
