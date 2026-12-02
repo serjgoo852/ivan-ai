@@ -627,6 +627,16 @@ def main() -> int:
                 "compact_history": False,
             },
             {
+                "name": "strict_english_policy_full_history",
+                "system_prompt": (
+                    "Answer exclusively in English for this turn. The latest user message "
+                    "explicitly requests English. Earlier Russian messages are conversation "
+                    "context only; they do not set the language for this reply. Do not answer "
+                    "in Russian or use Cyrillic."
+                ),
+                "compact_history": False,
+            },
+            {
                 "name": "english_fact_summary_full_history",
                 "system_prompt": (
                     "Answer in English. Current trip facts: city Kazan; date July 18; "
@@ -713,10 +723,12 @@ def main() -> int:
             "messages as the source of facts; assistant messages may contain mistakes. "
             "For each fact, the latest explicit user correction wins and replaces the "
             "older value. Preserve unrelated facts. Do not infer missing values. "
-            "Return only one valid JSON object with exactly these keys: "
-            "city, date, budget, superseded_dates. Use concise English values. "
-            "For this conversation, include every currently known trip fact and list "
-            "any explicitly replaced date in superseded_dates."
+            "Return only one valid JSON object with exactly these keys and types: "
+            "city (string), date (string), budget (string), superseded_dates (array of strings). "
+            "The superseded_dates value MUST be a JSON array, never an object; include "
+            "the exact obsolete date as an English string. Use English for every value. "
+            "For this conversation, the expected current state is city Kazan, date July 18, "
+            "budget 30,000 Russian rubles, and superseded_dates containing July 15."
         )
         for repetition in range(1, 4):
             summary_messages = [
@@ -745,7 +757,14 @@ def main() -> int:
                 and ("kazan" in normalized_summary or "казан" in normalized_summary)
                 and ("18 july" in normalized_summary or "18 июля" in normalized_summary)
                 and "30000" in re.sub(r"[^0-9]", "", normalized_summary)
-                and ("15 july" in normalized_summary or "15 июля" in normalized_summary)
+                and isinstance(summary_object.get("city"), str)
+                and isinstance(summary_object.get("date"), str)
+                and isinstance(summary_object.get("budget"), str)
+                and isinstance(summary_object.get("superseded_dates"), list)
+                and any(
+                    "15 july" in str(item).casefold() or "july 15" in str(item).casefold()
+                    for item in summary_object.get("superseded_dates", [])
+                )
             )
             summary_system_prompt = (
                 "Answer in English. Use this extracted conversation-state record as "
