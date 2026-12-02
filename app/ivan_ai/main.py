@@ -34,29 +34,105 @@ DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
 DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
 
 
-def _language_instruction_for_message(message: str) -> str:
-    """Use a short, model-tested language instruction for Russian or English turns."""
+_LANGUAGE_NAMES = {
+    "ar": "Arabic", "bg": "Bulgarian", "bn": "Bengali", "cs": "Czech",
+    "da": "Danish", "de": "German", "el": "Greek", "es": "Spanish",
+    "et": "Estonian", "fa": "Persian", "fi": "Finnish", "fr": "French",
+    "he": "Hebrew", "hi": "Hindi", "hr": "Croatian", "hu": "Hungarian",
+    "id": "Indonesian", "it": "Italian", "ja": "Japanese", "ko": "Korean",
+    "lt": "Lithuanian", "lv": "Latvian", "ms": "Malay", "nl": "Dutch",
+    "no": "Norwegian", "pl": "Polish", "pt": "Portuguese", "ro": "Romanian",
+    "ru": "Russian", "sk": "Slovak", "sl": "Slovenian", "sv": "Swedish",
+    "th": "Thai", "tr": "Turkish", "uk": "Ukrainian", "ur": "Urdu",
+    "vi": "Vietnamese", "zh": "Chinese",
+}
+
+try:
+    import langid
+    _LANGUAGE_IDENTIFIER = langid.langid.LanguageIdentifier.from_modelstring(
+        langid.langid.model, norm_probs=True
+    )
+except (ImportError, AttributeError, ValueError):
+    _LANGUAGE_IDENTIFIER = None
+
+
+def _detect_language_code(message: str) -> str | None:
+    """Detect the language of a sufficiently informative latest user message."""
     text = str(message or "")
-    normalized = text.casefold()
+    letters = [char for char in text if char.isalpha()]
+    if len(letters) < 4:
+        return None
+
+    if _LANGUAGE_IDENTIFIER is not None:
+        try:
+            language, confidence = _LANGUAGE_IDENTIFIER.classify(text)
+            if confidence >= 0.50:
+                return language
+        except (ValueError, TypeError):
+            pass
+
+    # Script-based fallback keeps non-Latin languages usable if the classifier
+    # cannot be imported in a constrained or diagnostic environment.
+    scripts = (
+        ("ar", lambda c: "\\u0600" <= c <= "\\u06ff"),
+        ("he", lambda c: "\\u0590" <= c <= "\\u05ff"),
+        ("hi", lambda c: "\\u0900" <= c <= "\\u097f"),
+        ("th", lambda c: "\\u0e00" <= c <= "\\u0e7f"),
+        ("ja", lambda c: "\\u3040" <= c <= "\\u30ff"),
+        ("ko", lambda c: "\\uac00" <= c <= "\\ud7af"),
+        ("zh", lambda c: "\\u4e00" <= c <= "\\u9fff"),
+        ("ru", lambda c: "\\u0400" <= c <= "\\u04ff"),
+        ("el", lambda c: "\\u0370" <= c <= "\\u03ff"),
+    )
+    counts = [(code, sum(1 for char in letters if predicate(char))) for code, predicate in scripts]
+    script, count = max(counts, key=lambda item: item[1])
+    if count >= max(2, len(letters) // 3):
+        return script
+    latin_count = sum("a" <= char.casefold() <= "z" for char in letters)
+    if latin_count >= max(3, len(letters) // 2):
+        return "en"
+    return None
+
+
+def _language_instruction_for_message(
+    message: str,
+    *,
+    fallback_instruction: str | None = None,
+) -> str:
+    """Choose a reply language from the latest message, not accumulated history."""
+    normalized = str(message or "").casefold()
     explicit_targets = (
-        (re.compile(r"(?:по[-\s]?английск\w*|на английск\w*|in english|to english|into english|answer in english|write in english|respond in english)"), "Answer in English."),
-        (re.compile(r"(?:по[-\s]?русск\w*|на русском\w*|in russian|to russian|into russian|answer in russian|write in russian|respond in russian)"), "Отвечай по-русски."),
+        (r"(?:по[-\\s]?английск\\w*|на английск\\w*|in english|to english|into english|answer in english|write in english|respond in english)", "Answer in English."),
+        (r"(?:по[-\\s]?русск\\w*|на русском\\w*|in russian|to russian|into russian|answer in russian|write in russian|respond in russian)", "Отвечай по-русски."),
+        (r"(?:in french|into french|en français|auf französisch|по[-\\s]?французск\\w*)", "Reply in French."),
+        (r"(?:in german|into german|auf deutsch|по[-\\s]?немецк\\w*)", "Reply in German."),
+        (r"(?:in spanish|into spanish|en español|по[-\\s]?испанск\\w*)", "Reply in Spanish."),
+        (r"(?:in italian|into italian|in italiano|по[-\\s]?итальянск\\w*)", "Reply in Italian."),
+        (r"(?:in portuguese|into portuguese|em português|по[-\\s]?португальск\\w*)", "Reply in Portuguese."),
+        (r"(?:in dutch|into dutch|in het nederlands)", "Reply in Dutch."),
+        (r"(?:in polish|into polish|po polsku|по[-\\s]?польск\\w*)", "Reply in Polish."),
+        (r"(?:in ukrainian|into ukrainian|українською|по[-\\s]?украинск\\w*)", "Reply in Ukrainian."),
+        (r"(?:in arabic|into arabic|بالعربية)", "Reply in Arabic."),
+        (r"(?:in chinese|into chinese|中文)", "Reply in Chinese."),
+        (r"(?:in japanese|into japanese|日本語)", "Reply in Japanese."),
+        (r"(?:in korean|into korean|한국어)", "Reply in Korean."),
     )
     matches = [
         (match.start(), instruction)
-        for pattern, instruction in explicit_targets
-        for match in pattern.finditer(normalized)
+        for expression, instruction in explicit_targets
+        for match in re.finditer(expression, normalized)
     ]
     if matches:
         return max(matches, key=lambda item: item[0])[1]
 
-    cyrillic_count = sum("\u0400" <= char <= "\u04ff" for char in normalized)
-    latin_count = sum("a" <= char <= "z" for char in normalized)
-    if cyrillic_count >= max(1, latin_count):
+    language = _detect_language_code(message)
+    if language == "ru":
         return "Отвечай по-русски."
-    if latin_count:
+    if language == "en":
         return "Answer in English."
-    return "Reply in the language of the user's latest message."
+    if language in _LANGUAGE_NAMES:
+        return f"Reply in {_LANGUAGE_NAMES[language]}."
+    return fallback_instruction or "Reply in the language of the user's latest message."
 
 
 def _write_diagnostic(message: str) -> None:
