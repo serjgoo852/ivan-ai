@@ -487,7 +487,8 @@ def main() -> int:
         # Bridge twice more. The first run above remains the baseline; these repetitions
         # measure run-to-run stability without prompt wrappers or sampling changes.
         for repetition in range(2, 4):
-            repeat_bridge = IvanBridge(chat_provider=provider)
+            repeat_capture = ProviderRequestCapture(provider)
+            repeat_bridge = IvanBridge(chat_provider=repeat_capture)
             repeat_history: list[dict[str, str]] = []
             for case in planning_cases:
                 repeat_history.append({"role": "user", "content": case["user"]})
