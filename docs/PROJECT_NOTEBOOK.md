@@ -2402,3 +2402,28 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Последний code HEAD: `54a0001955ba6c5731171c28c026aa4972e4f132`; последняя версия real-model smoke script: `bc434398a649a444420084a8278d6b0e650eedd1`; последний общий branch HEAD после документации/CI настройки — проверить перед следующим этапом.
 - Следующий практический шаг: вручную запустить с branch `integration/pr1-plus-ci-diagnostics` workflows Basic Checks, Windows Checks, Windows Package, Windows GUI Recording и Local Model Smoke. Для Local Model Smoke дождаться полного run и изучить новый transcript, включая multi-correction sequence и forbidden stale-date assertions. Если UI не позволяет ручной запуск, потребуется пользовательский запуск через GitHub Actions.
 - PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0151 — 2026-12-03: multi-correction fix подтверждён unit и real-Qwen3
+
+### CI результаты на обновлённом коде
+- Basic Checks run `46924468578`, commit `ab006db83dda702c1a777aed77563a92d719f4db`: SUCCESS; Python compileall, JavaScript syntax и полный unittest suite — 240 tests, OK, skipped=1.
+- Windows Checks run `46924468353`, тот же commit: SUCCESS.
+- Windows Package run `46924468320`, тот же commit: SUCCESS.
+- Windows GUI Recording run `46924468522`, тот же commit: SUCCESS.
+- Local Model Smoke run `46923895572`, code/test/smoke commit `bc434398a649a444420084a8278d6b0e650eedd1`: SUCCESS. Все job steps завершены успешно; packaged desktop с настоящей Qwen3 запущен, GUI evidence и smoke report загружены.
+- Smoke artifact `15632056351`; real-Qwen3 GUI artifact `15631956398`.
+
+### Фактический результат multi-correction
+- Production-path natural planning: baseline 10/10 ходов PASS; два повтора 20/20 PASS.
+- Новая последовательность подтверждена трижды на настоящей Qwen3: дата 15→18 июля; бюджет 30 000→35 000 рублей; дата 18→20 июля; затем английский запрос. Ответы: `Казань, 18 июля, 35 000 рублей.`, `Казань, 20 июля, 35 000 рублей.`, `Kazan, 20 July, 35 000 rubles.`.
+- Отрицательные проверки также прошли: после смены даты модель не возвращала 15 июля ни в RU, ни в EN ответах.
+- Controlled fact correction 7/7 PASS; language/history isolation 27/27 PASS; multilingual long conversation 6/6 PASS; continuous conversation 4/4 PASS. Это подтверждает, что накопление независимых исправлений не разрушило одиночные correction и language-switch сценарии.
+- Новый код собирает все correction messages по порядку, а system prompt отдельно закрепляет правило latest-value-per-fact и последнюю распознанную дату. Raw transcript остаётся целым и аудируемым.
+
+### Оставшиеся диагностические наблюдения (не production failures)
+- Model-generated state-summary probe трижды вернул корректный набор фактов (Казань, 18 июля, 30 000 рублей; прежняя дата 15 июля), но использовал русские значения вопреки English-only format prompt. Поэтому strict summary format assertion = FAIL 3/3, при этом subsequent English answer = PASS 3/3. Этот extractor не используется в production.
+- В диагностическом режиме `nonthinking_recommended_sampling` обнаружено 2/110 mismatches: на EN switch и последующем RU summary модель вернула старую дату 15 июля. Это не production configuration; обычный provider работает при temperature 0.0 и multi-correction production path прошёл 3/3. Sampling не менять без отдельной контролируемой оценки.
+- Общий Local Model Smoke завершился SUCCESS, поскольку production-path assertions и provider/GUI lifecycle прошли; вышеуказанные исследовательские probes записаны отдельно и не меняют acceptance result.
+
+- PR #3 остаётся Draft/open, не merged. SQLite rollout OFF; localStorage active. TTS/ASR/UI пока не начинать: сначала следующий этап — отдельный audit фактического состояния и архитектуры memory/state, затем уже голос. ASUS, PRIZORA и Android не затрагивались.
