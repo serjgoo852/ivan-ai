@@ -307,16 +307,16 @@ class IvanBridge:
             normalized,
         )
 
-        if instruction == "Отвечай по-русски.":
-            prompt = instruction + " При конфликте следуй последнему сообщению пользователя."
-            if update_request:
-                prompt += " Меняй только запрошенное; остальное сохраняй."
-            return prompt
+        # Keep ordinary turns minimal: real Qwen3 regresses on arithmetic when
+        # chronology policy is appended to every system message. Add precedence
+        # guidance only when the latest user turn explicitly requests a change.
+        if not update_request:
+            return instruction
 
-        prompt = instruction + " When instructions conflict, follow the user's latest message."
-        if update_request:
-            prompt += " Change only what was requested; preserve the rest."
-        return prompt
+        if instruction == "Отвечай по-русски.":
+            return instruction + " При конфликте следуй последнему сообщению пользователя. Меняй только запрошенное; остальное сохраняй."
+
+        return instruction + " When instructions conflict, follow the user's latest message. Change only what was requested; preserve the rest."
 
     def model_catalog(self) -> dict[str, object]:
         return self.model_manager.catalog()

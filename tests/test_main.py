@@ -273,16 +273,16 @@ class DesktopLifecycleTests(unittest.TestCase):
             "Use concise answers.",
         )
 
-    def test_context_precedence_instruction_is_stable_across_language_and_turn_changes(self):
+    def test_ordinary_turns_keep_system_prompt_minimal_across_languages(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
-        russian_prompt = bridge._system_prompt_for_message("Сколько будет 17 + 25?")
-        self.assertEqual(russian_prompt, "Отвечай по-русски. При конфликте следуй последнему сообщению пользователя.")
-
-        english_prompt = bridge._system_prompt_for_message(
-            "Now answer in English: what date are we planning?"
+        self.assertEqual(
+            bridge._system_prompt_for_message("Сколько будет 17 + 25?"),
+            "Отвечай по-русски.",
         )
-        self.assertTrue(english_prompt.startswith("Answer in English."))
-        self.assertEqual(english_prompt, "Answer in English. When instructions conflict, follow the user's latest message.")
+        self.assertEqual(
+            bridge._system_prompt_for_message("What date are we planning?"),
+            "Answer in English.",
+        )
 
     def test_context_update_instruction_preserves_unmodified_facts(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
@@ -296,12 +296,14 @@ class DesktopLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(english_prompt, "Answer in English. When instructions conflict, follow the user's latest message. Change only what was requested; preserve the rest.")
 
-    def test_non_update_messages_keep_precedence_without_update_specific_preservation(self):
+    def test_non_update_messages_do_not_receive_chronology_policy(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
-        for message in ("Сколько будет 17 + 25?", "Не меняй бюджет поездки."):
-            prompt = bridge._system_prompt_for_message(message)
-            self.assertIn("последнему сообщению пользователя", prompt)
-            self.assertNotIn("Сохраняй все остальные сведения", prompt)
+        for message, expected in (
+            ("Сколько будет 17 + 25?", "Отвечай по-русски."),
+            ("Не меняй бюджет поездки.", "Отвечай по-русски."),
+        ):
+            with self.subTest(message=message):
+                self.assertEqual(bridge._system_prompt_for_message(message), expected)
 
     def test_bridge_reports_unconfigured_speech_without_fake_capabilities(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
