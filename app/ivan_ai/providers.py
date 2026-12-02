@@ -327,7 +327,11 @@ class LocalLlamaServerProvider:
         from urllib.request import Request
 
         if self._process is not None and self._process.poll() is None:
-            return
+            if self._chat_provider is not None:
+                return
+            raise ChatProviderError(
+                "Локальный движок ИИ ещё не готов к запросам. Закройте его и повторите попытку."
+            )
         self._verify_model()
         port = int(self._port_factory())
         if not 1 <= port <= 65535:

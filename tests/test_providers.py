@@ -757,5 +757,62 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             self.assertIsNone(provider._process)
             self.assertIsNone(provider._chat_provider)
 
+    def test_live_child_without_ready_chat_provider_fails_safely_and_can_be_closed(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        class ChildProcess:
+            def __init__(self):
+                self.returncode = None
+                self.terminate_calls = 0
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self):
+                self.terminate_calls += 1
+                self.returncode = 0
+
+            def wait(self, timeout=None):
+                return self.returncode
+
+            def kill(self):
+                raise AssertionError("kill must not be needed after terminate succeeds")
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            factory = Mock(side_effect=AssertionError("must not launch a second child"))
+            provider = LocalLlamaServerProvider(
+                runtime,
+                model,
+                root,
+                hashlib.sha256(b"model").hexdigest(),
+                process_factory=factory,
+            )
+            process = ChildProcess()
+            provider._process = process
+            provider._chat_provider = None
+
+            with self.assertRaisesRegex(ChatProviderError, "ещё не готов к запросам"):
+                provider.complete([{"role": "user", "content": "Проверка"}])
+
+            self.assertIs(provider._process, process)
+            self.assertIsNone(provider._chat_provider)
+            factory.assert_not_called()
+            self.assertFalse(provider.status().available)
+
+            provider.close()
+            self.assertEqual(process.terminate_calls, 1)
+            self.assertIsNone(provider._process)
+            self.assertIsNone(provider._chat_provider)
+
+
 if __name__ == "__main__":
     unittest.main()
