@@ -74,15 +74,15 @@ def _detect_language_code(message: str) -> str | None:
     # Script-based fallback keeps non-Latin languages usable if the classifier
     # cannot be imported in a constrained or diagnostic environment.
     scripts = (
-        ("ar", lambda c: "\\u0600" <= c <= "\\u06ff"),
-        ("he", lambda c: "\\u0590" <= c <= "\\u05ff"),
-        ("hi", lambda c: "\\u0900" <= c <= "\\u097f"),
-        ("th", lambda c: "\\u0e00" <= c <= "\\u0e7f"),
-        ("ja", lambda c: "\\u3040" <= c <= "\\u30ff"),
-        ("ko", lambda c: "\\uac00" <= c <= "\\ud7af"),
-        ("zh", lambda c: "\\u4e00" <= c <= "\\u9fff"),
-        ("ru", lambda c: "\\u0400" <= c <= "\\u04ff"),
-        ("el", lambda c: "\\u0370" <= c <= "\\u03ff"),
+        ("ar", lambda c: "\u0600" <= c <= "\u06ff"),
+        ("he", lambda c: "\u0590" <= c <= "\u05ff"),
+        ("hi", lambda c: "\u0900" <= c <= "\u097f"),
+        ("th", lambda c: "\u0e00" <= c <= "\u0e7f"),
+        ("ja", lambda c: "\u3040" <= c <= "\u30ff"),
+        ("ko", lambda c: "\uac00" <= c <= "\ud7af"),
+        ("zh", lambda c: "\u4e00" <= c <= "\u9fff"),
+        ("ru", lambda c: "\u0400" <= c <= "\u04ff"),
+        ("el", lambda c: "\u0370" <= c <= "\u03ff"),
     )
     counts = [(code, sum(1 for char in letters if predicate(char))) for code, predicate in scripts]
     script, count = max(counts, key=lambda item: item[1])
@@ -102,16 +102,16 @@ def _language_instruction_for_message(
     """Choose a reply language from the latest message, not accumulated history."""
     normalized = str(message or "").casefold()
     explicit_targets = (
-        (r"(?:по[-\\s]?английск\\w*|на английск\\w*|in english|to english|into english|answer in english|write in english|respond in english)", "Answer in English."),
-        (r"(?:по[-\\s]?русск\\w*|на русском\\w*|in russian|to russian|into russian|answer in russian|write in russian|respond in russian)", "Отвечай по-русски."),
-        (r"(?:in french|into french|en français|auf französisch|по[-\\s]?французск\\w*)", "Reply in French."),
-        (r"(?:in german|into german|auf deutsch|по[-\\s]?немецк\\w*)", "Reply in German."),
-        (r"(?:in spanish|into spanish|en español|по[-\\s]?испанск\\w*)", "Reply in Spanish."),
-        (r"(?:in italian|into italian|in italiano|по[-\\s]?итальянск\\w*)", "Reply in Italian."),
-        (r"(?:in portuguese|into portuguese|em português|по[-\\s]?португальск\\w*)", "Reply in Portuguese."),
+        (r"(?:по[-\s]?английск\w*|на английск\w*|in english|to english|into english|answer in english|write in english|respond in english)", "Answer in English."),
+        (r"(?:по[-\s]?русск\w*|на русском\w*|in russian|to russian|into russian|answer in russian|write in russian|respond in russian)", "Отвечай по-русски."),
+        (r"(?:in french|into french|en français|auf französisch|по[-\s]?французск\w*)", "Reply in French."),
+        (r"(?:in german|into german|auf deutsch|по[-\s]?немецк\w*)", "Reply in German."),
+        (r"(?:in spanish|into spanish|en español|по[-\s]?испанск\w*)", "Reply in Spanish."),
+        (r"(?:in italian|into italian|in italiano|по[-\s]?итальянск\w*)", "Reply in Italian."),
+        (r"(?:in portuguese|into portuguese|em português|по[-\s]?португальск\w*)", "Reply in Portuguese."),
         (r"(?:in dutch|into dutch|in het nederlands)", "Reply in Dutch."),
-        (r"(?:in polish|into polish|po polsku|по[-\\s]?польск\\w*)", "Reply in Polish."),
-        (r"(?:in ukrainian|into ukrainian|українською|по[-\\s]?украинск\\w*)", "Reply in Ukrainian."),
+        (r"(?:in polish|into polish|po polsku|по[-\s]?польск\w*)", "Reply in Polish."),
+        (r"(?:in ukrainian|into ukrainian|українською|по[-\s]?украинск\w*)", "Reply in Ukrainian."),
         (r"(?:in arabic|into arabic|بالعربية)", "Reply in Arabic."),
         (r"(?:in chinese|into chinese|中文)", "Reply in Chinese."),
         (r"(?:in japanese|into japanese|日本語)", "Reply in Japanese."),
