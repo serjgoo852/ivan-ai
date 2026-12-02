@@ -2430,3 +2430,10 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Re-downloaded Package #184 artifacts and independently recalculated SHA-256: Windows folder ZIP `15559931879` = `38905fb45d0a2c44b5427585e98527b20d92bf18999715d55dc8d93a1b9582b2`; Setup ZIP `15559472670` = `4f590e1fac8d8a5b6f893f3a2df2487224fcc7d6e9c55b940db734bf27e1770c`. Both match previously logged hashes.
 - Next: wait for #165 and #187; inspect actual model transcript and packaged real-Qwen3 GUI evidence. Do not loosen a failed test without diagnosing exact output. No production prompt changes yet.
 - SQLite OFF; localStorage active; TTS/ASR not connected; no UI changes or user-PC install. PR #3 remains Draft/open, not merged. PRIZORA/Android/ASUS untouched.
+
+
+### Addendum — CI state after checkpoint 0135 journal commits
+
+- PR checks for intermediate documentation-only heads were cancelled by newer head updates: Windows Package #187 and #188 = `cancelled`; these were superseded runs, not product build failures.
+- Latest head at this addendum: `c69b26a80156099206fc8e447d2e4fa2025f2667`. New checks: Basic Checks #741 in progress; Windows Checks #707 pending; Windows GUI Recording #143 pending; Windows Package #189 pending. Local Model Smoke #165 remains a separate push-run on code commit `abbe8f3` and is still in progress.
+- Use latest head/run IDs for subsequent verification; avoid further journal commits until active runs finish unless an important correction is required.
