@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -526,33 +527,38 @@ def main() -> int:
         class DiagnosticChatProvider:
             def __init__(self, mode):
                 self.mode = mode
+                self.latencies: list[float] = []
 
             def complete(self, messages):
-                payload = {
-                    "model": "local-model",
-                    "messages": messages,
-                    "temperature": self.mode["temperature"],
-                }
-                if self.mode["chat_template_kwargs"] is not None:
-                    payload["chat_template_kwargs"] = self.mode["chat_template_kwargs"]
-                if self.mode["top_p"] is not None:
-                    payload["top_p"] = self.mode["top_p"]
-                if self.mode["top_k"] is not None:
-                    payload["top_k"] = self.mode["top_k"]
-                if self.mode["min_p"] is not None:
-                    payload["min_p"] = self.mode["min_p"]
-                request = Request(
-                    provider._base_url + "/v1/chat/completions",
-                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                    headers={
-                        "Content-Type": "application/json",
-                        "Authorization": "Bearer " + provider._api_key,
-                    },
-                    method="POST",
-                )
-                with urlopen(request, timeout=120) as response:
-                    result = json.loads(response.read().decode("utf-8"))
-                return str(result["choices"][0]["message"]["content"]).strip()
+                started = time.perf_counter()
+                try:
+                    payload = {
+                        "model": "local-model",
+                        "messages": messages,
+                        "temperature": self.mode["temperature"],
+                    }
+                    if self.mode["chat_template_kwargs"] is not None:
+                        payload["chat_template_kwargs"] = self.mode["chat_template_kwargs"]
+                    if self.mode["top_p"] is not None:
+                        payload["top_p"] = self.mode["top_p"]
+                    if self.mode["top_k"] is not None:
+                        payload["top_k"] = self.mode["top_k"]
+                    if self.mode["min_p"] is not None:
+                        payload["min_p"] = self.mode["min_p"]
+                    request = Request(
+                        provider._base_url + "/v1/chat/completions",
+                        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                        headers={
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + provider._api_key,
+                        },
+                        method="POST",
+                    )
+                    with urlopen(request, timeout=120) as response:
+                        result = json.loads(response.read().decode("utf-8"))
+                    return str(result["choices"][0]["message"]["content"]).strip()
+                finally:
+                    self.latencies.append(time.perf_counter() - started)
 
         ab_modes = [
             {
@@ -580,7 +586,7 @@ def main() -> int:
                 "top_p": 0.95,
                 "top_k": 20,
                 "min_p": 0.0,
-                "repetitions": 2,
+                "repetitions": 5,
             },
             {
                 "name": "nonthinking_recommended_sampling",
@@ -589,7 +595,7 @@ def main() -> int:
                 "top_p": 0.8,
                 "top_k": 20,
                 "min_p": 0.0,
-                "repetitions": 2,
+                "repetitions": 3,
             },
         ]
         ab_scenarios = [
@@ -708,9 +714,8 @@ def main() -> int:
 
             for repetition in range(1, mode["repetitions"] + 1):
                 for scenario in ab_scenarios:
-                    diagnostic_bridge = IvanBridge(
-                        chat_provider=DiagnosticChatProvider(mode)
-                    )
+                    diagnostic_provider = DiagnosticChatProvider(mode)
+                    diagnostic_bridge = IvanBridge(chat_provider=diagnostic_provider)
                     diagnostic_history: list[dict[str, str]] = []
                     scenario_passed = 0
                     for case in scenario["turns"]:
@@ -727,6 +732,7 @@ def main() -> int:
                             for group in alternatives
                         )
                         scenario_passed += int(passed)
+                        elapsed_seconds = diagnostic_provider.latencies[-1]
                         transcript.append({
                             "case": "qwen3_thinking_sampling_ab_dialogue",
                             "mode": mode["name"],
@@ -736,6 +742,7 @@ def main() -> int:
                             "messages": list(diagnostic_history),
                             "system_prompt": diagnostic_bridge._system_prompt_for_message(case["user"]),
                             "assistant": answer,
+                            "elapsed_seconds": elapsed_seconds,
                             "expected_tokens": required,
                             "expected_alternative_tokens": alternatives,
                             "passed": passed,
@@ -743,7 +750,8 @@ def main() -> int:
                         print(
                             f"Qwen3 A/B mode={mode['name']}, repetition={repetition}, "
                             f"scenario={scenario['name']}, turn={case['name']}: "
-                            f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+                            f"{'PASS' if passed else 'MISMATCH'}; "
+                            f"elapsed={elapsed_seconds:.2f}s; answer={answer!r}"
                         )
                         diagnostic_history.append({"role": "assistant", "content": answer})
                         args.transcript.parent.mkdir(parents=True, exist_ok=True)
@@ -751,10 +759,13 @@ def main() -> int:
                             json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8",
                         )
+                    total_elapsed = sum(diagnostic_provider.latencies)
+                    average_elapsed = total_elapsed / max(1, len(diagnostic_provider.latencies))
                     print(
                         f"Qwen3 A/B scenario summary mode={mode['name']}, "
                         f"repetition={repetition}, scenario={scenario['name']}: "
-                        f"{scenario_passed}/{len(scenario['turns'])} turns matched."
+                        f"{scenario_passed}/{len(scenario['turns'])} turns matched; "
+                        f"total={total_elapsed:.2f}s, average={average_elapsed:.2f}s."
                     )
 
         if planning_failures:
