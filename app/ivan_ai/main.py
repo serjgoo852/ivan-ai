@@ -472,10 +472,10 @@ class IvanBridge:
         # model should not have to infer the new value from a long transcript that
         # still contains the superseded value several times.
         date_pattern = (
-            r"(?:\\bна\\s+|\\bдата\\s*(?:=|—|-)\\s*|\\bto\\s+|\\bdate\\s*(?:=|—|-)\\s*)"
-            r"(\\d{1,2}\\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|"
+            r"(?:\bна\s+|\bдата\s*(?:=|—|-)\s*|\bto\s+|\bdate\s*(?:=|—|-)\s*)"
+            r"(\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|"
             r"сентября|октября|ноября|декабря)|"
-            r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2})"
+            r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2})"
         )
         date_match = None
         for correction in reversed(correction_messages):
