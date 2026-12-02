@@ -2668,3 +2668,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Journal-only follow-up: notebook wording was clarified to distinguish the tested code HEAD `0aa3cef` from subsequent documentation commits; clarification commit `5e7a215496e665571a68d341e13d439a667b40b0`. No source code or workflows changed after the four current-head CI passes.
 
 - Evidence precision correction: smoke transcript captures Bridge-prepared messages before provider history selection; it is not the final HTTP payload. Exact 24-message payload assertions are from the intercepted-request unit test. The real Qwen3 13-turn run validates the integrated behavior and final recall.
+
+
+## 2026-12-03 — Exact llama.cpp token accounting added to local-model smoke
+
+- Inspected pinned llama.cpp v1.1.0 source. `POST /v1/chat/completions/input_tokens` accepts the same chat-completion body and returns `input_tokens` without inference. Its handler uses the same `oaicompat_chat_params_parse` as real chat completion, then `tokenize_mixed(..., true, true)` on the rendered prompt (BOS + special-token parsing). `/apply-template` and `/tokenize` also exist but are not needed for direct counting.
+- Local server is started with `--ctx-size 2048`, without `--context-shift`; pinned v1.1.0 defaults context shift off and stops generation when context capacity is exhausted. A 24-message cap plus 12,000-character per-message cap is not a token budget.
+- Commit `f109b481a316a100f9a45b71236b4ab50716a294` changes only `tools/local_provider_smoke.py`: capture the actual HTTP request body, count that exact payload with the no-inference endpoint for all 39 turns in the planning baseline + two repeats, record prompt tokens/context remaining, and assert system policy + initial anchor + latest user + max-24 outbound messages.
+- Added a no-inference stress probe for a 12,000-character user message; it must count above 2048 tokens. This tests that character limits do not protect the actual model context.
+- CI on f109: Basic Checks `46989301563` SUCCESS; Windows Checks `46989301643` SUCCESS; Windows GUI Recording `46989301694` SUCCESS; Windows Package `46989301609` still building pinned llama.cpp; Local Model Smoke `46989296311` still building llama.cpp. No new token-count evidence yet.
+- Next: inspect run 46989296311 artifact, calculate min/median/max prompt tokens and remaining context across the 39 real-Qwen3 planning turns, and record stress-case token count. Design a token-aware context guard only after those measurements; do not increase 2048 or discard raw history without evidence.
+- PR #3 remains Draft/open and unmerged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA, or Android changes.
