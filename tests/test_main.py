@@ -427,7 +427,12 @@ class DesktopLifecycleTests(unittest.TestCase):
         ))
         self.assertIn("latest user message is in English", prepared[0]["content"])
         self.assertIn('"Измени только дату поездки на 18 июля. Город и бюджет сохрани."', prepared[0]["content"])
-        self.assertEqual(prepared[1:], messages)
+        self.assertEqual(prepared[1:-1], messages[:-1])
+        self.assertEqual(
+            prepared[-1]["content"],
+            messages[-1]["content"] + "\n\n[Reply only in English.]",
+        )
+        self.assertEqual(messages[-1]["content"], "What city and date did we choose for the trip?")
 
     def test_latest_user_turn_carries_language_directive_after_prior_correction(self):
         provider = Mock()
