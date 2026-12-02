@@ -7,7 +7,7 @@ import sys
 import threading
 
 from .hardware import detect_hardware
-from .data_paths import get_managed_data_root
+from .data_paths import get_managed_data_root, reject_reparse_point
 from .chat_history import ChatHistoryError, ChatHistoryStore
 from .localization import get_ui_locale, set_ui_locale
 from .voice_settings import get_voice_settings, set_voice_settings
@@ -91,12 +91,24 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
     }
     local_context_requested = bool(source.get(LOCAL_CONTEXT_SIZE_ENV, "").strip())
     if not any(local_values.values()) and not local_context_requested:
-        managed_root = (
-            Path(data_root) if data_root is not None
-            else Path(source[DATA_ROOT_ENV]).expanduser() if source.get(DATA_ROOT_ENV, "").strip()
-            else get_managed_data_root()
-        )
+        try:
+            managed_root = (
+                Path(data_root) if data_root is not None
+                else Path(source[DATA_ROOT_ENV]).expanduser() if source.get(DATA_ROOT_ENV, "").strip()
+                else get_managed_data_root()
+            )
+            reject_reparse_point(managed_root)
+        except (OSError, TypeError, ValueError):
+            raise ChatProviderError(
+                "Путь к каталогу пользовательских данных небезопасен."
+            ) from None
         selection_file = managed_root / "selected-model.json"
+        try:
+            reject_reparse_point(selection_file)
+        except (OSError, TypeError, ValueError):
+            raise ChatProviderError(
+                "Файл выбора локальной модели должен находиться в защищённом каталоге."
+            ) from None
         runtime_root = Path(bundle_root) if bundle_root is not None else APP_ROOT
         runtime = runtime_root / "_internal" / "local-model" / "llama-server.exe"
         if not runtime.is_file():
@@ -124,14 +136,19 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                 raise ChatProviderError(
                     "Выбранная локальная модель не найдена. Откройте управление моделями и загрузите её заново."
                 )
-            return LocalLlamaServerProvider(
-                runtime_exe=runtime,
-                model_path=model_path,
-                managed_root=managed_root,
-                model_sha256=spec.sha256,
-                runtime_root=runtime.parent,
-                context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048")),
-            )
+            try:
+                return LocalLlamaServerProvider(
+                    runtime_exe=runtime,
+                    model_path=model_path,
+                    managed_root=managed_root,
+                    model_sha256=spec.sha256,
+                    runtime_root=runtime.parent,
+                    context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048")),
+                )
+            except (OSError, TypeError, ValueError):
+                raise ChatProviderError(
+                    "Параметры локальной модели некорректны. Проверьте пути, SHA-256 и размер контекста."
+                ) from None
         return OpenAICompatibleChatProvider(environ=source)
     if not all(local_values.values()):
         raise ChatProviderError(
@@ -143,7 +160,9 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             else Path(source[DATA_ROOT_ENV]).expanduser() if source.get(DATA_ROOT_ENV, "").strip()
             else get_managed_data_root()
         )
+        reject_reparse_point(managed_root)
         managed_root.mkdir(parents=True, exist_ok=True)
+        reject_reparse_point(managed_root)
         runtime_root = (
             Path(bundle_root) if bundle_root is not None
             else Path(data_root) if data_root is not None
@@ -256,17 +275,18 @@ class IvanBridge:
                 raise ChatHistoryError("Недопустимое имя резервной копии.")
             with self._chat_history_lock:
                 store = self._history_store()
-                backup_root = store.backup_dir.resolve()
+                # Keep the lexical managed path: resolve() can hide a symlinked
+                # ancestor and can also change the path spelling on Windows.
+                store._reject_reparse_point(store.backup_dir)
                 candidate = store.backup_dir / filename
-                if candidate.is_symlink():
-                    raise ChatHistoryError("Символьные ссылки резервных копий запрещены.")
-                resolved_candidate = candidate.resolve(strict=True)
-                if resolved_candidate.parent != backup_root or not resolved_candidate.is_file():
-                    raise ChatHistoryError("Путь резервной копии вне разрешённого каталога.")
-                manifest_candidate = resolved_candidate.with_suffix(".json.manifest")
-                if manifest_candidate.is_symlink() or manifest_candidate.resolve(strict=True).parent != backup_root:
-                    raise ChatHistoryError("Путь метаданных резервной копии вне разрешённого каталога.")
-                digest = store.restore_json(resolved_candidate)
+                store._reject_reparse_point(candidate)
+                if not candidate.is_file():
+                    raise ChatHistoryError("Файл резервной копии не найден.")
+                manifest_candidate = candidate.with_suffix(".json.manifest")
+                store._reject_reparse_point(manifest_candidate)
+                if not manifest_candidate.is_file():
+                    raise ChatHistoryError("Манифест резервной копии не найден.")
+                digest = store.restore_json(candidate)
             return {"ok": True, "sha256": digest}
         except (ChatHistoryError, OSError, TypeError, ValueError, RuntimeError) as exc:
             _write_diagnostic(f"Chat history restore failed: {type(exc).__name__}.")

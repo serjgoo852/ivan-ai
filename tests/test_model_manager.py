@@ -57,6 +57,23 @@ class ModelManagerTests(unittest.TestCase):
         self.assertFalse(self.manager.select("../unsafe")["ok"])
         self.assertFalse(self.manager.remove("../unsafe")["ok"])
 
+    def test_remove_rejects_managed_ancestor_replaced_after_initialization(self):
+        parent = self.root / "parent"
+        parent.mkdir()
+        managed = parent / "managed"
+        manager = ModelManager(managed)
+        moved_parent = self.root / "moved-parent"
+        parent.rename(moved_parent)
+        outside = self.root / "outside"
+        outside.mkdir()
+        try:
+            parent.symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are unavailable on this runner.")
+        result = manager.remove("test-model")
+        self.assertFalse(result["ok"])
+        self.assertEqual(list(outside.iterdir()), [])
+
 
 if __name__ == "__main__":
     unittest.main()

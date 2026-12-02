@@ -1,4 +1,5 @@
 """Tests for transactional SQLite chat history storage."""
+import os
 import hashlib
 import json
 import shutil
@@ -229,7 +230,7 @@ class ChatHistoryStoreTests(unittest.TestCase):
         self.assertEqual(self.store.load_state()["chats"], [])
 
     def test_restore_requires_manifest(self):
-        backup = self.root / "unverified.json"
+        backup = self.store.backup_dir / "unverified.json"
         backup.write_text(json.dumps({
             "chats": [], "activeId": None, "compact": False
         }), encoding="utf-8")
@@ -435,6 +436,55 @@ class ChatHistoryStoreTests(unittest.TestCase):
                 self.skipTest("Directory symlinks are unavailable on this runner.")
             with self.assertRaises(ChatHistoryError):
                 ChatHistoryStore(linked)
+
+    def test_managed_root_rejects_symlinked_ancestor_before_creating_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            target = base / "real-parent"
+            target.mkdir()
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed_root = linked_parent / "managed"
+            with self.assertRaises(ChatHistoryError):
+                ChatHistoryStore(managed_root)
+            self.assertFalse((target / "managed").exists())
+
+    def test_managed_root_rejects_symlink_parent_traversal_before_creation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            real_parent = base / "real-parent"
+            target = real_parent / "subdir"
+            target.mkdir(parents=True)
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed_root = linked_parent / ".." / "managed"
+            with self.assertRaisesRegex(ChatHistoryError, "переходы к родительскому"):
+                ChatHistoryStore(managed_root)
+            self.assertFalse((real_parent / "managed").exists())
+
+    def test_existing_store_rejects_ancestor_replaced_by_symlink(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            parent = base / "parent"
+            parent.mkdir()
+            store = ChatHistoryStore(parent / "managed")
+            moved_parent = base / "moved-parent"
+            parent.rename(moved_parent)
+            outside = base / "outside"
+            outside.mkdir()
+            try:
+                parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            with self.assertRaises(ChatHistoryError):
+                store.load_state()
+            self.assertFalse((outside / "managed").exists())
 
     def test_backup_directory_symlink_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -692,6 +742,57 @@ class ChatHistoryStoreTests(unittest.TestCase):
             keeper.close()
 
 
+
+    def test_atomic_write_closes_temp_descriptor_when_path_check_fails(self):
+        real_mkstemp = tempfile.mkstemp
+        captured = {}
+        calls = 0
+
+        def capture_mkstemp(*args, **kwargs):
+            fd, name = real_mkstemp(*args, **kwargs)
+            captured["fd"] = fd
+            return fd, name
+
+        def reject_on_post_create_check(path):
+            nonlocal calls
+            calls += 1
+            if calls == 4:
+                raise ChatHistoryError("simulated path replacement")
+
+        with patch("app.ivan_ai.chat_history.tempfile.mkstemp", side_effect=capture_mkstemp):
+            with patch.object(self.store, "_reject_reparse_point",
+                              side_effect=reject_on_post_create_check):
+                with self.assertRaisesRegex(ChatHistoryError, "simulated"):
+                    self.store._atomic_write(self.store.backup_dir / "descriptor-test.json", b"{}")
+
+        with self.assertRaises(OSError):
+            os.fstat(captured["fd"])
+
+    def test_backup_write_rejects_backup_directory_replaced_by_symlink(self):
+        with tempfile.TemporaryDirectory() as outside:
+            original = self.root / "backups-original"
+            self.store.backup_dir.rename(original)
+            try:
+                self.store.backup_dir.symlink_to(Path(outside), target_is_directory=True)
+            except (OSError, NotImplementedError):
+                original.rename(self.store.backup_dir)
+                self.skipTest("directory symlinks are unavailable on this runner")
+            with self.assertRaises(ChatHistoryError):
+                self.store.backup_source('{"chats":[]}')
+            self.assertEqual(list(Path(outside).iterdir()), [])
+
+    def test_restore_rejects_backup_outside_managed_backup_directory(self):
+        outside = self.root / "outside-backup.json"
+        outside.write_text('{"chats":[]}', encoding="utf-8")
+        with self.assertRaisesRegex(ChatHistoryError, "непосредственно"):
+            self.store.restore_json(outside)
+
+    def test_restore_rejects_parent_traversal_before_path_normalization(self):
+        backup = self.store.backup_source('{"chats":[]}')
+        traversal = self.store.backup_dir / ".." / self.store.backup_dir.name / backup.name
+        with self.assertRaisesRegex(ChatHistoryError, "переходы к родительскому"):
+            self.store.restore_json(traversal)
+
     def test_session_preserves_operation_error_when_rollback_and_close_fail(self):
         class BrokenConnection:
             def __init__(self):
@@ -786,6 +887,106 @@ class ChatHistoryStoreTests(unittest.TestCase):
 
         self.assertEqual(db.calls, ["rollback", "close"])
 
+
+
+    def test_restore_snapshot_preserves_integrity_error_when_both_closes_fail(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        real_connect = sqlite3.connect
+        source = real_connect(self.store.database_path)
+        opened_targets = []
+
+        class TargetProxy:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def execute(self, sql, *args):
+                if sql == "PRAGMA integrity_check":
+                    raise ChatHistoryError("primary snapshot integrity failure")
+                return self.connection.execute(sql, *args)
+
+            def commit(self):
+                return self.connection.commit()
+
+            def close(self):
+                self.connection.close()
+                raise OSError("target close cleanup failure")
+
+        class SourceProxy:
+            def backup(self, target):
+                source.backup(target.connection)
+
+            def close(self):
+                source.close()
+                raise OSError("source close cleanup failure")
+
+        def tracked_target(path, *args, **kwargs):
+            connection = real_connect(path, *args, **kwargs)
+            opened_targets.append(connection)
+            return TargetProxy(connection)
+
+        with patch.object(self.store, "_connect", return_value=SourceProxy()):
+            with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=tracked_target):
+                with self.assertRaisesRegex(ChatHistoryError, "primary snapshot integrity failure") as raised:
+                    self.store._backup_database_before_restore()
+
+        self.assertTrue(any("target close cleanup failure" in note for note in raised.exception.__notes__))
+        self.assertTrue(any("source close cleanup failure" in note for note in raised.exception.__notes__))
+        self.assertEqual(len(opened_targets), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_targets[0].execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            source.execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
+
+    def test_restore_snapshot_is_removed_when_connection_close_fails_after_success(self):
+        self.store.save_state({"chats": [], "activeId": None, "compact": False})
+        real_connect = sqlite3.connect
+        source = real_connect(self.store.database_path)
+        opened_targets = []
+
+        class TargetProxy:
+            def __init__(self, connection):
+                self.connection = connection
+
+            def execute(self, sql, *args):
+                return self.connection.execute(sql, *args)
+
+            def commit(self):
+                return self.connection.commit()
+
+            def close(self):
+                self.connection.close()
+                raise OSError("target close failed after successful backup")
+
+        class SourceProxy:
+            def backup(self, target):
+                source.backup(target.connection)
+
+            def close(self):
+                source.close()
+
+        def tracked_target(path, *args, **kwargs):
+            connection = real_connect(path, *args, **kwargs)
+            opened_targets.append(connection)
+            return TargetProxy(connection)
+
+        with patch.object(self.store, "_connect", return_value=SourceProxy()):
+            with patch("app.ivan_ai.chat_history.sqlite3.connect", side_effect=tracked_target):
+                with self.assertRaisesRegex(OSError, "target close failed after successful backup"):
+                    self.store._backup_database_before_restore()
+
+        self.assertEqual(len(opened_targets), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened_targets[0].execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            source.execute("SELECT 1")
+        self.assertEqual(
+            list(self.store.backup_dir.glob("ivan-history-before-restore-*.sqlite3")),
+            [],
+        )
 
 if __name__ == "__main__":
     unittest.main()

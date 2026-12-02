@@ -2188,3 +2188,170 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Офлайн-режим не блокирует приложение и не приводит к потере уже установленной версии. После восстановления связи проверка возобновляется.
 - Принцип добровольной установки распространить на три приложения; исключения для управляемых устройств возможны только при отдельной политике и полномочиях владельца.
 - Это уточнение требований, не реализация updater.
+
+
+## 2026-12-01 — контрольная точка 0120/0121: архитектура обновлений и аудит CI/SQLite
+
+- В WORK_LOG добавлена запись по контрольной точке 0120 из PROJECT_NOTEBOOK: единый управляемый release/update pipeline при независимых версиях и пакетах трёх приложений; автоматическая проверка доступных обновлений и добровольная установка пользователем («Обновить» / «Позже»). Updater, подпись пакетов, release service и rollback ещё не реализованы.
+- На ветке `hardening/sqlite-ancestor-reparse-check`, HEAD `8877e0bd7d5d1da0c64075f031149c8bd654c068`, PR №1 остаётся Draft. Basic Checks #699 (run `46637040055`), Windows Checks #665 (run `46637040103`) и Local Model Smoke #148 (run `46637029798`) завершились SUCCESS на одном SHA. Local Model Smoke прошёл real Qwen3 inference и packaged GUI; evidence/report сохранены в artifacts.
+- Проверены существующие SQLite regression tests: первоначальная ошибка операции сохраняется, даже если `rollback()` и `close()` также выбрасывают исключения; аналогично покрыт сбой `commit()`, а ошибка `close()` после успешного commit не скрывается. Повторные тесты не создавались.
+- Windows Package #170 (run `46628511323`) — SUCCESS на commit `6ece454`, включая clean install/uninstall на hosted runner; это не package gate текущего PR HEAD. Package #169 и Local Model Smoke #135 ранее прошли на `497b385`.
+- В отдельной ветке `diagnostics/ci-local-provider-output` подготовлено CI-only перенаправление stdout/stderr дочернего тестового EXE в evidence-файлы и печать этих файлов при ошибке. Production provider по-прежнему запускает движок с `DEVNULL`; тест фиксирует этот контракт. Однако GUI diagnostic workflow не был запущен на этой версии: workflow пока срабатывает на push в main или workflow_dispatch, не на pull_request. Полная проверка crash-output harness остаётся незавершённой.
+- `SQLITE_HISTORY_ENABLED = false`; UI продолжает использовать localStorage. Миграция истории и установка на ПК пользователя не выполнялись.
+- Следующий этап: отдельно обеспечить pull-request запуск Windows GUI diagnostic workflow и проверяемые stdout/stderr markers; затем продолжить review SQLite backup/restore, ancestor reparse points и документированных TOCTOU ограничений.
+- PRIZORA, Android и ASUS пользователя не затрагивались.
+
+
+## 2026-12-01 — контрольная точка 0122: аварийная диагностика CI подтверждена на Windows
+
+- PR №2 `ci/provider-crash-diagnostics`, HEAD `2447926ddb7788b608f0579d84a3b3edb37e0e06`, остаётся Draft и отделён от SQLite PR №1. Изменены только CI script, fake server fixture, provider contract test и Windows GUI workflow; production launcher остаётся с `DEVNULL` для stdin/stdout/stderr.
+- На одном HEAD `2447926`: Basic Checks #705 (run `46639994697`) — SUCCESS; Windows Checks #671 (run `46639994515`) — SUCCESS; Windows GUI Recording #133 (run `46639994433`) — SUCCESS.
+- В GUI workflow fake server собирается в EXE. Test-only process factory перенаправляет stdout/stderr в evidence-файлы. Маркеры обоих потоков проверяются в обычном smoke.
+- Отдельный negative self-test принудительно вызывает синтетическую ошибку и проверяет, что stdout marker, stderr marker и Python traceback выводятся в stderr GitHub Actions. Первый вариант шага выявил передачу ожидаемого non-zero exit code PowerShell как итогового кода шага; исправлено: workflow сбрасывает `$global:LASTEXITCODE` только после успешной проверки обоих маркеров. Финальный artifact #133 (ID `15485206220`) проверен: диагностические потоки и traceback присутствуют; PASS marker в `run-details.txt` сохранён; приложение и дочерний сервер завершились штатно.
+- Run #131 был неуспешен только из-за обработки ожидаемого кода возврата в PowerShell; содержимое artifact доказало, что диагностика уже работала. Повторный #132 прошёл, финальный #133 прошёл после исправления сохранения evidence.
+- Local Model Smoke #149 (run `46638425914`) — SUCCESS: Qwen3-1.7B candidate прошла 5/5 deterministic Russian checks; peak working set 1,931,919,360 bytes. Qwen3-0.6B baseline не прошла все строгие проверки. Loopback-only, API key rejection, authenticated chat, clean shutdown и packaged GUI round-trip подтверждены. Проверка выполнялась на hosted Windows CPU runner.
+- PR №1: SQLite ancestor-path hardening; code HEAD `8877e0b` прошёл Basic #699, Windows #665, Local Model Smoke #148. После обновления журналов Basic #700 и Windows #666 также SUCCESS на documentation HEAD. PR №1 и №2 остаются отдельными Draft PR.
+- SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`); localStorage и пользовательская история не затронуты. На пользовательский ПК и ASUS не устанавливалось/не запускалось.
+- Следующий шаг: завершить review обоих PR и сверить ограничения/гейты; не сливать PR и не включать SQLite без отдельного решения владельца.
+
+
+## 2026-12-01 — контрольная точка 0123: закрыт symlink + parent traversal bypass
+
+- Дополнительный review выявил, что `os.path.abspath()` нормализует `..` до проверки предков и тем самым может скрыть symlink/junction в исходном пути. Сценарий `symlink-to-subdir/../managed` воспроизведён отдельным тестом файловой системы.
+- В PR №1 оба path guard теперь отклоняют `..` до нормализации; `restore_json()` проверяет исходный backup path до `abspath()`. Добавлены тесты для data root, SQLite root и restore path.
+- Basic Checks #708 на HEAD `7d4e26d`: 209 tests — SUCCESS. Windows Checks #674 — SUCCESS. Local Model Smoke #153 на том же HEAD выполняется; на момент записи собирается llama.cpp. Окончательный результат PR №1 пока не объявлен.
+- PR №1 Draft: title «Harden managed storage against symlink and parent traversal», 20 commits ahead, 11 changed files; merge не выполнялся. `SQLITE_HISTORY_ENABLED = false`.
+- Отдельный PR №2 diagnostics, HEAD `2447926`: Basic #705, Windows #671, GUI Recording #133 — SUCCESS. Artifact #133 вручную проверен: failure diagnostic output содержит оба stream markers и traceback, run-details сохраняет PASS marker.
+- Никакой миграции истории и установки на пользовательский ПК не было; PRIZORA, Android и ASUS не затрагивались.
+- Следующий шаг: дождаться Local Model Smoke #153, затем завершить review PR №1. Не включать SQLite и не сливать PR без отдельного решения владельца.
+
+
+## 2026-12-02 — защита исходных путей локального runtime (PR №1)
+
+- Проверка актуального HEAD подтвердила, что предыдущий коммит 7d4e26d с тестами parent traversal уже находился в истории ветки; повторно тест не добавлялся.
+- В LocalLlamaServerProvider.__init__ усилена валидация: до любого resolve() проверяются исходные runtime_root и runtime_exe, наряду с managed root и model path. Это закрывает обход через symlink/junction в корне пакета или в предках исполняемого файла.
+- Добавлены два regression tests: symlinked runtime root и symlinked ancestor runtime executable. main.create_chat_provider() уже сохранял исходный bundle path, поэтому без необходимости не менялся.
+- Commits: afd5cb96b0357e6cf37044cd22f40416a32b421b (provider guard), 74ffb561ffd281cb0d6c49bf1ea9319e34b2d932 (tests).
+- На момент записи GitHub ещё не вернул workflow runs/status для нового HEAD. Проверка не завершена; не объявлять исправление готовым до CI на точном SHA.
+- PR №1 остаётся Draft, merge не выполнялся. SQLite rollout OFF; localStorage, история пользователя и устройства не затронуты.
+- PRIZORA, Android, ASUS и PR №2 не изменялись.
+
+## 2026-12-02 — контрольная точка 0125: полный Local Model Smoke SUCCESS
+
+- Local Model Smoke #156 / run `46743708216` — SUCCESS на кодовом SHA `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`; docs-only commit `936d50a` добавлен после проверенного кода. Basic Checks #712 и Windows Checks #678 на `936d50a` — SUCCESS.
+- Windows CPU llama.cpp build, GGUF metadata/architecture validation, model comparison и local server security checks прошли. Qwen3-1.7B Q4_K_M: 5/5 детерминированных русскоязычных проверок, peak working set 1,932,316,672 bytes (~1.93 GB). Qwen3-0.6B baseline не прошла все строгие проверки; peak 821,256,192 bytes (~0.82 GB). Hosted Windows runner; это не измерение на компьютере пользователя.
+- Loopback 127.0.0.1, API-key rejection, authenticated chat, clean shutdown и LocalLlamaServerProvider end-to-end подтверждены. IvanBridge проверен на 14 вариантах prompt/history с 3/3 правильными арифметическими повторами на каждый вариант; память диалога сохранила кодовое слово после смены языка.
+- Packaged GUI собран и проверен с настоящей Qwen3: ответ получен, приложение завершилось exit code 0, дочерний llama-server остановлен. H.264 GUI evidence 1024x768, 13.92 s: artifact ID `15540277236`; smoke report artifact ID `15541025202`.
+- PR №1 Draft: 27 ahead / 0 behind main. PR №2 Draft: 1 ahead / 3 behind, diverged; не обновлял и не переписывал историю. Ни один PR не слит.
+- SQLite rollout OFF; localStorage и пользовательская история не затронуты. На ПК пользователя/ASUS не устанавливалось. PRIZORA и Android не тронуты.
+- Следующий шаг: отдельный тщательный security/code review PR №1 и диагностики PR №2, затем проверка package/install gates; без merge и SQLite rollout.
+
+
+## 2026-12-02 — контрольная точка 0126: SQLite snapshot cleanup и CI
+
+### Изменения
+- В `app/ivan_ai/chat_history.py`, методе `_backup_database_before_restore()`, исправлен порядок обработки ошибок backup snapshot. Ранее исключение из `target.close()`/ `source.close()` могло замаскировать исходную ошибку backup или `PRAGMA integrity_check`; close failure после успешной проверки мог оставить файл snapshot, который нельзя считать подтверждённым.
+- Теперь target и source закрываются независимо, даже если закрытие первого соединения падает. Исходная ошибка операции сохраняется; ошибки cleanup добавляются к ней через exception notes. Если любой close завершается ошибкой, snapshot не возвращается и выполняется попытка удалить partial file. Snapshot считается готовым только после успешных backup, integrity_check и обоих close.
+- В `tests/test_chat_history.py` добавлены два regression tests: сохранение primary integrity error при сбое обоих close; удаление snapshot при сбое close после успешного backup.
+
+### Проверки
+- Кодовый HEAD: `4a2b8c25de1d21dde30cd6790c9dd2ec3374ec5f`.
+- Basic Checks #715 / run `46750833495` — SUCCESS (syntax + consolidated tests).
+- Windows Checks #681 / run `46750833508` — SUCCESS: Python/JS syntax, полный Windows test suite, DXGI GPU probe, compile/validation и desktop host imports.
+- Local Model Smoke #156 / run `46743708216` успешно завершился на ancestor `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`, но не на текущем HEAD после SQLite-only изменений. Package/GUI gates на точном HEAD `4a2b8c2` не засчитаны.
+
+### Статус и ограничения
+- PR №1: открыт, Draft, 31 commit ahead / 0 behind main. PR №2: открыт, Draft, 9 ahead / 0 behind main. Merge не выполнялся.
+- `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage. История пользователя не мигрировалась и не переписывалась; приложение на ПК пользователя не устанавливалось.
+- PRIZORA, Android-проект и ASUS не затрагивались.
+- Следующие задачи: завершить ручной security review PR №1 и отдельный review PR №2; затем повторить Local Model Smoke и Package/GUI gates на актуальном кодовом HEAD. Не сливать PR и не включать SQLite без отдельного разрешения.
+
+
+## 2026-12-02 — контрольная точка 0127: runtime/model path revalidation
+
+### Найдено и исправлено
+- В ходе review `LocalLlamaServerProvider` обнаружено, что безопасные пути проверялись только в `__init__`. Если родительский каталог runtime или модели заменялся после создания provider, позднейшая проверка могла обратиться к новому target по прежнему пути.
+- В `_verify_model()` добавлена повторная проверка четырёх resolved paths: runtime root, managed root, runtime executable и model file. Проверка выполняется до `is_file()`, чтения модели и запуска процесса. Небезопасный/подменённый путь приводит к безопасному `ChatProviderError`.
+- Добавлены regression tests для подмены model ancestor и runtime ancestor после инициализации provider. Оба сценария проверяют отказ до доступа к файлу.
+
+### CI
+- Кодовый HEAD `cae957df8af1b428b388cb33b3ceef16e8e2e93b`.
+- Basic Checks #719 / run `46751491765` — SUCCESS.
+- Windows Checks #685 / run `46751491671` — SUCCESS: syntax checks, полный test suite, DXGI GPU probe, compile/validation и Windows desktop host imports.
+- Предыдущий commit `4a2b8c2` (SQLite snapshot cleanup) прошёл Basic #715 и Windows #681.
+- Local Model Smoke #156 / run `46743708216` успешно прошёл на ancestor `74ffb56`; не засчитывать его как запуск на текущем HEAD. Package/GUI gates на `cae957d` ещё не подтверждены.
+- Отдельный PR №2: Windows GUI Recording #133 / run `46639994433` — SUCCESS; шаги isolated provider smoke, synthetic failure-diagnostics check, Windows app package и GUI recording завершились успешно. MP4 artifact доступен в GitHub Actions.
+
+### Состояние
+- PR №1 открыт как Draft: 35 commits ahead / 0 behind main. PR №2 открыт как отдельный Draft: 9 ahead / 0 behind main. Merge не выполнялся.
+- `SQLITE_HISTORY_ENABLED = false`; localStorage и пользовательская история не затронуты. Миграция/установка на ПК пользователя не выполнялись.
+- PRIZORA, Android и ASUS не затрагивались.
+- Дальше: повторить Local Model Smoke и Package/GUI gates на актуальном HEAD, завершить review PR №1 и отдельно проверить PR №2/release gates. Без merge и SQLite rollout без отдельного разрешения.
+
+
+## 2026-12-02 — контрольная точка 0128: Local Model Smoke #160 passed
+
+### Реальная модель и Windows GUI
+- Workflow run `46751475863` / Local Model Smoke #160 — SUCCESS на code commit `cae957df8af1b428b388cb33b3ceef16e8e2e93b`. Current PR #1 HEAD is `0923fdc031708c67dcb2da102b7e9303228d65f1`; commits after code SHA are documentation-only.
+- Built llama.cpp v1.1.0 Windows x64 CPU. Model SHA-256 verified. Qwen3-1.7B GGUF metadata verified: qwen3, 28 layers, 16 attention heads, 8 KV heads, context 40960.
+- Qwen3-1.7B Q4_K_M candidate passed 5/5 deterministic Russian checks. Peak process working set 1,932,324,096 bytes (~1.80 GiB), total inference time 17.38 seconds for five prompts.
+- Qwen3-0.6B baseline passed 4/5. Direction prompt answer was semantically correct (`востоке`) but missed one character in the required prefix (`РЕЗУЛЬТ:` instead of `РЕЗУЛЬТАТ:`); the strict format check correctly marked it FAIL.
+- Server security/lifecycle: loopback-only 127.0.0.1; request without API key rejected (401/403); authenticated request returned `42`; server shut down. LocalLlamaServerProvider end-to-end passed.
+- Real packaged Windows app launched with actual Qwen3-1.7B, submitted Russian `17 + 25` prompt, UI displayed `42`, expected-answer assertion passed. App exited code 0; child llama-server exited. MP4 validated: H.264, 1024x768, 13.5 sec. Artifacts: `IvanAI-Real-Qwen3-GUI-46751475863` and `ivan-local-model-smoke-test`.
+
+### Отдельная проверка PR #2
+- GUI Recording #133 / run `46639994433` — SUCCESS. Downloaded and inspected archive: fake local server received expected `GUI test 123`; packaged app opened Settings/model catalog; close terminated child process; synthetic failure output contained both stdout/stderr diagnostic markers. Video H.264 1024x768, 9 sec; screenshots and diagnostics present. This is a fake-server CI test, separate from the real Qwen3 proof above.
+
+### Текущий статус
+- PR #1 current HEAD `0923fdc`: Basic Checks #721 and Windows Checks #687 SUCCESS; code HEAD `cae957d`: Basic #719 and Windows #685 SUCCESS; Local Model Smoke #160 SUCCESS.
+- PR #1 remains Draft, 37 commits ahead / 0 behind main. PR #2 remains Draft, 9 commits ahead / 0 behind main. No merges.
+- `SQLITE_HISTORY_ENABLED = false`; no migration, no user-PC installation. PRIZORA, Android and ASUS untouched.
+- Next: complete manual review of both PRs and residual path-race limits; assess need for a separate Windows installer/package run before PR review. Do not merge or enable SQLite without explicit approval.
+
+
+## 2026-12-02 — языковая стратегия: утверждён целевой список из 10 языков
+
+Пользователь одобрил целевой список: русский, английский, испанский, немецкий, французский, португальский, китайский (упрощённый), арабский, хинди и японский.
+
+План качества:
+- RU/EN: углублённые тесты на понимание, вычисления/рассуждения, перевод, историю диалога и переключение языка.
+- Остальные 8: автоматические базовые тесты понимания запроса, ответа на языке пользователя, простых инструкций, перевода и отсутствия случайного смешения языков.
+- Общий автоматический языковой gate для всех 10; расширять тесты при обнаружении ошибок.
+- Ответ автоматически следует языку последнего сообщения пользователя, если нет явной просьбы о другом языке; UI locale не определяет язык ответа.
+
+Важно: список является целевым планом, а не заявлением о текущей готовности. Нынешние успешные smoke-тесты модели преимущественно русскоязычные; поддержка всех 10 языков ещё не подтверждена. Новые языки сверх списка — только по отдельному решению.
+
+
+## 2026-12-02 — контрольная точка 0130: актуальные Windows gates и аудит prompt/history
+
+- На SHA `cd06e9bfaf299f97e7939f144287333497a46095`: Basic #725 SUCCESS (`46758174048`); Windows #739 SUCCESS (`46758173986`); Windows Package SUCCESS (`46758173859`); Local Model Smoke SUCCESS (`46758157533`). Package installer/uninstaller clean-user-location checks прошли.
+- Артефакты package: installer `15547736143` (21,933,957 bytes), Windows folder `15546692022` (26,460,672 bytes). Smoke report `15546009705`; real-Qwen3 GUI evidence `15547316668`.
+- Qwen3-1.7B прошла 5/5 базовых русскоязычных проверок; peak working set 1,932,226,560 bytes; local server auth/loopback/shutdown и LocalLlamaServerProvider E2E прошли.
+- Проверка JSON-артефакта обнаружила, что provider prompt/history probe содержит 19 вариантов × 3 повтора: 9 вариантов прошли 3/3, 10 провалились 3/3 с ответом `32`/`32.`. В частности, провалены общие/полные system prompts и несколько history-комбинаций. Это не опровергает независимые 5/5 базовые задачи, но показывает нестабильность арифметики при определённых последовательностях сообщений. Старое резюме о 14 вариантах 3/3 успеха считать неточным; использовать фактический JSON report.
+- Никакой кодовый фикс пока не внесён. Следующий шаг: точно воспроизвести через IvanBridge и LocalLlamaServerProvider, изучить chat template/role sequence/history ordering, добавить regression matrix; не удалять историю как workaround и не менять языковую политику вслепую.
+- PR #1/#2 остаются Draft, merge не выполнялся. SQLite OFF; localStorage активен; приложение не устанавливалось на ПК пользователя. PRIZORA/Android/ASUS не затронуты.
+
+
+### Уточнение к контрольной точке 0130 после проверки полного transcript
+
+- 19 exploratory prompt/history вариантов действительно дали 9 вариантов PASS 3/3 и 10 вариантов MISMATCH 3/3. Это диагностическая матрица прямых запросов к llama-server, а не все эти варианты являются production acceptance criteria.
+- В том же transcript все реальные production-path проверки IvanBridge прошли: 4 обязательных варианта (default prompt без истории, default prompt с историей, короткая RU-инструкция с историей, EN-инструкция с историей) — каждый 3/3; отдельный default production prompt — 3/3. Непрерывный RU → явное переключение на EN → возврат на RU → recall кодового слова также прошёл; двухходовая проверка памяти прошла.
+- Поэтому точная оценка: известна чувствительность модели к некоторым произвольным формам system/history при прямом вызове, но обязательные проверенные production-пути на текущем HEAD прошли. Не считать это доказанным дефектом IvanBridge и не менять production prompt без воспроизводимого падения именно в обязательном пути. Сохранить exploratory matrix как предупреждение и расширить будущие тесты контекстных комбинаций.
+
+
+## 2026-12-02 — контрольная точка 0131: in-flight inference shutdown race и актуальные CI gates
+
+### Изменение
+- LocalLlamaServerProvider.complete() удерживает RLock до окончания HTTP-запроса к модели. close() не может завершить дочерний процесс посреди генерации.
+- Добавлен test_close_waits_until_inflight_completion_finishes, проверяющий порядок: запрос завершился → сервер остановлен.
+- Побочный эффект текущего решения: параллельные запросы к одному provider сериализуются. Пока это безопаснее, чем гонка с shutdown; если понадобится конкурентная генерация, отдельно спроектировать active-request counter/condition и покрыть тестами.
+
+### Проверки на точном HEAD
+- HEAD d4a061854eb26de0cd47e953ff613eaf302ca74e.
+- Basic Checks #729 (46773764352) — SUCCESS.
+- Windows Checks #695 (46773764284) — SUCCESS.
+- Windows Package #177 (46773764185) — SUCCESS: runtime + app + DXGI probe + installer; clean-user install/uninstall passed.
+- Local Model Smoke #163 (46773752828) — SUCCESS: Qwen3-1.7B 5/5 Russian deterministic checks; local server loopback/API-key/shutdown; LocalLlamaServerProvider E2E; packaged GUI with real model.
+- Qwen3-1.7B peak working set 1,932,283,800 bytes (~1.80 GiB), five prompts ~20.12 s. Baseline 0.6B 4/5 due strict output-prefix mismatch on direction task.
+- Artifacts: installer 15553826586; Windows folder 15552783598; smoke report 15552869159; real-model GUI evidence 15553118491.
+- PR #1 remains Draft/open and not merged; PR #2 remains separate Draft/open. No review threads at time of audit. SQLite flag remains false; localStorage remains active. No user-device install or changes to PRIZORA/Android/ASUS.

@@ -1,5 +1,7 @@
 import io
 import json
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -122,6 +124,105 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 model_sha256="0" * 64,
             )
 
+
+    def test_rejects_symlink_parent_traversal_in_managed_root_before_resolution(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_parent = base / "real-parent"
+            target = real_parent / "subdir"
+            target.mkdir(parents=True)
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed_root = linked_parent / ".." / "managed"
+            with self.assertRaisesRegex(ValueError, "parent-directory traversal"):
+                LocalLlamaServerProvider(
+                    runtime_exe=base / "bundle" / "llama-server.exe",
+                    model_path=managed_root / "model.gguf",
+                    managed_root=managed_root,
+                    model_sha256="0" * 64,
+                )
+            self.assertFalse((real_parent / "managed").exists())
+
+    def test_rejects_symlinked_model_even_when_target_is_inside_managed_root(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            managed_root = base / "managed"
+            managed_root.mkdir()
+            target = managed_root / "actual-model.gguf"
+            target.write_bytes(b"model")
+            linked_model = managed_root / "model.gguf"
+            try:
+                linked_model.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("File symlinks are unavailable on this runner.")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=base / "bundle" / "llama-server.exe",
+                    model_path=linked_model,
+                    managed_root=managed_root,
+                    model_sha256="0" * 64,
+                )
+
+    def test_rejects_symlinked_runtime_root_before_resolution(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            target = base / "real-runtime"
+            target.mkdir()
+            linked_root = base / "linked-runtime"
+            try:
+                linked_root.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed = base / "managed"
+            managed.mkdir()
+            model = managed / "model.gguf"
+            model.write_bytes(b"model")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=linked_root / "llama-server.exe",
+                    model_path=model,
+                    managed_root=managed,
+                    runtime_root=linked_root,
+                    model_sha256="0" * 64,
+                )
+
+    def test_rejects_symlinked_runtime_executable_ancestor(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_dir = base / "real-runtime"
+            real_dir.mkdir()
+            linked_dir = base / "linked-runtime"
+            try:
+                linked_dir.symlink_to(real_dir, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed = base / "managed"
+            managed.mkdir()
+            model = managed / "model.gguf"
+            model.write_bytes(b"model")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=linked_dir / "llama-server.exe",
+                    model_path=model,
+                    managed_root=managed,
+                    runtime_root=real_dir,
+                    model_sha256="0" * 64,
+                )
 
     def test_runtime_can_be_in_immutable_bundle_while_model_stays_in_data_root(self):
         import hashlib
@@ -297,6 +398,73 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             with self.assertRaisesRegex(ChatProviderError, "завершился во время запуска"):
                 provider.complete([{"role": "user", "content": "Проверка"}])
 
+    def test_close_waits_until_inflight_completion_finishes(self):
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        request_started = threading.Event()
+        allow_request_to_finish = threading.Event()
+        close_started = threading.Event()
+        terminated = threading.Event()
+
+        class BlockingChatProvider:
+            def complete(self, messages):
+                request_started.set()
+                if not allow_request_to_finish.wait(timeout=5):
+                    raise AssertionError("test timed out waiting to release request")
+                return "Ответ модели"
+
+        class TrackedProcess:
+            def __init__(self):
+                self.exited = False
+
+            def poll(self):
+                return 0 if self.exited else None
+
+            def terminate(self):
+                terminated.set()
+                self.exited = True
+
+            def wait(self, timeout=None):
+                return 0
+
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._lock = threading.RLock()
+        provider._chat_provider = BlockingChatProvider()
+        provider._process = TrackedProcess()
+        provider._base_url = "http://127.0.0.1:43128"
+        provider._api_key = "test-key"
+        provider._start_locked = Mock()
+
+        results = []
+        completion = threading.Thread(
+            target=lambda: results.append(
+                provider.complete([{"role": "user", "content": "Проверка"}])
+            )
+        )
+        completion.start()
+        self.assertTrue(request_started.wait(timeout=2))
+
+        def close_provider():
+            close_started.set()
+            provider.close()
+
+        closer = threading.Thread(target=close_provider)
+        closer.start()
+        self.assertTrue(close_started.wait(timeout=2))
+        time.sleep(0.1)
+        self.assertFalse(terminated.is_set(), "close terminated the server during inference")
+        self.assertTrue(completion.is_alive())
+
+        allow_request_to_finish.set()
+        completion.join(timeout=2)
+        closer.join(timeout=2)
+        self.assertFalse(completion.is_alive())
+        self.assertFalse(closer.is_alive())
+        self.assertEqual(results, ["Ответ модели"])
+        self.assertTrue(terminated.is_set())
+        self.assertIsNone(provider._process)
+
     def test_shutdown_uses_kill_after_graceful_timeout(self):
         import hashlib
         import subprocess
@@ -376,6 +544,83 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             self.assertIsNone(provider._process)
 
 
+
+
+    def test_verify_model_rejects_managed_ancestor_replaced_after_initialization(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            managed_parent = base / "managed-parent"
+            managed_root = managed_parent / "managed"
+            managed_root.mkdir(parents=True)
+            runtime_root = base / "runtime"
+            runtime_root.mkdir()
+            runtime = runtime_root / "llama-server.exe"
+            model = managed_root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=model,
+                managed_root=managed_root,
+                runtime_root=runtime_root,
+                model_sha256=hashlib.sha256(b"model").hexdigest(),
+            )
+
+            moved_parent = base / "managed-parent-original"
+            managed_parent.rename(moved_parent)
+            outside = base / "outside-managed"
+            (outside / "managed").mkdir(parents=True)
+            (outside / "managed" / "model.gguf").write_bytes(b"model")
+            try:
+                managed_parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+
+            with self.assertRaisesRegex(ChatProviderError, "Пути локального движка или модели"):
+                provider._verify_model()
+
+    def test_verify_model_rejects_runtime_ancestor_replaced_after_initialization(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            runtime_parent = base / "runtime-parent"
+            runtime_root = runtime_parent / "bundle"
+            runtime_root.mkdir(parents=True)
+            runtime = runtime_root / "llama-server.exe"
+            managed_root = base / "managed"
+            managed_root.mkdir()
+            model = managed_root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=model,
+                managed_root=managed_root,
+                runtime_root=runtime_root,
+                model_sha256=hashlib.sha256(b"model").hexdigest(),
+            )
+
+            moved_parent = base / "runtime-parent-original"
+            runtime_parent.rename(moved_parent)
+            outside = base / "outside-runtime"
+            (outside / "bundle").mkdir(parents=True)
+            (outside / "bundle" / "llama-server.exe").write_bytes(b"runtime")
+            try:
+                runtime_parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+
+            with self.assertRaisesRegex(ChatProviderError, "Пути локального движка или модели"):
+                provider._verify_model()
 
 if __name__ == "__main__":
     unittest.main()

@@ -64,6 +64,19 @@ class ModelAssetInstallTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_model_storage(self.root, 100, reserve_bytes=-1)
 
+    def test_preflight_rejects_symlinked_ancestor(self):
+        real_parent = self.root / "real-parent"
+        real_parent.mkdir()
+        managed = real_parent / "managed"
+        managed.mkdir()
+        linked_parent = self.root / "linked-parent"
+        try:
+            linked_parent.symlink_to(real_parent, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are unavailable on this runner.")
+        with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+            check_model_storage(linked_parent / "managed", 1)
+
     def test_valid_file_is_atomically_promoted(self):
         staged = self.root / "downloads" / "qwen-test.gguf.part"
         staged.parent.mkdir()
@@ -247,6 +260,22 @@ class ModelAssetDownloadTests(unittest.TestCase):
         staged = self.root / ".downloads" / (self.spec.filename + ".part")
         self.assertFalse(staged.exists())
         self.assertFalse((self.root / self.spec.filename).exists())
+
+    def test_downloader_rejects_symlinked_root_ancestor_before_creation(self):
+        real_parent = self.root / "real-parent"
+        real_parent.mkdir()
+        linked_parent = self.root / "linked-parent"
+        try:
+            linked_parent.symlink_to(real_parent, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are unavailable on this runner.")
+        managed = linked_parent / "new-managed"
+        with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+            download_model_asset(
+                self.spec, managed, opener=FakeOpener(FakeDownloadResponse(self.payload)),
+                reserve_bytes=0,
+            )
+        self.assertFalse((real_parent / "new-managed").exists())
 
     def test_source_must_be_https_and_allowlisted(self):
         with self.assertRaises(ValueError):

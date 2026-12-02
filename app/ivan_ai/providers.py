@@ -6,8 +6,10 @@ these adapters; users never install or launch providers separately.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
+from .data_paths import reject_reparse_point
 from .speech_capabilities import SpeechEngineCapabilities
 
 
@@ -180,10 +182,20 @@ class LocalLlamaServerProvider:
         import time
         import urllib.request
 
-        self._managed_root = __import__("pathlib").Path(managed_root).resolve()
-        self._runtime_root = __import__("pathlib").Path(runtime_root if runtime_root is not None else managed_root).resolve()
-        self._runtime_exe = self._managed_path(runtime_exe, self._runtime_root)
-        self._model_path = self._managed_path(model_path, self._managed_root)
+        managed_root_input = Path(managed_root)
+        model_path_input = Path(model_path)
+        runtime_root_input = Path(runtime_root if runtime_root is not None else managed_root)
+        runtime_exe_input = Path(runtime_exe)
+        # Validate every original lexical path before resolve() can erase a
+        # symlink/junction ancestor or a parent-directory traversal component.
+        reject_reparse_point(managed_root_input)
+        reject_reparse_point(model_path_input)
+        reject_reparse_point(runtime_root_input)
+        reject_reparse_point(runtime_exe_input)
+        self._managed_root = managed_root_input.resolve()
+        self._runtime_root = runtime_root_input.resolve()
+        self._runtime_exe = self._managed_path(runtime_exe_input, self._runtime_root)
+        self._model_path = self._managed_path(model_path_input, self._managed_root)
         self._model_sha256 = model_sha256.lower()
         if len(self._model_sha256) != 64 or any(c not in "0123456789abcdef" for c in self._model_sha256):
             raise ValueError("A valid model SHA-256 is required")
@@ -219,6 +231,20 @@ class LocalLlamaServerProvider:
 
     def _verify_model(self):
         import hashlib
+        # Paths may have been replaced after provider construction. Recheck the
+        # resolved roots and assets immediately before touching files or launch.
+        try:
+            for path in (
+                self._runtime_root,
+                self._managed_root,
+                self._runtime_exe,
+                self._model_path,
+            ):
+                reject_reparse_point(path)
+        except (OSError, ValueError):
+            raise ChatProviderError(
+                "Пути локального движка или модели изменились либо стали небезопасными. Запуск отменён."
+            ) from None
         if not self._runtime_exe.is_file():
             raise ChatProviderError("Локальный движок llama-server не найден.")
         if not self._model_path.is_file():
@@ -292,10 +318,13 @@ class LocalLlamaServerProvider:
         raise ChatProviderError("Локальный движок ИИ не запустился за отведённое время.")
 
     def complete(self, messages: list[dict[str, str]]) -> str:
+        # Keep shutdown from terminating the child while an HTTP request is
+        # still using it. The RLock also protects lazy startup and serializes
+        # requests against close(); close() waits for the active completion.
         with self._lock:
             self._start_locked()
             provider = self._chat_provider
-        return provider.complete(messages)
+            return provider.complete(messages)
 
     def close(self):
         with self._lock:
