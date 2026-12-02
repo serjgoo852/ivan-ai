@@ -2337,3 +2337,21 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - 19 exploratory prompt/history вариантов действительно дали 9 вариантов PASS 3/3 и 10 вариантов MISMATCH 3/3. Это диагностическая матрица прямых запросов к llama-server, а не все эти варианты являются production acceptance criteria.
 - В том же transcript все реальные production-path проверки IvanBridge прошли: 4 обязательных варианта (default prompt без истории, default prompt с историей, короткая RU-инструкция с историей, EN-инструкция с историей) — каждый 3/3; отдельный default production prompt — 3/3. Непрерывный RU → явное переключение на EN → возврат на RU → recall кодового слова также прошёл; двухходовая проверка памяти прошла.
 - Поэтому точная оценка: известна чувствительность модели к некоторым произвольным формам system/history при прямом вызове, но обязательные проверенные production-пути на текущем HEAD прошли. Не считать это доказанным дефектом IvanBridge и не менять production prompt без воспроизводимого падения именно в обязательном пути. Сохранить exploratory matrix как предупреждение и расширить будущие тесты контекстных комбинаций.
+
+
+## 2026-12-02 — контрольная точка 0131: in-flight inference shutdown race и актуальные CI gates
+
+### Изменение
+- LocalLlamaServerProvider.complete() удерживает RLock до окончания HTTP-запроса к модели. close() не может завершить дочерний процесс посреди генерации.
+- Добавлен test_close_waits_until_inflight_completion_finishes, проверяющий порядок: запрос завершился → сервер остановлен.
+- Побочный эффект текущего решения: параллельные запросы к одному provider сериализуются. Пока это безопаснее, чем гонка с shutdown; если понадобится конкурентная генерация, отдельно спроектировать active-request counter/condition и покрыть тестами.
+
+### Проверки на точном HEAD
+- HEAD d4a061854eb26de0cd47e953ff613eaf302ca74e.
+- Basic Checks #729 (46773764352) — SUCCESS.
+- Windows Checks #695 (46773764284) — SUCCESS.
+- Windows Package #177 (46773764185) — SUCCESS: runtime + app + DXGI probe + installer; clean-user install/uninstall passed.
+- Local Model Smoke #163 (46773752828) — SUCCESS: Qwen3-1.7B 5/5 Russian deterministic checks; local server loopback/API-key/shutdown; LocalLlamaServerProvider E2E; packaged GUI with real model.
+- Qwen3-1.7B peak working set 1,932,283,800 bytes (~1.80 GiB), five prompts ~20.12 s. Baseline 0.6B 4/5 due strict output-prefix mismatch on direction task.
+- Artifacts: installer 15553826586; Windows folder 15552783598; smoke report 15552869159; real-model GUI evidence 15553118491.
+- PR #1 remains Draft/open and not merged; PR #2 remains separate Draft/open. No review threads at time of audit. SQLite flag remains false; localStorage remains active. No user-device install or changes to PRIZORA/Android/ASUS.
