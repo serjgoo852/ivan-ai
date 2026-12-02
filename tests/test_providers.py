@@ -689,5 +689,75 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
         process.terminate.assert_called_once()
         process.wait.assert_called_once_with(timeout=5)
 
+    def test_failed_dll_restore_and_failed_child_cleanup_keep_process_for_close_retry(self):
+        import hashlib
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        class ChildProcess:
+            def __init__(self):
+                self.returncode = None
+                self.terminate_calls = 0
+                self.kill_calls = 0
+                self.allow_terminate = False
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self):
+                self.terminate_calls += 1
+                if not self.allow_terminate:
+                    raise OSError("terminate denied")
+                self.returncode = 0
+
+            def kill(self):
+                self.kill_calls += 1
+                raise OSError("kill denied")
+
+            def wait(self, timeout=None):
+                if self.returncode is None:
+                    raise subprocess.TimeoutExpired("fake-server", timeout)
+                return self.returncode
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = ChildProcess()
+            provider = LocalLlamaServerProvider(
+                runtime,
+                model,
+                root,
+                hashlib.sha256(b"model").hexdigest(),
+                process_factory=lambda **kwargs: process,
+                port_factory=lambda: 43129,
+            )
+            set_dll_directory = Mock(side_effect=[1, 0])
+            windll = Mock()
+            windll.kernel32.SetDllDirectoryW = set_dll_directory
+
+            with patch("sys.platform", "win32"), \\
+                 patch("sys.frozen", True, create=True), \\
+                 patch("sys._MEIPASS", r"C:\\IvanAI\\_internal", create=True), \\
+                 patch("ctypes.windll", windll, create=True):
+                with self.assertRaisesRegex(ChatProviderError, "Не удалось запустить локальный движок"):
+                    provider.complete([{"role": "user", "content": "Проверка"}])
+
+            self.assertEqual(process.terminate_calls, 1)
+            self.assertEqual(process.kill_calls, 1)
+            self.assertIs(provider._process, process)
+            self.assertFalse(provider.status().available)
+
+            # A later shutdown attempt can still reach and stop the owned child.
+            process.allow_terminate = True
+            provider.close()
+            self.assertEqual(process.terminate_calls, 2)
+            self.assertIsNone(provider._process)
+            self.assertIsNone(provider._chat_provider)
+
 if __name__ == "__main__":
     unittest.main()
