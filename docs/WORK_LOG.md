@@ -2558,3 +2558,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Отмечено ограничение: lstat validation и последующее открытие/replace не атомарны, поэтому узкое TOCTOU окно для гонки другого процесса с теми же правами остаётся. Эксплойт не воспроизводился; не называть реализацию race-proof. Возможное дальнейшее hardening — отдельная задача с целевыми Windows tests, без спекулятивного изменения сейчас.
 - Языковой код и тесты проверены: explicit request precedence, langid plus deterministic fallback, correction-aware context; production default temperature 0.0. Sampling variants остаются diagnostic due observed misses.
 - Никаких изменений production source/acceptance criteria, merge, SQLite enablement, TTS/ASR/UI, ASUS, PRIZORA или Android не выполнялось. Следующий шаг — расширить repeatability coverage multi-turn fact corrections + language switches, затем оценить gate по фактическим повторениям.
+
+
+## 2026-12-03 — Расширен repeatability smoke для естественного диалога (CI pending)
+
+- В `tools/local_provider_smoke.py` добавлены два дополнительных полных повтора 7-ходового natural-planning сценария после baseline. Каждый повтор создаёт новый `IvanBridge`, использует production provider без диагностических обёрток и сохраняет transcript после каждого хода.
+- Assertions повторяют существующие требования: исходные факты, recall, изменение только даты с сохранением бюджета, явный английский ответ и возврат на русский. Любой неуспешный ход завершает smoke ошибкой. Production source, prompt и temperature 0.0 не менялись.
+- Commits: `c7691be6f141b9fdef3075c0be97c3b335995662` добавил повторы; `fae85aa07f2b15501c812264cdc80c6d0986dd27` исправил transcript newline separator. CI для финального commit ещё не подтверждён; PASS не заявляется.
+- На предшествующем PR head Windows Package #258 был CANCELLED на clean-user install/uninstall после успешной сборки installer; artifact upload пропущен. Basic Checks #810, Windows Checks #776 и GUI Recording #212 завершились SUCCESS на том docs-only head, но не относятся к новому test commit.
+- Следующий шаг: проверить запуск и terminal status CI для `fae85aa`, затем разобрать smoke transcript/artifacts. PR #3 не сливать; SQLite OFF; не менять UI/TTS/ASR и не трогать ASUS, PRIZORA или Android.
