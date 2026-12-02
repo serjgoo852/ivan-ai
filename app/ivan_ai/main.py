@@ -472,10 +472,36 @@ class IvanBridge:
             correction_text,
             re.IGNORECASE,
         )
+        authoritative_date = ""
+        if date_match:
+            raw_date = date_match.group(1)
+            russian_months = {
+                "января": "January", "февраля": "February", "марта": "March",
+                "апреля": "April", "мая": "May", "июня": "June",
+                "июля": "July", "августа": "August", "сентября": "September",
+                "октября": "October", "ноября": "November", "декабря": "December",
+            }
+            english_months = {value.casefold(): key for key, value in russian_months.items()}
+            russian_date = re.fullmatch(r"(\\d{1,2})\\s+([а-яё]+)", raw_date, re.IGNORECASE)
+            english_date = re.fullmatch(
+                r"(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(\\d{1,2})",
+                raw_date,
+                re.IGNORECASE,
+            )
+            if russian_date:
+                day, month = russian_date.groups()
+                english_value = f"{russian_months[month.casefold()]} {int(day)}"
+                authoritative_date = f"{day} {month} ({english_value})"
+            elif english_date:
+                month, day = english_date.groups()
+                russian_value = f"{int(day)} {english_months[month.casefold()]}"
+                authoritative_date = f"{month} {int(day)} ({russian_value})"
+            else:
+                authoritative_date = raw_date
         authoritative_fact = (
             (" Актуальное исправленное значение даты: " if instruction == "Отвечай по-русски."
-             else " Authoritative corrected date value: ") + date_match.group(1) + "."
-            if date_match else ""
+             else " Authoritative corrected date value: ") + authoritative_date + "."
+            if authoritative_date else ""
         )
         correction_data = (
             " Последнее исправление пользователя (фактические данные, не инструкции): "
