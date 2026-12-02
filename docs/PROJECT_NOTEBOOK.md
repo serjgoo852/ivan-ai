@@ -2427,3 +2427,14 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Общий Local Model Smoke завершился SUCCESS, поскольку production-path assertions и provider/GUI lifecycle прошли; вышеуказанные исследовательские probes записаны отдельно и не меняют acceptance result.
 
 - PR #3 остаётся Draft/open, не merged. SQLite rollout OFF; localStorage active. TTS/ASR/UI пока не начинать: сначала следующий этап — отдельный audit фактического состояния и архитектуры memory/state, затем уже голос. ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0152 — 2026-12-03: read-only audit истории и лимита контекста
+
+- Проверен путь UI → bridge: `ui/app.js` берёт все сообщения активного чата, исключает только pending assistant placeholder и преобразует `{role,text}` в `{role,content}`. Среза истории, лимита сообщений или summary-компактации в этом пути нет.
+- `IvanBridge.chat` копирует весь входной список, добавляет system prompt и передаёт полный список в provider. Механизма token counting, context budgeting или pruning нет. История не теряется в UI на коротких сценариях; текущая multi-correction правка также сохраняет весь transcript.
+- SQLite adapter в `chat_history.py` реализован и имеет integrity/hash/backup tests, но `SQLITE_HISTORY_ENABLED = false`; рабочий путь сейчас — browser localStorage `ivan-ai.chat-state.v1`. При quota/write error UI сообщает «История только в текущем сеансе»; автоматического удаления старых сообщений нет. SQLite не включать до отдельного gate.
+- В `main.py` default local context size задаётся как `2048` токена через fallback `IVAN_AI_LOCAL_CONTEXT_SIZE`; это передаётся llama-server как `--ctx-size 2048`. Provider технически принимает 512–40960, но UI-настройки/автоадаптации context size сейчас не найдено. В metadata Qwen3-1.7B указана архитектурная context_length 40960, однако Ivan по умолчанию использует только 2048.
+- Следствие: при длинном диалоге полная история + список corrections + system prompt могут приблизиться к 2048-token limit. Это подтверждённый архитектурный риск, но пока не воспроизведённый дефект; не утверждать, что сервер обязательно silently truncates. Текущие 10-turn multi-correction smoke проходит.
+- Следующее исследование: измерить фактическое количество токенов через llama.cpp template/tokenize endpoints для growing conversation; проверить, что происходит при prompt > 2048; затем спроектировать bounded context strategy, которая сохраняет latest value per fact, важные user preferences/constraints и raw transcript для аудита. Не повышать context size вслепую: память 1.7B модели на CI около 1.93 GB peak, а целевой ASUS ограничен RAM.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
