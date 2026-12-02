@@ -421,6 +421,7 @@ def main() -> int:
                 "description": "return to Russian and summarize all corrected facts",
             },
         ]
+        planning_failures: list[str] = []
         for case in planning_cases:
             planning_history.append({"role": "user", "content": case["user"]})
             result = planning_bridge.chat(planning_history)
@@ -450,10 +451,21 @@ def main() -> int:
                 f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
             )
             if not passed:
-                raise RuntimeError(
-                    f"IvanBridge natural planning case {case['name']} failed: {answer!r}"
-                )
+                planning_failures.append(f"{case['name']}: {answer!r}")
             planning_history.append({"role": "assistant", "content": answer})
+            # Persist after every turn so a later failure never destroys the
+            # preceding evidence needed to diagnose long-context regressions.
+            args.transcript.parent.mkdir(parents=True, exist_ok=True)
+            args.transcript.write_text(
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                encoding="utf-8",
+            )
+
+        if planning_failures:
+            raise RuntimeError(
+                "IvanBridge natural planning conversation had mismatches: "
+                + "; ".join(planning_failures)
+            )
 
         if not passed_variants:
             raise RuntimeError(
