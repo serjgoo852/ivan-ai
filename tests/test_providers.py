@@ -641,7 +641,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
 
         with patch("sys.platform", "win32"), \
              patch("sys.frozen", True, create=True), \
-             patch("sys._MEIPASS", r"C:\\IvanAI\\_internal", create=True), \
+             patch("sys._MEIPASS", r"C:\IvanAI\_internal", create=True), \
              patch("ctypes.windll", windll, create=True):
             result = provider._create_server_process({"args": ["fake-server.exe"]})
 
@@ -649,7 +649,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
         self.assertEqual(events, [
             ("dll", None),
             "launch",
-            ("dll", r"C:\\IvanAI\\_internal"),
+            ("dll", r"C:\IvanAI\_internal"),
         ])
 
     def test_unfrozen_launch_does_not_change_dll_directory(self):
@@ -681,7 +681,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
 
         with patch("sys.platform", "win32"), \
              patch("sys.frozen", True, create=True), \
-             patch("sys._MEIPASS", r"C:\\IvanAI\\_internal", create=True), \
+             patch("sys._MEIPASS", r"C:\IvanAI\_internal", create=True), \
              patch("ctypes.windll", windll, create=True):
             with self.assertRaisesRegex(OSError, "restore the application DLL"):
                 provider._create_server_process({"args": ["fake-server.exe"]})
