@@ -491,13 +491,19 @@ class IvanBridge:
             if russian_date:
                 day, month = russian_date.groups()
                 english_value = f"{russian_months[month.casefold()]} {int(day)}"
-                authoritative_date = f"{day} {month} ({english_value})"
+                russian_value = f"{int(day)} {month}"
             elif english_date:
                 month, day = english_date.groups()
+                english_value = f"{month} {int(day)}"
                 russian_value = f"{int(day)} {english_months[month.casefold()]}"
-                authoritative_date = f"{month} {int(day)} ({russian_value})"
             else:
-                authoritative_date = raw_date
+                english_value = raw_date
+                russian_value = raw_date
+            authoritative_date = (
+                f"{russian_value} ({english_value})"
+                if instruction == "Отвечай по-русски."
+                else f"{english_value} ({russian_value})"
+            )
         authoritative_fact = (
             (" Актуальное исправленное значение даты: " if instruction == "Отвечай по-русски."
              else " Authoritative corrected date value: ") + authoritative_date + "."
