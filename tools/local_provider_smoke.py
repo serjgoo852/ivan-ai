@@ -450,6 +450,7 @@ def main() -> int:
                     "Город и бюджет 35 000 рублей оставь прежними. Назови актуальный план."
                 ),
                 "checks": ["КАЗАНЬ", "20 ИЮЛЯ", "35 000"],
+                "forbidden": ["15 ИЮЛЯ"],
                 "description": "update date again while retaining the independent budget correction",
             },
             {
@@ -459,6 +460,7 @@ def main() -> int:
                 ),
                 "checks": ["KAZAN"],
                 "any_checks": [["JULY 20", "20 JULY"], ["35,000", "35 000", "35000"]],
+                "forbidden": ["JULY 15", "15 JULY"],
                 "description": "verify all independent corrections after language switch",
             },
         ]
@@ -470,12 +472,13 @@ def main() -> int:
             normalized_answer = answer.upper()
             required = case.get("checks", [])
             alternatives = case.get("any_checks", [])
+            forbidden = case.get("forbidden", [])
             passed = bool(result.get("ok")) and all(
                 token in normalized_answer for token in required
             ) and all(
                 any(token in normalized_answer for token in group)
                 for group in alternatives
-            )
+            ) and not any(token in normalized_answer for token in forbidden)
             transcript.append({
                 "case": "ivan_bridge_natural_planning_conversation",
                 "variant": case["name"],
@@ -493,6 +496,7 @@ def main() -> int:
                 "assistant": answer,
                 "expected_tokens": required,
                 "expected_alternative_tokens": alternatives,
+                "forbidden_tokens": forbidden,
                 "passed": passed,
             })
             print(
@@ -526,12 +530,13 @@ def main() -> int:
                 repeat_normalized = repeat_answer.upper()
                 repeat_required = case.get("checks", [])
                 repeat_alternatives = case.get("any_checks", [])
+                repeat_forbidden = case.get("forbidden", [])
                 repeat_passed = bool(repeat_result.get("ok")) and all(
                     token in repeat_normalized for token in repeat_required
                 ) and all(
                     any(token in repeat_normalized for token in group)
                     for group in repeat_alternatives
-                )
+                ) and not any(token in repeat_normalized for token in repeat_forbidden)
                 transcript.append({
                     "case": "ivan_bridge_natural_planning_repeatability",
                     "repetition": repetition,
@@ -549,6 +554,7 @@ def main() -> int:
                     "assistant": repeat_answer,
                     "expected_tokens": repeat_required,
                     "expected_alternative_tokens": repeat_alternatives,
+                    "forbidden_tokens": repeat_forbidden,
                     "passed": repeat_passed,
                 })
                 print(
