@@ -457,7 +457,7 @@ def main() -> int:
             # preceding evidence needed to diagnose long-context regressions.
             args.transcript.parent.mkdir(parents=True, exist_ok=True)
             args.transcript.write_text(
-                json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
 
