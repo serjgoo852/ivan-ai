@@ -694,6 +694,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
         import subprocess
         import tempfile
         from pathlib import Path
+        from unittest.mock import Mock, patch
         from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
 
         class ChildProcess:
@@ -740,10 +741,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             windll = Mock()
             windll.kernel32.SetDllDirectoryW = set_dll_directory
 
-            with patch("sys.platform", "win32"), \\
-                 patch("sys.frozen", True, create=True), \\
-                 patch("sys._MEIPASS", r"C:\\IvanAI\\_internal", create=True), \\
-                 patch("ctypes.windll", windll, create=True):
+            with patch("sys.platform", "win32"), patch("sys.frozen", True, create=True), patch("sys._MEIPASS", "C:/IvanAI/_internal", create=True), patch("ctypes.windll", windll, create=True):
                 with self.assertRaisesRegex(ChatProviderError, "Не удалось запустить локальный движок"):
                     provider.complete([{"role": "user", "content": "Проверка"}])
 
