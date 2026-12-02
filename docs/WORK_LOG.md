@@ -2383,3 +2383,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Не включать SQLite и не удалять localStorage. TTS/ASR не подключены.
 - Не merge PR #3; PR #1/#2 также не merge. Не выполнять установку на ПК пользователя. ASUS, PRIZORA, Android не затрагивались.
 - Следующая задача: завершить ручной аудит diff и workflow (особенно границ CI-only fake server и отсутствия unintended production behavior), затем записать отдельный итог. Изменения UI пока не начинать.
+
+
+## 2026-12-02 — контрольная точка 0132: Windows Package #181 и интеграционные gates PR #3
+
+- PR #3 HEAD до docs checkpoint `9f234386d86e1207d27954fb170ca1b9069d2ddc`, Draft/open, clean/mergeable, не merged.
+- Точный HEAD CI: Basic Checks #733 (`46782150615`) SUCCESS; Windows Checks #699 (`46782150522`) SUCCESS; Windows GUI Recording #135 (`46782150510`) SUCCESS; Windows Package #181 (`46782150514`) SUCCESS.
+- Package: pinned llama.cpp CPU build, PyInstaller app, DXGI probe, runtime manifest/hash validation, clean-PATH launch, Inno Setup build — SUCCESS. Clean-user install/uninstall smoke — SUCCESS, включая проверку удаления каталога.
+- Artifacts: Setup `15557448413` (21,934,575 bytes ZIP; внутри EXE 22,484,111 bytes); Windows folder `15558311566` (26,460,071 bytes, 160 entries). Оба ZIP скачаны и проверены.
+- Local Model Smoke #164 (`46780028030`) SUCCESS на commit `1d9a74b` той же ветки, но не на exact HEAD `9f23438`; сохранять эту оговорку.
+- SQLite rollout OFF; localStorage active. TTS/ASR не подключены. PR не сливать без разрешения; не устанавливать на ПК пользователя; ASUS/PRIZORA/Android не затрагивались.
+- Следующий шаг: завершить ручной аудит diff и затем согласовать следующий этап. UI/TTS пока не менять.
