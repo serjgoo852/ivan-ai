@@ -2601,3 +2601,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Commits: smoke scenario e31d71cd695a0b0c3e0ff79b468b3e14cebc9c3d; tolerant formatting fd575272f009dc93135ccb4fd37ff5bce8be0229; unit expectation 318afe72f15cdb1d1904d1b41e292a05d2b8a3f1; notebook checkpoint 0148 21e702e609950fa543583d4c41cf8003aacc36c6.
 - Актуальные workflow runs для новых code commits пока не возвращаются GitHub Actions API; smoke/unit status — PENDING, не PASS. Предыдущий smoke 46919900645 относится к commit b1f3a8f и доказывает только прежний single-correction сценарий.
 - PR #3 остаётся Draft/open, не merged. SQLite OFF; никакого UI/TTS/ASR, ASUS, PRIZORA или Android work.
+
+
+## 2026-12-03 — Negative assertions for superseded dates added to Qwen3 smoke
+
+- Ужесточён production-path planning smoke: после смены даты 15→18 июля ответ не должен содержать 15 июля; после последовательности date→budget→date финальный ответ должен содержать Kazan / July 20 / budget 35,000 и не должен содержать July 15. Для RU/EN форм учитываются July 15 / 15 July и 15 ИЮЛЯ.
+- Baseline и оба повторения используют одинаковые forbidden-token assertions; список forbidden tokens сохраняется в JSON transcript.
+- Commits: 0b56900dd2a3782a3420e4b3b3982cb761024d8c и bc434398a649a444420084a8278d6b0e650eedd1; notebook checkpoint 0149 commit ca8018e32e0648fa5c46c8aa2c933c5e3fe70f27.
+- CI пока не стартовал/не виден для новых commits; результат smoke остаётся PENDING. Ранее завершённый run 46919900645 не включает эти изменения и не валидирует multi-correction patch.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
