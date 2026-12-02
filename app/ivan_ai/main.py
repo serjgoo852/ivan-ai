@@ -580,7 +580,10 @@ class IvanBridge:
     def chat(self, messages: list[dict[str, str]]) -> dict[str, object]:
         _write_diagnostic(f"IvanBridge.chat invoked; provider={type(self.chat_provider).__name__}.")
         try:
-            prepared_messages = list(messages)
+            prepared_messages = [
+                dict(item) if isinstance(item, dict) else item
+                for item in messages
+            ]
             last_user_index = next(
                 (index for index in range(len(prepared_messages) - 1, -1, -1)
                  if isinstance(prepared_messages[index], dict)
@@ -614,6 +617,28 @@ class IvanBridge:
                     ),
                     None,
                 )
+                language_instruction = _language_instruction_for_message(
+                    last_user_message,
+                    fallback_instruction=prior_language_instruction,
+                )
+                current_is_correction = self._is_context_update_request(last_user_message)
+                # Keep the original transcript untouched, but place the active
+                # language requirement beside the latest user turn. In very long
+                # histories Qwen3 can underweight a system instruction at position 0.
+                if prior_correction or current_is_correction:
+                    if language_instruction == "Отвечай по-русски.":
+                        language_suffix = "\n\n[Ответь только по-русски.]"
+                    elif language_instruction == "Answer in English.":
+                        language_suffix = "\n\n[Reply only in English.]"
+                    elif language_instruction.startswith("Reply in ") and language_instruction != generic_language:
+                        language_name = language_instruction.removeprefix("Reply in ").removesuffix(".")
+                        language_suffix = f"\n\n[Reply only in {language_name}.]"
+                    else:
+                        language_suffix = ""
+                    if language_suffix:
+                        prepared_messages[last_user_index]["content"] = (
+                            last_user_message + language_suffix
+                        )
                 prepared_messages.insert(0, {
                     "role": "system",
                     "content": self._system_prompt_for_message(
