@@ -81,13 +81,27 @@ class OpenAICompatibleChatProvider:
     Secrets are never written to project files or returned to the UI.
     """
 
-    def __init__(self, environ=None, timeout: float = 45.0, temperature: float = 0.7):
+    def __init__(
+        self,
+        environ=None,
+        timeout: float = 45.0,
+        temperature: float = 0.7,
+        context_size: int | None = None,
+        max_output_tokens: int = 512,
+    ):
         import os
         self._environ = os.environ if environ is None else environ
         self._timeout = timeout
         self._temperature = float(temperature)
+        self._context_size = context_size
+        self._max_output_tokens = int(max_output_tokens)
         if not 0.0 <= self._temperature <= 2.0:
             raise ValueError("temperature must be between 0.0 and 2.0")
+        if context_size is not None:
+            if context_size < 512 or context_size > 40960:
+                raise ValueError("context_size must be between 512 and 40960")
+            if self._max_output_tokens < 1 or self._max_output_tokens >= context_size:
+                raise ValueError("max_output_tokens must be positive and smaller than context_size")
 
     def configuration(self) -> dict[str, object]:
         base_url = self._environ.get("IVAN_AI_BASE_URL", "").strip().rstrip("/")
@@ -116,51 +130,161 @@ class OpenAICompatibleChatProvider:
             content = item.get("content")
             if role not in ("system", "user", "assistant") or not isinstance(content, str):
                 continue
-            normalized_messages.append({"role": role, "content": content[:12000]})
+            if self._context_size is not None and len(content) > 12000:
+                raise ChatProviderError(
+                    "Сообщение превышает безопасный предел 12 000 символов. "
+                    "Оно не было обрезано; сократите его и повторите запрос."
+                )
+            normalized_messages.append({
+                "role": role,
+                "content": content if self._context_size is not None else content[:12000],
+            })
 
-        # Keep the active system policy and the first user turn (which commonly
-        # contains the initial facts for a task) even when the rolling history
-        # exceeds the message window. The remaining slots go to the newest turns.
         system_messages = [
             item for item in normalized_messages if item["role"] == "system"
         ]
         conversation_messages = [
             item for item in normalized_messages if item["role"] != "system"
         ]
-        if len(system_messages) > 23:
-            system_messages = [system_messages[0], *system_messages[-22:]]
-        conversation_budget = max(0, 24 - len(system_messages))
-        recent_messages = (
-            conversation_messages[-conversation_budget:]
-            if conversation_budget else []
-        )
-        anchor_message = next(
-            (item for item in conversation_messages if item["role"] == "user"),
-            None,
-        )
-        if (
-            anchor_message is not None
-            and anchor_message not in recent_messages
-            and conversation_budget > 1
-        ):
-            recent_messages = [
-                anchor_message,
-                *conversation_messages[-(conversation_budget - 1):],
-            ]
-        clean_messages = [*system_messages, *recent_messages]
-        if not clean_messages or clean_messages[-1]["role"] != "user":
+        user_positions = [
+            index for index, item in enumerate(conversation_messages)
+            if item["role"] == "user"
+        ]
+        if not user_positions or not conversation_messages or conversation_messages[-1]["role"] != "user":
             raise ChatProviderError("Не найдено последнее сообщение пользователя.")
-        payload = json.dumps({
-            "model": config["model"],
-            "messages": clean_messages,
-            "temperature": self._temperature,
-        }).encode("utf-8")
+        anchor_position = user_positions[0]
+        latest_position = user_positions[-1]
+        anchor_message = conversation_messages[anchor_position]
+        latest_message = conversation_messages[latest_position]
+
+        if self._context_size is None:
+            # Preserve established behavior for remote providers; token-aware
+            # pruning is deliberately restricted to the managed local server.
+            if len(system_messages) > 23:
+                system_messages = [system_messages[0], *system_messages[-22:]]
+            conversation_budget = max(0, 24 - len(system_messages))
+            recent_messages = (
+                conversation_messages[-conversation_budget:]
+                if conversation_budget else []
+            )
+            if anchor_message not in recent_messages and conversation_budget > 1:
+                recent_messages = [
+                    anchor_message,
+                    *conversation_messages[-(conversation_budget - 1):],
+                ]
+        else:
+            # Never discard system policies for the local model. Keep the
+            # initial user anchor and latest user turn inside the 24-message cap.
+            mandatory_positions = {anchor_position, latest_position}
+            conversation_budget = 24 - len(system_messages)
+            if conversation_budget < len(mandatory_positions):
+                raise ChatProviderError(
+                    "Слишком много обязательных системных инструкций для окна сообщений. "
+                    "Запрос не отправлен."
+                )
+            recent_messages = conversation_messages[-conversation_budget:]
+            if anchor_position not in range(
+                len(conversation_messages) - len(recent_messages),
+                len(conversation_messages),
+            ):
+                recent_messages = [
+                    anchor_message,
+                    *conversation_messages[-(conversation_budget - 1):],
+                ]
+        clean_messages = [*system_messages, *recent_messages]
+
         headers = {"Content-Type": "application/json"}
         api_key = self._environ.get("IVAN_AI_API_KEY", "").strip()
         if api_key:
             headers["Authorization"] = "Bearer " + api_key
+        base_url = self._environ["IVAN_AI_BASE_URL"].strip().rstrip("/")
+
+        def build_payload(selected_messages):
+            body = {
+                "model": config["model"],
+                "messages": selected_messages,
+                "temperature": self._temperature,
+            }
+            if self._context_size is not None:
+                body["max_tokens"] = self._max_output_tokens
+            return json.dumps(body).encode("utf-8")
+
+        def count_local_prompt(payload_bytes):
+            count_request = Request(
+                base_url + "/chat/completions/input_tokens",
+                data=payload_bytes,
+                headers=headers,
+                method="POST",
+            )
+            try:
+                with urlopen(count_request, timeout=self._timeout) as response:
+                    count_result = json.loads(response.read().decode("utf-8"))
+                input_tokens = count_result.get("input_tokens")
+                if (
+                    not isinstance(input_tokens, int)
+                    or isinstance(input_tokens, bool)
+                    or input_tokens < 0
+                ):
+                    raise ValueError("invalid input_tokens field")
+                return input_tokens
+            except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError, UnicodeDecodeError):
+                raise ChatProviderError(
+                    "Не удалось безопасно проверить размер запроса к локальной модели. "
+                    "Запрос не отправлен; проверьте локальный движок и повторите попытку."
+                ) from None
+
+        if self._context_size is not None:
+            input_budget = self._context_size - self._max_output_tokens
+            while True:
+                payload = build_payload(clean_messages)
+                input_tokens = count_local_prompt(payload)
+                if input_tokens <= input_budget:
+                    break
+
+                conversation_only = clean_messages[len(system_messages):]
+                selected_anchor_index = next(
+                    (index for index, item in enumerate(conversation_only) if item is anchor_message),
+                    None,
+                )
+                selected_latest_index = next(
+                    (index for index, item in enumerate(conversation_only) if item is latest_message),
+                    None,
+                )
+                removable_index = next(
+                    (
+                        index for index in range(len(conversation_only))
+                        if index not in (selected_anchor_index, selected_latest_index)
+                    ),
+                    None,
+                )
+                if removable_index is None:
+                    raise ChatProviderError(
+                        "Системные инструкции, исходные факты и последнее сообщение "
+                        "не помещаются в контекст локальной модели. "
+                        "Ничего не было обрезано и запрос не отправлен. "
+                        "Сократите последнее сообщение или начните новый диалог."
+                    )
+
+                # Remove the oldest optional turn. If it is a user message,
+                # remove its immediately following assistant reply as one pair.
+                remove_indexes = {removable_index}
+                if conversation_only[removable_index]["role"] == "user":
+                    next_index = removable_index + 1
+                    if (
+                        next_index < len(conversation_only)
+                        and conversation_only[next_index]["role"] == "assistant"
+                        and next_index not in (selected_anchor_index, selected_latest_index)
+                    ):
+                        remove_indexes.add(next_index)
+                clean_messages = [
+                    item for index, item in enumerate(clean_messages)
+                    if index < len(system_messages)
+                    or (index - len(system_messages)) not in remove_indexes
+                ]
+
+        payload = build_payload(clean_messages)
         request = Request(
-            self._environ["IVAN_AI_BASE_URL"].strip().rstrip("/") + "/chat/completions",
+            base_url + "/chat/completions",
             data=payload,
             headers=headers,
             method="POST",
@@ -417,7 +541,11 @@ class LocalLlamaServerProvider:
                             "IVAN_AI_API_KEY": self._api_key,
                         }
                         self._chat_provider = OpenAICompatibleChatProvider(
-                            environ=env, timeout=120.0, temperature=0.0
+                            environ=env,
+                            timeout=120.0,
+                            temperature=0.0,
+                            context_size=self._context_size,
+                            max_output_tokens=512,
                         )
                         return
             except Exception:
