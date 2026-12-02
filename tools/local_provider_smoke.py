@@ -726,9 +726,11 @@ def main() -> int:
             "Return only one valid JSON object with exactly these keys and types: "
             "city (string), date (string), budget (string), superseded_dates (array of strings). "
             "The superseded_dates value MUST be a JSON array, never an object; include "
-            "the exact obsolete date as an English string. Use English for every value. "
-            "For this conversation, the expected current state is city Kazan, date July 18, "
-            "budget 30,000 Russian rubles, and superseded_dates containing July 15."
+            "each explicitly replaced date as an English string. Use English for every value. "
+            "Do not copy example values or infer facts; extract only from the conversation. "
+            "Use this shape with values filled from the messages: "
+            "{\"city\":\"...\",\"date\":\"...\",\"budget\":\"...\","
+            "\"superseded_dates\":[\"...\"]}."
         )
         for repetition in range(1, 4):
             summary_messages = [
