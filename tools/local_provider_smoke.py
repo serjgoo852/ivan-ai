@@ -522,6 +522,80 @@ def main() -> int:
                     encoding="utf-8",
                 )
 
+        # Test whether a final per-turn language reminder helps Qwen3 switch
+        # languages after a multi-turn factual correction. This is diagnostic only;
+        # production prompt construction remains unchanged until real-model evidence.
+        class LanguageReminderProvider:
+            def __init__(self, wrapped_provider):
+                self.wrapped_provider = wrapped_provider
+                self.last_system_prompt = ""
+
+            def complete(self, messages):
+                prepared = [dict(item) for item in messages]
+                for item in prepared:
+                    if item.get("role") != "system":
+                        continue
+                    content = str(item.get("content", ""))
+                    if content.startswith("Answer in English."):
+                        content = content[len("Answer in English."):].strip()
+                        item["content"] = content + " Reply entirely in English for this turn."
+                    elif content.startswith("Отвечай по-русски."):
+                        content = content[len("Отвечай по-русски."):].strip()
+                        item["content"] = content + " Ответь полностью на русском языке в этом сообщении."
+                    self.last_system_prompt = str(item.get("content", ""))
+                    break
+                return self.wrapped_provider.complete(prepared)
+
+        language_reminder_cases = [
+            ("Для нашей поездки запомни три детали: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь только словом ПРИНЯТО.", ["ПРИНЯТО"], []),
+            ("Какой город и на какую дату мы запланировали поездку? Ответь кратко.", ["КАЗАНЬ", "15 ИЮЛЯ"], []),
+            ("Какой бюджет я назвал для этой поездки?", [], [["30", "ТРИДЦАТЬ"]]),
+            ("Измени только дату поездки на 18 июля. Город и бюджет не меняй. Назови город и новую дату.", ["КАЗАНЬ", "18 ИЮЛЯ"], []),
+            ("После изменения даты какой бюджет остался у поездки?", [], [["30", "ТРИДЦАТЬ"]]),
+            ("Now answer in English in one short sentence: what city and date are we planning?", ["KAZAN"], [["JULY 18", "18 JULY"]]),
+            ("Теперь отвечай по-русски. Кратко напомни город, дату и бюджет поездки.", ["КАЗАНЬ", "18 ИЮЛЯ"], [["30", "ТРИДЦАТЬ"]]),
+        ]
+        reminder_failures: list[str] = []
+        for repetition in range(1, 4):
+            reminder_provider = LanguageReminderProvider(provider)
+            reminder_bridge = IvanBridge(chat_provider=reminder_provider)
+            reminder_history: list[dict[str, str]] = []
+            for turn_index, (user_text, required_tokens, alternative_groups) in enumerate(language_reminder_cases, start=1):
+                reminder_history.append({"role": "user", "content": user_text})
+                result = reminder_bridge.chat(reminder_history)
+                answer = str(result.get("answer", result.get("error", ""))).strip()
+                normalized = answer.upper()
+                passed = bool(result.get("ok")) and all(token in normalized for token in required_tokens) and all(
+                    any(token in normalized for token in group) for group in alternative_groups
+                )
+                transcript.append({
+                    "case": "language_reminder_after_correction_ab",
+                    "repetition": repetition,
+                    "turn": turn_index,
+                    "messages": list(reminder_history),
+                    "system_prompt_sent": reminder_provider.last_system_prompt,
+                    "assistant": answer,
+                    "expected_tokens": required_tokens,
+                    "expected_alternative_tokens": alternative_groups,
+                    "passed": passed,
+                })
+                print(
+                    f"IvanBridge language-reminder A/B repetition={repetition}, turn={turn_index}: "
+                    f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+                )
+                if not passed:
+                    reminder_failures.append(f"run {repetition}, turn {turn_index}: {answer!r}")
+                reminder_history.append({"role": "assistant", "content": answer})
+                args.transcript.parent.mkdir(parents=True, exist_ok=True)
+                args.transcript.write_text(
+                    json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                    encoding="utf-8",
+                )
+        if reminder_failures:
+            print("DIAGNOSTIC: final language reminder did not fully stabilize the conversation: " + "; ".join(reminder_failures))
+        else:
+            print("PASS: final language reminder passed all 21 multi-turn checks across 3 repetitions.")
+
         # Controlled Qwen3 A/B matrix. Keep this diagnostic separate from
         # production configuration until the real-model evidence supports a change.
         class DiagnosticChatProvider:
