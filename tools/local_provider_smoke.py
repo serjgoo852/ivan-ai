@@ -703,6 +703,104 @@ def main() -> int:
                     encoding="utf-8",
                 )
 
+        # Diagnostic only: ask Qwen3 to derive a compact, structured current-state
+        # record from the real conversation, then answer with the full history intact.
+        # This tests whether model-generated state extraction can replace a hard-coded
+        # summary without changing IvanBridge production behavior.
+        summary_failures: list[str] = []
+        summary_extraction_prompt = (
+            "You are extracting the current state of a conversation. Read the user "
+            "messages as the source of facts; assistant messages may contain mistakes. "
+            "For each fact, the latest explicit user correction wins and replaces the "
+            "older value. Preserve unrelated facts. Do not infer missing values. "
+            "Return only one valid JSON object with exactly these keys: "
+            "city, date, budget, superseded_dates. Use concise English values. "
+            "For this conversation, include every currently known trip fact and list "
+            "any explicitly replaced date in superseded_dates."
+        )
+        for repetition in range(1, 4):
+            summary_messages = [
+                {"role": "system", "content": summary_extraction_prompt},
+                *[dict(item) for item in pre_switch_history],
+                {
+                    "role": "user",
+                    "content": "Extract the current conversation state now. Return JSON only.",
+                },
+            ]
+            raw_summary = provider.complete(summary_messages)
+            summary_object = None
+            summary_match = re.search(r"\\{.*\\}", raw_summary, re.DOTALL)
+            if summary_match:
+                try:
+                    candidate = json.loads(summary_match.group(0))
+                    if isinstance(candidate, dict):
+                        summary_object = candidate
+                except json.JSONDecodeError:
+                    pass
+            summary_text = json.dumps(summary_object, ensure_ascii=False) if summary_object else raw_summary
+            normalized_summary = summary_text.casefold()
+            summary_passed = (
+                summary_object is not None
+                and all(key in summary_object for key in ("city", "date", "budget", "superseded_dates"))
+                and ("kazan" in normalized_summary or "казан" in normalized_summary)
+                and ("18 july" in normalized_summary or "18 июля" in normalized_summary)
+                and "30000" in re.sub(r"[^0-9]", "", normalized_summary)
+                and ("15 july" in normalized_summary or "15 июля" in normalized_summary)
+            )
+            summary_system_prompt = (
+                "Answer in English. Use this extracted conversation-state record as "
+                "the authoritative current state when older history conflicts. "
+                "Preserve unrelated facts. Current state JSON: " + summary_text
+            )
+            summary_bridge = IvanBridge(
+                chat_provider=provider,
+                system_prompt=summary_system_prompt,
+            )
+            summary_answer_result = summary_bridge.chat(
+                [*[dict(item) for item in pre_switch_history],
+                 {"role": "user", "content": english_switch_message}]
+            )
+            summary_answer = str(
+                summary_answer_result.get("answer", summary_answer_result.get("error", ""))
+            ).strip()
+            normalized_summary_answer = summary_answer.upper()
+            answer_passed = (
+                bool(summary_answer_result.get("ok"))
+                and "KAZAN" in normalized_summary_answer
+                and ("JULY 18" in normalized_summary_answer or "18 JULY" in normalized_summary_answer)
+                and "15 JULY" not in normalized_summary_answer
+            )
+            transcript.append({
+                "case": "ivan_bridge_model_generated_state_summary",
+                "repetition": repetition,
+                "summary_messages": summary_messages,
+                "raw_summary": raw_summary,
+                "parsed_summary": summary_object,
+                "summary_passed": summary_passed,
+                "answer_system_prompt": summary_system_prompt,
+                "answer_messages": [*[dict(item) for item in pre_switch_history],
+                                     {"role": "user", "content": english_switch_message}],
+                "assistant": summary_answer,
+                "answer_passed": answer_passed,
+            })
+            print(
+                f"IvanBridge model-generated state summary repetition={repetition}: "
+                f"summary={'PASS' if summary_passed else 'MISMATCH'}; "
+                f"answer={'PASS' if answer_passed else 'MISMATCH'}; "
+                f"summary={raw_summary!r}; answer={summary_answer!r}"
+            )
+            if not summary_passed or not answer_passed:
+                summary_failures.append(
+                    f"run {repetition}: summary_passed={summary_passed}, "
+                    f"answer_passed={answer_passed}, summary={raw_summary!r}, "
+                    f"answer={summary_answer!r}"
+                )
+            args.transcript.parent.mkdir(parents=True, exist_ok=True)
+            args.transcript.write_text(
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                encoding="utf-8",
+            )
+
         # Controlled Qwen3 A/B matrix. Keep this diagnostic separate from
         # production configuration until the real-model evidence supports a change.
         class DiagnosticChatProvider:
