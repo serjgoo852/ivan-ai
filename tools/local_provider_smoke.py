@@ -369,15 +369,84 @@ def main() -> int:
         # Longer natural dialogue: retain several facts, update one fact without
         # losing the others, switch languages, then summarize the corrected plan.
         class ProviderRequestCapture:
-            """Capture the exact Bridge-prepared request before local-provider transport."""
+            """Capture Bridge input and count the exact provider HTTP prompt before inference."""
 
             def __init__(self, wrapped_provider):
                 self.wrapped_provider = wrapped_provider
                 self.last_messages: list[dict[str, str]] = []
+                self.last_http_messages: list[dict[str, str]] = []
+                self.last_input_tokens: int | None = None
 
             def complete(self, messages):
+                import urllib.request
+
                 self.last_messages = [dict(item) for item in messages]
-                return self.wrapped_provider.complete(self.last_messages)
+                self.last_http_messages = []
+                self.last_input_tokens = None
+                original_urlopen = urllib.request.urlopen
+
+                def count_then_send(request, *args, **kwargs):
+                    if (
+                        request.full_url.endswith("/chat/completions")
+                        and request.data is not None
+                    ):
+                        payload = json.loads(request.data.decode("utf-8"))
+                        self.last_http_messages = [
+                            dict(item) for item in payload.get("messages", [])
+                        ]
+                        count_url = (
+                            request.full_url.rsplit("/chat/completions", 1)[0]
+                            + "/chat/completions/input_tokens"
+                        )
+                        count_request = Request(
+                            count_url,
+                            data=request.data,
+                            headers={
+                                "Content-Type": "application/json",
+                                "Authorization": "Bearer " + self.wrapped_provider._api_key,
+                            },
+                            method="POST",
+                        )
+                        with original_urlopen(count_request, timeout=30) as response:
+                            count_result = json.loads(response.read().decode("utf-8"))
+                        input_tokens = count_result.get("input_tokens")
+                        if (
+                            not isinstance(input_tokens, int)
+                            or isinstance(input_tokens, bool)
+                            or input_tokens <= 0
+                        ):
+                            raise RuntimeError(
+                                f"llama-server returned an invalid chat input token count: {count_result!r}"
+                            )
+                        self.last_input_tokens = input_tokens
+                    return original_urlopen(request, *args, **kwargs)
+
+                urllib.request.urlopen = count_then_send
+                try:
+                    answer = self.wrapped_provider.complete(self.last_messages)
+                finally:
+                    urllib.request.urlopen = original_urlopen
+
+                if self.last_input_tokens is None:
+                    raise RuntimeError(
+                        "The local chat request was not measured by /v1/chat/completions/input_tokens"
+                    )
+                if not self.last_http_messages or len(self.last_http_messages) > 24:
+                    raise RuntimeError(
+                        "Provider HTTP payload violated the 24-message bounded-history contract"
+                    )
+                if self.last_http_messages[0].get("role") != "system":
+                    raise RuntimeError("Provider HTTP payload dropped the active system policy")
+                if self.last_http_messages[-1].get("role") != "user":
+                    raise RuntimeError("Provider HTTP payload does not end with the latest user turn")
+                if not any(
+                    item.get("role") == "user"
+                    and "город Казань" in str(item.get("content", ""))
+                    and "15 июля" in str(item.get("content", ""))
+                    for item in self.last_http_messages
+                ):
+                    raise RuntimeError("Provider HTTP payload dropped the original trip-facts anchor")
+                return answer
 
         planning_capture = ProviderRequestCapture(provider)
         planning_bridge = IvanBridge(chat_provider=planning_capture)
@@ -508,6 +577,12 @@ def main() -> int:
                 "description": case["description"],
                 "messages": list(planning_history),
                 "messages_sent": list(planning_capture.last_messages),
+                "provider_payload_message_count": len(planning_capture.last_http_messages),
+                "provider_input_tokens": planning_capture.last_input_tokens,
+                "provider_context_size": provider._context_size,
+                "provider_context_remaining_tokens": (
+                    provider._context_size - planning_capture.last_input_tokens
+                ),
                 "system_prompt_sent": next(
                     (
                         str(item.get("content", ""))
@@ -566,6 +641,12 @@ def main() -> int:
                     "variant": case["name"],
                     "messages": list(repeat_history),
                     "messages_sent": list(repeat_capture.last_messages),
+                    "provider_payload_message_count": len(repeat_capture.last_http_messages),
+                    "provider_input_tokens": repeat_capture.last_input_tokens,
+                    "provider_context_size": provider._context_size,
+                    "provider_context_remaining_tokens": (
+                        provider._context_size - repeat_capture.last_input_tokens
+                    ),
                     "system_prompt_sent": next(
                         (
                             str(item.get("content", ""))
@@ -596,6 +677,56 @@ def main() -> int:
                         f"failed: {repeat_answer!r}"
                     )
                 repeat_history.append({"role": "assistant", "content": repeat_answer})
+
+        # Measure a deliberately oversized user turn without running inference.
+        # The provider caps each message at 12,000 characters, so this probes that
+        # exact per-message boundary against the model's actual tokenizer.
+        oversized_text = ("x " * 6000)[:12000]
+        oversized_payload = json.dumps({
+            "model": "local-model",
+            "messages": [
+                {"role": "system", "content": "Answer briefly."},
+                {"role": "user", "content": oversized_text},
+            ],
+        }).encode("utf-8")
+        oversized_request = Request(
+            provider._base_url + "/v1/chat/completions/input_tokens",
+            data=oversized_payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + provider._api_key,
+            },
+            method="POST",
+        )
+        with urlopen(oversized_request, timeout=30) as response:
+            oversized_count_result = json.loads(response.read().decode("utf-8"))
+        oversized_input_tokens = oversized_count_result.get("input_tokens")
+        if (
+            not isinstance(oversized_input_tokens, int)
+            or isinstance(oversized_input_tokens, bool)
+            or oversized_input_tokens <= provider._context_size
+        ):
+            raise RuntimeError(
+                "The tokenizer stress probe did not exceed the configured context: "
+                f"{oversized_count_result!r}"
+            )
+        transcript.append({
+            "case": "context_token_budget_oversized_message_probe",
+            "message_characters": len(oversized_text),
+            "input_tokens": oversized_input_tokens,
+            "context_size": provider._context_size,
+            "inference_performed": False,
+        })
+        print(
+            "PASS: llama-server token-count endpoint measured an oversized "
+            f"12,000-character message at {oversized_input_tokens} tokens "
+            f"(context size {provider._context_size}); no inference was run."
+        )
+        args.transcript.parent.mkdir(parents=True, exist_ok=True)
+        args.transcript.write_text(
+            json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
         # Exercise automatic language detection after a 30-message history.
         # The user changes language repeatedly without restarting the Bridge.
