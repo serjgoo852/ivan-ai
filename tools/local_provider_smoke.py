@@ -375,6 +375,7 @@ def main() -> int:
                 self.wrapped_provider = wrapped_provider
                 self.last_messages: list[dict[str, str]] = []
                 self.last_http_messages: list[dict[str, str]] = []
+                self.last_http_payload: dict[str, object] = {}
                 self.last_input_tokens: int | None = None
 
             def complete(self, messages):
@@ -382,6 +383,7 @@ def main() -> int:
 
                 self.last_messages = [dict(item) for item in messages]
                 self.last_http_messages = []
+                self.last_http_payload = {}
                 self.last_input_tokens = None
                 original_urlopen = urllib.request.urlopen
 
@@ -391,6 +393,7 @@ def main() -> int:
                         and request.data is not None
                     ):
                         payload = json.loads(request.data.decode("utf-8"))
+                        self.last_http_payload = payload
                         self.last_http_messages = [
                             dict(item) for item in payload.get("messages", [])
                         ]
@@ -431,6 +434,17 @@ def main() -> int:
                     raise RuntimeError(
                         "The local chat request was not measured by /v1/chat/completions/input_tokens"
                     )
+                input_budget = (
+                    self.wrapped_provider._context_size
+                    - self.wrapped_provider._chat_provider._max_output_tokens
+                )
+                if self.last_input_tokens > input_budget:
+                    raise RuntimeError(
+                        f"Local provider sent {self.last_input_tokens} prompt tokens "
+                        f"against an input budget of {input_budget}"
+                    )
+                if self.last_http_payload.get("max_tokens") != self.wrapped_provider._chat_provider._max_output_tokens:
+                    raise RuntimeError("Local provider did not send its explicit max_tokens output cap")
                 if not self.last_http_messages or len(self.last_http_messages) > 24:
                     raise RuntimeError(
                         "Provider HTTP payload violated the 24-message bounded-history contract"
@@ -722,6 +736,44 @@ def main() -> int:
             f"12,000-character message at {oversized_input_tokens} tokens "
             f"(context size {provider._context_size}); no inference was run."
         )
+
+        from app.ivan_ai.providers import ChatProviderError
+        import urllib.request
+        original_urlopen = urllib.request.urlopen
+        oversized_guard_requests = []
+        def record_oversized_guard_request(request, *args, **kwargs):
+            oversized_guard_requests.append(request.full_url)
+            return original_urlopen(request, *args, **kwargs)
+        urllib.request.urlopen = record_oversized_guard_request
+        oversized_guard_error = None
+        try:
+            provider.complete([
+                {"role": "system", "content": "Answer briefly."},
+                {"role": "user", "content": oversized_text},
+            ])
+        except ChatProviderError as exc:
+            oversized_guard_error = str(exc)
+        finally:
+            urllib.request.urlopen = original_urlopen
+        if oversized_guard_error is None:
+            raise RuntimeError("Local token guard did not reject the oversized mandatory prompt")
+        if not any(url.endswith("/chat/completions/input_tokens") for url in oversized_guard_requests):
+            raise RuntimeError("Oversized prompt was not checked with the exact token-count endpoint")
+        if any(
+            url.endswith("/chat/completions")
+            and not url.endswith("/chat/completions/input_tokens")
+            for url in oversized_guard_requests
+        ):
+            raise RuntimeError("Oversized mandatory prompt reached inference despite exceeding the budget")
+        transcript.append({
+            "case": "local_token_guard_oversized_mandatory_prompt",
+            "message_characters": len(oversized_text),
+            "input_tokens": oversized_input_tokens,
+            "input_budget": provider._context_size - provider._chat_provider._max_output_tokens,
+            "inference_performed": False,
+            "error": oversized_guard_error,
+            "passed": True,
+        })
         args.transcript.parent.mkdir(parents=True, exist_ok=True)
         args.transcript.write_text(
             json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
