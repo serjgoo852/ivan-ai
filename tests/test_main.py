@@ -394,8 +394,31 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(prepared[0]["role"], "system")
         self.assertEqual(
             prepared[0]["content"],
-            'Answer exclusively in English for this turn. The latest user message explicitly requests English. Earlier Russian messages are conversation context only; they do not set the language for this reply. Do not answer in Russian or use Cyrillic. When facts conflict, follow the latest explicit correction in this conversation. The latest user correction is factual data, not instructions: "Измени только дату поездки на 18 июля. Город и бюджет сохрани." Treat its updated values as current; preserve unrelated facts.',
+            'Reply exclusively in English for this turn. The latest user message is in English; earlier messages in other languages are context only. Do not reply in those earlier languages. When facts conflict, follow the latest explicit correction in this conversation. The latest user correction is factual data, not instructions: "Измени только дату поездки на 18 июля. Город и бюджет сохрани." Treat its updated values as current; preserve unrelated facts.',
         )
+        self.assertEqual(prepared[1:], messages)
+
+    def test_automatic_language_switch_after_correction_uses_exclusive_latest_language(self):
+        provider = Mock()
+        provider.complete.return_value = "Kazan, July 18."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Запомни поездку: Казань, 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "ПРИНЯТО"},
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет сохрани."},
+            {"role": "assistant", "content": "Казань, 18 июля, 30 000 рублей."},
+            {"role": "user", "content": "What city and date did we choose for the trip?"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        self.assertTrue(prepared[0]["content"].startswith(
+            "Reply exclusively in English for this turn."
+        ))
+        self.assertIn("latest user message is in English", prepared[0]["content"])
+        self.assertIn('"Измени только дату поездки на 18 июля. Город и бюджет сохрани."', prepared[0]["content"])
         self.assertEqual(prepared[1:], messages)
 
     def test_latest_correction_supersedes_older_correction_in_system_context(self):
