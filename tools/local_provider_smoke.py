@@ -465,6 +465,27 @@ def main() -> int:
                 "forbidden": ["JULY 15", "15 JULY"],
                 "description": "verify all independent corrections after language switch",
             },
+            {
+                "name": "planning_budget_recall_after_history_window",
+                "user": "После нескольких уточнений, какой бюджет сейчас у поездки?",
+                "any_checks": [["35 000", "ТРИДЦАТЬ ПЯТЬ ТЫСЯЧ"]],
+                "description": "retain the corrected budget after older turns leave the provider window",
+            },
+            {
+                "name": "planning_date_recall_after_history_window",
+                "user": "И какая дата поездки сейчас актуальна?",
+                "checks": ["20 ИЮЛЯ"],
+                "forbidden": ["15 ИЮЛЯ"],
+                "description": "retain the latest corrected date after older turns leave the provider window",
+            },
+            {
+                "name": "planning_english_recall_after_history_window",
+                "user": "Answer in English: summarize the current trip city, date, and budget.",
+                "checks": ["KAZAN"],
+                "any_checks": [["JULY 20", "20 JULY"], ["35,000", "35 000", "35000"]],
+                "forbidden": ["JULY 15", "15 JULY"],
+                "description": "verify initial facts, corrections, and language after the 24-message provider window",
+            },
         ]
         planning_failures: list[str] = []
         for case in planning_cases:
