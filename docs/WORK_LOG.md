@@ -2522,3 +2522,5 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Local Model Smoke #221 на предшествующем кодовом HEAD `fdf75e7b` — SUCCESS; Qwen3-1.7B deterministic checks 5/5, loopback/API-key/authenticated chat/shutdown — PASS. JSON transcript (265 records) проверен: основные сценарии прошли; одна расширенная thinking/recommended-sampling A/B запись провалила проверку сохранения бюджета после естественного обновления даты. Это диагностический провал, не основной gate; полное качество диалога не объявляется закрытым.
 - Commit `ede969ec` — только документация, поэтому smoke на `fdf75e7b` относится к тому же коду. Установка проверена только на CI runner, не на устройстве пользователя.
 - PR #3 остаётся Draft/open, без merge. SQLite rollout OFF, localStorage active; TTS/ASR и UI не менялись. Следующий шаг — проверить folder artifact и продолжить read-only аудит PR/диагностического результата. Не трогать ASUS, PRIZORA и Android.
+
+- Дополнительно скачан и проверен Windows-folder artifact #`15612180657`: ZIP integrity OK; SHA-256 `b6777689ff5de7ff19afb9ea9f2b90ac0282d7505f39d286170bac873521141f`.
