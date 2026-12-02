@@ -2547,3 +2547,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Only test instrumentation commit `9ab1b847` was under test; production code, provider prompt/sampling and acceptance thresholds were unchanged. Previous failing observations remain historical; #222 is a new successful observation, not retroactive correction of old results.
 - PR #3 remains Draft/open, not merged. SQLite OFF; localStorage active. TTS/ASR/UI unchanged. No ASUS, PRIZORA or Android work.
 - Next: read-only audit current PR #3 diff and CI gate coverage; assess dialogue reliability across a broader set of natural multi-turn conversations before UI/TTS work.
+
+
+## 2026-12-03 — Read-only audit PR #3 / контрольная точка 0144
+
+- Проверены PR metadata/diff and branch workflows. PR #3 открыт, Draft, mergeable, не merged; head `151d9f5cb56f9287c8669f88ed7d9bafc5d2daa4`, base `e1d91a4db563a71ade87758d878324ca0b9995c2`. После code/test commit `9ab1b847` были только документальные commits.
+- Сопоставлены CI gates для code revision `9ab1b847`: Basic Checks #804, Windows Checks #770, Windows GUI Recording #206, Windows Package #252 и Local Model Smoke #222 — все SUCCESS.
+- Прочитаны diff и тесты по main/language handling, providers/local llama lifecycle, data paths, model manager/assets, SQLite/history/backup и Windows workflows. Не найден подтверждённый блокирующий дефект в просмотренных изменениях.
+- Проверено покрытие защиты хранилища: path chain symlink/junction/traversal, backup temp-write/fsync/replace, manifest/hash validation, snapshot before restore, preservation of primary SQLite errors despite rollback/close failures; Windows junction test присутствует, но помечен Windows-only. Provider checks validate trusted roots, model hash before launch, loopback bind, API key, serialized shutdown and retained child handle after uncertain termination.
+- Отмечено ограничение: lstat validation и последующее открытие/replace не атомарны, поэтому узкое TOCTOU окно для гонки другого процесса с теми же правами остаётся. Эксплойт не воспроизводился; не называть реализацию race-proof. Возможное дальнейшее hardening — отдельная задача с целевыми Windows tests, без спекулятивного изменения сейчас.
+- Языковой код и тесты проверены: explicit request precedence, langid plus deterministic fallback, correction-aware context; production default temperature 0.0. Sampling variants остаются diagnostic due observed misses.
+- Никаких изменений production source/acceptance criteria, merge, SQLite enablement, TTS/ASR/UI, ASUS, PRIZORA или Android не выполнялось. Следующий шаг — расширить repeatability coverage multi-turn fact corrections + language switches, затем оценить gate по фактическим повторениям.
