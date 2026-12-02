@@ -256,6 +256,53 @@ class LocalLlamaServerProvider:
         if digest.hexdigest() != self._model_sha256:
             raise ChatProviderError("Контрольная сумма локальной модели не совпадает. Запуск отменён.")
 
+    def _create_server_process(self, options):
+        """Launch external runtime without inheriting PyInstaller's DLL directory."""
+        import sys
+
+        if sys.platform != "win32" or not getattr(sys, "frozen", False):
+            return self._process_factory(**options)
+
+        import ctypes
+
+        try:
+            set_dll_directory = ctypes.windll.kernel32.SetDllDirectoryW
+        except (AttributeError, OSError) as exc:
+            raise OSError("Unable to access the Windows DLL search-path API") from exc
+
+        if not set_dll_directory(None):
+            raise OSError("Unable to clear the inherited PyInstaller DLL directory")
+
+        process = None
+        launch_error = None
+        try:
+            process = self._process_factory(**options)
+        except BaseException as exc:
+            launch_error = exc
+
+        try:
+            bundle_dir = getattr(sys, "_MEIPASS", None)
+            if not bundle_dir or not set_dll_directory(str(bundle_dir)):
+                raise OSError("Unable to restore the PyInstaller DLL directory")
+        except BaseException as restore_error:
+            if process is not None:
+                try:
+                    process.terminate()
+                    process.wait(timeout=5)
+                except Exception:
+                    try:
+                        process.kill()
+                        process.wait(timeout=5)
+                    except Exception:
+                        pass
+            if launch_error is not None:
+                raise launch_error
+            raise OSError("Unable to restore the application DLL search path") from restore_error
+
+        if launch_error is not None:
+            raise launch_error
+        return process
+
     def _start_locked(self):
         import secrets
         import subprocess
@@ -288,7 +335,7 @@ class LocalLlamaServerProvider:
         if hasattr(subprocess, "CREATE_NO_WINDOW"):
             options["creationflags"] = subprocess.CREATE_NO_WINDOW
         try:
-            self._process = self._process_factory(**options)
+            self._process = self._create_server_process(options)
         except OSError:
             self._process = None
             raise ChatProviderError("Не удалось запустить локальный движок ИИ.") from None
