@@ -2138,3 +2138,15 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Важное ограничение: smoke gate подтверждает выбранные deterministic RU prompts и транспорт/упаковку, но не является полной оценкой языкового качества или подтверждением всех 10 целевых языков. TTS/ASR по-прежнему не подключены.
 - PR #1 и PR #2 не слиты отдельно; PR #3 служит интеграционной веткой проверки. Следующий шаг — дополнительный ручной diff/security audit и проверка CI workflow/документов на противоречия; после этого доложить результат. Не сливать PR без отдельного разрешения пользователя.
 - ПК пользователя, ASUS, PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0132 — 2026-12-02: PR #3 Windows Package #181 завершён
+
+- Интеграционная ветка `integration/pr1-plus-ci-diagnostics`, HEAD на момент проверки `9f234386d86e1207d27954fb170ca1b9069d2ddc`. PR #3 открыт, Draft, mergeable=true / mergeable_state=clean; не объединён.
+- CI на точном HEAD `9f23438`: Basic Checks #733 / run `46782150615` — SUCCESS; Windows Checks #699 / run `46782150522` — SUCCESS; Windows GUI Recording #135 / run `46782150510` — SUCCESS; Windows Package #181 / run `46782150514` — SUCCESS.
+- Windows Package #181: pinned llama.cpp CPU server собран; приложение PyInstaller собрано; DXGI GPU probe скомпилирован и упакован; runtime bundle проверен по manifest size/SHA-256 и запущен с очищенным PATH; Inno Setup установщик собран.
+- Шаг `Test installer and uninstaller in clean user location` — SUCCESS. Установка в чистый каталог пользователя, проверка IvanAI.exe и uninstaller, тихое удаление и проверка отсутствия каталога после удаления — все прошли. Это CI Windows runner, не установка на ПК пользователя.
+- Артефакты run #181: Setup artifact `15557448413`, 21,934,575 bytes (ZIP содержит IvanAI-Setup.exe размером 22,484,111 bytes); Windows folder artifact `15558311566`, 26,460,071 bytes (160 entries; IvanAI.exe 6,464,943 bytes). Оба ZIP скачаны и проверена структура.
+- Предыдущий Local Model Smoke #164 / run `46780028030` успешен на commit `1d9a74b25e7700e570e28103c52351aafeeede31` той же интеграционной ветки, но не на точном HEAD `9f23438`. Не приписывать ему проверку exact HEAD.
+- `SQLITE_HISTORY_ENABLED = false`, localStorage активен; TTS/ASR не подключены. Не менять UI/SQLite до отдельного решения. Не сливать PR #3 без прямого разрешения пользователя. ПК пользователя, ASUS, PRIZORA и Android не затрагивались.
+- Следующий этап: финальный ручной review интеграционного diff; UI/TTS пока не менять.
