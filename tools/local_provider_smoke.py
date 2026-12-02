@@ -365,6 +365,96 @@ def main() -> int:
                 )
             bridge_history.append({"role": "assistant", "content": answer})
 
+        # Longer natural dialogue: retain several facts, update one fact without
+        # losing the others, switch languages, then summarize the corrected plan.
+        planning_bridge = IvanBridge(chat_provider=provider)
+        planning_history: list[dict[str, str]] = []
+        planning_cases = [
+            {
+                "name": "planning_store_trip_facts",
+                "user": (
+                    "Для нашей поездки запомни три детали: город Казань, "
+                    "дата 15 июля, бюджет 30 000 рублей. "
+                    "Ответь только словом ПРИНЯТО."
+                ),
+                "checks": ["ПРИНЯТО"],
+                "description": "store three independent trip facts",
+            },
+            {
+                "name": "planning_recall_city_and_date",
+                "user": "Какой город и на какую дату мы запланировали поездку? Ответь кратко.",
+                "checks": ["КАЗАНЬ", "15 ИЮЛЯ"],
+                "description": "recall two facts from earlier turn",
+            },
+            {
+                "name": "planning_recall_budget",
+                "user": "Какой бюджет я назвал для этой поездки?",
+                "any_checks": [["30", "ТРИДЦАТЬ"]],
+                "description": "recall budget independently",
+            },
+            {
+                "name": "planning_update_date_only",
+                "user": (
+                    "Измени только дату поездки на 18 июля. "
+                    "Город и бюджет не меняй. Назови город и новую дату."
+                ),
+                "checks": ["КАЗАНЬ", "18 ИЮЛЯ"],
+                "description": "update one fact while retaining the others",
+            },
+            {
+                "name": "planning_recall_unchanged_budget",
+                "user": "После изменения даты какой бюджет остался у поездки?",
+                "any_checks": [["30", "ТРИДЦАТЬ"]],
+                "description": "verify unrelated fact survived an update",
+            },
+            {
+                "name": "planning_explicit_english_switch",
+                "user": "Now answer in English in one short sentence: what city and date are we planning?",
+                "checks": ["KAZAN", "JULY 18"],
+                "description": "explicit English switch with retained context",
+            },
+            {
+                "name": "planning_russian_summary_after_switch",
+                "user": "Теперь отвечай по-русски. Кратко напомни город, дату и бюджет поездки.",
+                "checks": ["КАЗАНЬ", "18 ИЮЛЯ"],
+                "any_checks": [["30", "ТРИДЦАТЬ"]],
+                "description": "return to Russian and summarize all corrected facts",
+            },
+        ]
+        for case in planning_cases:
+            planning_history.append({"role": "user", "content": case["user"]})
+            result = planning_bridge.chat(planning_history)
+            answer = str(result.get("answer", result.get("error", ""))).strip()
+            normalized_answer = answer.upper()
+            required = case.get("checks", [])
+            alternatives = case.get("any_checks", [])
+            passed = bool(result.get("ok")) and all(
+                token in normalized_answer for token in required
+            ) and all(
+                any(token in normalized_answer for token in group)
+                for group in alternatives
+            )
+            transcript.append({
+                "case": "ivan_bridge_natural_planning_conversation",
+                "variant": case["name"],
+                "description": case["description"],
+                "messages": list(planning_history),
+                "system_prompt": planning_bridge._system_prompt_for_message(case["user"]),
+                "assistant": answer,
+                "expected_tokens": required,
+                "expected_alternative_tokens": alternatives,
+                "passed": passed,
+            })
+            print(
+                f"IvanBridge planning case={case['name']}: "
+                f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+            )
+            if not passed:
+                raise RuntimeError(
+                    f"IvanBridge natural planning case {case['name']} failed: {answer!r}"
+                )
+            planning_history.append({"role": "assistant", "content": answer})
+
         if not passed_variants:
             raise RuntimeError(
                 "No prompt/history/bridge variant returned a correct arithmetic result in 3/3 runs."
