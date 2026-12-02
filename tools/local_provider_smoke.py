@@ -463,6 +463,118 @@ def main() -> int:
                 encoding="utf-8",
             )
 
+        # Exercise automatic language detection after a 30-message history.
+        # The user changes language repeatedly without restarting the Bridge.
+        multilingual_bridge = IvanBridge(chat_provider=provider)
+        multilingual_history: list[dict[str, str]] = []
+        long_dialogue_pairs = [
+            ("Запомни план поездки: Казань, 15 июля, бюджет 30 000 рублей. Кодовое слово — БЕРЁЗА.", "Запомнил город, дату, бюджет и кодовое слово."),
+            ("Измени только дату поездки на 18 июля. Остальное оставь без изменений.", "Дата изменена на 18 июля; город, бюджет и кодовое слово сохранены."),
+            ("Какой город мы выбрали?", "Мы выбрали Казань."),
+            ("Какой сейчас актуальный день поездки?", "Актуальная дата — 18 июля."),
+            ("Какой бюджет мы согласовали?", "Бюджет составляет 30 000 рублей."),
+            ("Какое кодовое слово я назвал?", "Кодовое слово — БЕРЁЗА."),
+            ("Повтори план поездки целиком.", "Казань, 18 июля, бюджет 30 000 рублей."),
+            ("Старую дату 15 июля нужно считать отменённой?", "Да, 15 июля отменено; действует дата 18 июля."),
+            ("Город после изменения даты остался прежним?", "Да, город остался Казань."),
+            ("Бюджет после изменения даты не менялся?", "Верно, бюджет остался 30 000 рублей."),
+            ("Напомни только название города.", "Казань."),
+            ("Напомни только новую дату.", "18 июля."),
+            ("Напомни только бюджет.", "30 000 рублей."),
+            ("Какое слово нужно использовать для проверки памяти?", "БЕРЁЗА."),
+            ("Собери актуальные сведения о поездке в одну строку.", "Казань — 18 июля — 30 000 рублей; кодовое слово БЕРЁЗА."),
+        ]
+        for user_text, assistant_text in long_dialogue_pairs:
+            multilingual_history.extend((
+                {"role": "user", "content": user_text},
+                {"role": "assistant", "content": assistant_text},
+            ))
+
+        multilingual_switches = [
+            {
+                "name": "automatic_english_after_long_russian_history",
+                "user": "What city and date did we choose for the trip?",
+                "checks": ["KAZAN"],
+                "any_checks": [["JULY 18", "18 JULY"]],
+                "language": "Answer in English.",
+            },
+            {
+                "name": "automatic_german_after_english",
+                "user": "Welche Stadt und welches Datum haben wir für die Reise festgelegt?",
+                "checks": ["KASAN", "KAZAN"],
+                "any_checks": [["18", "JULI"]],
+                "language": "Reply in German.",
+            },
+            {
+                "name": "automatic_french_after_german",
+                "user": "Rappelle-moi la ville et la date de notre voyage, s'il te plaît.",
+                "checks": ["KAZAN"],
+                "any_checks": [["18", "JUILLET"]],
+                "language": "Reply in French.",
+            },
+            {
+                "name": "automatic_spanish_after_french",
+                "user": "¿Qué ciudad y qué fecha habíamos elegido para el viaje?",
+                "checks": ["KAZAN", "KAZÁN"],
+                "any_checks": [["18", "JULIO"]],
+                "language": "Reply in Spanish.",
+            },
+            {
+                "name": "automatic_arabic_after_spanish",
+                "user": "ما المدينة والتاريخ اللذان حددناهما للرحلة؟",
+                "checks": [],
+                "any_checks": [],
+                "language": "Reply in Arabic.",
+                "script": "arabic",
+            },
+            {
+                "name": "automatic_russian_return_after_arabic",
+                "user": "Напомни город, новую дату и бюджет поездки.",
+                "checks": ["КАЗАНЬ", "18 ИЮЛЯ"],
+                "any_checks": [["30", "ТРИДЦАТЬ"]],
+                "language": "Отвечай по-русски.",
+            },
+        ]
+        for case in multilingual_switches:
+            multilingual_history.append({"role": "user", "content": case["user"]})
+            result = multilingual_bridge.chat(multilingual_history)
+            answer = str(result.get("answer", result.get("error", ""))).strip()
+            normalized = answer.upper()
+            passed = bool(result.get("ok")) and all(
+                token in normalized for token in case["checks"]
+            ) and all(
+                any(token in normalized for token in group)
+                for group in case["any_checks"]
+            )
+            if case.get("script") == "arabic":
+                passed = passed and any("\u0600" <= char <= "\u06ff" for char in answer)
+                passed = passed and any(token in normalized for token in ("18", "١٨"))
+            transcript.append({
+                "case": "ivan_bridge_multilingual_long_conversation",
+                "variant": case["name"],
+                "history_message_count_before_turn": len(multilingual_history) - 1,
+                "messages": list(multilingual_history),
+                "system_prompt": multilingual_bridge._system_prompt_for_message(case["user"]),
+                "assistant": answer,
+                "expected_tokens": case["checks"],
+                "expected_alternative_tokens": case["any_checks"],
+                "passed": passed,
+            })
+            print(
+                f"IvanBridge multilingual case={case['name']}: "
+                f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+            )
+            if not passed:
+                raise RuntimeError(
+                    f"IvanBridge multilingual long-conversation case {case['name']} failed: {answer!r}"
+                )
+            multilingual_history.append({"role": "assistant", "content": answer})
+            args.transcript.parent.mkdir(parents=True, exist_ok=True)
+            args.transcript.write_text(
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+
         # Controlled correction variants isolate stale-fact behavior from the
         # original long dialogue. These are diagnostic probes, not a relaxed gate.
         correction_variants = [
