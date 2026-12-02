@@ -2591,3 +2591,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Commits: production 573ec8c2f5a5f8293eaa4ff9b1449c06b388684d; test 8dea2e63b703c43cf1537e6feef307c8fe44423b; regex correction 54a0001955ba6c5731171c28c026aa4972e4f132. Документы: notebook checkpoint 0147 commit ebdee76c4554a3f55f9dbd6112893772f21cab8a.
 - Новый patch ещё не проверен CI. Старый smoke SUCCESS не переносится на новый HEAD. Следующий шаг — дождаться всех workflow runs на новом commit и изучить их logs/artifacts; при первом failure исправлять причину, не ослаблять assertions.
 - PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## 2026-12-03 — Усилен реальный Qwen3 сценарий нескольких исправлений (CI pending)
+
+- В smoke test к production-path planning sequence добавлены три новых хода: budget 30 000→35 000 после исправления даты; затем date 18→20 июля при сохранении бюджета; затем English recall всех трёх фактов.
+- Полная последовательность запускается baseline + двумя повторениями на настоящем Qwen3 через обычный IvanBridge. Для English budget assertion приняты распространённые числовые форматы (35,000 / 35 000 / 35000); факт бюджета остаётся обязательным.
+- Обновлён существующий unit test superseded date: обе correction записи остаются в system context для аудита хронологии, но explicit canonical date должна быть July 20 (20 июля). Добавленный новый unit test также проверяет независимые исправления даты и бюджета.
+- Commits: smoke scenario e31d71cd695a0b0c3e0ff79b468b3e14cebc9c3d; tolerant formatting fd575272f009dc93135ccb4fd37ff5bce8be0229; unit expectation 318afe72f15cdb1d1904d1b41e292a05d2b8a3f1; notebook checkpoint 0148 21e702e609950fa543583d4c41cf8003aacc36c6.
+- Актуальные workflow runs для новых code commits пока не возвращаются GitHub Actions API; smoke/unit status — PENDING, не PASS. Предыдущий smoke 46919900645 относится к commit b1f3a8f и доказывает только прежний single-correction сценарий.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; никакого UI/TTS/ASR, ASUS, PRIZORA или Android work.
