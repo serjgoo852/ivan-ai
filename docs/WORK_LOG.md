@@ -2394,3 +2394,15 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Local Model Smoke #164 (`46780028030`) SUCCESS на commit `1d9a74b` той же ветки, но не на exact HEAD `9f23438`; сохранять эту оговорку.
 - SQLite rollout OFF; localStorage active. TTS/ASR не подключены. PR не сливать без разрешения; не устанавливать на ПК пользователя; ASUS/PRIZORA/Android не затрагивались.
 - Следующий шаг: завершить ручной аудит diff и затем согласовать следующий этап. UI/TTS пока не менять.
+
+
+## 2026-12-02 — контрольная точка 0133: ручной аудит PR #3
+
+- Текущий PR #3 HEAD `f3420a791e0e8788c4057cfe92db22ae034dad47`; после кодового SHA `9f23438` только два docs-only commits, code diff пуст.
+- Повторный полный CI gate на точном HEAD: Basic #735 (`46783418387`), Windows #701 (`46783418379`), Package #183 (`46783418361`), GUI Recording #137 (`46783418482`) — все SUCCESS.
+- Package #183 clean-user install/uninstall passed. Артефакты скачаны и проверены: installer ZIP `15558253572` (21,932,544 bytes; EXE 22,481,241 bytes), Windows folder ZIP `15557239956` (26,460,906 bytes; IvanAI.exe 6,464,943 bytes). GUI evidence ZIP `15559125143` проверен: H.264 1024x768/9s; local GUI request, Settings navigation, app exit 0, child server shutdown all confirmed.
+- GUI negative diagnostic test: synthetic failure returned expected nonzero status and both captured child stdout/stderr markers appeared in CI output. Production child output remains DEVNULL; capture exists only in CI test factory.
+- Ручной review runtime/storage/CI: path traversal and reparse-point checks before resolve, managed-root containment, SHA-256 preflight, loopback/API-key local server, inference-vs-close lock, SQLite transaction cleanup and backup integrity. Blocking defect not found; no code change made.
+- PR #3 remains open Draft, mergeable/clean; no reviews/comments. PR #1/#2 remain separate Draft. No merge.
+- Local Model Smoke #164 remains on earlier commit `1d9a74b`, not exact code SHA `9f23438`; do not claim exact-HEAD real Qwen3 validation. SQLite rollout OFF/localStorage active; TTS/ASR unavailable; no UI work.
+- Next: obtain Local Model Smoke on current code SHA when workflow dispatch or a code-trigger is available, then continue language-quality and voice-track validation. No install on user's PC. PRIZORA/Android/ASUS untouched.
