@@ -1,1 +1,2 @@
 pywebview>=5.4,<7
+langid==1.1.6
