@@ -286,15 +286,31 @@ class LocalLlamaServerProvider:
                 raise OSError("Unable to restore the PyInstaller DLL directory")
         except BaseException as restore_error:
             if process is not None:
+                # Take ownership before attempting cleanup. If both termination
+                # strategies fail, _start_locked must retain this handle so a
+                # later close() can retry instead of orphaning the child.
+                self._process = process
+                stopped = False
                 try:
                     process.terminate()
                     process.wait(timeout=5)
+                    stopped = True
                 except Exception:
                     try:
                         process.kill()
                         process.wait(timeout=5)
+                        stopped = True
                     except Exception:
                         pass
+                if stopped:
+                    self._process = None
+                else:
+                    try:
+                        if process.poll() is not None:
+                            self._process = None
+                    except Exception:
+                        # An uncertain process state is still owned by Ivan.
+                        self._process = process
             if launch_error is not None:
                 raise launch_error
             raise OSError("Unable to restore the application DLL search path") from restore_error
@@ -337,7 +353,18 @@ class LocalLlamaServerProvider:
         try:
             self._process = self._create_server_process(options)
         except OSError:
-            self._process = None
+            # A spawned child may still be alive when DLL-path restoration and
+            # both cleanup attempts fail. Preserve ownership for close() retry.
+            process = self._process
+            if process is not None:
+                try:
+                    if process.poll() is not None:
+                        self._process = None
+                except Exception:
+                    pass
+            self._chat_provider = None
+            self._base_url = None
+            self._api_key = None
             raise ChatProviderError("Не удалось запустить локальный движок ИИ.") from None
 
         deadline = time.monotonic() + self._startup_timeout
