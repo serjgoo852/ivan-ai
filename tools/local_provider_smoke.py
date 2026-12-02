@@ -596,6 +596,113 @@ def main() -> int:
         else:
             print("PASS: final language reminder passed all 21 multi-turn checks across 3 repetitions.")
 
+        # Isolate language drift after a long Russian conversation. This probes
+        # whether the Russian correction quote in the system prompt, the full
+        # Russian history, or their combination overrides an explicit English turn.
+        english_switch_message = (
+            "Now answer in English in one short sentence: what city and date are we planning?"
+        )
+        english_switch_index = next(
+            (
+                index for index, item in enumerate(planning_history)
+                if item.get("role") == "user"
+                and item.get("content") == english_switch_message
+            ),
+            None,
+        )
+        if english_switch_index is None:
+            raise RuntimeError("Could not locate the natural-dialogue English switch turn.")
+        pre_switch_history = [
+            dict(item) for item in planning_history[:english_switch_index]
+        ]
+        language_isolation_variants = [
+            {
+                "name": "production_prompt_full_history",
+                "system_prompt": None,
+                "compact_history": False,
+            },
+            {
+                "name": "english_only_full_history",
+                "system_prompt": "Answer in English.",
+                "compact_history": False,
+            },
+            {
+                "name": "english_fact_summary_full_history",
+                "system_prompt": (
+                    "Answer in English. Current trip facts: city Kazan; date July 18; "
+                    "budget 30,000 Russian rubles. The earlier date July 15 is obsolete."
+                ),
+                "compact_history": False,
+            },
+            {
+                "name": "english_fact_summary_compact_context",
+                "system_prompt": (
+                    "Answer in English. Current trip facts: city Kazan; date July 18; "
+                    "budget 30,000 Russian rubles. The earlier date July 15 is obsolete."
+                ),
+                "compact_history": True,
+            },
+        ]
+
+        class LanguageIsolationProvider:
+            def __init__(self, wrapped_provider, system_prompt, compact_history):
+                self.wrapped_provider = wrapped_provider
+                self.system_prompt = system_prompt
+                self.compact_history = compact_history
+                self.last_messages = []
+
+            def complete(self, messages):
+                prepared = [dict(item) for item in messages]
+                if self.compact_history:
+                    prepared = [prepared[0], prepared[-1]]
+                if self.system_prompt is not None and prepared:
+                    prepared[0]["content"] = self.system_prompt
+                self.last_messages = [dict(item) for item in prepared]
+                return self.wrapped_provider.complete(prepared)
+
+        for variant in language_isolation_variants:
+            for repetition in range(1, 4):
+                probe_provider = LanguageIsolationProvider(
+                    provider,
+                    variant["system_prompt"],
+                    variant["compact_history"],
+                )
+                probe_bridge = IvanBridge(chat_provider=probe_provider)
+                probe_history = list(pre_switch_history) + [
+                    {"role": "user", "content": english_switch_message}
+                ]
+                result = probe_bridge.chat(probe_history)
+                answer = str(result.get("answer", result.get("error", ""))).strip()
+                normalized = answer.upper()
+                passed = (
+                    bool(result.get("ok"))
+                    and "KAZAN" in normalized
+                    and ("JULY 18" in normalized or "18 JULY" in normalized)
+                )
+                transcript.append({
+                    "case": "ivan_bridge_language_history_isolation",
+                    "variant": variant["name"],
+                    "repetition": repetition,
+                    "system_prompt_sent": (
+                        probe_provider.last_messages[0].get("content", "")
+                        if probe_provider.last_messages else ""
+                    ),
+                    "messages_sent": probe_provider.last_messages,
+                    "assistant": answer,
+                    "expected_tokens": ["KAZAN", "JULY 18 or 18 JULY"],
+                    "passed": passed,
+                })
+                print(
+                    f"IvanBridge language/history isolation variant={variant['name']}, "
+                    f"repetition={repetition}: {'PASS' if passed else 'MISMATCH'}; "
+                    f"answer={answer!r}"
+                )
+                args.transcript.parent.mkdir(parents=True, exist_ok=True)
+                args.transcript.write_text(
+                    json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+
         # Controlled Qwen3 A/B matrix. Keep this diagnostic separate from
         # production configuration until the real-model evidence supports a change.
         class DiagnosticChatProvider:
