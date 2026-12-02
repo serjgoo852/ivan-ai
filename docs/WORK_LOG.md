@@ -2355,3 +2355,31 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Qwen3-1.7B peak working set 1,932,283,800 bytes (~1.80 GiB), five prompts ~20.12 s. Baseline 0.6B 4/5 due strict output-prefix mismatch on direction task.
 - Artifacts: installer 15553826586; Windows folder 15552783598; smoke report 15552869159; real-model GUI evidence 15553118491.
 - PR #1 remains Draft/open and not merged; PR #2 remains separate Draft/open. No review threads at time of audit. SQLite flag remains false; localStorage remains active. No user-device install or changes to PRIZORA/Android/ASUS.
+
+
+## 2026-12-02 — контрольная точка 0120: PR #3 — интеграционные gates и артефакты прошли
+
+### Ветка и diff
+- Ветка `integration/pr1-plus-ci-diagnostics`, HEAD `676ef4df1a06f91f75b2fb4f866c6d08d783023c`; base main `e1d91a4db563a71ade87758d878324ca0b9995c2`.
+- Compare: 55 commits ahead / 0 behind, 18 files, +1298/-76; merge base = main. PR #3 открыт как Draft, mergeable_state clean, не merged; review threads и reviews отсутствуют.
+- Проверены присутствующие реализации PR #1 + PR #2: provider lock удерживается на время in-flight inference и shutdown; тест ожидания завершения запроса сохранён; production subprocess stdout/stderr остаются DEVNULL; CI-only fake server и диагностический capture добавлены только в CI workflow.
+
+### CI — подтверждённые результаты
+| Workflow | Run | Результат | SHA |
+|---|---:|---|---|
+| Basic Checks #732 | 46780744506 | SUCCESS | 676ef4d |
+| Windows Checks #698 | 46780744399 | SUCCESS | 676ef4d |
+| Windows Package #180 | 46780744396 | SUCCESS | 676ef4d |
+| Windows GUI Recording #134 | 46780744400 | SUCCESS | 676ef4d |
+| Local Model Smoke #164 | 46780028030 | SUCCESS | 1d9a74b (предыдущий commit той же интеграционной ветки) |
+
+### Проверка артефактов
+- GUI artifact `15557177684` скачан и проверен. `local-provider-smoke.txt`: authenticated local chat PASS, request body = `GUI test 123`, provider close terminated child process PASS, stdout/stderr capture verified. Synthetic failure artifact содержит обе диагностические строки и traceback ожидаемой ошибки. Desktop diagnostics: Bridge chat completed; Bridge close completed; event loop returned. Run details подтверждают exit code 0 приложения и завершение дочернего сервера. Видео H.264, 1024×768, 9 s.
+- Windows Package: Setup artifact `15556523159` (21,931,502 bytes); application folder artifact `15556957669` (26,460,067 bytes). Workflow clean-user install/uninstall step — SUCCESS.
+- Local Model Smoke report artifact `15556467603`: Qwen3-1.7B candidate 5/5 deterministic Russian checks; peak working set 1,932,378,112 bytes; local server loopback-only, missing API key rejected, authenticated response 42, graceful shutdown. CPU-only/offline. Это smoke, не полная языковая сертификация.
+
+### Защитные проверки и границы
+- `ui/app.js` line 13: `SQLITE_HISTORY_ENABLED = false`; line 112 legacy persist сохраняет в localStorage. SQLite rollout OFF, пользовательская история не мигрировалась.
+- Не включать SQLite и не удалять localStorage. TTS/ASR не подключены.
+- Не merge PR #3; PR #1/#2 также не merge. Не выполнять установку на ПК пользователя. ASUS, PRIZORA, Android не затрагивались.
+- Следующая задача: завершить ручной аудит diff и workflow (особенно границ CI-only fake server и отсутствия unintended production behavior), затем записать отдельный итог. Изменения UI пока не начинать.
