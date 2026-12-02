@@ -575,7 +575,7 @@ def main() -> int:
             },
             {
                 "name": "thinking_recommended_sampling",
-                "chat_template_kwargs": None,
+                "chat_template_kwargs": {"enable_thinking": True},
                 "temperature": 0.6,
                 "top_p": 0.95,
                 "top_k": 20,
@@ -681,23 +681,29 @@ def main() -> int:
                 template_result = json.loads(response.read().decode("utf-8"))
             rendered_prompt = str(template_result.get("prompt", ""))
             contains_think_marker = "<think>" in rendered_prompt
-            template_probe_passed = (
-                not contains_think_marker
-                if mode["chat_template_kwargs"] == {"enable_thinking": False}
-                else True
-            )
+            empty_think_block = "<think>\\n\\n</think>" in rendered_prompt
+            if mode["chat_template_kwargs"] == {"enable_thinking": True}:
+                expected_empty_think_block = False
+            else:
+                # The production server starts with --reasoning off, so its
+                # default and explicit non-thinking modes render an empty block.
+                expected_empty_think_block = True
+            template_probe_passed = empty_think_block == expected_empty_think_block
             transcript.append({
                 "case": "qwen3_chat_template_ab_probe",
                 "variant": mode["name"],
                 "chat_template_kwargs": mode["chat_template_kwargs"],
                 "prompt_tail": rendered_prompt[-220:],
                 "contains_think_marker": contains_think_marker,
+                "empty_think_block": empty_think_block,
+                "expected_empty_think_block": expected_empty_think_block,
                 "passed": template_probe_passed,
             })
             print(
                 f"Qwen3 template probe variant={mode['name']}: "
                 f"{'PASS' if template_probe_passed else 'MISMATCH'}; "
-                f"contains_think_marker={contains_think_marker}"
+                f"empty_think_block={empty_think_block}; "
+                f"expected={expected_empty_think_block}"
             )
 
             for repetition in range(1, mode["repetitions"] + 1):
