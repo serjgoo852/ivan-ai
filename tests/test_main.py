@@ -325,7 +325,7 @@ class DesktopLifecycleTests(unittest.TestCase):
             ))
         messages.append({
             "role": "user",
-            "content": "Buenos días, ¿puedes recordar la ciudad y responderme en español, por favor?",
+            "content": "Buenos días, ¿recuerdas qué ciudad elegimos y en qué fecha?",
         })
 
         result = bridge.chat(messages)
