@@ -2630,3 +2630,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Residual diagnostic-only probes: state-summary extractor correctly captured facts but produced Russian values despite English-only format requirement (summary format fail 3/3; following EN answer pass 3/3). nonthinking_recommended_sampling had 2/110 mismatches returning stale July 15. Neither is the production path; production temperature remains 0.0. No sampling change.
 - Notebook checkpoint 0151 commit 4745ecadb1cb82620ca202f096609dcdfbb9703b.
 - PR #3 remains Draft/open, not merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA and Android untouched.
+
+
+## 2026-12-03 — Read-only audit full chat history and local context budget
+
+- UI sends all active-chat messages to IvanBridge after removing only the pending assistant placeholder; no history slicing, message cap, or compaction exists. Bridge copies and sends the full transcript plus system prompt to provider.
+- SQLite history adapter remains disabled (`SQLITE_HISTORY_ENABLED = false`); browser localStorage is the live store. No history pruning is performed; a localStorage quota failure degrades to session-only persistence.
+- Local inference default context is 2048 tokens (`IVAN_AI_LOCAL_CONTEXT_SIZE` fallback), passed to llama-server as `--ctx-size`; provider supports 512–40960 but no UI setting/auto-sizing found. Qwen3-1.7B metadata advertises 40960 native context, but app default is much lower.
+- This creates a credible long-conversation overflow risk because raw history, all correction messages, and system instructions grow together. Not yet reproduced; no claim that server silently truncates. Ten-turn production multi-correction scenario passed.
+- Next: quantify prompt token counts through llama.cpp tokenize/apply-template endpoints and test behavior above 2048, then design bounded compaction preserving latest per-fact values and raw transcript. Do not increase context blindly; real-model CI peak working set for 1.7B is ~1.93 GB and target hardware is RAM-constrained.
+- Notebook checkpoint 0152 commit da1110719529b22012f5573eaab450325991a2e5. PR #3 remains Draft/open, not merged. SQLite OFF; no TTS/ASR/UI, ASUS, PRIZORA or Android changes.
