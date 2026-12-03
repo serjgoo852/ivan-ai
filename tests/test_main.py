@@ -291,7 +291,7 @@ class DesktopLifecycleTests(unittest.TestCase):
         from pathlib import Path
         with tempfile.TemporaryDirectory() as folder:
             diagnostics = Path(folder) / "ivan-diagnostics.txt"
-            answer = "Первая строка.\\nВторая строка: правильный ответ."
+            answer = "Первая строка.\nВторая строка: правильный ответ."
             provider = Mock()
             provider.complete.return_value = answer
             bridge = main_module.IvanBridge(chat_provider=provider)
