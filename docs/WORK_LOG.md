@@ -3643,3 +3643,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Итоговый code+test SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e` запустил Local Model Smoke #309 (`47216579552`), job `144647569168`, workflow `Ivan AI local model smoke test`. На последней проверке setup/checkout/build-tools — SUCCESS; llama.cpp CPU build (step 4) — IN_PROGRESS; model download/hash и последующие проверки — PENDING.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED. Текущий docs HEAD будет продвинут отдельными docs-only commits; тестируемый code SHA остаётся `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`.
 - Не запускать повторный smoke параллельно. После завершения #309 проверить provider E2E, фактический HTTP payload/token count, artifact/transcript; GUI и экзамен разрешены только после provider PASS.
+
+
+## 2026-12-04 — Уточнение причины #307 и сохранение прежнего исправления
+
+- По просьбе пользователя поднят checkpoint 0153–0154. Там уже исправлялся provider history window: system policy, первый user anchor и последний user turn сохранялись; unit regression проверял payload из 24 сообщений; реальная Qwen3-1.7B прошла расширенный 13-turn сценарий, включая английский recall после выхода за окно. Run `46927856192` SUCCESS; planning sequence 39/39 PASS.
+- Сам факт 24-message pruning не является новой находкой; старое исправление нельзя переписывать с нуля. Нужно сравнить сценарии 1.7B и 4B.
+- Job log #307 подтверждает ответ `Nizhny Novgorod — July 18.` вместо Kazan. Failed turn не попал в JSON artifact: запись выполняется после assertion, а при mismatch процесс завершается до сохранения. Поэтому фактическое HTTP body и token count именно на failed turn пока неизвестны.
+- До изменений #308/#309 provider защищал первый user anchor и последний user turn, а Bridge формировал correction system prompt из полной истории. Потеря Казани при подготовке payload не доказана.
+- Активный run #309: `47216579552`, job `144647569168`, code SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`. Setup/checkout/build-tools PASS; llama.cpp build IN_PROGRESS на последней проверке. Не запускать параллельный smoke.
+- Код в рамках этой диагностики не менялся. Следующий шаг — дождаться #309; при повторном отказе добавить сохранение failed payload до assertion, диагностику tokenizer count/retained messages/system prompt и одинаковый A/B сценарий. Не ослаблять ожидаемый ответ Kazan / July 18.
