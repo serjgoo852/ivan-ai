@@ -365,9 +365,14 @@ public static class IvanRealModelWindow {
         }
         $nowCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
         if ($nowCount -gt $beforeCount) {
-          $answers = [regex]::Matches($diagnosticText, "(?m)^IvanBridge.chat CI answer: (.*)$")
-          if ($answers.Count -lt $nowCount) { throw "No real-model answer was recorded for '$($test.Name)'." }
-          $answer = $answers[$answers.Count - 1].Groups[1].Value
+          $answers = [regex]::Matches($diagnosticText, "(?m)^IvanBridge.chat CI answer JSON: (.+)$")
+          if ($answers.Count -lt $nowCount) { throw "No complete real-model answer was recorded for '$($test.Name)'." }
+          try {
+            $answer = [string](ConvertFrom-Json -InputObject $answers[$answers.Count - 1].Groups[1].Value -ErrorAction Stop)
+          }
+          catch {
+            throw "The complete real-model answer record is not valid JSON for '$($test.Name)'."
+          }
           if ($answer -notmatch $test.Expected) {
             Write-Report "FAIL: $($test.Name) | expected pattern: $($test.Expected) | actual answer: $answer"
             $failedTests += $test.Name
