@@ -3486,3 +3486,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 ### 2026-12-04 — Run #293 status update
 
 - Повторный опрос GitHub Actions подтвердил: run `47124734578` IN_PROGRESS, job `144318001166`; steps 1–3 SUCCESS, step 4 (Build llama.cpp CPU CLI and server) IN_PROGRESS, steps 5–14 PENDING. Validator self-tests and the 31-turn GUI exam have not started yet. No PASS is claimed. Do not launch a duplicate run.
+
+
+### 2026-12-04 — Расширение программы и статус #293
+
+- Пользователь дал прямое указание продолжать проект самостоятельно в рамках обычных исправлений, не запрашивая подтверждение; PR #3 не объединять и несвязанные проекты не трогать.
+- Утверждён принцип: вопросы можно корректировать по качеству/уровню, но нельзя менять правильные ответы и содержательные критерии, чтобы искусственно получить PASS. Все ответы подлежат ручной проверке; итоговый балл валидатора сам по себе недостаточен.
+- Проверка #293: steps 1–9 SUCCESS; step 10 LocalLlamaServerProvider E2E IN_PROGRESS; GUI exam/recording и evidence upload ещё не начались; артефактов пока нет. Run активен, повторный запуск запрещён.
+- Следующая проверка: дождаться окончания step 10, затем убедиться в прохождении FFmpeg и старте packaged GUI; проверить self-tests, 31 вызов IvanBridge.chat, полный transcript и MP4. Ошибки маркировать model / validator / GUI / infrastructure; менять только доказанную причину.
