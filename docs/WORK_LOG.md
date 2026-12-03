@@ -2777,3 +2777,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Added future Ivan regression scenarios: honest response when current weather data is unavailable; correct web/tool invocation when enabled; Russian script/spacing/punctuation/coherence checks over longer responses.
 - Checked current official LocalAI documentation: built-in web_search and web_fetch tools exist and can be toggled in a chat; LocalAI is not inherently limited to offline-only operation. Tool availability does not prove a specific model will invoke it correctly.
 - No Ivan source code changed. No changes to PRIZORA, Android or ASUS.
+
+
+## 2026-12-03 — Checkpoint 0165: ModelManager worker lifecycle tests
+
+- Audited ModelManager thread ownership, active-download guard, cancel Event, worker status transitions and restart behavior.
+- Added deterministic Event-gated tests in tests/test_model_manager.py: reject a second concurrent download, signal cancellation to an active worker and preserve cancelled status, and allow a new download after the prior worker exits.
+- Test-only commit: 36129b9c4da219bc5d69fba817f3b82d9c20e3a6. CI started; results pending at log time.
+- Identified a documented limitation, not yet a confirmed code defect: threading.Event cannot interrupt an HTTP response read already blocked in the OS/network layer; cancellation is observed between reads and may wait for read completion/timeout. Validate bounded cancellation on Windows before changing implementation.
+- On prior commit db4d9c3, Basic, Windows Checks, Windows Package and GUI Recording all passed. Local Model Smoke was still running; llama.cpp build, model download/verification, GGUF metadata, comparison and HTTP round-trip passed; provider E2E was still running.
+- No production code change. SQLite disabled; voice UI/TTS/ASR untouched; PR #3 remains Draft/open/unmerged. No PRIZORA, Android or ASUS changes.
