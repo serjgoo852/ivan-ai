@@ -42,7 +42,7 @@ try {
   $env:IVAN_AI_LOCAL_MODEL = "local-model/Qwen3-1.7B-Q4_K_M.gguf"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
-  $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = "42"
+  $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnostics
   Remove-Item $diagnostics -Force -ErrorAction SilentlyContinue
@@ -110,7 +110,7 @@ public static class IvanRealModelWindow {
   # Start capture only after the packaged window is ready and foregrounded.
   # This avoids recording the runner console and the pre-launch desktop.
   Start-Sleep -Seconds 1
-  $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "12", "-i", "desktop", "-t", "240", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
+  $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "12", "-i", "desktop", "-t", "900", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
   $recorderInfo = [System.Diagnostics.ProcessStartInfo]::new()
   $recorderInfo.FileName = $ffmpeg
   $recorderInfo.UseShellExecute = $false
@@ -141,43 +141,110 @@ public static class IvanRealModelWindow {
   [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 250
   [void][IvanRealModelWindow]::SetForegroundWindow($window)
-  Set-Clipboard -Value "Ответь только числом: сколько будет 17 + 25?"
-  [System.Windows.Forms.SendKeys]::SendWait("^v")
-  Start-Sleep -Milliseconds 300
-  $sendX = [int](($rect.Right - $rect.Left) * 0.95)
-  $sendY = [int](($rect.Bottom - $rect.Top) * 0.90)
-  [void][IvanRealModelWindow]::SetCursorPos($rect.Left + $sendX, $rect.Top + $sendY)
-  [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-  Start-Sleep -Milliseconds 150
-  [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-  Write-Report "Submitted a Russian arithmetic prompt through the packaged desktop UI."
-
-  $chatCompleted = $false
-  $deadline = [DateTime]::UtcNow.AddMinutes(4)
-  while ([DateTime]::UtcNow -lt $deadline) {
-    $app.Refresh()
-    if ($app.HasExited) { throw "Ivan AI exited during real-model chat (code $($app.ExitCode))." }
-    if (Test-Path $diagnostics) {
-      $diagnosticText = Get-Content $diagnostics -Raw
-      if ($diagnosticText -match "IvanBridge.chat CI expected-answer assertion failed") {
-        throw "Packaged GUI returned an answer that did not contain the expected result 42."
-      }
-      if ($diagnosticText -match "IvanBridge.chat completed successfully") {
-        if ($diagnosticText -notmatch "IvanBridge.chat CI expected-answer assertion passed") {
-          throw "Packaged GUI chat completed without passing the expected-answer assertion."
-        }
-        $chatCompleted = $true
-        break
-      }
-      if ($diagnosticText -match "IvanBridge.chat provider error|IvanBridge.chat unexpected error") {
-        throw "Local model chat failed; inspect diagnostics artifact."
-      }
+  $prompts = @(
+    @{
+      Name = "Russian arithmetic"
+      Prompt = "Ответь кратко: сколько будет 17 плюс 25?"
+      Expected = "(?i)42"
+    },
+    @{
+      Name = "Remember a project keyword"
+      Prompt = "Запомни для следующего вопроса: кодовое слово проекта — СЕВЕР. Ответь коротко, что запомнил."
+      Expected = "(?i)запомнил"
+    },
+    @{
+      Name = "Conversation memory"
+      Prompt = "Какое кодовое слово проекта я попросил тебя запомнить?"
+      Expected = "(?i)СЕВЕР"
+    },
+    @{
+      Name = "Reasoning"
+      Prompt = "У Анны было 3 книги. Она купила ещё 2, а затем подарила 1. Сколько книг у неё осталось? Ответь кратко."
+      Expected = "(?i)4"
+    },
+    @{
+      Name = "Russian factual knowledge"
+      Prompt = "Назови столицу Японии. Ответь кратко."
+      Expected = "(?i)Токио"
+    },
+    @{
+      Name = "English language switch"
+      Prompt = "Now answer only in English. What is the capital of Italy?"
+      Expected = "(?i)Rome"
+    },
+    @{
+      Name = "English follow-up context"
+      Prompt = "Which country is that city in?"
+      Expected = "(?i)Italy"
+    },
+    @{
+      Name = "Long-context extraction"
+      Prompt = ("Прочитай заметку внимательно. " + ("В этом документе описываются настройки приложения, проверка локального движка, история сообщений, обработка ошибок, запуск интерфейса и сохранение пользовательских параметров. " * 14) + "Контрольный маркер в середине документа: ЛИМОН-731. " + ("После контрольного маркера продолжается описание проверок, параметров окна, безопасного завершения процесса и работы локальной модели. " * 12) + "Вопрос: назови точный контрольный маркер из заметки.")
+      Expected = "(?i)ЛИМОН-731"
+    },
+    @{
+      Name = "Return to Russian and recall earlier context"
+      Prompt = "Вернись к русскому языку. Какое кодовое слово проекта я назвал в начале разговора?"
+      Expected = "(?i)СЕВЕР"
     }
-    Start-Sleep -Seconds 2
-  }
-  if (-not $chatCompleted) { throw "Real-model chat did not complete within four minutes." }
+  )
 
+  function Send-ChatPrompt([string]$prompt) {
+    [void][IvanRealModelWindow]::SetForegroundWindow($window)
+    [void][IvanRealModelWindow]::SetCursorPos($rect.Left + [int](($rect.Right - $rect.Left) * 0.55), $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.84))
+    [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 120
+    [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    Set-Clipboard -Value $prompt
+    [System.Windows.Forms.SendKeys]::SendWait("^a")
+    [System.Windows.Forms.SendKeys]::SendWait("^v")
+    Start-Sleep -Milliseconds 250
+    [void][IvanRealModelWindow]::SetCursorPos($rect.Left + [int](($rect.Right - $rect.Left) * 0.95), $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.90))
+    [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 120
+    [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+  }
+
+  $completedCount = 0
+  foreach ($test in $prompts) {
+    $diagnosticText = if (Test-Path $diagnostics) { Get-Content $diagnostics -Raw } else { "" }
+    $beforeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
+    Send-ChatPrompt $test.Prompt
+    Write-Report "Submitted GUI test: $($test.Name)"
+    $deadline = [DateTime]::UtcNow.AddMinutes(4)
+    $turnCompleted = $false
+    while ([DateTime]::UtcNow -lt $deadline) {
+      $app.Refresh()
+      if ($app.HasExited) { throw "Ivan AI exited during '$($test.Name)' (code $($app.ExitCode))." }
+      if (Test-Path $diagnostics) {
+        $diagnosticText = Get-Content $diagnostics -Raw
+        if ($diagnosticText -match "IvanBridge.chat provider error|IvanBridge.chat unexpected error") {
+          throw "Local model chat failed during '$($test.Name)'; inspect diagnostics artifact."
+        }
+        $nowCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
+        if ($nowCount -gt $beforeCount) {
+          $answers = [regex]::Matches($diagnosticText, "(?m)^IvanBridge.chat CI answer: (.*)$")
+          if ($answers.Count -lt $nowCount) { throw "No real-model answer was recorded for '$($test.Name)'." }
+          $answer = $answers[$answers.Count - 1].Groups[1].Value
+          if ($answer -notmatch $test.Expected) {
+            throw "Answer check failed for '$($test.Name)'. Actual answer: $answer"
+          }
+          Write-Report "PASS: $($test.Name) | answer: $answer"
+          $turnCompleted = $true
+          $completedCount++
+          break
+        }
+      }
+      Start-Sleep -Seconds 2
+    }
+    if (-not $turnCompleted) { throw "Real-model response timed out during '$($test.Name)'." }
+    Start-Sleep -Seconds 1
+  }
+  if ($completedCount -ne $prompts.Count) { throw "Only $completedCount of $($prompts.Count) GUI dialogue checks completed." }
+  $chatCompleted = $true
+  Write-Report "PASS: all $completedCount real-Qwen3 multi-turn GUI dialogue checks passed."
   Start-Sleep -Seconds 3
+
   $serverProcesses = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" | Where-Object { $_.ExecutablePath -like "$managedDir*" })
   if ($serverProcesses.Count -ne 1) { throw "Expected one packaged llama-server process; found $($serverProcesses.Count)." }
   $childPid = [int]$serverProcesses[0].ProcessId
