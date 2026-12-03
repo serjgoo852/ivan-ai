@@ -3373,3 +3373,7 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Повторная проверка run #278 `47098963494` / job `144227373580`: всё ещё IN_PROGRESS; шаги 1–9 SUCCESS, шаг 10 LocalLlamaServerProvider E2E IN_PROGRESS, шаги 11–16 PENDING; artifacts отсутствуют. Тестируется immutable SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
 - Запрошены live job logs через GitHub job-logs endpoint; API вернул 404 `BlobNotFound`. Это ограничение доступности логов, а не failure workflow. Подтверждённые step statuses остаются единственным источником результата; причину длительности шага 10 установить пока нельзя.
 - PR #3 OPEN/DRAFT/NOT MERGED; текущий PR HEAD перед этой записью `2fd71bf1873fc52a12d7e7f0b159a40b1a753ce2` (docs-only). Нового тестового запуска не создавать; продолжать наблюдать #278.
+
+
+## Уточнение нумерации шагов GitHub job #278
+- В интерфейсе GitHub job отображает два служебных шага (`Set up job`, `Checkout Ivan AI`) до 14 workflow action steps. Поэтому корректная нумерация: оба служебных шага SUCCESS; workflow action steps 1–7 SUCCESS; workflow action step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; action steps 9–14 PENDING.

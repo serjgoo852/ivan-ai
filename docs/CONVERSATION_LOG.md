@@ -173,3 +173,7 @@
 
 ## 2026-12-03 — Ограничение диагностики активного run #278
 - При попытке получить live job logs для job `144227373580` GitHub вернул 404 `BlobNotFound`. Это недоступность архива логов, не ошибка самого теста. Не делать вывод о причине задержки provider E2E без доказательств.
+
+
+## Уточнение нумерации шагов GitHub job #278
+- В интерфейсе GitHub job отображает два служебных шага (`Set up job`, `Checkout Ivan AI`) до 14 workflow action steps. Поэтому корректная нумерация: оба служебных шага SUCCESS; workflow action steps 1–7 SUCCESS; workflow action step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; action steps 9–14 PENDING.
