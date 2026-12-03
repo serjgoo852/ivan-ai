@@ -3065,3 +3065,34 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - No production code, prompts, sampling, token limits, provider, UI, or installer script changes were made; this checkpoint is CI evidence + documentation only.
 - Continue evidence-driven LocalLlamaServerProvider lifecycle audit. Separately evaluate disabling optional prebuilt llama.cpp UI asset downloads because Ivan uses llama-server as an internal API service; do not change CMake flags until API and package smoke confirm no regression.
 - PR #3 remains Draft/unmerged. SQLite and voice UI/TTS/ASR remain deferred. PRIZORA, Android, and ASUS were not touched.
+
+
+## 2026-12-03 — Checkpoint 0178: расширение полноценного Qwen3 GUI-прогона (IN PROGRESS)
+
+### Причина
+- Пользователь обоснованно указал, что 11-секундное видео с одним вопросом «17 + 25» не является полной демонстрацией работы приложения. Требуется полноценная запись нескольких реальных диалогов в packaged Windows UI.
+- При аудите workflow обнаружено, что локальный smoke уже имеет более широкие CLI/provider проверки, но GUI recorder отправлял только один запрос. Видео было реальным Qwen3, но слишком узким по охвату.
+
+### Изменения
+- `app/ivan_ai/main.py` — commit `8735fe84740d64e163da359bf73b367d1f4e899c`: расширен opt-in CI diagnostics. При `IVAN_AI_CI_VERBOSE_DIAGNOSTICS=1` каждый GUI ответ записывается в diagnostics; проверка фиксированного expected answer выполняется только если значение задано. Обычный запуск не включает эту диагностику автоматически.
+- `tools/real_model_gui_recording.ps1` — commit `0438bd720b06ce65a5a502a1ca3334cea8a269a9`: добавлено 9 реальных turn-сценариев в packaged UI; ожидаемые ответы проверяются по маркерам; каждый turn должен завершиться в пределах 4 минут; финальная запись включает серию диалогов, а не один вопрос. Темы: арифметика, память/контекст, логика, фактическое знание, English switch + follow-up, длинный контекст, возврат на русский.
+- `.github/workflows/local-model-smoke-test.yml` — commit `057501c2d93356f34990f9649660f70cc1631835`: job timeout 75 минут вместо 55.
+
+### Проверка запуска
+- Ветка: `integration/pr1-plus-ci-diagnostics`; HEAD на момент push: `057501c2d93356f34990f9649660f70cc1631835`.
+- Local Model Smoke push run `47056527674` (#263): QUEUED.
+- PR Basic Checks `47056534857` (#881): IN_PROGRESS.
+- PR Windows Checks `47056534774` (#847): QUEUED.
+- PR Windows Package `47056534793` (#329): QUEUED.
+- PR GUI Recording `47056534795` (#283): PENDING.
+- Статусы зафиксированы как незавершённые. Не трактовать как SUCCESS.
+
+### Осталось
+- Проверить синтаксис и реальный запуск PowerShell GUI recorder на Windows runner.
+- Подтвердить, что все 9 prompts проходят через UI, ответы отображаются в окне и совпадают с проверками; проверить длительность и содержимое MP4.
+- Проверить exit code приложения, завершение дочернего llama-server, transcript/diagnostics и артефакт.
+- Проверить все PR gates на актуальном SHA. Только после этого отдать пользователю отдельный MP4. ZIP, логи и диагностические файлы пользователю не отправлять.
+
+### Ограничения
+- Пока это IN PROGRESS; не заявлять полноценный GUI test success.
+- PR #3 остаётся Draft и не объединяется. PRIZORA, Android и ASUS не затрагивались.
