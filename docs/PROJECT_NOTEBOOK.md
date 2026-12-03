@@ -14,17 +14,15 @@
 
 ---
 
-**Последняя контрольная точка:** 0172 — 2026-12-03; устранено затенение `ChatProviderError` в smoke-тесте. Новый Local Model Smoke запущен.
-**Последняя завершённая техническая контрольная точка:** 0169 + полный real-Qwen3 smoke на `214ac8525bb585d69c52d72b38897b57dcfe4a3c` (run `47026550810`, SUCCESS).
-**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base `main`. Кодовый commit исправления smoke: `f33f0229376dfb0602e4a6d281ff7aac51565212`. HEAD синхронизированного состояния — docs commit, содержащий эту запись; точный SHA сверять через branch ref.
-**PR #3:** не объединять. SQLite rollout выключен; voice UI/TTS/ASR отложены. PRIZORA, Android и ASUS не затрагивать.
-**CI для test commit `e2bd00fc70b303e53cd86c3633900807c1a05f28`:** Basic Checks `47036581825` SUCCESS; Windows Checks `47036581882` SUCCESS; Windows Package `47036581912` SUCCESS; Windows GUI Recording `47036581834` SUCCESS. Local Model Smoke `47036575532`, job `144014167976` FAILED в smoke script из-за локального import `ChatProviderError`, затенившего module-level имя и вызвавшего `UnboundLocalError` до live oversized guard.
-**Диагностика failure:** реальные Qwen3 inference и server/auth checks прошли до ошибки. Required IvanBridge arithmetic variants passed 4/4 (3 повтора каждый), default production prompt passed 3/3. Failure — Python scope bug в smoke fixture, не production provider.
-**Checkpoint 0172 — test-only fix:** commit `f33f0229376dfb0602e4a6d281ff7aac51565212`; удалён лишний локальный import из `tools/local_provider_smoke.py`. Production code/limits не менялись.
-**Новый CI:** Local Model Smoke run `47037490121`, job `144017243569` — IN PROGRESS, сборка llama.cpp CPU CLI/server; не запускать дубликат. Опросить job, затем проверить реальный Qwen3 oversized guard: 12,000 chars, tokenizer count >1536, ровно один `/chat/completions/input_tokens`, ноль `/chat/completions`, ожидаемая context-budget ошибка. Затем проверить оставшийся smoke и artifacts.
-**Установщик и GUI evidence для `e2bd00f`:** Windows Package run `47036581912` SUCCESS; installer artifact `15686800368` (`IvanAI-Setup.exe`, clean-user install/uninstall passed). GUI Recording run `47036581834` SUCCESS; artifact `15685023973` inspected: CI-only fake server/placeholder model, GUI lifecycle/chat/settings/recording passed; this is not real-Qwen3 GUI evidence.
-**Подтверждённая основа:** на коде `214ac852` полный Local Model Smoke `47026550810` прошёл, включая Qwen3-1.7B Q4_K_M 5/5, настоящий GUI ответ `42`, API key/auth/loopback/clean shutdown и видео. Подробности ниже.
-**Следующий шаг:** дождаться run `47037490121`; если guard проходит — проверить все оставшиеся этапы и artifacts. Если нет — диагностировать только точную воспроизводимую причину. Не менять production code без доказательств.
+**Последняя контрольная точка:** 0173 — 2026-12-03; исправленный Local Model Smoke полностью прошёл на commit `f33f0229376dfb0602e4a6d281ff7aac51565212`.
+**Последняя завершённая техническая контрольная точка:** 0173 — live Qwen3 oversized-context guard, полный LocalLlamaServerProvider end-to-end, packaged desktop с реальным Qwen3, clean shutdown и видео — SUCCESS (run `47037490121`, job `144017243569`).
+**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base `main`; исходный HEAD перед этой docs-синхронизацией `d76686fad3aae32e098d8455c8b760d42ef433fe`.
+**CI для кода `f33f022`:** Basic Checks `47037496187` SUCCESS; Windows Checks `47037496306` SUCCESS; GUI Recording `47037496145` SUCCESS; Local Model Smoke `47037490121` SUCCESS. Windows Package run `47037496626` CANCELLED — не считать успехом. Отдельный пакетный run `47037727724` / job `package` SUCCESS; Windows Checks `47037727968`, GUI `47037727481`, Basic `47037727446` jobs SUCCESS; head SHA этих отдельных запусков требует перепроверки.
+**Checkpoint 0173:** настоящий Qwen3 tokenizer измерил payload 12 000 символов в 6 021 токен при context 2 048; oversized input отклонён до inference. Provider end-to-end прошёл.
+**Packaged desktop:** реальная Qwen3-1.7B Q4_K_M ответила через `LocalLlamaServerProvider`; приложение завершилось с exit code 0, дочерний `llama-server` завершился; H.264 GUI evidence записано. Artifacts: smoke report `15688296850`; real-Qwen3 GUI/video `15687573385` (retention до 2026-12-10).
+**Исправление 0172:** commit `f33f0229376dfb0602e4a6d281ff7aac51565212` удалил лишний локальный import `ChatProviderError`; production provider, limits, prompts и sampling не менялись.
+**Следующий шаг:** проверить smoke report/transcript, затем провести независимый аудит failure paths/provider lifecycle и cleanup; добавлять только обоснованные тесты/исправления.
+**Ограничения:** PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены до подтверждения стабильности ядра; PRIZORA, Android и ASUS не затрагивать.
 
 ---
 
