@@ -157,10 +157,17 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("4", fixture[30]["Expected"])
         self.assertIn("3 книги", fixture[30]["Prompt"])
 
-    def test_keyboard_submission_uses_form_without_screen_coordinates(self):
+    def test_enter_submits_shift_enter_inserts_newline_and_ime_is_preserved(self):
         self.assertIn('input.addEventListener("keydown"', self.js)
-        self.assertIn('event.key === "Enter" && (event.ctrlKey || event.metaKey)', self.js)
+        self.assertIn('event.key !== "Enter" || event.shiftKey || event.isComposing', self.js)
         self.assertIn("form.requestSubmit(sendButton)", self.js)
+        self.assertIn("input.focus();", self.js)
+
+    def test_keyboard_submission_does_not_depend_on_screen_coordinates(self):
+        recorder = (ROOT / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        self.assertNotIn("[IvanRealModelWindow]::mouse_event", recorder)
+        self.assertNotIn("[IvanRealModelWindow]::SetCursorPos", recorder)
+        self.assertIn('SendWait("{ENTER}")', recorder)
 
     def test_chat_submission_prevents_overlapping_requests_and_restores_send_state(self):
         self.assertIn("let chatRequestInFlight = false;", self.js)
