@@ -3390,3 +3390,15 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - Status: IN_PROGRESS. Steps 1–3 SUCCESS; step 4 llama.cpp CPU build IN_PROGRESS; step 5 download/hash of sole Qwen3-4B and all remaining steps PENDING.
 - PR #3 remains OPEN / DRAFT / NOT MERGED.
 - Do not start a duplicate run while #307 is active. Poll this run and inspect each later gate and artifacts.
+
+
+## Checkpoint 0206 — 2026-12-04: пользователь напомнил о прежнем исправлении Qwen3-1.7B
+
+- Пользователь уточнил, что ошибка сохранения фактов уже возникала на Qwen3-1.7B, была исправлена, после чего реальные тесты проходили. Подтверждено по checkpoint 0153–0154: provider fix `5c531554ba256e3c30571bdd4d89dd5ef3927252`, unit test `36762345f917d536fe7c12a3d506b4c0e3059726`, real-model smoke `818a9e6be5958bc6fce1f9e8a66f1d007005d724`; run `46927856192` SUCCESS, planning scenario 39/39 PASS, включая английский recall Kazan / July 20 / 35,000 после выхода за 24-message window.
+- Старое исправление нельзя переписывать с нуля или объявлять причиной нового сбоя без сравнения с рабочей реализацией 0153–0154. Сначала установить отличие между успешным 13-turn сценарием 1.7B и проваленным 30-message сценарием 4B.
+- Полный job log #307 подтверждает реальную ошибку: ответ `Nizhny Novgorod — July 18.` вместо Kazan. Failed record отсутствует в JSON artifact, поскольку smoke script сохраняет transcript только после PASS; artifact содержит предыдущие успешные записи, а job log — ответ и traceback, но не полный outbound HTTP body.
+- Проверен provider source до изменений #308/#309: первоначальный user anchor и последний user turn защищались в 24-message selection; Bridge строил correction system prompt из полной истории. Поэтому утверждение, что Казань просто была удалена обрезкой, не доказано. Нужен capture реального outbound payload и token-count response на failing turn.
+- Уже созданные commits `8cb91c7ba43abf20f49fd977f74ce74e57984f7e` (сохранение user turns) и `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e` (регрессионные тесты) не менять во время run #309; это отдельная проверка расширенного отбора сообщений, не доказательство устранения потери Казани.
+- Run #309: `47216579552`, job `144647569168`, tested code SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`; setup/checkout/build-tools PASS, llama.cpp build IN_PROGRESS, остальные этапы PENDING на момент проверки. Не запускать дубликат.
+- После #309: проверить provider result/artifact. При повторном mismatch сохранить failed payload до assertion, tokenizer count, retained roles/content и correction system prompt; сравнить A/B на одном и том же prompt. Не ослаблять проверку Kazan / July 18. GUI и экзамен — только после provider PASS.
+- PR #3 OPEN / DRAFT / NOT MERGED. Qwen3-4B — единственная модель по последнему решению пользователя. PRIZORA, Android и ASUS не затрагивать.
