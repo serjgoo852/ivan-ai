@@ -292,6 +292,56 @@ public static class IvanRealModelWindow {
   if ($prompts.Count -ne 31) { throw "Expected exactly 31 grade-three exam questions; found $($prompts.Count)." }
   if ($prompts[30].Name -notmatch "книгами" -or $prompts[30].Expected -notmatch "4") { throw "The final books regression question must retain expected answer 4." }
 
+  function Test-ExamAnswer([string]$questionName, [string]$answer, [string]$expectedPattern) {
+    # Collapse line breaks before regex evaluation so ordered multi-part answers
+    # (for example, the four compass directions) are checked across the full reply.
+    $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
+
+    if ($questionName -like '*состояния воды*') {
+      # All three states are mandatory. Do not accept a single matching word,
+      # and do not confuse the noun "твёрдость" with the state "твёрдое".
+      $hasSolid = $normalizedAnswer -match '(?i)(?<!\p{L})тв[её]рд(?:ое|ая|ый|ого|ую|ые|ых|ом|ой)(?!\p{L})'
+      $hasLiquid = $normalizedAnswer -match '(?i)(?<!\p{L})жидк(?:ое|ая|ий|ого|ую|ие|их|ом|ой|ость)(?!\p{L})'
+      $hasGas = $normalizedAnswer -match '(?i)(?<!\p{L})(?:газообразн\p{L}*|газ)(?!\p{L})'
+      return ($hasSolid -and $hasLiquid -and $hasGas)
+    }
+
+    return ($normalizedAnswer -match $expectedPattern)
+  }
+
+  # Validator self-tests run before the real GUI exam. These guard against the
+  # two known defects without consuming model inference or changing exam prompts.
+  $validatorCases = @(
+    @{
+      Name = "Q21 rejects incorrect state noun"
+      QuestionName = "21 — Окружающий мир: состояния воды"
+      Answer = "Жидкость, Твёрдость, Газ"
+      ExpectedPattern = ""
+      ExpectedResult = $false
+    },
+    @{
+      Name = "Q21 accepts all three correctly named states"
+      QuestionName = "21 — Окружающий мир: состояния воды"
+      Answer = "Твёрдое, жидкое, газообразное."
+      ExpectedPattern = ""
+      ExpectedResult = $true
+    },
+    @{
+      Name = "Q27 accepts ordered directions across newlines"
+      QuestionName = "27 — Окружающий мир: стороны горизонта"
+      Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад")
+      ExpectedPattern = "(?i)север.*юг.*восток.*запад"
+      ExpectedResult = $true
+    }
+  )
+  foreach ($case in $validatorCases) {
+    $actualResult = Test-ExamAnswer $case.QuestionName $case.Answer $case.ExpectedPattern
+    if ($actualResult -ne $case.ExpectedResult) {
+      throw "Exam validator self-test failed: $($case.Name)."
+    }
+  }
+  Write-Report "PASS: exam validator self-tests (strict Q21 semantics and multiline Q27)."
+
   function Save-ScreenEvidence([string]$name) {
     $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $capture = New-Object System.Drawing.Bitmap($screenBounds.Width, $screenBounds.Height)
@@ -373,7 +423,7 @@ public static class IvanRealModelWindow {
           catch {
             throw "The complete real-model answer record is not valid JSON for '$($test.Name)'."
           }
-          if ($answer -notmatch $test.Expected) {
+          if (-not (Test-ExamAnswer $test.Name $answer $test.Expected)) {
             Write-Report "FAIL: $($test.Name) | expected pattern: $($test.Expected) | actual answer: $answer"
             $failedTests += $test.Name
           }
