@@ -3443,3 +3443,8 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Local Model Smoke #290: run 47114173789, job 144280647340, code SHA 7cb1b11011024afd60e0dd33af3d908af3f86433, status IN_PROGRESS. Steps 1–3 SUCCESS; step 4 Build llama.cpp CPU CLI and server IN_PROGRESS; steps 5–14 PENDING. Job logs currently return 404 BlobNotFound; this is log retrieval failure, not evidence that the workflow is stuck.
 - Runs #283–#289 were cancelled as newer commits were pushed; #290 is the only currently active Local Model Smoke run. PR #3 remains OPEN/DRAFT/NOT MERGED.
 - Next: wait for #290; inspect all tests, A/B results, full GUI answer transcript and MP4. If orthography self-check improves answers without arithmetic regression, then apply it to production prompt and rerun. If not, investigate a stronger offline correction/model strategy. Add separate strict checks for Q21's three states and the observed spelling errors; preserve all 31 original prompts and expected-answer values. Do not start exam #2 or merge PR #3.
+
+
+## 2026-12-03 — Зафиксировано требование к живости общения
+
+По обратной связи пользователя добавлено отдельное направление качества: Иван должен звучать как естественный собеседник «по другую линию телефона», а не как сухой робот-справочник. Требования: прямой ответ + понятное объяснение причин/связей, естественные фразы и логические переходы, уместные примеры, реакция на контекст и поддержание диалога. Не делать ответы искусственно длинными; глубина должна соответствовать вопросу и уровню собеседника. Это будущий критерий оценки диалогов, не изменение текущего экзамена. Production prompt пока не менять — сначала завершить текущий A/B и диагностику Qwen3.
