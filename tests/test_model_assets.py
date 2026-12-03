@@ -183,6 +183,7 @@ class ModelAssetDownloadTests(unittest.TestCase):
         self.assertEqual(opener.request.get_header("Accept-encoding"), "identity")
         self.assertEqual(progress[-1], (len(self.payload), len(self.payload)))
         self.assertFalse((self.root / ".downloads" / (self.spec.filename + ".part")).exists())
+        self.assertTrue(response.closed, "HTTP response must close after successful download")
 
     def test_download_resumes_partial_file_with_http_range(self):
         downloads = self.root / ".downloads"
@@ -236,6 +237,7 @@ class ModelAssetDownloadTests(unittest.TestCase):
             download_model_asset(self.spec, self.root, opener=FakeOpener(response), cancel_event=cancel, reserve_bytes=0)
         self.assertEqual(staged.read_bytes(), b"partial")
         self.assertFalse((self.root / self.spec.filename).exists())
+        self.assertTrue(response.closed, "HTTP response must close after cancellation")
 
     def test_incomplete_download_keeps_partial_file(self):
         partial = self.payload[:4]
@@ -249,6 +251,40 @@ class ModelAssetDownloadTests(unittest.TestCase):
         staged = self.root / ".downloads" / (self.spec.filename + ".part")
         self.assertEqual(staged.read_bytes(), partial)
         self.assertFalse((self.root / self.spec.filename).exists())
+        self.assertTrue(response.closed, "HTTP response must close after incomplete transfer")
+
+    def test_response_closes_when_stream_read_fails_and_partial_is_preserved(self):
+        class BrokenResponse(FakeDownloadResponse):
+            def read(self, size=-1):
+                raise OSError("simulated connection reset")
+
+        response = BrokenResponse(b"")
+        with self.assertRaisesRegex(ModelDownloadError, "Соединение прервано"):
+            download_model_asset(
+                self.spec, self.root, opener=FakeOpener(response), reserve_bytes=0
+            )
+        staged = self.root / ".downloads" / (self.spec.filename + ".part")
+        self.assertTrue(response.closed, "HTTP response must close after read failure")
+        self.assertTrue(staged.exists())
+        self.assertEqual(staged.read_bytes(), b"")
+        self.assertFalse((self.root / self.spec.filename).exists())
+
+    def test_response_closes_when_range_metadata_is_invalid(self):
+        downloads = self.root / ".downloads"
+        downloads.mkdir()
+        staged = downloads / (self.spec.filename + ".part")
+        staged.write_bytes(b"partial")
+        response = FakeDownloadResponse(
+            self.payload[7:],
+            status=206,
+            headers={"Content-Range": "bytes 0-1/2"},
+        )
+        with self.assertRaisesRegex(ModelDownloadError, "некорректный диапазон"):
+            download_model_asset(
+                self.spec, self.root, opener=FakeOpener(response), reserve_bytes=0
+            )
+        self.assertTrue(response.closed, "HTTP response must close after invalid range")
+        self.assertEqual(staged.read_bytes(), b"partial")
 
     def test_bad_hash_removes_corrupt_partial_and_does_not_install(self):
         response = FakeDownloadResponse(
