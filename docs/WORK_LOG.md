@@ -2739,3 +2739,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Updated PROJECT_SPEC §11.1: 8 GB is the minimum stated requirement; below that, installer should warn and leave continuation to the user. Model selection must still use available RAM and the full hardware/runtime profile; 8 GB does not guarantee a fixed speed.
 - No installer/hardware-detection code changed yet. No 16/32 GB performance guarantees were added.
 - Documentation-only commits; CI intentionally skipped. PR #3 remains Draft/open/unmerged. SQLite remains disabled; no UI/TTS/ASR, PRIZORA, Android or ASUS changes.
+
+
+## 2026-12-03 — Checkpoint 0161: external Aida model observations
+
+- Recorded the user's manual Aida tests as external exploratory evidence, explicitly not as Ivan Windows test results.
+- Captured observed behavior for Llama 3.2 1B, Gemma 3 1B, DeepSeek R1 1.5B, and earlier speed observations for Gemma 3 0.8B/Qwen 2.5 0.9B. Language lock to English and a missing response were recorded only for the models/sequence actually observed; no general model ranking inferred.
+- Recorded Aida UI observations: chat history survived model switching; drag-and-drop worked while ordinary paste did not. Converted these into future Ivan UI regression scenarios, not claims about current Ivan implementation.
+- Reiterated that automatic response-language matching is already in Ivan's requirements/design and remains a test/implementation target, not a new feature proposal.
+- No source code or tests changed. No changes to PRIZORA, Android or ASUS.
