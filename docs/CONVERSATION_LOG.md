@@ -421,3 +421,8 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Latest integrated code HEAD under test: `66c0ad14db2acde4a5aa8dbd3ce347a519e2379f`, Local Model Smoke #315, run `47221686962`. It is IN_PROGRESS at the time of this note. Earlier intermediate runs #310–#314 were cancelled by subsequent pushes while the changes were being committed; do not count them as test results. Do not start a duplicate while #315 is active.
 - PASS is not yet established. If #315 fails again, its artifact should now include the exact final provider payload, token count and system policy. Use that evidence before another code change. If the multilingual gate passes, continue to the remaining multilingual cases, packaged GUI/video and the separate 31-question grade-3 assessment; none of those are yet passed.
 - Only Qwen3-4B remains active. Do not download/run/test 0.6B or 1.7B. PR #3 remains OPEN / DRAFT / NOT MERGED. Do not touch PRIZORA, Android or ASUS.
+
+
+### Дополнительная проверка самого исправления — ожидает #315
+
+При ручной проверке регулярных выражений найден дефект в новой версии извлечения города: флаг `re.IGNORECASE` распространялся и на значение города, поэтому фразы «Какой город мы выбрали?» и «Город после изменения даты остался прежним?» могли ошибочно перезаписать город словами «мы выбрали» или «после изменения». Это выявлено до объявления результата #315. Исправление подготовлено концептуально: сделать нечувствительным к регистру только префикс-маркер, а значение города распознавать как имя собственное; добавить отрицательные regression cases. #315 оставлен активным и не отменяется. После его завершения внести эту корректировку и запустить следующий единый прогон; текущая реализация не считается готовой.
