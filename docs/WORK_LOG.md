@@ -16,7 +16,20 @@
 
 **Правило достоверности:** если факт не проверен, прямо пометить его «не проверено». Не угадывать дату, контрольную точку, HEAD, статус теста или объём выполненной работы. Журнал — обязательная точка восстановления, а не формальность.
 
+## 2026-12-03 — Checkpoint 0184: 31-question grade-three exam and position-independent GUI submission
+
+- Confirmed branch code HEAD before changes: previous documentation HEAD `7ec4e9dbde9840444e226f030f52ebe8f92fd2db`; PR #3 remains OPEN / DRAFT / NOT MERGED.
+- Added a UI keyboard path: Ctrl+Enter (or Cmd+Enter) in the message textarea calls the existing form submit handler via `requestSubmit`. This removes dependency on the send button's desktop coordinates and composer height; ordinary Enter behavior is unchanged.
+- Added frontend contract coverage for the keyboard submission path.
+- Added `tests/fixtures/grade3_exam_31.json`: exactly 31 unique prompts (30 grade-three tasks + the books regression as Q31). Added fixture assertions for count, unique names, and books expected answer 4.
+- Updated `tools/real_model_gui_recording.ps1` to load the fixture and submit through Ctrl+Enter. The fixture is checked for 31 entries and Q31 books criterion 4 before running.
+- Commits: UI `b09b91381353d8284edfd178d9c6f93679d55825`; frontend keyboard test `197b621f1148b278e8e016ffc943e94aff86a8a9`; fixture `d8a5842699ca0d35c485956eaab7dd1316e9ec6c`; recorder `7a25643412813f084c664d1727619eefece4995a`; fixture assertion and corrected syllable criterion `30f9a2b735c5a49939f3ea19062bcf0d3ab009aa` / `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
+- The previous 29-question array remains in the PowerShell source as legacy text but is superseded at runtime by the checked-in 31-question JSON fixture. Q31 is explicitly validated as books task with expected answer 4.
+- CI run `47098963494`, job `144227373580`, tested SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`: IN_PROGRESS at last poll. Steps 1–3 SUCCESS, step 4 llama.cpp build IN_PROGRESS, steps 5–14 PENDING. No GUI results yet; do not report Stage 2 as passed.
+- Stage status: Stage 1 code/fixture prepared and committed; Stage 2 CI verification pending/in progress; Stage 3 full 31-turn real-Qwen3 GUI exam pending.
+
 ---
+
 
 ## 2026-12-03 — Checkpoint 0173: live Qwen3 context guard and packaged desktop SUCCESS
 
