@@ -3557,3 +3557,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Run #301 (`47146366859`) queued на commit `8e12de68ba7dd6a6d7129d2915e98c8a1aa8ef5c`; результат пока не известен.
 - На ПК пользователя с текущими 4 GB RAM 4B не следует запускать до апгрейда/проверки памяти. Модельный файл ~2.5 GB; нужен RAM budget с учётом Windows, KV cache и приложения. Никаких утверждений о производительности на его ноутбуке пока нет.
 - Следующий gate: CI download/hash/metadata, 5 smoke prompts, resource metrics, HTTP/provider E2E, затем GUI запись и полный 31-вопросный экзамен с ручной оценкой. Класс 3 не зачтён.
+
+
+## 2026-12-04 — Run #301 failure analysis and test harness fixes
+
+- CI #301 (`47146366859`) built llama.cpp, downloaded Qwen3-4B Q4_K_M, verified pinned SHA-256 and GGUF architecture. Model quality/resource gate failed on one formatting check: model returned the correct semantic answer `Париж`, while the prompt simultaneously required a single word and `РЕЗУЛЬТАТ: Париж`. The test prompt was internally contradictory.
+- Reworded Capital, Direction and Translation cases to request one unambiguous exact output format. No model answer key or production prompt was changed.
+- Corrected stale 1.7B SHA-256 passed to LocalLlamaServerProvider E2E and packaged GUI recorder; both now receive Qwen3-4B SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`.
+- Qwen3-4B smoke result before correction: 4/5 checks; peak working set 4,431,466,496 bytes; total five-prompt elapsed time 36.21 s on hosted Windows CPU runner. These are CI measurements only. Full local suitability for 8–12 GB RAM remains to be assessed with a memory budget and laptop test after the user installs the purchased DDR3 module.
+- Retest required. HTTP/provider/GUI stages were skipped in #301 because the smoke gate failed. Grade 3 remains NOT PASSED.
