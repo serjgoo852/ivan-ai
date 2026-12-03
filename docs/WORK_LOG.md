@@ -3548,3 +3548,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Run #295 (`47138824886`) infrastructure/model/provider stages passed, including candidate smoke 5/5 and LocalLlamaServerProvider E2E. GUI launch succeeded.
 - Exam gate failed before Q1 at self-test `Q28 accepts evacuation and adult help`. Exact positive sample was `Немедленно покинь помещение, предупреди взрослого и позвони 112.` Matcher accepted `покинуть` only, not imperative `покинь`; therefore false negative in validator. No evidence of a Qwen answer failure in this run because no exam prompts were sent.
 - Fixed evacuation regex from `покинуть` to `покин\\w*`; commit `e9429c6b96d4558a386a0af93c71a909d4276194`. Await CI and repeat full GUI exam.
+
+
+## 2026-12-04 — Замена экзаменационного кандидата на Qwen3-4B
+
+- Пользователь разрешил сменить модель после выявленных ограничений Qwen3-1.7B. В каталог добавлен официальный Qwen3-4B Q4_K_M (Qwen org), pinned revision `a9a60d009fa7ff9606305047c2bf77ac25dbec49`, size 2,497,280,256 bytes, SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`, Apache-2.0. Метаданные получены из Hugging Face API tree, не рассчитаны приблизительно.
+- Обновлены manifest, unit test, Local Model Smoke и GUI recorder. Теперь 1.7B остаётся сравнительной моделью, 4B — кандидат на прохождение; GUI/HTTP/provider E2E на CI использует 4B.
+- Run #301 (`47146366859`) queued на commit `8e12de68ba7dd6a6d7129d2915e98c8a1aa8ef5c`; результат пока не известен.
+- На ПК пользователя с текущими 4 GB RAM 4B не следует запускать до апгрейда/проверки памяти. Модельный файл ~2.5 GB; нужен RAM budget с учётом Windows, KV cache и приложения. Никаких утверждений о производительности на его ноутбуке пока нет.
+- Следующий gate: CI download/hash/metadata, 5 smoke prompts, resource metrics, HTTP/provider E2E, затем GUI запись и полный 31-вопросный экзамен с ручной оценкой. Класс 3 не зачтён.
