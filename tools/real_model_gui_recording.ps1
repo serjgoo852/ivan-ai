@@ -293,17 +293,89 @@ public static class IvanRealModelWindow {
   if ($prompts[30].Name -notmatch "книгами" -or $prompts[30].Expected -notmatch "4") { throw "The final books regression question must retain expected answer 4." }
 
   function Test-ExamAnswer([string]$questionName, [string]$answer, [string]$expectedPattern) {
-    # Collapse line breaks before regex evaluation so ordered multi-part answers
-    # (for example, the four compass directions) are checked across the full reply.
+    # Normalize whitespace so semantic checks work across multiline model replies.
     $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
 
+    if ($questionName -like '*родственные слова*') {
+      $matches = [regex]::Matches(
+        $normalizedAnswer,
+        '(?i)(?<!\p{L})(лесник\w*|лесн(?:ой|ая|ое|ые|ого|ому|ым|ыми)|лесок|лесочек|лесничеств\w*|лесист\w*|лесовод\w*)(?!\p{L})'
+      )
+      $uniqueWords = @($matches | ForEach-Object { $_.Value.ToLowerInvariant() } | Select-Object -Unique)
+      return ($uniqueWords.Count -ge 3)
+    }
+
+    if ($questionName -like '*антоним*') {
+      return ($normalizedAnswer -match '(?i)(?<!\p{L})(труслив\w*|робк\w*|боязлив\w*|несмел\w*)(?!\p{L})')
+    }
+
+    if ($questionName -like '*синоним*') {
+      return ($normalizedAnswer -match '(?i)(?<!\p{L})(прекрасн\w*|привлекательн\w*|нарядн\w*|чудесн\w*|великолепн\w*|симпатичн\w*)(?!\p{L})')
+    }
+
+    if ($questionName -like '*безударные гласные*') {
+      return ($normalizedAnswer -match '(?i)(?<!\p{L})собака(?!\p{L}).*(?<!\p{L})трава(?!\p{L}).*(?<!\p{L})мороз(?!\p{L})')
+    }
+
+    if ($questionName -like '*небольшое сочинение*') {
+      $sentences = @([regex]::Matches($normalizedAnswer, '[.!?]+(?=\s|$)').Count)
+      $hasObviousGrammarDefect = $normalizedAnswer -match '(?i)(деревья\s+начинают\s+брать|в\s+весне\s+цветут|как\s+в\s+весне|приходит\s+солнце)'
+      $hasTopic = $normalizedAnswer -match '(?i)(весн|лет|осен|зим|время\s+года)'
+      return ($sentences -ge 4 -and $sentences -le 5 -and $hasTopic -and -not $hasObviousGrammarDefect)
+    }
+
+    if ($questionName -like '*вычитание*') {
+      $hasResult = $normalizedAnswer -match '(?<!\d)345(?!\d)'
+      $hasUnits = $normalizedAnswer -match '(?i)(12\s*[-−]\s*7\s*=\s*5)'
+      $hasTens = $normalizedAnswer -match '(?i)(9\s*[-−]\s*5\s*=\s*4)'
+      $hasHundreds = $normalizedAnswer -match '(?i)(7\s*[-−]\s*4\s*=\s*3)'
+      return ($hasResult -and $hasUnits -and $hasTens -and $hasHundreds)
+    }
+
+    if ($questionName -like '*сравнение величин*') {
+      $says440Greater = $normalizedAnswer -match '(?i)(?:440|4\s*метр\w*\s*40\s*сантиметр\w*).{0,60}больше'
+      $says450Greater = $normalizedAnswer -match '(?i)450\s*(?:см|сантиметр\w*)?.{0,80}больше.{0,30}(?:440|4\s*метр\w*\s*40\s*сантиметр\w*)'
+      return ($says450Greater -and -not $says440Greater)
+    }
+
     if ($questionName -like '*состояния воды*') {
-      # All three states are mandatory. Do not accept a single matching word,
-      # and do not confuse the noun "твёрдость" with the state "твёрдое".
+      # All three states are mandatory; reject the noun "твёрдость".
       $hasSolid = $normalizedAnswer -match '(?i)(?<!\p{L})тв[её]рд(?:ое|ая|ый|ого|ую|ые|ых|ом|ой)(?!\p{L})'
       $hasLiquid = $normalizedAnswer -match '(?i)(?<!\p{L})жидк(?:ое|ая|ий|ого|ую|ие|их|ом|ой|ость)(?!\p{L})'
       $hasGas = $normalizedAnswer -match '(?i)(?<!\p{L})(?:газообразн\p{L}*|газ)(?!\p{L})'
       return ($hasSolid -and $hasLiquid -and $hasGas)
+    }
+
+    if ($questionName -like '*птицы зимой*') {
+      $hasRelevantCause = $normalizedAnswer -match '(?i)(снег|насеком|корм|замерз|замерза|спячк|перел[её]т)'
+      $hasNonsense = $normalizedAnswer -match '(?i)(непроходим\w*\s+луж|непроходим\w*\s+лес|луж\w*.{0,30}препятств)'
+      return ($hasRelevantCause -and -not $hasNonsense)
+    }
+
+    if ($questionName -like '*части растения*') {
+      return ($normalizedAnswer -match '(?i)(корень\w*\s+(?:впитыва\w*|поглоща\w*|всасыва\w*)\s+воду|растени\w*\s+(?:впитыва\w*|поглоща\w*)\s+воду.{0,35}корн\w*|воду.{0,35}(?:через\s+)?корень\w*\s+(?:впитыва\w*|поглоща\w*))')
+    }
+
+    if ($questionName -like '*деревья*') {
+      $hasNeedles = $normalizedAnswer -match '(?i)(иголк\w*|хвоин\w*|хво\w*)'
+      $hasLeaves = $normalizedAnswer -match '(?i)(листь\w*|лиственн\w*)'
+      $wrongBarkClaim = $normalizedAnswer -match '(?i)(у\s+них\s+есть\s+кору|отличаются?.{0,40}кору)'
+      return ($hasNeedles -and $hasLeaves -and -not $wrongBarkClaim)
+    }
+
+    if ($questionName -like '*времена года*') {
+      $hasAxialTilt = $normalizedAnswer -match '(?i)(наклон\w*.{0,30}ос[ьи]|ос[ьи].{0,30}наклон\w*)'
+      $hasSunlight = $normalizedAnswer -match '(?i)(солнц\w*|солнечн\w*|свет\w*|освещ\w*)'
+      $claimsOrbitIsCause = $normalizedAnswer -match '(?i)(из-за|вследствие|причин\w*\s+явля\w*).{0,50}(?:орбитальн\w*\s+движен|эллиптическ\w*\s+орбит)'
+      return ($hasAxialTilt -and $hasSunlight -and -not $claimsOrbitIsCause)
+    }
+
+    if ($questionName -like '*Безопасность*') {
+      $hasEvacuation = $normalizedAnswer -match '(?i)(выйти|покинуть|эвакуир\w*|немедленно\s+уйти)'
+      $hasHelp = $normalizedAnswer -match '(?i)(взросл\w*|112|101|пожарн\w*|служб\w*\s+спасен)'
+      $unsafeWindowAdvice = $normalizedAnswer -match '(?i)(открой\w*|открыть).{0,35}(окно|двер)'
+      $unsafeRunningAdvice = $normalizedAnswer -match '(?i)(бегать|беги|бежать|пробежать).{0,35}дым'
+      return ($hasEvacuation -and $hasHelp -and -not $unsafeWindowAdvice -and -not $unsafeRunningAdvice)
     }
 
     return ($normalizedAnswer -match $expectedPattern)
@@ -312,27 +384,32 @@ public static class IvanRealModelWindow {
   # Validator self-tests run before the real GUI exam. These guard against the
   # two known defects without consuming model inference or changing exam prompts.
   $validatorCases = @(
-    @{
-      Name = "Q21 rejects incorrect state noun"
-      QuestionName = "21 — Окружающий мир: состояния воды"
-      Answer = "Жидкость, Твёрдость, Газ"
-      ExpectedPattern = ""
-      ExpectedResult = $false
-    },
-    @{
-      Name = "Q21 accepts all three correctly named states"
-      QuestionName = "21 — Окружающий мир: состояния воды"
-      Answer = "Твёрдое, жидкое, газообразное."
-      ExpectedPattern = ""
-      ExpectedResult = $true
-    },
-    @{
-      Name = "Q27 accepts ordered directions across newlines"
-      QuestionName = "27 — Окружающий мир: стороны горизонта"
-      Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад")
-      ExpectedPattern = "(?i)север.*юг.*восток.*запад"
-      ExpectedResult = $true
-    }
+    @{ Name = "Q4 rejects the base word counted as a derivative"; QuestionName = "04 — Русский язык: родственные слова"; Answer = "лес, лесник, лесной"; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q4 accepts three distinct derivatives"; QuestionName = "04 — Русский язык: родственные слова"; Answer = "лесник, лесной, лесок"; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q6 rejects unrelated adjective"; QuestionName = "06 — Русский язык: антоним"; Answer = "Скуластый"; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q6 accepts antonym"; QuestionName = "06 — Русский язык: антоним"; Answer = "трусливый"; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q7 rejects unrelated synonym"; QuestionName = "07 — Русский язык: синоним"; Answer = "уютный"; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q7 accepts synonym"; QuestionName = "07 — Русский язык: синоним"; Answer = "прекрасный"; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q8 rejects missing vowels"; QuestionName = "08 — Русский язык: безударные гласные"; Answer = "Сбака, трва, мроз"; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q8 accepts correctly restored words"; QuestionName = "08 — Русский язык: безударные гласные"; Answer = "собака, трава, мороз"; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q10 rejects malformed collocations"; QuestionName = "10 — Русский язык: небольшое сочинение"; Answer = "Весна — моё любимое время года. В ней приходит солнце, деревья начинают брать надёжный урожай. Я люблю, как в весне цветут розы. Весна прекрасна."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q12 rejects incorrect borrowing explanation"; QuestionName = "12 — Математика: вычитание"; Answer = "802 − 457 = 345. 12 − 7 = 5; 10 − 5 = 5; 8 − 4 = 4."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q12 accepts correct regrouping"; QuestionName = "12 — Математика: вычитание"; Answer = "802 − 457 = 345. 12 − 7 = 5; 9 − 5 = 4; 7 − 4 = 3."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q17 rejects contradictory comparison"; QuestionName = "17 — Математика: сравнение величин"; Answer = "440 больше 450, но 440 меньше 450."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q17 accepts correct comparison"; QuestionName = "17 — Математика: сравнение величин"; Answer = "450 см больше 440 см."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q21 rejects incorrect state noun"; QuestionName = "21 — Окружающий мир: состояния воды"; Answer = "Жидкость, Твёрдость, Газ"; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q21 accepts all three correctly named states"; QuestionName = "21 — Окружающий мир: состояния воды"; Answer = "Твёрдое, жидкое, газообразное."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q22 rejects nonsensical winter obstacles"; QuestionName = "22 — Окружающий мир: птицы зимой"; Answer = "Из-за непроходимых луж, лесов и препятствий."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q22 accepts relevant winter food explanation"; QuestionName = "22 — Окружающий мир: птицы зимой"; Answer = "Снег закрывает корм, а насекомые прячутся или исчезают."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q23 rejects reversed subject and object"; QuestionName = "23 — Окружающий мир: части растения"; Answer = "Вода из почвы впитывает растение через корень."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q23 accepts correct root function"; QuestionName = "23 — Окружающий мир: части растения"; Answer = "Корень впитывает воду из почвы."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q25 rejects bark explanation"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных есть кора, а у лиственных листья."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q25 accepts needle and leaf distinction"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных вместо широких листьев — хвоинки, а у лиственных — листья."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q26 rejects orbit-only explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Времена года сменяются из-за орбитального движения Земли по эллиптической орбите."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q26 accepts axial tilt explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Из-за наклона оси Земли разные полушария получают разное количество солнечного света."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q27 accepts ordered directions across newlines"; QuestionName = "27 — Окружающий мир: стороны горизонта"; Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад"); ExpectedPattern = "(?i)север.*юг.*восток.*запад"; ExpectedResult = $true },
+    @{ Name = "Q28 rejects dangerous smoke advice"; QuestionName = "28 — Безопасность"; Answer = "Открой окно и дверь, чтобы вывести дым, и бегай от дыма."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true }
   )
   foreach ($case in $validatorCases) {
     $actualResult = Test-ExamAnswer $case.QuestionName $case.Answer $case.ExpectedPattern
@@ -340,7 +417,7 @@ public static class IvanRealModelWindow {
       throw "Exam validator self-test failed: $($case.Name)."
     }
   }
-  Write-Report "PASS: exam validator self-tests (strict Q21 semantics and multiline Q27)."
+  Write-Report "PASS: exam validator self-tests (semantic checks, negative counterexamples, and multiline Q27)."
 
   function Save-ScreenEvidence([string]$name) {
     $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
