@@ -2758,3 +2758,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Tests-only change in `tests/test_model_assets.py`; no production-code change because response cleanup was already correctly implemented by the context manager.
 - CI for commit `7d0d72d65fb0c4cbb30d665ee522f94375b65445` started; results pending at log time.
 - PR #3 remains Draft/open/unmerged. SQLite remains disabled; no voice UI/TTS/ASR, PRIZORA, Android or ASUS changes.
+
+
+## 2026-12-03 — Checkpoint 0163: HTTP response status fallback compatibility
+
+- Повторный аудит выявил eager-evaluation дефект в getattr(response, "status", response.getcode()): Python вызывал getcode() даже при наличии status.
+- Исправлен app/ivan_ai/model_assets.py: сначала читается status, getcode() вызывается только как резервный путь.
+- Добавлен регрессионный тест в tests/test_model_assets.py: ответ предоставляет status, но getcode() намеренно выбрасывает исключение; загрузка должна завершиться успешно и закрыть HTTP-ответ.
+- Коммиты: 6b9e40b5b91303ae68e2c71416676aebc7a1d484 (код), db4d9c3dc522c0afe93e300761976c780cd102e2 (тест).
+- Новые CI-проверки запущены; результаты пока ожидаются. Старые проверки на 7d0d72d65fb0c4cbb30d665ee522f94375b65445: Basic, Windows Checks и GUI Recording SUCCESS; Package и Local Model Smoke ещё выполнялись при последнем опросе.
+- Следом проверить потоковую отмену/блокирующее чтение и гонки жизненного цикла ModelManager. SQLite OFF; voice UI/TTS/ASR не тронуты; PR #3 Draft/open/unmerged. Другие проекты и ASUS не затрагивались.
