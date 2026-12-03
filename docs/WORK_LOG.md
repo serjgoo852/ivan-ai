@@ -14,6 +14,25 @@
 
 ---
 
+## 2026-12-03 — Checkpoint 0173: live Qwen3 context guard and packaged desktop SUCCESS
+
+### CI and live inference results
+- Code commit: `f33f0229376dfb0602e4a6d281ff7aac51565212`.
+- Local Model Smoke run `47037490121`, job `144017243569` — SUCCESS; all 17 job steps succeeded, including llama.cpp CPU build, model integrity/metadata, quality/resource comparison, server HTTP/auth/shutdown, provider end-to-end, FFmpeg recorder, packaged desktop real-Qwen3 run, and artifact uploads.
+- Live oversized guard: 12,000-character payload measured by the real Qwen3 tokenizer as 6,021 tokens against context size 2,048. The smoke log explicitly reports that no inference was run for this oversized message.
+- Packaged desktop: real Qwen3-1.7B Q4_K_M ran inside the packaged Ivan AI app through `LocalLlamaServerProvider`; Russian arithmetic prompt received a response. App exit code 0; child llama-server process exited cleanly.
+- Real-model GUI recording validated as H.264, 1024×768, duration 11.916667 seconds.
+- Artifacts: smoke report `15688296850`; real-Qwen3 GUI evidence `15687573385`, available until 2026-12-10.
+- PR-triggered runs for `f33f022`: Basic `47037496187` SUCCESS; Windows Checks `47037496306` SUCCESS; GUI Recording `47037496145` SUCCESS; Windows Package `47037496626` CANCELLED (not a pass). Separate package run `47037727724` job `package` SUCCESS; corresponding Windows Checks `47037727968`, GUI `47037727481`, Basic `47037727446` jobs SUCCESS; exact head SHA for this latter group must be rechecked before attributing them to a specific commit.
+- Prior failure on `e2bd00f` was test-only scope shadowing of `ChatProviderError`; fixed in `f33f022`. No production provider/limits/prompt/sampling changes in that fix.
+
+### Current state and next action
+- Checkpoint 0173 closes the previously blocked live oversized guard and packaged real-Qwen3 smoke stage.
+- Next: inspect smoke report/transcript and perform an independent audit of provider failure paths, process lifecycle, and cleanup behavior; add only evidence-driven tests/fixes.
+- SQLite and voice UI/TTS/ASR remain deferred until core stability gates are satisfied. PR #3 remains Draft/open/unmerged. Do not touch PRIZORA, Android, or ASUS.
+
+---
+
 ## 2026-12-03 — Checkpoint 0172: fix smoke-test exception-class shadowing
 
 ### Failure analysis for corrected payload commit `e2bd00fc70b303e53cd86c3633900807c1a05f28`
