@@ -3520,3 +3520,9 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Новый исследовательский кандидат Qwen3-4B Q4_K_M: 2,497,280,640 bytes, SHA-256 `ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328`, revision `2f3b082b1356a6123f7ed71e65aea340da25d53c`, Apache-2.0. Пока только для CI сравнения, не для production manifest/установки.
 - Планируется проверить 10 языков и их варианты. Предварительный набор: RU, EN, DE, FR, ES, IT, PT, PL, UK, AR; окончательный набор и региональные варианты не подтверждены. UI locale и язык ответа — разные функции; UI сейчас локализован только RU/EN.
 - Не ослаблять grading, не менять ответы/ключи и не менять production prompt без отдельного доказанного основания.
+
+
+### 2026-12-04 — GUI formatting issue из artifact #293
+
+- Визуальный просмотр `ivan-after-real-chat.png` показал, что Markdown в ответах не форматируется: `**bold**` и другие маркеры видны как буквальные символы. Источник — plain `textContent` в message bubble; это UI defect, не ошибка Qwen3.
+- После окончания активного Local Model Smoke #294 исправить безопасный markdown rendering (HTML escaping обязательно), добавить frontend regression tests для bold/italic/code/lists/line breaks и XSS. Не менять `ui/**` до завершения #294, поскольку это отменит текущий concurrency run.
