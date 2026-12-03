@@ -3321,3 +3321,15 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - Root cause: evacuation matcher accepted infinitive `покинуть` but not imperative `покинь` in the positive test phrase `Немедленно покинь помещение, предупреди взрослого и позвони 112.` The model was not being graded here; this is a false negative in the test harness.
 - Corrected matcher to `покин\\w*`, which covers `покинуть`, `покинь`, and related forms. No exam question, expected answer, or model prompt was changed. Commit: `e9429c6b96d4558a386a0af93c71a909d4276194`.
 - Await CI on this commit. Do not mark grade 3 as passed and do not proceed to grade 5 until the validator suite passes and a full 31-question GUI exam is completed and manually reviewed.
+
+
+## Checkpoint 0197 — 2026-12-04: переход на Qwen3-4B для следующего экзамена
+
+- По решению пользователя основной кандидат для нового квалификационного прогона заменён с Qwen3-1.7B на Qwen3-4B Q4_K_M. Старые 0.6B и 1.7B сохранены только как сравнительные модели; 1.7B больше не является кандидатом, который должен пройти smoke gate.
+- В `app/ivan_ai/model_manifest.py` добавлен официальный GGUF Qwen3-4B от организации Qwen, зафиксированный на revision `a9a60d009fa7ff9606305047c2bf77ac25dbec49`; размер 2,497,280,256 байт, SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`, лицензия Apache-2.0. Значения проверены через Hugging Face model tree metadata.
+- `tests/test_model_assets.py` расширен проверкой размера, SHA-256 и pinned revision нового файла. Источник в каталоге модели сделан нейтральным («Hugging Face»), поскольку кандидаты поступают из разных официальных репозиториев.
+- Local Model Smoke теперь загружает три модели (0.6B baseline, 1.7B comparison, 4B candidate), проверяет GGUF архитектуру 4B (36 слоёв, 32 attention heads, 8 KV heads), проводит пять детерминированных smoke checks на каждой модели и использует 4B в HTTP/provider/packaged GUI E2E. GUI recorder теперь принимает имя модели динамически.
+- Code commits: `330834d` (manifest), `6837a0f` (tests), `506dd75` (smoke workflow), `aa49e51` (GUI recorder), `8e12de6` (catalog label).
+- Local Model Smoke run #301 (`47146366859`) на commit `8e12de68ba7dd6a6d7129d2915e98c8a1aa8ef5c` поставлен в очередь. До окончания загрузки модели, metadata, CPU memory/time и полного GUI экзамена нельзя утверждать, что 4B работает на целевом ПК или что третий класс пройден.
+- Ожидаемая модель весит около 2.5 GB; на текущем ПК с 4 GB RAM запуск не следует считать реалистичным. Для реального локального прогона потребуется подтвердить установленную память и доступный объём RAM; ориентир — не менее 8 GB системной памяти, предпочтительно больше при фоновых приложениях. Существующий 1.7B оставлен в каталоге как резерв.
+- Класс 3 остаётся NOT PASSED. После smoke gate провести полный GUI экзамен на 4B и ручную оценку всех 31 ответов; не снижать критерии и не переходить к классу 5 до полного прохождения.
