@@ -23,7 +23,7 @@
 **Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 остаётся OPEN/DRAFT/NOT MERGED. Изменения 4B-only: manifest `8e144ef13ee6755a9f8c6826ef39e7f5b40dbd44`; workflow `b51e75bce3210f435ebd533de7852dda23a443ac`; GUI recorder `120aa2865bc7b094ea2d55e29ecfed4f466f1539`; provider smoke `361f0ade86e7e8c45f0311235716de9de211a772`; regression test `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
 **Единственная модель:** `Qwen/Qwen3-4B-GGUF`, файл `Qwen3-4B-Q4_K_M.gguf`, заявленный размер 2,497,280,256 bytes, SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`, закреплённая revision `a9a60d009fa7ff9606305047c2bf77ac25dbec49`, лицензия Apache-2.0. Эти метаданные взяты из существующего manifest; повторная проверка фактической загрузкой и hash gate ещё не выполнена.
 **Изменения:** manifest содержит ровно один ID `qwen3-4b-q4_k_m`; workflow скачивает, валидирует metadata, запускает CPU/offline smoke и server/provider/GUI проверки только на 4B; удалены сравнения 0.6B/1.7B; GUI MP4 и artifact labels уточнены до Qwen3-4B; provider comment обновлён; добавлен regression test на единственный кандидат.
-**Статус проверки:** CI для итогового HEAD после последнего code commit ещё не проверен. Не считать ни загрузку, ни GGUF metadata, ни инференс, ни provider E2E, ни 31-вопросный GUI экзамен успешными. Следующий шаг — сверить workflow run на итоговом HEAD; затем изучить каждый gate, измерить peak working set и latency на runner, проверить артефакты. CI runner не заменяет тест на ASUS.
+**Статус проверки:** Local Model Smoke #307, run `47155119672`, job `144426916602`, проверяет code commit `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`. На последней проверке setup/checkout/build tools — SUCCESS, шаг 4 `Build llama.cpp CPU CLI and server` — IN_PROGRESS; загрузка модели и все последующие этапы PENDING. SHA/hash, metadata, инференс, RAM/latency, provider и GUI ещё не проверены. Не считать модель квалифицированной. CI runner не заменяет тест на ASUS.
 **Экзамен:** grade 3 NOT PASSED. Предыдущий ручной review #293: 18 PASS, 3 PARTIAL, 9 FAIL, 1 CRITICAL FAIL. Новый экзамен на 4B запускать только после прохождения smoke/provider и evaluator self-tests; проверять полный сценарий из 31 вопроса и вручную разбирать все ответы.
 **Ограничения:** тестируем только один размер — Qwen3-4B; не запускать 0.6B/1.7B. Не менять production prompt без подтверждённых причин; SQLite и voice UI/TTS/ASR отложены; PR #3 не объединять; PRIZORA, Android и ASUS не трогать без отдельного разрешения.
 ---
@@ -3382,3 +3382,11 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - Добавлен `tests/test_model_manifest.py`: проверяет, что в manifest ровно один кандидат и что 4B filename/size/hash/license закреплены. Commit `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
 - Все эти изменения находятся в ветке `integration/pr1-plus-ci-diagnostics`. CI на итоговом HEAD ещё не проверен; ни hash download, ни metadata, ни smoke, ни provider, ни GUI экзамен не объявлять пройденными до фактического результата.
 - Следующий шаг: получить run для итогового HEAD, проверить все этапы и артефакты; если smoke пройдёт, выполнить полный 31-вопросный экзамен и ручной аудит ответов. ASUS не трогать; CI runner не считать аппаратным тестом ноутбука.
+
+
+### Опрос CI — run #307
+
+- Run `47155119672`, job `144426916602`, workflow `Ivan AI local model smoke test`, tested code SHA `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
+- Status: IN_PROGRESS. Steps 1–3 SUCCESS; step 4 llama.cpp CPU build IN_PROGRESS; step 5 download/hash of sole Qwen3-4B and all remaining steps PENDING.
+- PR #3 remains OPEN / DRAFT / NOT MERGED.
+- Do not start a duplicate run while #307 is active. Poll this run and inspect each later gate and artifacts.
