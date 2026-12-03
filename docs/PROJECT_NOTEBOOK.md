@@ -2,28 +2,31 @@
 
 Это постоянная инструкция для каждого продолжения проекта «Иван AI для Windows». Не пропускать, даже если контекст чата кажется знакомым.
 
-1. **До ответа о статусе, планирования или изменений** прочитать этот блок, актуальные верхние метаданные и последние контрольные точки ОБОИХ файлов: `docs/PROJECT_NOTEBOOK.md` и `docs/WORK_LOG.md`. Не ограничиваться поиском по отдельному слову и не полагаться на память/старые сообщения.
-2. Сверить записи с GitHub: PR #3 (состояние, base/head SHA), фактический HEAD рабочей ветки, последние коммиты и статусы всех относящихся к текущему HEAD GitHub Actions runs/jobs. Даты и результаты брать из источника, не переносить из старой записи.
-3. **Перед началом любого нового этапа** определить последнюю завершённую контрольную точку и её конкретный незавершённый следующий шаг. Не повторять уже сделанное; не объявлять running/pending/cancelled проверку успешной.
-4. **После каждого законченного действия/этапа** обновить ОБА файла: Notebook — устойчивое текущее состояние, решения, ограничения и точка продолжения; Work Log — хронология конкретных действий, файлов, тестов, коммитов, CI run/job IDs и результатов. При изменении кода записывать SHA коммита и результаты проверок.
-5. Если работа продолжается и этап ещё не завершён, записать его как IN PROGRESS/PENDING с точным местом остановки, run/job ID и следующим действием. После каждого нового коммита обновить актуальный HEAD; docs-only коммиты тоже меняют HEAD.
-6. Перед завершением ответа перепроверить, что обе записи сохранены на рабочей ветке, содержат одинаковую актуальную точку продолжения и не противоречат друг другу. Если обнаружено старое/противоречивое резюме в начале файла, исправить его — новые записи внизу не компенсируют устаревшие верхние метаданные.
-7. Не трогать PRIZORA, Android-проект или ASUS без отдельного разрешения. Не объединять PR #3 без полного подтверждённого gate и отдельного решения. Не включать SQLite и не начинать voice UI/TTS/ASR до выполнения зафиксированных критериев стабильности ядра.
+1. **До ответа о статусе, планирования или изменений** прочитать этот блок, актуальные верхние метаданные и последние контрольные точки ОБОИХ файлов: `docs/PROJECT_NOTEBOOK.md` и `docs/WORK_LOG.md`.
+2. Сверить записи с GitHub: PR #3 (состояние, base/head SHA), фактический HEAD рабочей ветки, последние коммиты и статусы всех относящихся к текущему HEAD GitHub Actions runs/jobs.
+3. Определить последнюю завершённую контрольную точку и точный незавершённый следующий шаг. Не повторять выполненное; running/pending/cancelled не считать успехом.
+4. После этапа обновлять оба файла: Notebook — устойчивое состояние и точка продолжения; Work Log — действия, файлы, тесты, SHA, CI run/job IDs и результаты.
+5. Если этап не завершён, записать IN PROGRESS/PENDING с точным местом остановки и следующим действием. После каждого коммита сверять HEAD, включая docs-only.
+6. Перед завершением проверить согласованность обоих файлов и GitHub. Исправлять устаревшие верхние метаданные, а не только дописывать историю.
+7. Не трогать PRIZORA, Android-проект или ASUS без отдельного разрешения. Не объединять PR #3 без полного gate и отдельного решения. Не включать SQLite и не начинать voice UI/TTS/ASR до подтверждения стабильности ядра.
 
-**Правило достоверности:** если факт не проверен, прямо пометить его «не проверено». Не угадывать дату, контрольную точку, HEAD, статус теста или объём выполненной работы. Журнал — обязательная точка восстановления, а не формальность.
+**Правило достоверности:** непроверенные факты помечать как непроверенные. Не угадывать дату, контрольную точку, HEAD, статус теста или объём выполненной работы.
 
 ---
 
-**Последняя контрольная точка:** 0171 — 2026-12-03; разобрана ошибка live Qwen3 guard и исправлен тестовый payload. Повторный Local Model Smoke запущен/поставлен в очередь.
-**Последняя завершённая техническая контрольная точка:** 0169 + реальный Qwen3 smoke на `214ac8525bb585d69c52d72b38897b57dcfe4a3c` (run `47026550810`, SUCCESS).
-**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён. Актуальный PR HEAD после docs-only синхронизации: `4931b2fc4db56c8874deaf5fcd9bf367086e5b5e`. Кодовый commit, проверяемый CI: `e2bd00fc70b303e53cd86c3633900807c1a05f28`.
-**Gate на коде `e40feb7b6a58134111784149f7459d12b8f5d14c`:** Basic `47034970378` SUCCESS; Windows Checks `47034970269` SUCCESS (254 теста + DXGI); GUI Recording `47034970257` SUCCESS; Windows Package `47034970184` SUCCESS; Local Model Smoke `47034963531` FAILURE.
-**Разбор отказа Local Model Smoke:** все этапы до LocalLlamaServerProvider end-to-end прошли; failure на новом oversized guard, не на production provider. Тест использовал строку из 12 000 одинаковых символов `x`; повторение токенизируется компактно, поэтому запрос не превышал budget 1536 tokens и provider корректно продолжал к inference. Это ошибка тестовых данных/предположения, а не дефект provider.
-**Checkpoint 0171 — исправление теста:** commit `e2bd00fc70b303e53cd86c3633900807c1a05f28`, изменён только `tools/local_provider_smoke.py`. Новый payload использует ранее подтверждённый tokenizer probe `("x " * 6000)[:12000]` плюс системное сообщение `Answer briefly.`; исходный run `47026550810` измерил такой запрос в 6021 токен. Требование осталось: одна token-count endpoint request, ноль inference requests, контекстная ошибка provider.
-**CI для кодового commit `e2bd00f` (актуальный PR HEAD — docs-only `4931b2f`):** Basic Checks `47036581825` — SUCCESS; Local Model Smoke `47036575532`, job `144014167976` — IN PROGRESS (3/15 шагов, сборка llama.cpp); Windows Checks `47036581882`, job `144014187946` — IN PROGRESS (6/15, JavaScript syntax); Windows Package `47036581912`, job `144014190448` — IN PROGRESS (6/19, сборка llama.cpp); GUI Recording `47036581834`, job `144014187553` — IN PROGRESS (4/13, подготовка CI server/model fixture). Не запускать дубликаты.
-**Следующий шаг:** дождаться текущих четырёх jobs для `e2bd00f`; проверить smoke live guard: 12 000 chars, tokenizer count >1536, exactly one `/chat/completions/input_tokens`, zero `/chat/completions`, ожидаемая context-budget ошибка. Отдельно разобрать package/GUI evidence. Не объявлять gate зелёным до завершения всех jobs и просмотра smoke artifacts. Если проходит — закрыть 0171; если нет — диагностировать только воспроизводимую причину.
-**Подтверждённая основа:** на коде `214ac852` полный Local Model Smoke `47026550810` прошёл, включая Qwen3-1.7B Q4_K_M 5/5, настоящий GUI ответ `42`, API key/auth/loopback/clean shutdown и видео. Подробности и transcript в записи 0170 ниже.
-**Ограничения:** production code/limits не менялись; SQLite rollout выключен; voice UI/TTS/ASR отложены; PR #3 не объединять. PRIZORA, Android и ASUS не затрагивать. Docs-only commits также меняют HEAD.
+**Последняя контрольная точка:** 0172 — 2026-12-03; устранено затенение `ChatProviderError` в smoke-тесте. Новый Local Model Smoke запущен.
+**Последняя завершённая техническая контрольная точка:** 0169 + полный real-Qwen3 smoke на `214ac8525bb585d69c52d72b38897b57dcfe4a3c` (run `47026550810`, SUCCESS).
+**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base `main`. Кодовый commit исправления smoke: `f33f0229376dfb0602e4a6d281ff7aac51565212`. HEAD синхронизированного состояния — docs commit, содержащий эту запись; точный SHA сверять через branch ref.
+**PR #3:** не объединять. SQLite rollout выключен; voice UI/TTS/ASR отложены. PRIZORA, Android и ASUS не затрагивать.
+**CI для test commit `e2bd00fc70b303e53cd86c3633900807c1a05f28`:** Basic Checks `47036581825` SUCCESS; Windows Checks `47036581882` SUCCESS; Windows Package `47036581912` SUCCESS; Windows GUI Recording `47036581834` SUCCESS. Local Model Smoke `47036575532`, job `144014167976` FAILED в smoke script из-за локального import `ChatProviderError`, затенившего module-level имя и вызвавшего `UnboundLocalError` до live oversized guard.
+**Диагностика failure:** реальные Qwen3 inference и server/auth checks прошли до ошибки. Required IvanBridge arithmetic variants passed 4/4 (3 повтора каждый), default production prompt passed 3/3. Failure — Python scope bug в smoke fixture, не production provider.
+**Checkpoint 0172 — test-only fix:** commit `f33f0229376dfb0602e4a6d281ff7aac51565212`; удалён лишний локальный import из `tools/local_provider_smoke.py`. Production code/limits не менялись.
+**Новый CI:** Local Model Smoke run `47037490121`, job `144017243569` — IN PROGRESS, сборка llama.cpp CPU CLI/server; не запускать дубликат. Опросить job, затем проверить реальный Qwen3 oversized guard: 12,000 chars, tokenizer count >1536, ровно один `/chat/completions/input_tokens`, ноль `/chat/completions`, ожидаемая context-budget ошибка. Затем проверить оставшийся smoke и artifacts.
+**Установщик и GUI evidence для `e2bd00f`:** Windows Package run `47036581912` SUCCESS; installer artifact `15686800368` (`IvanAI-Setup.exe`, clean-user install/uninstall passed). GUI Recording run `47036581834` SUCCESS; artifact `15685023973` inspected: CI-only fake server/placeholder model, GUI lifecycle/chat/settings/recording passed; this is not real-Qwen3 GUI evidence.
+**Подтверждённая основа:** на коде `214ac852` полный Local Model Smoke `47026550810` прошёл, включая Qwen3-1.7B Q4_K_M 5/5, настоящий GUI ответ `42`, API key/auth/loopback/clean shutdown и видео. Подробности ниже.
+**Следующий шаг:** дождаться run `47037490121`; если guard проходит — проверить все оставшиеся этапы и artifacts. Если нет — диагностировать только точную воспроизводимую причину. Не менять production code без доказательств.
+
+---
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
 

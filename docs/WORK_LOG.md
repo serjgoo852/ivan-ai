@@ -14,6 +14,34 @@
 
 ---
 
+## 2026-12-03 — Checkpoint 0172: fix smoke-test exception-class shadowing
+
+### Failure analysis for corrected payload commit `e2bd00fc70b303e53cd86c3633900807c1a05f28`
+- Basic Checks run `47036581825` — SUCCESS.
+- Windows Checks run `47036581882` — SUCCESS.
+- Windows Package run `47036581912` — SUCCESS; pinned llama.cpp CPU server, Windows app folder, DXGI probe, installer build and clean-user install/uninstall passed. Installer artifact `15686800368` contains `IvanAI-Setup.exe`.
+- Windows GUI Recording run `47036581834` — SUCCESS; artifact `15685023973` inspected. It uses the intended CI-only fake server and placeholder GGUF fixture, verifies GUI chat/settings/lifecycle and records H.264 video; it is not real-Qwen3 GUI evidence.
+- Local Model Smoke run `47036575532`, job `144014167976` — FAILURE in `tools/local_provider_smoke.py` before the new live oversized guard could complete.
+- Real Qwen3 server/auth/loopback/shutdown checks passed. Candidate Qwen3 inference started successfully and arithmetic returned 42. Required IvanBridge variants passed 4/4 with three repetitions each; default production prompt passed 3/3.
+- Failure traceback: `UnboundLocalError: cannot access local variable 'ChatProviderError' where it is not associated with a value` at the new guard's `except ChatProviderError`.
+- Root cause: a later function-local import of `ChatProviderError` made Python treat the name as local throughout `main()`, shadowing the module-level import and breaking the earlier new guard. This is a smoke-test scoping defect, not a provider/model failure.
+
+### Test-only correction
+- Commit `f33f0229376dfb0602e4a6d281ff7aac51565212` removes the redundant local import from `tools/local_provider_smoke.py`; the module-level import remains authoritative.
+- No production provider code, inference limits, prompts, or sampling settings changed.
+
+### CI for fix commit
+- Local Model Smoke run `47037490121`, job `144017243569` — IN PROGRESS; llama.cpp CPU CLI/server build active at last poll.
+- No duplicate run was launched. The next check is the live real-Qwen3 guard, then the remaining end-to-end/packaged GUI steps and artifacts.
+- Branch is `integration/pr1-plus-ci-diagnostics`; PR #3 remains open/Draft/unmerged. The synchronized branch HEAD is the commit containing these two journal updates; verify branch ref before the next change.
+
+### Next action / constraints
+- Poll run `47037490121`. Confirm the live guard sees 12,000 characters, token count greater than 1,536, exactly one `/chat/completions/input_tokens` request, zero `/chat/completions` requests, and the expected context-budget error.
+- If the guard passes, inspect the remainder of Local Model Smoke and its transcript/report/video artifacts. If it fails, isolate the exact reproducible cause before changing code.
+- SQLite remains disabled; voice UI/TTS/ASR remain deferred; do not merge PR #3; do not touch PRIZORA, Android, or ASUS.
+
+---
+
 ## 2026-12-03 — Checkpoint 0169: обязательный протокол восстановления и синхронизации журналов
 
 - Добавлен постоянный блок START HERE в начало обоих журналов: перед работой читать Notebook и Work Log, сверять GitHub HEAD/PR/CI, не угадывать статусы, после этапов обновлять оба документа, перед завершением проверять согласованность.
