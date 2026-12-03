@@ -2698,3 +2698,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Read pinned llama-server help: `--n-predict` default is `-1` (unlimited); app launch currently sets `--ctx-size 2048` but not an explicit prediction limit. Therefore the next design must budget both prompt and generated output.
 - Next: verify pinned v1.1.0 `max_tokens` handling; choose explicit response reserve/output cap; implement a local-only token guard using the exact no-inference token endpoint; preserve system policies, initial user anchor and latest user turn; prune only old optional history; fail clearly if mandatory content alone exceeds budget. Never silently truncate mandatory content or delete raw transcript. Add unit and real-Qwen3 regression coverage before accepting.
 - SQLite remains disabled; no UI/TTS/ASR, ASUS, PRIZORA or Android changes.
+
+
+## 2026-12-03 — Product contract: free local core, 7-day full trial, licensed extensions (checkpoint 0157)
+
+- Reviewed the existing licensing architecture and project specification. Found a direct contradiction: PROJECT_SPEC §16 previously denied full local AI chat without a key, while the newer product decision explicitly requires local core to remain fully usable without activation and after trial expiry.
+- Replaced the obsolete restricted-mode rule in PROJECT_SPEC §16. Expanded LICENSING_ARCHITECTURE with the confirmed matrix: free unified installer; included offline models/runtime/voice/memory/avatar target; hardware-based local profile recommendation; seven-day full trial; full local AI + voice + memory + avatar + files + supported Windows controls remain free after trial; general internet and third-party online tools close after trial except official project endpoints for key activation, plugin catalog/download and updates; free and licensed plugins coexist; image/GIF generation is an example of a licensed extension.
+- Added explicit safety constraints for Windows automation: use supported OS interfaces and permissions; explain and confirm sensitive changes, overwrite/delete, printing; never bypass UAC. Only verified implemented actions may be advertised.
+- Clarified that plugin download is free but execution entitlement is separate; trial temporarily unlocks the full set; post-trial paid modules close without blocking local core or deleting user data.
+- Updated in-place update requirements: signed/integrity-checked updates from official project domain, preserve chats/memory/settings/projects, rollback on failure; installed versions remain offline-capable.
+- Open items remain deliberately unresolved: trial clock semantics and clock tampering, precise free-plugin catalogue, exact paid tiers/prices, supported Windows action matrix, official endpoints, offline revocation/grace policy, feasibility/licensing/size of bundling all models and runtimes.
+- Documentation-only update. No application source, tests, CI, PR state, PRIZORA, Android or ASUS changes.
