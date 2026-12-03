@@ -150,7 +150,7 @@ public static class IvanRealModelWindow {
     @{
       Name = "Remember a project keyword"
       Prompt = "Запомни для следующего вопроса: кодовое слово проекта — СЕВЕР. Ответь коротко, что запомнил."
-      Expected = "(?i)запомнил"
+      Expected = "(?i)СЕВЕР"
     },
     @{
       Name = "Conversation memory"
@@ -299,7 +299,7 @@ public static class IvanRealModelWindow {
     [System.Windows.Forms.SendKeys]::SendWait("^a")
     [System.Windows.Forms.SendKeys]::SendWait("^v")
     Start-Sleep -Milliseconds 250
-    [void][IvanRealModelWindow]::SetCursorPos($rect.Left + [int](($rect.Right - $rect.Left) * 0.95), $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.90))
+    [void][IvanRealModelWindow]::SetCursorPos($rect.Left + [int](($rect.Right - $rect.Left) * 0.95), $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.852))
     [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 120
     [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
@@ -309,9 +309,27 @@ public static class IvanRealModelWindow {
   $failedTests = @()
   foreach ($test in $prompts) {
     $diagnosticText = if (Test-Path $diagnostics) { Get-Content $diagnostics -Raw } else { "" }
+    $beforeInvokeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat invoked").Count
     $beforeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
     Send-ChatPrompt $test.Prompt
     Write-Report "Submitted GUI test: $($test.Name)"
+    # Verify the GUI send-button click actually reached the Python bridge before
+    # waiting for inference. This distinguishes a missed click from a slow model.
+    $invokeDeadline = [DateTime]::UtcNow.AddSeconds(30)
+    $chatInvoked = $false
+    while ([DateTime]::UtcNow -lt $invokeDeadline) {
+      if (Test-Path $diagnostics) {
+        $diagnosticText = Get-Content $diagnostics -Raw
+        if ($diagnosticText -match "IvanBridge.chat provider error|IvanBridge.chat unexpected error") {
+          throw "Local model chat failed immediately after '$($test.Name)' was submitted; inspect diagnostics artifact."
+        }
+        $invokeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat invoked").Count
+        if ($invokeCount -gt $beforeInvokeCount) { $chatInvoked = $true; break }
+      }
+      Start-Sleep -Seconds 1
+    }
+    if (-not $chatInvoked) { throw "GUI send action did not invoke IvanBridge.chat for '$($test.Name)'; inspect recorded button coordinates and UI state." }
+    Write-Report "GUI submission confirmed by IvanBridge.chat invoked."
     $deadline = [DateTime]::UtcNow.AddMinutes(4)
     $turnCompleted = $false
     while ([DateTime]::UtcNow -lt $deadline) {
