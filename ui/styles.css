@@ -93,3 +93,11 @@ body,.app-shell,.sidebar,.main-panel{background:#fff;color:#111}
 .model-actions button,.model-status button,.locale-select{background:#fff;color:#111;border:1px solid #aaa;border-radius:2px}
 .setting-row{color:#111}
 @media(max-width:700px){.sidebar{border:0}.conversation{padding:24px 16px}.message-row,.message-row.assistant-row{width:100%}.composer{width:calc(100% - 28px)}}
+
+
+/* Fine spacing pass: give Settings room and keep each question/answer pair visually connected. */
+.settings-panel{padding:28px 30px}
+.message-row:not(.assistant-row){margin-bottom:4px}
+.message-row.assistant-row{margin-bottom:16px}
+.message-row::before{margin-bottom:2px}
+@media(max-width:700px){.settings-panel{padding:18px}}
