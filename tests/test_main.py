@@ -558,6 +558,46 @@ class DesktopLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(messages[-1]["content"], "Answer in English: what are the current city, date, and budget?")
 
+    def test_long_history_prompt_pins_city_and_budget_from_user_facts(self):
+        provider = Mock()
+        provider.complete.return_value = "Kazan, July 18, 30,000 rubles."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Запомни план поездки: город Казань, дата 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "План записан."},
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет оставь без изменений."},
+            {"role": "assistant", "content": "Город Казань, дата 18 июля, бюджет 30 000 рублей."},
+            {"role": "user", "content": "What city and date did we choose for the trip?"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        system_prompt = provider.complete.call_args.args[0][0]["content"]
+        self.assertIn("current trip city: Казань", system_prompt)
+        self.assertIn("current trip budget: 30 000 рублей", system_prompt)
+        self.assertIn("Authoritative corrected date value: July 18 (18 июля).", system_prompt)
+        self.assertIn("assistant replies are not a source of truth", system_prompt)
+
+    def test_latest_user_budget_correction_updates_authoritative_fact_record(self):
+        provider = Mock()
+        provider.complete.return_value = "Kazan, July 18, 35,000 rubles."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Запомни план поездки: город Казань, дата 18 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "План записан."},
+            {"role": "user", "content": "Измени только бюджет поездки на 35 000 рублей. Город и дата прежние."},
+            {"role": "assistant", "content": "Бюджет изменён на 35 000 рублей."},
+            {"role": "user", "content": "Answer in English: what are the city and current budget?"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        system_prompt = provider.complete.call_args.args[0][0]["content"]
+        self.assertIn("current trip city: Казань", system_prompt)
+        self.assertIn("current trip budget: 35 000 рублей", system_prompt)
+
     def test_correction_policy_is_not_added_without_prior_correction(self):
         provider = Mock()
         provider.complete.return_value = "42"
