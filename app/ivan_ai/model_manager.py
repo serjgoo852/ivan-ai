@@ -49,7 +49,7 @@ class ModelManager:
             entries.append({
                 "id": model_id, "name": spec.filename,
                 "size_bytes": spec.size_bytes, "license": spec.license_id,
-                "source": "Hugging Face / ggml-org",
+                "source": "Hugging Face",
                 "installed": bool(installed), "selected": model_id == selected,
             })
         return {"models": entries, "selected": selected, "download": self.download_status()}
