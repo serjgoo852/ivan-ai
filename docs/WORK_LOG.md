@@ -3612,3 +3612,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - No inference result or model quality conclusion is available yet. Do not start a duplicate while this run is active.
 - PR #3 checked: OPEN, DRAFT, NOT MERGED.
 - Run URL: https://github.com/serjgoo852/ivan-ai/actions/runs/47155119672
+
+
+## 2026-12-04 — Checkpoint 0204: Qwen3-4B provider long-history failure
+
+- Local Model Smoke #307 / run `47155119672` / job `144426916602` completed with FAILURE. Tested code SHA: `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
+- PASS: llama.cpp v1.1.0 build; Qwen3-4B SHA-256; GGUF metadata; Qwen3-4B architecture profile (36 layers, 32 attention heads, 8 KV heads); five standalone Russian CLI prompts (arithmetic, Paris capital, word count, sunrise direction, apple translation); local server HTTP round-trip, API key rejection, and shutdown.
+- Standalone CLI resource observations on hosted Windows Server 2022 runner: 5/5 prompts, 38.3195 sec cumulative, peak working set 4,432,175,104 bytes (~4.13 GiB), generation 8.1–9.2 tok/s, prompt processing 22.1–23.6 tok/s. This is not the ASUS laptop and does not establish its speed or system-wide responsiveness.
+- FAILURE: provider E2E case `automatic_english_after_long_russian_history` after a 30-message Russian conversation. History explicitly records Kazan, July 18, budget 30,000 RUB, and keyword БЕРЁЗА. Prompt asks in English, “What city and date did we choose for the trip?” Expected KAZAN + JULY 18; actual model answer was `Nizhny Novgorod — July 18.`. The validator is correctly catching a factual memory failure: date retained, city hallucinated/replaced. Do not weaken the assertion or treat this as validator false-positive.
+- Remaining multilingual language switches and provider test sections were not run after fail-fast. GUI packaging/recording was skipped; no MP4 was created. Smoke artifact `ivan-local-model-smoke-test`, artifact ID `15753340607`, includes diagnostic files/transcript up to failure.
+- Root cause not yet proven. Next inspect Bridge history pruning/token accounting, actual messages/system prompt passed at the failing turn, and retained state; add regression coverage for city/date/budget after long history and RU→EN switching. Then rerun provider smoke. Only after provider PASS run GUI and full grade-3 exam.
+- Run URL: https://github.com/serjgoo852/ivan-ai/actions/runs/47155119672
