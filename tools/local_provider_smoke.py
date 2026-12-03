@@ -799,7 +799,6 @@ def main() -> int:
             f"(context size {provider._context_size}); no inference was run."
         )
 
-        from app.ivan_ai.providers import ChatProviderError
         import urllib.request
         original_urlopen = urllib.request.urlopen
         oversized_guard_requests = []
