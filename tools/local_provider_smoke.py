@@ -289,6 +289,72 @@ def main() -> int:
                     f"regression run {repetition}: {answer!r}"
                 )
 
+        # Diagnostic A/B: measure whether an explicit Russian orthography
+        # self-check improves the pinned 1.7B model without changing production
+        # behavior or weakening any existing regression gate.
+        orthography_prompts = (
+            (
+                "missing_vowels",
+                "Вставь пропущенные буквы: с_бака, тр_ва, м_роз. Запиши все три слова.",
+                r"(?i)собака.*трава.*мороз",
+                (),
+            ),
+            (
+                "mineral_phrase_inflection",
+                "Закончи предложение грамотно: «Корень всасывает воду и минеральные ...». Вставь правильную форму последнего слова.",
+                r"(?i)минеральные\\s+вещества",
+                (r"(?i)минеральные\\s+веществ[ыи]",),
+            ),
+            (
+                "plant_answer",
+                "Какая часть растения впитывает воду из почвы? Ответь одним коротким предложением.",
+                r"(?i)корень",
+                (r"(?i)веществ[ыи]",),
+            ),
+            (
+                "antonym",
+                "Подбери слово с противоположным значением к слову «смелый».",
+                r"(?i)труслив|робк",
+                (r"(?i)скуласт",),
+            ),
+        )
+        orthography_systems = {
+            "baseline_russian": "Отвечай по-русски.",
+            "russian_orthography_self_check": (
+                "Отвечай по-русски. Соблюдай нормы русской орфографии и грамматики. "
+                "Перед отправкой проверь написание слов и окончания. Отвечай кратко и по существу."
+            ),
+        }
+        for variant_name, system_text in orthography_systems.items():
+            for case_name, prompt_text, expected_pattern, forbidden_patterns in orthography_prompts:
+                case_messages = [
+                    {"role": "system", "content": system_text},
+                    {"role": "user", "content": prompt_text},
+                ]
+                bridge = IvanBridge(chat_provider=provider, system_prompt=system_text)
+                for repetition in range(1, 3):
+                    result = bridge.chat(case_messages)
+                    answer = str(result.get("answer", result.get("error", ""))).strip()
+                    matched = bool(re.search(expected_pattern, answer))
+                    forbidden = any(re.search(pattern, answer) for pattern in forbidden_patterns)
+                    passed = bool(result.get("ok")) and matched and not forbidden
+                    transcript.append({
+                        "case": "russian_orthography_ab_probe",
+                        "variant": variant_name,
+                        "test": case_name,
+                        "repetition": repetition,
+                        "system_prompt": system_text,
+                        "messages": case_messages,
+                        "assistant": answer,
+                        "expected_pattern": expected_pattern,
+                        "forbidden_patterns": list(forbidden_patterns),
+                        "passed": passed,
+                    })
+                    print(
+                        f"Russian orthography A/B variant={variant_name}, test={case_name}, "
+                        f"run={repetition}: {'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+                    )
+
         local_chat_provider = getattr(provider, "_chat_provider", None)
         local_temperature = getattr(local_chat_provider, "_temperature", None)
         if local_temperature != 0.0:
