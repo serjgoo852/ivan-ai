@@ -551,8 +551,20 @@ class LocalLlamaServerProvider:
             except Exception:
                 pass
             self._sleep(0.5)
-        self.close()
-        raise ChatProviderError("Локальный движок ИИ не запустился за отведённое время.")
+        startup_error = ChatProviderError(
+            "Локальный движок ИИ не запустился за отведённое время."
+        )
+        try:
+            self.close()
+        except BaseException as cleanup_error:
+            # Cleanup is secondary: never replace the actionable startup
+            # failure with a shutdown exception. close() retains ownership
+            # when the child may still be alive, allowing a later retry.
+            startup_error.add_note(
+                f"Дополнительно не удалось остановить процесс после тайм-аута: "
+                f"{cleanup_error!r}"
+            )
+        raise startup_error
 
     def complete(self, messages: list[dict[str, str]]) -> str:
         # Keep shutdown from terminating the child while an HTTP request is
