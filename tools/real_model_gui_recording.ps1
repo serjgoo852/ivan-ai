@@ -133,15 +133,9 @@ public static class IvanRealModelWindow {
 
   $rect = New-Object IvanRealModelWindow+RECT
   if (-not [IvanRealModelWindow]::GetWindowRect($window, [ref]$rect)) { throw "Could not read Ivan AI window bounds." }
-  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); composer focus click uses window-relative x=55%, y=84%; submit uses direct click on visible send button (window-relative 94%,89%)."
-  $x = [int](($rect.Right - $rect.Left) * 0.55)
-  $y = [int](($rect.Bottom - $rect.Top) * 0.84)
-  [void][IvanRealModelWindow]::SetCursorPos($rect.Left + $x, $rect.Top + $y)
-  [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-  Start-Sleep -Milliseconds 150
-  [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-  Start-Sleep -Milliseconds 250
+  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); message composer receives initial focus from the UI, and each send uses the Enter key."
   [void][IvanRealModelWindow]::SetForegroundWindow($window)
+  Start-Sleep -Milliseconds 500
   $prompts = @(
     @{
       Name = "Russian arithmetic"
@@ -310,11 +304,7 @@ public static class IvanRealModelWindow {
 
   function Send-ChatPrompt([string]$prompt, [string]$testName) {
     [void][IvanRealModelWindow]::SetForegroundWindow($window)
-    [void][IvanRealModelWindow]::SetCursorPos($rect.Left + [int](($rect.Right - $rect.Left) * 0.55), $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.84))
-    [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 120
-    [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 150
     Set-Clipboard -Value $prompt
     [System.Windows.Forms.SendKeys]::SendWait("^a")
     [System.Windows.Forms.SendKeys]::SendWait("^v")
@@ -323,18 +313,18 @@ public static class IvanRealModelWindow {
       Save-ScreenEvidence "q5-after-paste.png"
       Write-Report "Captured Q5 composer state after clipboard paste."
     }
-    # Ctrl+Enter submits through the form handler while focus remains in the textarea.
-    # It is independent of composer height, window size and send-button coordinates.
+    # Enter submits through the normal form handler; Shift+Enter remains available for newlines.
+    # The UI focuses the composer on startup and after each submission; no screen coordinates are used.
     if ($testName -eq "Russian arithmetic") {
       Save-ScreenEvidence "q1-before-submit.png"
       Write-Report "Captured Q1 composer after paste and before Ctrl+Enter submission."
     }
     [void][IvanRealModelWindow]::SetForegroundWindow($window)
-    [System.Windows.Forms.SendKeys]::SendWait("^({ENTER})")
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
     Start-Sleep -Milliseconds 500
     if ($testName -eq "Russian arithmetic") {
       Save-ScreenEvidence "q1-after-submit-click.png"
-      Write-Report "Captured Q1 screen after direct send-button click."
+      Write-Report "Captured Q1 screen after Enter-key form submission."
     }
   }
 
@@ -346,8 +336,8 @@ public static class IvanRealModelWindow {
     $beforeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
     Send-ChatPrompt $test.Prompt $test.Name
     Write-Report "Submitted GUI test: $($test.Name)"
-    # Verify the GUI send-button click actually reached the Python bridge before
-    # waiting for inference. This distinguishes a missed click from a slow model.
+    # Verify the keyboard-triggered form submission reached the Python bridge before
+    # waiting for inference. This distinguishes a missed submit from a slow model.
     $invokeDeadline = [DateTime]::UtcNow.AddSeconds(30)
     $chatInvoked = $false
     while ([DateTime]::UtcNow -lt $invokeDeadline) {
