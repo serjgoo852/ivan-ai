@@ -14,27 +14,16 @@
 
 ---
 
-**Последняя контрольная точка:** 0170 — 2026-12-03; добавлен live-интеграционный тест, который на настоящем Qwen3 tokenizer проверяет отказ для 12 000 символов до inference. CI для этого изменения ещё выполняется.
-**Последняя завершённая техническая контрольная точка:** 0169 + завершённый real-model smoke run `47026550810` для кода `214ac8525bb585d69c52d72b38897b57dcfe4a3c`.
-**Актуальная ветка работы:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён. HEAD на момент добавления теста: `e40feb7b6a58134111784149f7459d12b8f5d14c`; текущий HEAD после последующих docs-only commits необходимо сверить через GitHub.
-**Подтверждённый завершённый gate для кода `214ac852`:**
-- Basic Checks run `47026556716` — SUCCESS.
-- Windows Checks run `47026556756` — SUCCESS.
-- Windows Package run `47026556748` — SUCCESS.
-- Windows GUI Recording run `47026556864` — SUCCESS.
-- Local Model Smoke run `47026550810`, job `143999462882` — SUCCESS.
-**Разбор real-model smoke artifacts:** smoke artifact `15684507509`, GUI/video artifact `15684397665`. Qwen3-1.7B Q4_K_M прошла 5/5 коротких детерминированных русскоязычных проверок; baseline Qwen3-0.6B — 4/5 (одна диагностическая ошибка формата: модель вывела «РЕЗУЛЬ» вместо полного «РЕЗУЛЬТАТ»). На настоящем Qwen3 tokenizer запрос 12 000 символов измерен как 6 021 токен при context 2048; отдельный probe подтвердил, что oversized inference не запускался. Provider end-to-end, loopback-only binding, API-key rejection, authenticated chat и clean shutdown прошли. Packaged desktop с настоящей Qwen3 ответил «42» через LocalLlamaServerProvider, приложение завершилось с exit code 0, дочерний llama-server остановился. Видео H.264: 1024×768, 11.4167 s.
-**Диалоговые результаты из transcript (299 записей):** continuous RU→EN→RU 4/4; controlled fact correction 7/7; language/history isolation 27/27; multilingual long conversation 6/6; natural planning conversation 13/13; planning repeatability 26/26; language reminder after correction 21/21; template probes 4/4; default production prompt arithmetic 3/3. Диагностические A/B альтернатив sampling — 104/110 (6 несовпадений); это не production-настройка и не основание менять sampling. Сохранять текущую production temperature 0.0.
-**Checkpoint 0170 — новый тестовый код:** commit `e40feb7b6a58134111784149f7459d12b8f5d14c`, изменён только `tools/local_provider_smoke.py`. Добавлен live check: отправить ровно 12 000 символов в реальный локальный provider, потребовать ошибку «не помещаются в контекст», подтвердить ровно один вызов `/chat/completions/input_tokens` и ноль вызовов `/chat/completions`. Production provider и лимиты не менялись.
-**CI для `e40feb7` — IN PROGRESS/PENDING на последней проверке:**
-- Basic Checks run `47034970378` — SUCCESS.
-- Windows Checks run `47034970269`, job `144008770876` — SUCCESS; полный набор 254 теста прошёл (`Ran 254 tests ... OK`), DXGI probe прошёл.
-- Windows GUI Recording run `47034970257`, job `144008770400` — SUCCESS.
-- Windows Package run `47034970184`, job `144008770221` — IN PROGRESS на шаге `Build pinned llama.cpp CPU server`.
-- Local Model Smoke run `47034963531`, job `144008748746` — IN PROGRESS на шаге `Build llama.cpp CPU CLI and server`; новый live oversized check ещё не достигнут.
-**Следующий шаг:** не запускать дубликаты. Дождаться двух текущих jobs, получить полные logs и artifacts. Для Local Model Smoke проверить новый live check: 12 000 chars → tokenizer count выше input budget 1536 → одна token-count request → ноль inference requests. Если он проходит, зафиксировать закрытие 0170. Если нет — исправлять только воспроизводимый дефект теста/provider. Не объявлять Package/Smoke успешными до завершения и разбора logs.
-**Границы:** production code не менялся в `e40feb7`; SQLite rollout выключен; voice UI/TTS/ASR отложены; PR #3 не объединять. PRIZORA, Android и ASUS не затрагивать.
-**Правило HEAD:** docs-only коммиты также меняют HEAD. Этот блок описывает проверенный code commit и run IDs; перед следующей работой сверить фактический PR HEAD и статус runs. Старые контрольные точки ниже — только история.
+**Последняя контрольная точка:** 0171 — 2026-12-03; разобрана ошибка live Qwen3 guard и исправлен тестовый payload. Повторный Local Model Smoke запущен/поставлен в очередь.
+**Последняя завершённая техническая контрольная точка:** 0169 + реальный Qwen3 smoke на `214ac8525bb585d69c52d72b38897b57dcfe4a3c` (run `47026550810`, SUCCESS).
+**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён. Актуальный HEAD: `e2bd00fc70b303e53cd86c3633900807c1a05f28`.
+**Gate на коде `e40feb7b6a58134111784149f7459d12b8f5d14c`:** Basic `47034970378` SUCCESS; Windows Checks `47034970269` SUCCESS (254 теста + DXGI); GUI Recording `47034970257` SUCCESS; Windows Package `47034970184` SUCCESS; Local Model Smoke `47034963531` FAILURE.
+**Разбор отказа Local Model Smoke:** все этапы до LocalLlamaServerProvider end-to-end прошли; failure на новом oversized guard, не на production provider. Тест использовал строку из 12 000 одинаковых символов `x`; повторение токенизируется компактно, поэтому запрос не превышал budget 1536 tokens и provider корректно продолжал к inference. Это ошибка тестовых данных/предположения, а не дефект provider.
+**Checkpoint 0171 — исправление теста:** commit `e2bd00fc70b303e53cd86c3633900807c1a05f28`, изменён только `tools/local_provider_smoke.py`. Новый payload использует ранее подтверждённый tokenizer probe `("x " * 6000)[:12000]` плюс системное сообщение `Answer briefly.`; исходный run `47026550810` измерил такой запрос в 6021 токен. Требование осталось: одна token-count endpoint request, ноль inference requests, контекстная ошибка provider.
+**CI на HEAD `e2bd00f`:** Local Model Smoke run `47036575532` — QUEUED на последней проверке; других workflow runs для этого HEAD пока не обнаружено. Не запускать повторный smoke.
+**Следующий шаг:** дождаться run `47036575532`; проверить, что smoke достигает нового live guard и что transcript/report содержит 12 000 chars, tokenizer count >1536, exactly one `/chat/completions/input_tokens`, zero `/chat/completions`, ожидаемая context-budget ошибка. Затем проверить итоговый packaged GUI/video этап и артефакты. Если проходит — закрыть 0171; если нет — диагностировать только воспроизводимую причину.
+**Подтверждённая основа:** на коде `214ac852` полный Local Model Smoke `47026550810` прошёл, включая Qwen3-1.7B Q4_K_M 5/5, настоящий GUI ответ `42`, API key/auth/loopback/clean shutdown и видео. Подробности и transcript в записи 0170 ниже.
+**Ограничения:** production code/limits не менялись; SQLite rollout выключен; voice UI/TTS/ASR отложены; PR #3 не объединять. PRIZORA, Android и ASUS не затрагивать. Docs-only commits также меняют HEAD.
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
 
