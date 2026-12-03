@@ -3461,3 +3461,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Технические этапы #290: сборка llama.cpp, загрузка/проверка моделей, metadata, resource/quality probe, HTTP/API/auth/shutdown, provider E2E, FFmpeg — SUCCESS. Packaged GUI закрылся с exit code 0, child llama-server остановился; MP4 H.264 1024x768, длительность 557.166667 s, файл 5,447,687 bytes валиден. GUI artifact ID 15730091021; smoke artifact ID 15730380729. Из GUI ZIP извлечён отдельный MP4 для пользователя.
 - PR #3 подтверждён OPEN / DRAFT / NOT MERGED; head SHA 48d34beb0910a2de56599d92601e14cc0f627d98. Код, fixture и production prompt в этом этапе не менялись.
 - Следующий этап: исправить validator (newline-safe multiline handling; строгая проверка полного набора трёх состояний воды), затем разобрать root causes модельных дефектов, включая арифметические объяснения, смысловую согласованность, орфографию и безопасный ответ. Повторный экзамен не запускать до согласования исправлений и готовности надёжного оценщика. Не делать вывод о школьном потолке на основе нынешнего машинного PASS count.
+
+
+## 2026-12-04 — UI spacing adjustment (checkpoint 0189)
+
+- User feedback: light background acceptable; settings content too close to edge; vertical gap between a user question and Ivan's answer too large.
+- CSS-only changes: settings panel padding 28px 30px, mobile 18px; user row bottom margin 4px; assistant row bottom margin 16px; role label bottom margin 2px. Existing white background, black text, fonts, message order/layout, and app logic unchanged.
+- Commits: ui/styles.css 0581a3a0d047ab71ccaa8bf8673c25d8766f01bf; tests/test_ui_structure.py 49737eed2b6ff606dd0c65ec774be76c4dbdbf5f.
+- PR #3 OPEN/DRAFT/NOT MERGED; code/test HEAD 49737eed2b6ff606dd0c65ec774be76c4dbdbf5f before docs sync. Workflow-run queries for push and pull_request returned empty arrays; CI result is UNCONFIRMED. Packaged GUI visual inspection PENDING. Do not claim tests passed.
+- Next: verify CI on current branch head and inspect packaged GUI spacing. Continue #290 validator/model diagnosis separately; do not launch exam #2.
