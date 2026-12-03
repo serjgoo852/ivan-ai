@@ -133,7 +133,7 @@ public static class IvanRealModelWindow {
 
   $rect = New-Object IvanRealModelWindow+RECT
   if (-not [IvanRealModelWindow]::GetWindowRect($window, [ref]$rect)) { throw "Could not read Ivan AI window bounds." }
-  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); composer focus click uses window-relative x=55%, y=84%; submit uses Tab x3 + Enter."
+  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); composer focus click uses window-relative x=55%, y=84%; submit uses direct click on visible send button (window-relative 94%,89%)."
   $x = [int](($rect.Right - $rect.Left) * 0.55)
   $y = [int](($rect.Bottom - $rect.Top) * 0.84)
   [void][IvanRealModelWindow]::SetCursorPos($rect.Left + $x, $rect.Top + $y)
@@ -315,28 +315,27 @@ public static class IvanRealModelWindow {
       Save-ScreenEvidence "q5-after-paste.png"
       Write-Report "Captured Q5 composer state after clipboard paste."
     }
-    # Keep a pause between key events: WebView2 may not process back-to-back
-    # SendKeys calls as separate focus transitions. Capture the Q5 focus state
-    # after each transition so the next failure can be localized precisely.
-    [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
-    Start-Sleep -Milliseconds 300
-    if ($testName -eq "Geometry — Heron formula") {
-      Save-ScreenEvidence "q5-after-tab1.png"
-      Write-Report "Captured Q5 focus after first Tab."
+    # Submit by clicking the actual visible send-button position rather than
+    # relying on WebView2 tab order (which proved unstable in the hosted runner).
+    # The packaged window is 1040x744 in the runner; the send button is at ~94%,89%.
+    if ($testName -eq "Russian arithmetic") {
+      Save-ScreenEvidence "q1-before-submit.png"
+      Write-Report "Captured Q1 composer after paste and before direct send-button click."
     }
-    [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
-    Start-Sleep -Milliseconds 300
-    if ($testName -eq "Geometry — Heron formula") {
-      Save-ScreenEvidence "q5-after-tab2.png"
-      Write-Report "Captured Q5 focus after second Tab."
+    [void][IvanRealModelWindow]::SetForegroundWindow($window)
+    [void][IvanRealModelWindow]::SetCursorPos(
+      $rect.Left + [int](($rect.Right - $rect.Left) * 0.94),
+      $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.89)
+    )
+    Start-Sleep -Milliseconds 150
+    [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 120
+    [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 500
+    if ($testName -eq "Russian arithmetic") {
+      Save-ScreenEvidence "q1-after-submit-click.png"
+      Write-Report "Captured Q1 screen after direct send-button click."
     }
-    [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
-    Start-Sleep -Milliseconds 300
-    if ($testName -eq "Geometry — Heron formula") {
-      Save-ScreenEvidence "q5-after-tab3.png"
-      Write-Report "Captured Q5 focus after third Tab."
-    }
-    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
   }
 
   $completedCount = 0
