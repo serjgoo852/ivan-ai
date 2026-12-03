@@ -26,6 +26,36 @@
 - Следующий шаг: опросить текущий run/job, дождаться результата, разобрать логи/артефакты и только затем добавить интеграционную проверку безопасного отказа для oversized prompt. Production limits не менять без доказанного дефекта.
 - SQLite rollout выключен; voice UI/TTS/ASR отложены; PR #3 не объединять; PRIZORA, Android и ASUS не трогать.
 
+## 2026-12-03 — Checkpoint 0170: real Qwen3 smoke review and live oversized-prompt integration gate
+
+### Completed real-model run for code commit `214ac8525bb585d69c52d72b38897b57dcfe4a3c`
+- Local Model Smoke run `47026550810`, job `143999462882` — SUCCESS; all 15 workflow steps completed.
+- Artifacts downloaded and reviewed: smoke report `15684507509`; real-Qwen3 packaged GUI evidence `15684397665`.
+- Qwen3-1.7B Q4_K_M candidate passed 5/5 deterministic RU instruction checks. Qwen3-0.6B baseline passed 4/5; the sole mismatch was a malformed output prefix (`РЕЗУЛЬ` rather than `РЕЗУЛЬТАТ`) in the Direction probe. The gate explicitly treats the baseline as diagnostic and requires candidate success.
+- Real Qwen3 tokenizer measured a 12,000-character prompt at 6,021 tokens with context size 2,048; the oversized probe did not invoke inference.
+- Local server checks passed: loopback-only listener, unauthenticated request rejected (401/403), authenticated chat returned content, server shut down cleanly.
+- `LocalLlamaServerProvider` end-to-end passed. Packaged desktop sent a Russian arithmetic prompt through the actual GUI and received `42`; application exit code was 0 and the llama-server child process exited.
+- GUI artifact video inspected: H.264, 1024×768, 11.4167 seconds; after-chat screenshot confirms user message on the right, assistant answer on the left, and local-model-ready status.
+- Transcript contains 299 records. Confirmed: continuous RU→EN→RU 4/4; controlled fact correction 7/7; language/history isolation 27/27; multilingual long conversation 6/6; natural planning conversation 13/13; planning repeatability 26/26; language reminder after correction 21/21; template probes 4/4; default production prompt arithmetic 3/3. Diagnostic sampling A/B variants yielded 104/110 with 6 mismatches; these are not production settings. Keep production temperature at 0.0.
+
+### New test-only change
+- Commit `e40feb7b6a58134111784149f7459d12b8f5d14c` changes only `tools/local_provider_smoke.py`; no production provider code or limits changed.
+- Added a live integration check against the actual Qwen3-backed local server: submit exactly 12,000 characters, require the context-budget rejection, verify exactly one `/chat/completions/input_tokens` request and zero `/chat/completions` inference requests.
+- This complements the existing unit tests for the >12,000-character hard cap and fail-closed behavior; it checks the real tokenizer/context path rather than only a mocked response.
+
+### CI for `e40feb7` — current state when recorded
+- Basic Checks run `47034970378` — SUCCESS.
+- Windows Checks run `47034970269`, job `144008770876` — SUCCESS; 254 tests passed (`Ran 254 tests ... OK`) and DXGI probe passed.
+- Windows GUI Recording run `47034970257`, job `144008770400` — SUCCESS.
+- Windows Package run `47034970184`, job `144008770221` — IN PROGRESS at `Build pinned llama.cpp CPU server`.
+- Local Model Smoke run `47034963531`, job `144008748746` — IN PROGRESS at `Build llama.cpp CPU CLI and server`; the new live oversized-prompt check has not run yet.
+
+### Next action / constraints
+- Do not start duplicate runs. Poll the two in-progress jobs, then fetch and inspect their complete logs and artifacts.
+- The decisive new assertion is: real Qwen3 tokenizer count exceeds the 1,536-token input budget (2,048 context minus 512 reserved output tokens), provider raises the expected context-budget error, exactly one token-count endpoint call, zero inference endpoint calls.
+- If the integration check passes, close checkpoint 0170. If it fails, isolate a reproducible defect before changing anything.
+- PR #3 remains open/Draft/unmerged. Do not merge. SQLite rollout remains disabled; voice UI/TTS/ASR remain deferred. Do not touch PRIZORA, Android, or ASUS.
+
 ---
 
 # Журнал работ Иван AI
