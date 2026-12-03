@@ -3541,3 +3541,10 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Исправлен Q25 matcher: обязательны явные слова «иголки/хвоинки», листья проверяются отдельно, противопоставление коры хвойных деревьев отклоняется. Добавлен второй отрицательный self-test. Изменён только тестовый валидатор; экзаменационные вопросы и ключи не подгонялись.
 - Commit исправления: `86f23392f02f15235035033f5b31fcf181e06c2f`. Результат исправления ещё не подтверждён CI на момент записи.
 - Артефакт #294 содержит только стартовый GUI/diagnostics; 31 вопрос не отправлялся, полного экзаменационного видео нет. Следующий шаг — проверить новый CI, пройти весь третий класс, вручную проверить ответы и повторять цикл исправления/тестирования до устойчивого прохождения.
+
+
+## 2026-12-04 — Run #295: Q28 validator false negative
+
+- Run #295 (`47138824886`) infrastructure/model/provider stages passed, including candidate smoke 5/5 and LocalLlamaServerProvider E2E. GUI launch succeeded.
+- Exam gate failed before Q1 at self-test `Q28 accepts evacuation and adult help`. Exact positive sample was `Немедленно покинь помещение, предупреди взрослого и позвони 112.` Matcher accepted `покинуть` only, not imperative `покинь`; therefore false negative in validator. No evidence of a Qwen answer failure in this run because no exam prompts were sent.
+- Fixed evacuation regex from `покинуть` to `покин\\w*`; commit `e9429c6b96d4558a386a0af93c71a909d4276194`. Await CI and repeat full GUI exam.
