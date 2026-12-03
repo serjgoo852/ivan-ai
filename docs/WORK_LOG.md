@@ -3017,3 +3017,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 
 
 - Journal metadata follow-up: Notebook top summary advanced to checkpoint 0174 and records the resulting HEAD after this metadata commit. Existing CI runs are tied to the prior docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`; no PR-triggered runs were returned for the newer docs-only HEAD at verification time.
+
+## 2026-12-03 — Checkpoint 0175: CI job log follow-up
+
+- Fetched detailed logs for Windows Package job `144066424089` and GUI job `144066432823` from runs associated with prior docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`.
+- Windows Checks run `47052130767`, job `144066429402`: SUCCESS.
+- Windows Package run `47052130697`, job `144066424089`: CANCELLED. Log ends with `The operation was canceled`; no compiler failure is established by the reviewed tail. Treat as cancelled, not failed build and not success.
+- GUI Recording run `47052130823`, job `144066432823`: still IN PROGRESS when inspected. Its completed test phase reports 254 tests, 1 skipped, `OK`; final GUI recording completion/artifact is not yet confirmed.
+- Basic Checks run `47052130920`: SUCCESS. Job IDs are kept associated with their own run; do not confuse Basic and GUI job IDs.
+- All statuses above belong to prior docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`, not the current docs-only journal HEAD. No duplicate runs launched.
+- Next: wait for GUI run; investigate package cancellation provenance and only retry if justified after current HEAD/run audit; continue provider lifecycle audit. No production code change.
