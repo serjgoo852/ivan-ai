@@ -35,11 +35,12 @@ try {
   New-Item -ItemType Directory -Force -Path $managedDir | Out-Null
   Copy-Item -LiteralPath (Resolve-Path $Runtime) -Destination (Join-Path $managedDir "llama-server.exe") -Force
   Get-ChildItem -LiteralPath $runtimeDir -Filter "*.dll" -File | Copy-Item -Destination $managedDir -Force
-  Copy-Item -LiteralPath (Resolve-Path $Model) -Destination (Join-Path $managedDir "Qwen3-1.7B-Q4_K_M.gguf") -Force
+  $modelFile = Split-Path -Leaf (Resolve-Path $Model)
+  Copy-Item -LiteralPath (Resolve-Path $Model) -Destination (Join-Path $managedDir $modelFile) -Force
 
   $env:IVAN_AI_DATA_ROOT = Join-Path $root "dist/IvanAI/_internal"
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
-  $env:IVAN_AI_LOCAL_MODEL = "local-model/Qwen3-1.7B-Q4_K_M.gguf"
+  $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
@@ -85,7 +86,7 @@ public static class IvanRealModelWindow {
   $appPath = Join-Path $root "dist/IvanAI/IvanAI.exe"
   $app = Start-Process -FilePath $appPath -PassThru
   Write-Report "Packaged Ivan AI PID: $($app.Id)"
-  Write-Report "Runtime: llama.cpp v1.1.0; model: Qwen3-1.7B Q4_K_M; SHA-256 verified."
+  Write-Report "Runtime: llama.cpp v1.1.0; model: $modelFile; SHA-256 verified."
   Write-Report "The runtime and model are test-only files under dist/IvanAI/_internal/local-model."
 
   $window = [IntPtr]::Zero
