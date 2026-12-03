@@ -3232,3 +3232,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Повторно прочитаны реальные шаги job `144152165666` run `47077416255`: 1–9 SUCCESS; 10 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; 11–14 PENDING (FFmpeg, packaged desktop + real Qwen3 + video, upload GUI evidence, upload report).
 - Список artifacts пуст. GUI экзамен Q1–Q29 ещё не запускался в рамках этого run; PASS шагов 1–9 не является PASS полного экзамена.
 - Не создавал повторный run, чтобы не дублировать уже выполняющуюся проверку. Дальше дождаться шага 10, затем проверить GUI stage и полный комплект доказательств. Критерии вопросов не менять.
+
+
+## 2026-12-03 — Forensic review завершившегося run #268 (FAILURE)
+- Проверены GitHub job `144152165666` и все шаги run `47077416255`: job conclusion FAILURE. Steps 1–11 SUCCESS; step 12 packaged desktop + real Qwen3 GUI recording FAILURE; steps 13–14 artifact/report upload SUCCESS.
+- Скачаны и изучены оба артефакта: GUI evidence `15706552365` (MP4, pre-chat screenshot, diagnostics, run-details) и smoke report `15706547441` (provider conversation JSON, smoke-test report, model metadata, server logs).
+- Provider smoke: Qwen3-1.7B candidate прошёл все 5 deterministic Russian instruction checks; end-to-end LocalLlamaServerProvider, loopback binding, API key rejection/authenticated chat and shutdown — PASS. Qwen3-0.6B baseline direction check — FAIL (не кандидат).
+- GUI transcript: Q1 arithmetic PASS → 42; Q2 remember keyword PASS → СЕВЕР; Q3 recall keyword PASS → СЕВЕР; Q4 books FAIL → фактический ответ 5, expected 4; Q5 Heron geometry send failed because `IvanBridge.chat invoked` count did not increase; Q6–Q29 not run. Total 4 invoked / 4 completed.
+- MP4 duration verified by ffprobe: 52.4167 seconds, 682303 bytes; incomplete. Last frame extracted and inspected: keyboard focus outline remains around attachment button. This supports a GUI focus/tab-order failure; it does not implicate provider inference, which passed.
+- Inspected current `tools/real_model_gui_recording.ps1` blob SHA `99492931db2c740ba03c565af0a88ef0ca449eb1`. It still clicks composer at window-relative x=55%, y=84% to focus it, then sends Tab×2 + Enter for submit. The generated run-details text incorrectly says the send target uses 90% height. Correct the report and diagnose why focus remains on attachment rather than submit before rerunning.
+- Do not mark Tab×2 fix as successful. Do not alter the books expected answer (4) or weaken any of the 29 expected checks. The first exam remains INCOMPLETE; exam #2 remains blocked. Next: fix/verify packaged WebView focus and submission, then rerun the full first exam and inspect all responses plus a complete MP4.
+- PR #3 remains OPEN/DRAFT/NOT MERGED. No SQLite, voice UI/TTS/ASR, PRIZORA, Android, or ASUS work.
