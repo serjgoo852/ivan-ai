@@ -18,14 +18,15 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0184 — подготовлен 31-вопросный экзамен третьего класса и добавлена первоначальная отправка Ctrl+Enter.
-**Текущий этап:** Stage 1 исправление клавиатурной отправки и удаление координат из GUI-рекордера — код закоммичен; Stage 2 CI verification — PENDING; Stage 3 полный 31-вопросный GUI-экзамен — PENDING.
-**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Кодовые коммиты исправления: UI `8f1bb6af831bee1b0880a431591a94a81d04697a`; frontend contract test `9f359033a60c3179138c26ee77b182e5ae055756`; GUI recorder `bc14b1a13ee218d921211e66a45753778d0ad034`. Последний docs HEAD будет указан в Work Log после синхронизации.
-**Исправление:** Enter отправляет форму; Shift+Enter оставляет перенос строки; IME composition не перехватывается. Поле сообщения получает фокус при старте приложения. GUI-рекордер использует clipboard + Enter и больше не вызывает SetCursorPos/mouse_event для ввода или отправки.
-**Регрессии:** frontend contract tests проверяют Enter, Shift+Enter, IME, initial focus и отсутствие координатных кликов в recorder. Код ещё не объявляется проверенным до CI.
-**Local Model Smoke #279:** run `47104283766`, job `144245811020`. Последняя live-проверка: шаги 1–9 SUCCESS; шаг 10 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; шаги 11–14 PENDING. Этот запуск относится к предыдущему коду и не доказывает исправление Enter. Не запускать дубликат.
+**Последняя завершённая контрольная точка:** 0184 — подготовлен 31-вопросный экзамен третьего класса и первоначальная отправка Ctrl+Enter.
+**Текущий этап:** Stage 1 Enter/Shift+Enter + coordinate-free GUI recorder — COMMITTED; Stage 2 CI verification — IN_PROGRESS; Stage 3 полный 31-вопросный GUI-экзамен — PENDING.
+**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Code commits: UI `8f1bb6af831bee1b0880a431591a94a81d04697a`; contract tests `9f359033a60c3179138c26ee77b182e5ae055756`; recorder `bc14b1a13ee218d921211e66a45753778d0ad034`. Docs commits: Notebook `1a5e9c9bd7493a6302b219227b9d6e9c488acdcb`; Work Log `2382696a8faec9dcfae2158589f40e7a6261267f`; Conversation Log `72dd92d92e15050bcb1b872872e73addc2fed67e`.
+**Исправление:** Enter отправляет форму; Shift+Enter оставляет перенос строки; IME composition не перехватывается. Поле сообщения получает фокус при старте приложения. GUI-рекордер использует clipboard + Enter и не вызывает SetCursorPos/mouse_event для ввода или отправки.
+**Проверка исходников:** повторно загруженные файлы подтверждают Enter handler, initial focus, requestSubmit, проверки Shift/IME, отсутствие mouse_event/SetCursorPos и Enter в recorder. Это статическая проверка содержимого; runtime GUI ещё не проверен.
+**Local Model Smoke #279:** run `47104283766`, job `144245811020` — остановлен/отменён после step 9 SUCCESS; step 10 conclusion CANCELLED; steps 11–12 SKIPPED; upload steps 13–14 SUCCESS. Это не успешный GUI test и не содержит полного экзамена.
+**Local Model Smoke #282:** run `47106397084`, job `144253243865` — IN_PROGRESS; steps 1–3 SUCCESS; step 4 `Build llama.cpp CPU CLI and server` IN_PROGRESS; steps 5–14 PENDING. Run инициирован после code commits; ждать его, не запускать дубликат.
 **Экзамен:** `tests/fixtures/grade3_exam_31.json` содержит ровно 31 вопрос; Q31 books expected answer остаётся 4. Первый полный экзамен ещё не завершён. Предыдущий ответ модели 5 на задачу с книгами остаётся отдельным model FAIL; GUI submit failure классифицируется отдельно как техническая ошибка. Экзамен №2 не начинать.
-**Следующий шаг:** проверить завершение старого #279; затем дождаться/проверить CI на новых коммитах и убедиться, что GUI recorder проходит несколько сообщений и каждый Enter увеличивает `IvanBridge.chat invoked`. Только после прохождения этих проверок запускать полный экзамен 31/31, проверить transcript, все ответы и полное отдельное MP4.
+**Следующий шаг:** дождаться run #282. Проверить GUI recorder: каждый Enter должен увеличивать `IvanBridge.chat invoked` и завершать ответ; затем провести отдельный короткий submit regression на нескольких сообщениях/высотах поля. Только после прохождения CI и submit regression запускать полный экзамен 31/31, проверять transcript, все ответы и полное отдельное MP4.
 **Ограничения:** не объединять PR #3; SQLite и voice UI/TTS/ASR отложены; PRIZORA, Android и ASUS не трогать.
 ---
 
