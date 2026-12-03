@@ -484,22 +484,30 @@ class IvanBridge:
         ]
         current_city = ""
         current_budget = ""
+        # Extract a city only from an explicit declaration. Keep keyword matching
+        # case-insensitive, but keep bare-value matching case-sensitive so questions
+        # such as "Какой город и на какую дату..." cannot become a city named "и на".
+        # Lowercase values are accepted only after an explicit delimiter.
         city_patterns = (
             re.compile(
-                r"(?:\bгород(?:\s+поездки)?\s*(?:[:=—-]\s*|\s+)|"
-                r"\b(?:trip\s+)?city\s*(?:is|[:=—-])\s*)"
-                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
-                re.IGNORECASE,
+                r"(?i:\bгород(?:\s+поездки)?)\s*[:=—-]\s*"
+                r"([А-ЯЁа-яёA-Za-z-]+(?:\s+[А-ЯЁа-яёA-Za-z-]+)?)"
             ),
             re.compile(
-                r"\b(?:план\s+)?поездки\s*[:=—-]\s*"
-                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
-                re.IGNORECASE,
+                r"(?i:\bгород(?:\s+поездки)?)\s+"
+                r"([А-ЯЁ][А-ЯЁа-яё-]*(?:\s+[А-ЯЁ][А-ЯЁа-яё-]*)?)"
             ),
             re.compile(
-                r"\btrip\s*[:=—-]\s*"
-                r"([A-Z][A-Za-z-]*(?:\s+[A-Z][A-Za-z-]*)?)",
-                re.IGNORECASE,
+                r"(?i:\b(?:trip\s+)?city)\s*(?:[:=—-]\s*|\s+is\s+)"
+                r"([A-Za-z][A-Za-z-]*(?:\s+[A-Za-z][A-Za-z-]*)?)"
+            ),
+            re.compile(
+                r"(?i:\bпоездки)\s*[:=—-]\s*"
+                r"([А-ЯЁа-яёA-Za-z-]+(?:\s+[А-ЯЁа-яёA-Za-z-]+)?)"
+            ),
+            re.compile(
+                r"(?i:\btrip)\s*[:=—-]\s*"
+                r"([A-Za-z][A-Za-z-]*(?:\s+[A-Za-z][A-Za-z-]*)?)"
             ),
         )
         budget_pattern = re.compile(

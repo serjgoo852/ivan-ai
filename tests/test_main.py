@@ -598,6 +598,61 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertIn("current trip city: Казань", system_prompt)
         self.assertIn("current trip budget: 35 000 рублей", system_prompt)
 
+    def test_city_fact_extraction_ignores_questions_and_non_city_mentions(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        prior_users = [
+            "Для нашей поездки запомни три детали: город Казань, дата 15 июля, бюджет 30 000 рублей.",
+            "Какой город и на какую дату мы запланировали поездку? Ответь кратко.",
+            "Какой бюджет я назвал для этой поездки?",
+            "Измени только дату поездки на 18 июля. Город и бюджет не меняй. Назови город и новую дату.",
+        ]
+        prompt = bridge._system_prompt_for_message(
+            "What city and date are we planning?",
+            prior_correction=True,
+            prior_correction_messages=[
+                "Измени только дату поездки на 18 июля. Город и бюджет не меняй. Назови город и новую дату."
+            ],
+            prior_user_messages=prior_users,
+        )
+
+        self.assertIn("current trip city: Казань", prompt)
+        self.assertIn("current trip budget: 30 000 рублей", prompt)
+        self.assertNotIn("current trip city: и на", prompt)
+        self.assertNotIn("current trip city: и бюджет", prompt)
+
+    def test_city_fact_extraction_does_not_invent_city_from_questions_or_corrections(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        prompt = bridge._system_prompt_for_message(
+            "What city did we choose?",
+            prior_correction=True,
+            prior_correction_messages=[
+                "Измени только дату поездки на 18 июля. Город и бюджет не меняй."
+            ],
+            prior_user_messages=[
+                "Какой город и на какую дату мы запланировали поездку?",
+                "Измени только дату поездки на 18 июля. Город и бюджет не меняй.",
+                "Город после изменения даты остался прежним?",
+                "Город и дата прежние.",
+            ],
+        )
+
+        self.assertNotIn("current trip city:", prompt)
+        self.assertNotIn("город поездки:", prompt)
+
+    def test_city_fact_extraction_accepts_explicit_delimiter_and_english_declarations(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        russian_prompt = bridge._system_prompt_for_message(
+            "Измени дату на 20 июля.",
+            prior_user_messages=["Запомни: город: казань."],
+        )
+        english_prompt = bridge._system_prompt_for_message(
+            "Change the date to July 20.",
+            prior_user_messages=["Remember the trip: city is Kazan."],
+        )
+
+        self.assertIn("город поездки: казань", russian_prompt)
+        self.assertIn("current trip city: Kazan", english_prompt)
+
     def test_correction_policy_is_not_added_without_prior_correction(self):
         provider = Mock()
         provider.complete.return_value = "42"
