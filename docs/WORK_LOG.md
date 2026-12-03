@@ -2717,3 +2717,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Added a future-only section to PROJECT_SPEC. Principles: modular adapters/local hub rather than a single-vendor lock-in; prefer LAN/local control and avoid cloud voice/telemetry unless explicitly enabled; explicit device authorization and action log; extra safeguards/confirmation for sensitive or hazardous devices; report success only after verifying device state.
 - Device list, protocol/platform, hardware requirements and compatibility remain unselected pending research. This is not a current implementation commitment and must not displace current core Windows work.
 - Documentation-only change. No source, tests, CI, PR, PRIZORA, Android or ASUS changes.
+
+
+
+## 2026-12-03 — Checkpoint 0159: startup timeout remains primary when local process cleanup fails
+
+- Audited LocalLlamaServerProvider startup and shutdown after the provider lifecycle hardening.
+- Found that a startup timeout called close() directly; if terminate/kill cleanup also failed, the cleanup exception could replace the original startup-timeout error.
+- Changed the timeout path to construct the primary ChatProviderError first, attach ordinary cleanup exceptions as diagnostic notes, and re-raise the original timeout. System-level control exceptions are not swallowed. The provider retains ownership of a child whose exit cannot be confirmed, so a later close() can retry.
+- Added a regression test that forces startup timeout plus failed terminate/kill, verifies the timeout remains primary and cleanup detail is attached, then allows a later close() to stop and release the child.
+- Commits: providers.py 9e9ff01b717f4807f33a0d52bac12d3da335909b; tests/test_providers.py ef9e2e34b33646924d25efcf4828bd680222834f.
+- CI for the new head 9e9ff01b717f4807f33a0d52bac12d3da335909b was queued/pending at log time (Basic Checks, Windows Checks, Windows Package, Windows GUI Recording, Local Model Smoke). No pass is claimed until each relevant run completes and artifacts are reviewed.
+- PR #3 remains Draft/open/unmerged. SQLite remains disabled. No UI/TTS/ASR, PRIZORA, Android or ASUS changes.
+- Next: inspect all current-head CI results and Local Model Smoke/Package artifacts; continue the cleanup/rollback audit before UI or voice work.
