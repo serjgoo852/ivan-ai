@@ -3027,3 +3027,6 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Basic Checks run `47052130920`: SUCCESS. Job IDs are kept associated with their own run; do not confuse Basic and GUI job IDs.
 - All statuses above belong to prior docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`, not the current docs-only journal HEAD. No duplicate runs launched.
 - Next: wait for GUI run; investigate package cancellation provenance and only retry if justified after current HEAD/run audit; continue provider lifecycle audit. No production code change.
+
+- Correction after exact run-job lookup: Basic Checks run `47052130920` maps to job `144066432823` SUCCESS; the reviewed 254-test / 1-skipped / OK log belongs to Basic Checks.
+- GUI Recording run `47052130823` maps to job `144067022927` IN PROGRESS. Its log has not yet been reviewed. Earlier mapping of job `144066432823` to GUI was incorrect; use the corrected mapping above.
