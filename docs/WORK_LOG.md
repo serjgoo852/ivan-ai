@@ -3196,3 +3196,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - В `tools/real_model_gui_recording.ps1` заменён клик по фиксированной координате на переход клавишей Tab два раза от textarea к submit-кнопке и Enter. Это устраняет зависимость отправки от вертикального положения кнопки. Изменение: commit `6447d34c10afa7a5e484a60ef9be02af352fe01e`, blob `99492931db2c740ba03c565af0a88ef0ca449eb1`. Исправление пока НЕ подтверждено; проверяется run #268.
 - Запущен run #268: ID `47077416255`, commit `6447d34c10afa7a5e484a60ef9be02af352fe01e`, workflow Local Model Smoke, ссылка https://github.com/serjgoo852/ivan-ai/actions/runs/47077416255. Текущий статус IN_PROGRESS; job 144152165666; шаги 1–3 SUCCESS, шаг 4 Build llama.cpp IN_PROGRESS, шаги 5–14 PENDING. Не перезапускать.
 - Модельная ошибка Q4 (5 вместо 4) остаётся открытой; не менять expected. После проверки GUI-перехода отдельно исследовать качество ответа Qwen3 с исходным контекстом/настройками.
+
+
+## 2026-12-03 — Аудит продолжения и актуальный статус run #268
+- Восстановлены все три документа: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`; проверены последние записи и ветка GitHub.
+- PR #3: OPEN, DRAFT, NOT MERGED; base `main` SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; head branch `integration/pr1-plus-ci-diagnostics`; подтверждённый head на момент аудита `66f3c5edce6f5be6aa5ed823397676f73379b220` (последний commit — docs-only).
+- Последний завершённый checkpoint остаётся 0180. Экзамен №1 остаётся INCOMPLETE; #267: Q1–Q3 PASS, Q4 — ошибка модели (5 вместо 4), Q5 — GUI не вызвал bridge, Q6–Q29 не проверены. Короткий MP4 #267 не выдавать за полный результат.
+- Кодовый фикс GUI Tab×2 + Enter находится в `6447d34c10afa7a5e484a60ef9be02af352fe01e`; его проверяет Local Model Smoke #268, run `47077416255`, job `144152165666`.
+- Повторно проверены jobs: шаги 1–9 SUCCESS; шаг 10 “Exercise LocalLlamaServerProvider end to end” IN_PROGRESS; шаги 11–14 PENDING. Run не завершён, не перезапускать. Вывод job logs через GitHub endpoint сейчас недоступен (404 BlobNotFound); это не трактуется как провал самого workflow.
+- Для PR head `66f3c5e` endpoint PR workflow-runs вернул пустой список, combined status — без status checks. Поэтому CI для текущего PR head не объявляется зелёным; единственная подтверждённая активная проверка — ручной run #268 на кодовом SHA `6447d34`.
+- Независимо просмотрен `tools/real_model_gui_recording.ps1`: тест сохраняет 29 исходных проверок и проверяет каждый bridge invoke/ответ. Отправка переведена на Tab×2 + Enter после вставки; подтверждение исправления ожидается только по фактическому прохождению Q5 и оставшихся вопросов в #268.
+- Первый экзамен остаётся единственным разрешённым этапом. Не запускать экзамен №2 до полного завершения 29 вопросов, проверки всех ответов и отдельного валидного MP4.
+- Следующее действие: дождаться run #268; если GUI-этап начнётся — проверить Q5 и все последующие отправки, ответы Q1–Q29, transcript и MP4. При ошибке разделить GUI/model/infrastructure, исправить только установленную причину, затем повторить полный экзамен.
+- PRIZORA, Android и ASUS не затрагивались; PR #3 не объединять; SQLite и voice UI/TTS/ASR не начинать.
