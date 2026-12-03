@@ -163,6 +163,15 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("form.requestSubmit(sendButton)", self.js)
         self.assertIn("input.focus();", self.js)
 
+    def test_real_model_recorder_validates_complete_multiline_answers(self):
+        recorder = (ROOT / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        main = (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("IvanBridge.chat CI answer JSON: ", main)
+        self.assertIn("json.dumps(str(answer), ensure_ascii=False)", main)
+        self.assertIn("IvanBridge.chat CI answer JSON: (.+)", recorder)
+        self.assertIn("ConvertFrom-Json -InputObject", recorder)
+        self.assertNotIn('IvanBridge.chat CI answer: (.*)', recorder)
+
     def test_keyboard_submission_does_not_depend_on_screen_coordinates(self):
         recorder = (ROOT / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
         self.assertNotIn("[IvanRealModelWindow]::mouse_event", recorder)
