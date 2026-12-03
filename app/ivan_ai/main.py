@@ -486,26 +486,26 @@ class IvanBridge:
         current_budget = ""
         city_patterns = (
             re.compile(
-                r"(?:\\bгород(?:\\s+поездки)?\\s*(?:[:=—-]\\s*|\\s+)|"
-                r"\\b(?:trip\\s+)?city\\s*(?:is|[:=—-])\\s*)"
-                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
+                r"(?:\bгород(?:\s+поездки)?\s*(?:[:=—-]\s*|\s+)|"
+                r"\b(?:trip\s+)?city\s*(?:is|[:=—-])\s*)"
+                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
                 re.IGNORECASE,
             ),
             re.compile(
-                r"\\b(?:план\\s+)?поездки\\s*[:=—-]\\s*"
-                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
+                r"\b(?:план\s+)?поездки\s*[:=—-]\s*"
+                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
                 re.IGNORECASE,
             ),
             re.compile(
-                r"\\btrip\\s*[:=—-]\\s*"
-                r"([A-Z][A-Za-z-]*(?:\\s+[A-Z][A-Za-z-]*)?)",
+                r"\btrip\s*[:=—-]\s*"
+                r"([A-Z][A-Za-z-]*(?:\s+[A-Z][A-Za-z-]*)?)",
                 re.IGNORECASE,
             ),
         )
         budget_pattern = re.compile(
-            r"(?:\\bбюджет(?:\\s+поездки)?|\\bbudget)"
-            r"\\s*(?:(?:составляет|равен|—|:|=|на|to|is)\\s*)?"
-            r"(\\d[\\d\\s.,]*\\s*(?:руб(?:лей|ля)?|руб\\.?|₽|rub(?:les?)?|usd|eur|[$€])?)",
+            r"(?:\bбюджет(?:\s+поездки)?|\bbudget)"
+            r"\s*(?:(?:составляет|равен|—|:|=|на|to|is)\s*)?"
+            r"(\d[\d\s.,]*\s*(?:руб(?:лей|ля)?|руб\.?|₽|rub(?:les?)?|usd|eur|[$€])?)",
             re.IGNORECASE,
         )
         for fact_message in fact_messages:
