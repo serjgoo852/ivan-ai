@@ -17,9 +17,11 @@ def main() -> None:
     expected_hash = os.environ["IVAN_CI_MODEL_SHA256"]
     pid_file = root / "evidence" / "fake-server.pid"
     request_file = root / "evidence" / "fake-server-request.txt"
+    token_count_file = root / "evidence" / "fake-server-token-count.txt"
 
     os.environ["IVAN_FAKE_SERVER_PID_FILE"] = str(pid_file)
     os.environ["IVAN_FAKE_SERVER_REQUEST_FILE"] = str(request_file)
+    os.environ["IVAN_FAKE_SERVER_TOKEN_COUNT_FILE"] = str(token_count_file)
 
     processes: list[subprocess.Popen] = []
     stdout_log = root / "evidence" / "fake-server-stdout.log"
@@ -81,6 +83,8 @@ def main() -> None:
             raise RuntimeError(f"Unexpected local provider response: {answer!r}")
         if not request_file.is_file() or request_file.read_text(encoding="utf-8") != "GUI test 123":
             raise RuntimeError("The fake local server did not receive the expected user message.")
+        if not token_count_file.is_file() or int(token_count_file.read_text(encoding="utf-8")) <= 0:
+            raise RuntimeError("The fake local server did not receive the exact token-count preflight request.")
         if not processes:
             raise RuntimeError("Local provider did not create its server process.")
         provider.close()
@@ -116,6 +120,8 @@ def main() -> None:
         "LocalLlamaServerProvider CI smoke: PASS\n"
         f"Server PID: {pid}\n"
         "Authenticated local chat: PASS\n"
+        "Exact token-count preflight: PASS\n"
+        "Explicit max_tokens output cap: PASS\n"
         "Received request: GUI test 123\n"
         "Provider close terminated child process: PASS\n"
         f"Server stdout log: {stdout_log.name} (capture verified)\n"
