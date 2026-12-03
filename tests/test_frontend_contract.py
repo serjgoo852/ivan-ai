@@ -148,6 +148,11 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("showHistoryError(error?.message", self.js)
         self.assertIn("initializeHistory();", self.js)
 
+    def test_keyboard_submission_uses_form_without_screen_coordinates(self):
+        self.assertIn('input.addEventListener("keydown"', self.js)
+        self.assertIn('event.key === "Enter" && (event.ctrlKey || event.metaKey)', self.js)
+        self.assertIn("form.requestSubmit(sendButton)", self.js)
+
     def test_chat_submission_prevents_overlapping_requests_and_restores_send_state(self):
         self.assertIn("let chatRequestInFlight = false;", self.js)
         self.assertIn("if (chatRequestInFlight) return;", self.js)
