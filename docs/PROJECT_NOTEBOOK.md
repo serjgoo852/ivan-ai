@@ -14,17 +14,27 @@
 
 ---
 
-**Последняя контрольная точка:** 0169 — 2026-12-03; исправлена точка входа в журналы и зафиксирован обязательный протокол восстановления контекста. Последняя техническая контрольная точка до этой записи: 0168.
-**Актуальная ветка работы:** `integration/pr1-plus-ci-diagnostics`. Перед docs-only обновлением этой записи PR #3 имел HEAD `5cfb6afa7b66e9c3273ff857406b4d55c4817239`; каждый последующий документальный коммит также меняет HEAD — сверить GitHub перед продолжением.
-**Текущий подтверждённый статус:** PR #3 открыт, Draft, не объединён. Для кодового коммита `214ac8525bb585d69c52d72b38897b57dcfe4a3c` Basic Checks, Windows Checks, Windows Package и Windows GUI Recording — SUCCESS (run IDs `47026556716`, `47026556756`, `47026556748`, `47026556864`). Local Model Smoke run `47026550810`, job `143999462882`, на последней проверке был IN PROGRESS на шаге сборки llama.cpp; скачивание моделей и последующие этапы ещё не начались. Повторно проверить состояние до любых выводов.
-**Последняя подтверждённая реальная Qwen3:** Local Model Smoke run `46989296311` на коммите `f109b481a316a100f9a45b71236b4ab50716a294` — SUCCESS; см. checkpoint 0168. На 12 000 символов Qwen3 tokenizer измерил 6 021 токен; для context 2048 это ожидаемый oversized input, production provider должен безопасно отказать, не обрезая текст молча.
-**Границы текущего этапа:** SQLite rollout выключен (не активировать); voice UI/TTS/ASR отложены; PR #3 не объединять. Сначала завершить и проверить Local Model Smoke для `214ac852`, изучить полный лог/артефакты, затем усилить реальную проверку безопасного отказа oversized prompt. Другие проекты и ASUS не затрагивать.
-**Важно:** более старые исторические резюме ниже по файлу могут описывать прежние этапы; текущим считается этот блок вместе с последними контрольными точками и актуальными GitHub-статусами. При любом расхождении перепроверить источник и исправить запись.
-
-**Историческая справка:** нижележащие старые записи и прежние статусные резюме сохранены как история. Актуальный статус проекта приведён выше и должен сверяться с GitHub перед продолжением.
-
-
-
+**Последняя контрольная точка:** 0170 — 2026-12-03; добавлен live-интеграционный тест, который на настоящем Qwen3 tokenizer проверяет отказ для 12 000 символов до inference. CI для этого изменения ещё выполняется.
+**Последняя завершённая техническая контрольная точка:** 0169 + завершённый real-model smoke run `47026550810` для кода `214ac8525bb585d69c52d72b38897b57dcfe4a3c`.
+**Актуальная ветка работы:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён. HEAD на момент добавления теста: `e40feb7b6a58134111784149f7459d12b8f5d14c`; текущий HEAD после последующих docs-only commits необходимо сверить через GitHub.
+**Подтверждённый завершённый gate для кода `214ac852`:**
+- Basic Checks run `47026556716` — SUCCESS.
+- Windows Checks run `47026556756` — SUCCESS.
+- Windows Package run `47026556748` — SUCCESS.
+- Windows GUI Recording run `47026556864` — SUCCESS.
+- Local Model Smoke run `47026550810`, job `143999462882` — SUCCESS.
+**Разбор real-model smoke artifacts:** smoke artifact `15684507509`, GUI/video artifact `15684397665`. Qwen3-1.7B Q4_K_M прошла 5/5 коротких детерминированных русскоязычных проверок; baseline Qwen3-0.6B — 4/5 (одна диагностическая ошибка формата: модель вывела «РЕЗУЛЬ» вместо полного «РЕЗУЛЬТАТ»). На настоящем Qwen3 tokenizer запрос 12 000 символов измерен как 6 021 токен при context 2048; отдельный probe подтвердил, что oversized inference не запускался. Provider end-to-end, loopback-only binding, API-key rejection, authenticated chat и clean shutdown прошли. Packaged desktop с настоящей Qwen3 ответил «42» через LocalLlamaServerProvider, приложение завершилось с exit code 0, дочерний llama-server остановился. Видео H.264: 1024×768, 11.4167 s.
+**Диалоговые результаты из transcript (299 записей):** continuous RU→EN→RU 4/4; controlled fact correction 7/7; language/history isolation 27/27; multilingual long conversation 6/6; natural planning conversation 13/13; planning repeatability 26/26; language reminder after correction 21/21; template probes 4/4; default production prompt arithmetic 3/3. Диагностические A/B альтернатив sampling — 104/110 (6 несовпадений); это не production-настройка и не основание менять sampling. Сохранять текущую production temperature 0.0.
+**Checkpoint 0170 — новый тестовый код:** commit `e40feb7b6a58134111784149f7459d12b8f5d14c`, изменён только `tools/local_provider_smoke.py`. Добавлен live check: отправить ровно 12 000 символов в реальный локальный provider, потребовать ошибку «не помещаются в контекст», подтвердить ровно один вызов `/chat/completions/input_tokens` и ноль вызовов `/chat/completions`. Production provider и лимиты не менялись.
+**CI для `e40feb7` — IN PROGRESS/PENDING на последней проверке:**
+- Basic Checks run `47034970378` — SUCCESS.
+- Windows Checks run `47034970269`, job `144008770876` — SUCCESS; полный набор 254 теста прошёл (`Ran 254 tests ... OK`), DXGI probe прошёл.
+- Windows GUI Recording run `47034970257`, job `144008770400` — SUCCESS.
+- Windows Package run `47034970184`, job `144008770221` — IN PROGRESS на шаге `Build pinned llama.cpp CPU server`.
+- Local Model Smoke run `47034963531`, job `144008748746` — IN PROGRESS на шаге `Build llama.cpp CPU CLI and server`; новый live oversized check ещё не достигнут.
+**Следующий шаг:** не запускать дубликаты. Дождаться двух текущих jobs, получить полные logs и artifacts. Для Local Model Smoke проверить новый live check: 12 000 chars → tokenizer count выше input budget 1536 → одна token-count request → ноль inference requests. Если он проходит, зафиксировать закрытие 0170. Если нет — исправлять только воспроизводимый дефект теста/provider. Не объявлять Package/Smoke успешными до завершения и разбора logs.
+**Границы:** production code не менялся в `e40feb7`; SQLite rollout выключен; voice UI/TTS/ASR отложены; PR #3 не объединять. PRIZORA, Android и ASUS не затрагивать.
+**Правило HEAD:** docs-only коммиты также меняют HEAD. Этот блок описывает проверенный code commit и run IDs; перед следующей работой сверить фактический PR HEAD и статус runs. Старые контрольные точки ниже — только история.
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
 
