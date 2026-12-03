@@ -259,7 +259,11 @@ def download_model_asset(
         raise ModelDownloadError("Не удалось подключиться к источнику модели. Частичная загрузка сохранена.") from None
 
     with response:
-        status = getattr(response, "status", response.getcode())
+        # Avoid an eagerly evaluated getattr default: some valid response
+        # adapters expose .status but intentionally do not implement getcode().
+        status = getattr(response, "status", None)
+        if status is None:
+            status = response.getcode()
         if status == 206:
             content_range = response.headers.get("Content-Range", "")
             match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", content_range.strip())
