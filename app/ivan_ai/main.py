@@ -446,6 +446,7 @@ class IvanBridge:
         prior_correction: bool = False,
         prior_correction_message: str | None = None,
         prior_correction_messages: list[str] | None = None,
+        prior_user_messages: list[str] | None = None,
         fallback_language_instruction: str | None = None,
     ) -> str:
         """Keep the latest factual correction authoritative across later turns."""
@@ -473,6 +474,74 @@ class IvanBridge:
         ):
             correction_messages.append(str(message).strip())
         correction_text = correction_messages[-1] if correction_messages else ""
+
+        # Build a compact fact record from explicit USER statements only. Assistant
+        # paraphrases are intentionally excluded: they may repeat an earlier mistake
+        # and must never become the source of truth for a remembered fact.
+        fact_messages = [
+            str(item).strip() for item in (prior_user_messages or [])
+            if str(item).strip()
+        ]
+        current_city = ""
+        current_budget = ""
+        city_patterns = (
+            re.compile(
+                r"(?:\\bгород(?:\\s+поездки)?\\s*(?:[:=—-]\\s*|\\s+)|"
+                r"\\b(?:trip\\s+)?city\\s*(?:is|[:=—-])\\s*)"
+                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\\b(?:план\\s+)?поездки\\s*[:=—-]\\s*"
+                r"([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*(?:\\s+[А-ЯЁA-Z][А-ЯЁа-яёA-Za-z-]*)?)",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\\btrip\\s*[:=—-]\\s*"
+                r"([A-Z][A-Za-z-]*(?:\\s+[A-Z][A-Za-z-]*)?)",
+                re.IGNORECASE,
+            ),
+        )
+        budget_pattern = re.compile(
+            r"(?:\\bбюджет(?:\\s+поездки)?|\\bbudget)"
+            r"\\s*(?:(?:составляет|равен|—|:|=|на|to|is)\\s*)?"
+            r"(\\d[\\d\\s.,]*\\s*(?:руб(?:лей|ля)?|руб\\.?|₽|rub(?:les?)?|usd|eur|[$€])?)",
+            re.IGNORECASE,
+        )
+        for fact_message in fact_messages:
+            for pattern in city_patterns:
+                city_match = pattern.search(fact_message)
+                if city_match:
+                    current_city = city_match.group(1).strip(" .,:;")
+                    break
+            budget_match = budget_pattern.search(fact_message)
+            if budget_match:
+                current_budget = budget_match.group(1).strip(" .,:;")
+
+        if current_city or current_budget:
+            if instruction == "Отвечай по-русски.":
+                explicit_facts = []
+                if current_city:
+                    explicit_facts.append(f"город поездки: {current_city}")
+                if current_budget:
+                    explicit_facts.append(f"бюджет поездки: {current_budget}")
+                authoritative_fact += (
+                    " Актуальные факты, прямо указанные пользователем "
+                    "(ответы ассистента не являются источником фактов): "
+                    + "; ".join(explicit_facts) + "."
+                )
+            else:
+                explicit_facts = []
+                if current_city:
+                    explicit_facts.append(f"current trip city: {current_city}")
+                if current_budget:
+                    explicit_facts.append(f"current trip budget: {current_budget}")
+                authoritative_fact += (
+                    " Authoritative facts explicitly stated by the user "
+                    "(assistant replies are not a source of truth): "
+                    + "; ".join(explicit_facts) + "."
+                )
+
         # In a long conversation the model can follow the old language even
         # when the latest turn is clearly written in another one. Once a
         # correction must be preserved, make the latest-turn language exclusive
@@ -702,6 +771,11 @@ class IvanBridge:
                     prior_correction_messages[-1] if prior_correction_messages else None
                 )
                 prior_correction = prior_correction_message is not None
+                prior_user_messages = [
+                    str(item.get("content", ""))
+                    for item in prepared_messages[:last_user_index]
+                    if isinstance(item, dict) and item.get("role") == "user"
+                ]
                 generic_language = "Reply in the language of the user's latest message."
                 prior_language_instruction = next(
                     (
@@ -742,6 +816,7 @@ class IvanBridge:
                         prior_correction=prior_correction,
                         prior_correction_message=prior_correction_message,
                         prior_correction_messages=prior_correction_messages,
+                        prior_user_messages=prior_user_messages,
                         fallback_language_instruction=prior_language_instruction,
                     ),
                 })
