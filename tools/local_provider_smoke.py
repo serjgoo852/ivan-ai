@@ -290,7 +290,7 @@ def main() -> int:
                 )
 
         # Diagnostic A/B: measure whether an explicit Russian orthography
-        # self-check improves the pinned 1.7B model without changing production
+        # self-check improves the pinned 4B model without changing production
         # behavior or weakening any existing regression gate.
         orthography_prompts = (
             (
