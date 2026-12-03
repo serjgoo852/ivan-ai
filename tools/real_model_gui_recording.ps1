@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 $root = (Get-Location).Path
 $evidence = Join-Path $root "real-model-gui-evidence"
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
-$video = Join-Path $evidence "ivan-ai-real-qwen3-gui.mp4"
+$video = Join-Path $evidence "ivan-ai-real-qwen3-4b-gui.mp4"
 $diagnostics = Join-Path $evidence "ivan-real-model-diagnostics.txt"
 $report = Join-Path $evidence "run-details.txt"
 $app = $null
@@ -21,7 +21,7 @@ function Write-Report([string]$line) {
 
 try {
   if (!(Test-Path $Runtime -PathType Leaf)) { throw "llama-server runtime not found: $Runtime" }
-  if (!(Test-Path $Model -PathType Leaf)) { throw "Qwen3 model not found: $Model" }
+  if (!(Test-Path $Model -PathType Leaf)) { throw "Qwen3-4B model not found: $Model" }
   $actualHash = (Get-FileHash -Path $Model -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($actualHash -ne $Sha256.ToLowerInvariant()) { throw "Model SHA-256 mismatch before GUI packaging." }
 
@@ -523,9 +523,9 @@ public static class IvanRealModelWindow {
   }
   if ($completedCount -ne $prompts.Count) { throw "Only $completedCount of $($prompts.Count) GUI dialogue checks completed." }
   $passedCount = $completedCount - $failedTests.Count
-  Write-Report "SUMMARY: real-Qwen3 GUI turns completed=$completedCount; passed=$passedCount; failed=$($failedTests.Count)."
+  Write-Report "SUMMARY: real-Qwen3-4B GUI turns completed=$completedCount; passed=$passedCount; failed=$($failedTests.Count)."
   $chatCompleted = $true
-  Write-Report "All real-Qwen3 GUI dialogue turns completed; answer-validation results are recorded above."
+  Write-Report "All real-Qwen3-4B GUI dialogue turns completed; answer-validation results are recorded above."
   Start-Sleep -Seconds 3
 
   $serverProcesses = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" | Where-Object { $_.ExecutablePath -like "$managedDir*" })
