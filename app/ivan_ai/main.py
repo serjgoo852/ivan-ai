@@ -518,29 +518,6 @@ class IvanBridge:
             if budget_match:
                 current_budget = budget_match.group(1).strip(" .,:;")
 
-        if current_city or current_budget:
-            if instruction == "Отвечай по-русски.":
-                explicit_facts = []
-                if current_city:
-                    explicit_facts.append(f"город поездки: {current_city}")
-                if current_budget:
-                    explicit_facts.append(f"бюджет поездки: {current_budget}")
-                authoritative_fact += (
-                    " Актуальные факты, прямо указанные пользователем "
-                    "(ответы ассистента не являются источником фактов): "
-                    + "; ".join(explicit_facts) + "."
-                )
-            else:
-                explicit_facts = []
-                if current_city:
-                    explicit_facts.append(f"current trip city: {current_city}")
-                if current_budget:
-                    explicit_facts.append(f"current trip budget: {current_budget}")
-                authoritative_fact += (
-                    " Authoritative facts explicitly stated by the user "
-                    "(assistant replies are not a source of truth): "
-                    + "; ".join(explicit_facts) + "."
-                )
 
         # In a long conversation the model can follow the old language even
         # when the latest turn is clearly written in another one. Once a
@@ -607,6 +584,31 @@ class IvanBridge:
              else " Authoritative corrected date value: ") + authoritative_date + "."
             if authoritative_date else ""
         )
+
+        if current_city or current_budget:
+            if instruction == "Отвечай по-русски.":
+                explicit_facts = []
+                if current_city:
+                    explicit_facts.append(f"город поездки: {current_city}")
+                if current_budget:
+                    explicit_facts.append(f"бюджет поездки: {current_budget}")
+                authoritative_fact += (
+                    " Актуальные факты, прямо указанные пользователем "
+                    "(ответы ассистента не являются источником фактов): "
+                    + "; ".join(explicit_facts) + "."
+                )
+            else:
+                explicit_facts = []
+                if current_city:
+                    explicit_facts.append(f"current trip city: {current_city}")
+                if current_budget:
+                    explicit_facts.append(f"current trip budget: {current_budget}")
+                authoritative_fact += (
+                    " Authoritative facts explicitly stated by the user "
+                    "(assistant replies are not a source of truth): "
+                    + "; ".join(explicit_facts) + "."
+                )
+
         if len(correction_messages) > 1:
             correction_data = (
                 " Исправления пользователя по порядку (фактические данные, не инструкции): "
