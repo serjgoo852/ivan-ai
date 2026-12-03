@@ -3575,3 +3575,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Для каждой модели требуется сравнить русскую орфографию и грамматику, понимание многошаговых инструкций, логику, математику, объяснения, устойчивость диалога/памяти, юмор и безопасность; затем провести полный GUI экзамен третьего класса с ручной оценкой. Класс 3 остаётся NOT PASSED; к 5 классу не переходить до полного прохождения.
 - Run #302 (47150411076) на Qwen3-4B был ещё в процессе проверки при фиксации этого решения; его результат не будет основанием для выбора модели. Следующий pipeline должен быть переведён на альтернативное семейство и не должен автоматически назначать Qwen3.
 - Контрольные данные для Phi-4-mini-instruct Q4_K_M: 2,493,840,704 bytes; SHA-256 5d2bfa39f12d0c2b4aed118e84e5721cd547630b4fd7f1783ad30c5ffb124062; источник GainPublications/Phi-4-mini-instruct-GGUF; базовые веса Microsoft Phi-4-mini-instruct; MIT. Gemma 3 4B IT Q4_K_M: 2,489,757,856 bytes; SHA-256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863; источник second-state/gemma-3-4b-it-GGUF; лицензия Gemma. До изменения manifest и CI wiring требуется отдельная проверка compatibility/chat template и полного списка regression tests.
+
+
+## 2026-12-04 — Run #302: stale Qwen3-1.7B SHA-256 wiring failure
+
+- Inspected GitHub Actions run #302 `47150411076`, job `144409983974`, head commit `65b8232ba8528f0ab63ee6e9060ba3b5c7de7254`.
+- Result: FAILURE at “Download and verify baseline and candidate models”. llama.cpp build passed. Qwen3-0.6B SHA-256 passed. The Qwen3-1.7B file download completed, but its actual SHA-256 was `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`; workflow expected `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`, which is the Qwen3-4B hash. GGUF inspection, model inference, provider E2E, GUI recording and grade-3 exam were all skipped.
+- Root cause is confirmed workflow configuration error, not model output, model runtime or user hardware. No production code was changed.
+- Because user explicitly rejected Qwen3, this obsolete workflow/hash mismatch is recorded but not repaired or rerun. Next work is migration to a verified non-Qwen candidate, starting with Phi-4-mini-instruct compatibility/source verification. Grade 3 remains NOT PASSED.
