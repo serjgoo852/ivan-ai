@@ -2766,3 +2766,33 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 ### Границы
 - Сетевой timeout загрузчика остаётся 30 секунд по умолчанию; реальное максимальное время остановки зависит от сетевого поведения и возврата read(). Не обещать мгновенную отмену.
 - SQLite OFF; voice UI/TTS/ASR не тронуты; PR #3 остаётся Draft/open/unmerged. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0167 — 2026-12-03: восстановление контекста и проверка CI после теста отмены
+
+### Восстановление проекта
+- Прочитаны актуальные `docs/PROJECT_NOTEBOOK.md` и `docs/WORK_LOG.md` на ветке `integration/pr1-plus-ci-diagnostics`.
+- Актуальная контрольная точка перед этой записью — 0166. PR #3 остаётся Draft/open/unmerged; базовая ветка `main` не менялась.
+- Ветка PR #3 содержит 240 коммитов сверх main; последний HEAD на момент проверки: `80fe95f0111c01bad8026665d6ea3cfcd198a919`.
+- Важно: документы в корне репозитория отсутствуют; актуальные журналы находятся в каталоге `docs/`.
+
+### Подтверждённые результаты для тестового коммита `214ac8525bb585d69c52d72b38897b57dcfe4a3c`
+- Basic Checks run `47026556716` — SUCCESS; syntax checks и consolidated tests прошли.
+- Windows Checks run `47026556756` — SUCCESS; полный тестовый набор, DXGI build/probe и Windows host import прошли.
+- Windows Package run `47026556748` — SUCCESS; llama.cpp CPU runtime, Windows app, DXGI probe, Inno Setup installer и clean-user install/uninstall прошли.
+- Windows GUI Recording run `47026556864` — SUCCESS; CI fake-server GUI smoke и проверка вывода stdout/stderr при синтетическом сбое прошли.
+- Артефакты Windows folder и installer опубликованы (IDs `15681468258` и `15681193759`).
+- Новый Local Model Smoke run `47026550810` был CANCELLED во время сборки llama.cpp; скачивание модели, inference и packaged real-Qwen3 GUI не запускались. Этот результат не считать ни успехом, ни дефектом приложения.
+- Запрошен повтор именно отменённой job Local Model Smoke; повторный результат ещё не получен.
+
+### Реальная Qwen3 — последнее подтверждённое испытание
+- На предшествующем кодовом коммите `f109b481a316a100f9a45b71236b4ab50716a294` Local Model Smoke run `46989296311` — SUCCESS.
+- Прошли сборка Windows x64 CPU llama.cpp, загрузка и проверка моделей, GGUF metadata, сравнительный тест, HTTP/API-key/shutdown, LocalLlamaServerProvider end-to-end и packaged desktop с настоящей Qwen3.
+- Это подтверждает реальную Qwen3 на предыдущем кодовом HEAD. Коммит `214ac852` добавляет только тест отмены загрузки и не меняет production code; всё же повторный smoke на нём ожидается для строгого подтверждения.
+- Точный token accounting через `/v1/chat/completions/input_tokens` реализован в smoke-тесте коммита `f109b481`; 12 000-символьный стресс-запрос предназначен для проверки превышения контекста без запуска inference. Результат и выбранную защитную политику нужно сверить по smoke artifact/logs перед изменением production limits.
+
+### Следующий шаг
+- Дождаться повторного Local Model Smoke для `214ac852`; проверить весь transcript, включая exact input tokens, context headroom, oversized-message probe и packaged Qwen3 GUI.
+- Если повторный smoke успешен — зафиксировать полный gate для 0166/0167. Если нет — сначала исследовать логи и артефакты, не менять production code на основании догадок.
+- Не включать SQLite rollout, не переходить к голосовому UI/TTS/ASR и не объединять PR #3 без отдельной полной проверки.
+- PRIZORA, Android-проект и ASUS не затрагивались.
