@@ -95,6 +95,7 @@ class OpenAICompatibleChatProvider:
         self._temperature = float(temperature)
         self._context_size = context_size
         self._max_output_tokens = int(max_output_tokens)
+        self._last_request_diagnostics = None
         if not 0.0 <= self._temperature <= 2.0:
             raise ValueError("temperature must be between 0.0 and 2.0")
         if context_size is not None:
@@ -312,6 +313,16 @@ class OpenAICompatibleChatProvider:
                 ]
 
         payload = build_payload(clean_messages)
+        if self._context_size is not None:
+            # Keep a secret-free snapshot of the exact post-pruning request so a
+            # failed real-model regression can be diagnosed from its CI artifact.
+            self._last_request_diagnostics = {
+                "input_tokens": input_tokens,
+                "input_budget": input_budget,
+                "context_size": self._context_size,
+                "max_output_tokens": self._max_output_tokens,
+                "messages": [dict(item) for item in clean_messages],
+            }
         request = Request(
             base_url + "/chat/completions",
             data=payload,
