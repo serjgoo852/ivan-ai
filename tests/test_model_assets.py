@@ -2,6 +2,7 @@
 import hashlib
 import io
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -231,6 +232,48 @@ class ModelAssetDownloadTests(unittest.TestCase):
         )
         result = download_model_asset(self.spec, self.root, opener=FakeOpener(response), reserve_bytes=0)
         self.assertEqual(result.read_bytes(), self.payload)
+
+    def test_cancel_during_blocked_read_preserves_returned_chunk_and_closes_response(self):
+        entered_read = threading.Event()
+        release_read = threading.Event()
+
+        class BlockingResponse(FakeDownloadResponse):
+            def read(self, size=-1):
+                entered_read.set()
+                if not release_read.wait(5):
+                    raise AssertionError("test did not release blocked response read")
+                return super().read(size)
+
+        response = BlockingResponse(
+            self.payload,
+            headers={"Content-Length": str(len(self.payload))},
+        )
+        cancel = threading.Event()
+        errors = []
+
+        def run_download():
+            try:
+                download_model_asset(
+                    self.spec, self.root, opener=FakeOpener(response),
+                    cancel_event=cancel, reserve_bytes=0,
+                )
+            except Exception as exc:
+                errors.append(exc)
+
+        worker = threading.Thread(target=run_download)
+        worker.start()
+        self.assertTrue(entered_read.wait(5), "download did not enter response.read()")
+        cancel.set()
+        self.assertTrue(worker.is_alive(), "cancellation must not pretend to interrupt an in-flight read")
+        release_read.set()
+        worker.join(5)
+        self.assertFalse(worker.is_alive(), "download worker did not stop after read returned")
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], DownloadCancelled)
+        staged = self.root / ".downloads" / (self.spec.filename + ".part")
+        self.assertEqual(staged.read_bytes(), self.payload)
+        self.assertFalse((self.root / self.spec.filename).exists())
+        self.assertTrue(response.closed, "HTTP response must close after cancellation")
 
     def test_cancel_keeps_partial_data_for_resume(self):
         downloads = self.root / ".downloads"
