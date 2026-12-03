@@ -3002,3 +3002,15 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Дождаться повторного smoke, проверить transcript и packaged Qwen3.
 - Затем усилить smoke реальной проверкой безопасного отказа для oversized prompt; только тесты, без изменения лимитов/production кода, пока нет оснований.
 - PR #3 остаётся Draft/open/unmerged; SQLite OFF; voice UI/TTS/ASR не тронуты. PRIZORA, Android и ASUS не затрагивались.
+
+## 2026-12-03 — Checkpoint 0174: smoke artifact review and initial provider lifecycle audit
+
+- Re-read START HERE and latest metadata in both project journals; verified PR #3 is open/Draft/unmerged and branch head before this journal update was `0d969cb57023cfcf4362c67052ab2c3c9c87663f`.
+- Downloaded and inspected artifact `15688296850` from Local Model Smoke run `47037490121`. Archive contains smoke log, 638 KB conversation transcript, Qwen3 metadata, server help, and runtime stdout/stderr.
+- Smoke log confirms CPU llama-server build, Qwen3-1.7B deterministic Russian checks 5/5, loopback-only listener, unauthenticated request rejected (401/403), authenticated chat success, and clean server shutdown.
+- Transcript: 300 records. Real Qwen3 tokenizer measured 12,000 characters as 6,021 tokens with context 2,048. Oversized guard test called token-count endpoint once, inference endpoint zero times, and returned a clear refusal without truncation.
+- Diagnostic sampling A/B: thinking-recommended mode 45/55 (10 mismatches); current-default greedy 11/11; explicit non-thinking greedy 11/11; non-thinking recommended sampling 33/33. These are diagnostic records; overall smoke run is SUCCESS. No production sampling change made.
+- CPU runtime stderr contains expected no-GPU warnings; CPU-only build still passed. No other startup error found in reviewed stderr.
+- Read current `app/ivan_ai/providers.py` (blob `ef36ad2ab21e11bed7d6cc882bdaf681f5b684cb`) and relevant tests in `tests/test_providers.py` (blob `f43f28508ef0a8c5e8a5013fe6053d89e4d64ec9`). Static review confirms coverage exists for startup timeout, cleanup failure preserving primary error, early process exit, in-flight completion vs close, kill fallback, failed shutdown retaining handle for retry, DLL restore failure cleanup, and live-but-not-ready child. Static review only; no local tests run and no defect established.
+- Current PR-triggered CI for docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`: Basic run `47052130920` / job `144066432823` SUCCESS; Windows Checks run `47052130767` / job `144066429402` IN PROGRESS; Windows Package run `47052130697` / job `144066424089` IN PROGRESS; GUI Recording run `47052130823` PENDING. Do not count pending/running as success or launch duplicates.
+- Next: await existing Windows Checks/Package, then GUI; inspect outputs/artifacts; continue evidence-driven failure-path audit. No production code changes. SQLite/voice deferred; PR #3 remains unmerged; PRIZORA/Android/ASUS untouched.
