@@ -556,7 +556,7 @@ class LocalLlamaServerProvider:
         )
         try:
             self.close()
-        except BaseException as cleanup_error:
+        except Exception as cleanup_error:
             # Cleanup is secondary: never replace the actionable startup
             # failure with a shutdown exception. close() retains ownership
             # when the child may still be alive, allowing a later retry.
