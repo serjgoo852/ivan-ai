@@ -18,14 +18,14 @@
 
 ---
 
-**Последняя контрольная точка:** 0176 — 2026-12-03; Local Model Smoke artifact проверен, первичный lifecycle audit выполнен, GUI Recording SUCCESS. Код не менялся.
-**Последняя завершённая техническая контрольная точка:** 0173 — live Qwen3 oversized-context guard, полный LocalLlamaServerProvider end-to-end, packaged desktop с реальным Qwen3, clean shutdown и видео — SUCCESS (run `47037490121`, job `144017243569`).
-**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base `main`; HEAD после фиксации checkpoint 0174: `b4f6384e4d4c3a30f6ce3eac026c53d37f014f38`.
-**CI для кода `f33f022`:** Basic Checks `47037496187` SUCCESS; Windows Checks `47037496306` SUCCESS; GUI Recording `47037496145` SUCCESS; Local Model Smoke `47037490121` SUCCESS. Windows Package run `47037496626` CANCELLED — не считать успехом. Отдельный пакетный run `47037727724` / job `package` SUCCESS; Windows Checks `47037727968`, GUI `47037727481`, Basic `47037727446` jobs SUCCESS; head SHA этих отдельных запусков требует перепроверки.
-**Checkpoint 0173:** настоящий Qwen3 tokenizer измерил payload 12 000 символов в 6 021 токен при context 2 048; oversized input отклонён до inference. Provider end-to-end прошёл.
-**Packaged desktop:** реальная Qwen3-1.7B Q4_K_M ответила через `LocalLlamaServerProvider`; приложение завершилось с exit code 0, дочерний `llama-server` завершился; H.264 GUI evidence записано. Artifacts: smoke report `15688296850`; real-Qwen3 GUI/video `15687573385` (retention до 2026-12-10).
-**Исправление 0172:** commit `f33f0229376dfb0602e4a6d281ff7aac51565212` удалил лишний локальный import `ChatProviderError`; production provider, limits, prompts и sampling не менялись.
-**Следующий шаг:** расследовать CANCELLED Windows Package run `47052130697`; Basic Checks, Windows Checks и GUI Recording для предыдущего docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f` — SUCCESS. Продолжить доказательный аудит failure paths/provider lifecycle и cleanup. Для более новых docs-only HEAD новых runs не обнаружено.
+**Последняя контрольная точка:** 0177 — 2026-12-03; Windows Package SUCCESS, installer build и clean-user install/uninstall проверены; все четыре CI gates на code HEAD 0a8977b SUCCESS. Production code не менялся.
+**Последняя завершённая техническая контрольная точка:** 0177 — Windows CPU runtime + packaged app + Inno Setup installer собраны; установка и удаление прошли в чистом пользовательском каталоге (run 47052653388, job 144068162847). Это hosted-runner verification, не физическая установка на ASUS пользователя.
+**Ветка:** integration/pr1-plus-ci-diagnostics. PR #3 открыт, Draft, не объединён; base main; проверенный code HEAD 0a8977bde8ee49f610c82ab3ef4cae34f3deb3cc. Документационный commit checkpoint 0177 будет новым branch HEAD; после записи сверить его SHA.
+**CI для code HEAD 0a8977b:** Basic Checks run 47052653443 (#877) SUCCESS; Windows Checks 47052653418 (#843) SUCCESS; GUI Recording 47052653411 (#279) SUCCESS; Windows Package 47052653388 (#325), job 144068162847 SUCCESS. Все runs относятся к одному и тому же PR head SHA 0a8977b...
+**Windows Package:** все 15 job steps SUCCESS: pinned llama.cpp CPU server build, Windows app folder, DXGI GPU probe, runtime bundling, packaged-file verification, Inno Setup installer, clean-user silent install/uninstall. Installer artifact 15694200814 (30,766,700 bytes; SHA-256 08263940404e62f3e986e4fd5529a1195c9971d0a3a5053480c87a969140cb48); app-folder artifact 15694300735 (39,150,850 bytes; SHA-256 93446b1b361f90932bb9cbcb2d630aefc2241e92af85611648091b31e1a6015c). Artifacts expire 2026-12-17 and 2026-12-10 respectively.
+**Checkpoint 0176:** packaged GUI recording against fake server SUCCESS; H.264 evidence artifact 15693731888. Real Qwen3 packaged smoke remains checkpoint 0173 / artifact 15687573385.
+**Checkpoint 0173:** Qwen3 tokenizer measured 12,000 chars as 6,021 tokens at context 2,048; oversized prompt rejected before inference; provider E2E and packaged real-Qwen3 test passed.
+**Следующий шаг:** продолжить доказательный audit LocalLlamaServerProvider failure paths; отдельно оценить безопасное изменение CI concurrency (cancel-in-progress: true сейчас отменяет активный package run при новых commits в той же concurrency group) и возможность отключить скачивание необязательных prebuilt llama.cpp UI assets. Не менять эти настройки без отдельной проверки.
 **Ограничения:** PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены до подтверждения стабильности ядра; PRIZORA, Android и ASUS не затрагивать.
 
 ---
@@ -2903,3 +2903,22 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 ### Следующий шаг
 - Завершить расследование отмены Windows Package run `47052130697`; повторять package только после проверки актуального HEAD и отсутствия уже активного дубля.
 - Продолжить независимый тестовый аудит provider failure paths/cleanup. Код не менять без воспроизводимого дефекта.
+
+
+## Контрольная точка 0177 — 2026-12-03: Windows Package и установщик SUCCESS
+
+- Проверена ветка integration/pr1-plus-ci-diagnostics, PR #3 остаётся open/Draft/unmerged. Code HEAD: 0a8977bde8ee49f610c82ab3ef4cae34f3deb3cc; base SHA: e1d91a4db563a71ade87758d878324ca0b9995c2.
+- Для одного и того же PR head SHA 0a8977b подтверждены все четыре CI gate: Basic Checks run 47052653443 (#877) SUCCESS; Windows Checks 47052653418 (#843) SUCCESS; GUI Recording 47052653411 (#279) SUCCESS; Windows Package 47052653388 (#325) SUCCESS.
+- Windows Package job 144068162847: все 15 шагов SUCCESS. Собран pinned llama.cpp CPU server, Windows app folder, DXGI GPU probe, локальный runtime bundle и Inno Setup installer; packaged files verification прошла.
+- Clean-user install test выполнил silent install, проверил наличие unins000.exe, запустил silent uninstall и подтвердил, что install directory удалён. Лог содержит: PASS: installer installed and uninstalled cleanly.
+- Artifacts: IvanAI-Setup ID 15694200814, 30,766,700 bytes, SHA-256 08263940404e62f3e986e4fd5529a1195c9971d0a3a5053480c87a969140cb48; IvanAI-Windows-folder ID 15694300735, 39,150,850 bytes, SHA-256 93446b1b361f90932bb9cbcb2d630aefc2241e92af85611648091b31e1a6015c. Retention: installer до 2026-12-17, app folder до 2026-12-10.
+- В логе есть non-blocking Inno Setup warning: architecture identifier x64 deprecated (подставлено x64os; warning советует x64compatible). Сборку не блокирует; отдельно проверить корректность supported architecture directive перед возможным изменением.
+- Ранее отменявшиеся package runs не свидетельствовали о compile failure: workflow использует concurrency group windows-package-${{ github.ref }} с cancel-in-progress: true; новый commit на той же ветке отменяет активный package job. Настройка не менялась в checkpoint 0177.
+- Это проверка на GitHub-hosted Windows Server 2025 runner. Физическая установка на компьютере пользователя не выполнялась и не подтверждена.
+- Production code, UI, provider, sampling, limits и prompts не менялись. PR #3 не объединён; SQLite/voice отложены; PRIZORA/Android/ASUS не затрагивались.
+
+### Следующий шаг
+- Продолжить evidence-driven audit LocalLlamaServerProvider lifecycle/failure paths, не менять production code без воспроизводимого дефекта.
+- Отдельно оценить корректировку package concurrency, чтобы docs commits не отменяли активную сборку; проверять после изменения на актуальном HEAD.
+- Проверить возможность отключения необязательной загрузки prebuilt llama.cpp UI assets для embedded server без ущерба API/runtime smoke.
+- При следующем изменении пакета проверить/устранить deprecation warning архитектурного идентификатора только после сверки Inno Setup semantics.

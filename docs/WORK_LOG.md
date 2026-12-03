@@ -3039,3 +3039,29 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - This is packaged GUI smoke against a fake server, not real Qwen3. Real Qwen3 packaged smoke remains separately evidenced by checkpoint 0173 / artifact `15687573385`.
 - GUI run belongs to prior docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`, not current later docs-only HEAD.
 - Next: investigate Windows Package run `47052130697` cancellation; retry only if warranted after HEAD/active-run verification. Continue evidence-driven provider lifecycle audit. No production code changes.
+
+
+## 2026-12-03 — Checkpoint 0177: Windows Package SUCCESS and installer smoke
+
+### Repository / PR state
+- Verified branch integration/pr1-plus-ci-diagnostics points to code HEAD 0a8977bde8ee49f610c82ab3ef4cae34f3deb3cc.
+- PR #3 is still OPEN, Draft, unmerged; base main, base SHA e1d91a4db563a71ade87758d878324ca0b9995c2.
+- All four PR workflows ran against the same head SHA 0a8977b: Basic Checks run 47052653443 (#877) SUCCESS; Windows Checks 47052653418 (#843) SUCCESS; GUI Recording 47052653411 (#279) SUCCESS; Windows Package 47052653388 (#325) SUCCESS.
+
+### Windows Package job review
+- Job 144068162847 completed SUCCESS; all 15 named job steps completed successfully.
+- Verified pinned llama.cpp CPU server build, Windows app folder build, DXGI GPU probe build and bundling, runtime packaging, packaged-file verification, Inno Setup installation, installer creation, artifact uploads.
+- Installer output: dist/installer/IvanAI-Setup.exe, 31,313,575 bytes in the runner log. Uploaded ZIP artifact 15694200814 (IvanAI-Setup), 30,766,700 bytes, SHA-256 08263940404e62f3e986e4fd5529a1195c9971d0a3a5053480c87a969140cb48; expires 2026-12-17.
+- App-folder artifact 15694300735 (IvanAI-Windows-folder), 39,150,850 bytes, SHA-256 93446b1b361f90932bb9cbcb2d630aefc2241e92af85611648091b31e1a6015c; expires 2026-12-10.
+- Exact install/uninstall smoke: silent install to a clean runner-temp user directory; verify unins000.exe; silent uninstall; verify install directory no longer exists. Log explicitly prints: PASS: installer installed and uninstalled cleanly.
+- One non-blocking Inno Setup warning remains: x64 architecture identifier is deprecated and substituted with x64os; suggested replacement is x64compatible. Do not blindly change it; verify intended architecture semantics first.
+- The CI job checks installer creation and clean install/uninstall on GitHub-hosted Windows Server 2025. It does not prove physical installation or runtime behavior on the user's ASUS device.
+
+### Why prior package runs were cancelled
+- Reconfirmed workflow config: concurrency group is windows-package-${{ github.ref }}, cancel-in-progress: true. A new commit on the same PR branch cancels the active package run; this explains prior cancellations and does not establish compiler failure.
+- No workflow change made in this checkpoint. Consider cancel-in-progress: false only as a separately tested CI reliability change; avoid frequent commits while package run is active.
+
+### Scope and next step
+- No production code, prompts, sampling, token limits, provider, UI, or installer script changes were made; this checkpoint is CI evidence + documentation only.
+- Continue evidence-driven LocalLlamaServerProvider lifecycle audit. Separately evaluate disabling optional prebuilt llama.cpp UI asset downloads because Ivan uses llama-server as an internal API service; do not change CMake flags until API and package smoke confirm no regression.
+- PR #3 remains Draft/unmerged. SQLite and voice UI/TTS/ASR remain deferred. PRIZORA, Android, and ASUS were not touched.
