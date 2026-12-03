@@ -314,8 +314,12 @@ def main() -> int:
         oversized_error = None
         try:
             try:
+                # Match the already-verified tokenizer probe: spaced tokens
+                # avoid pathological character repetition that can tokenize cheaply.
+                oversized_text = ("x " * 6000)[:12000]
                 local_chat_provider.complete([
-                    {"role": "user", "content": "x" * 12000},
+                    {"role": "system", "content": "Answer briefly."},
+                    {"role": "user", "content": oversized_text},
                 ])
             except ChatProviderError as exc:
                 oversized_error = str(exc)
