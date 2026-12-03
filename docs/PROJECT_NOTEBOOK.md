@@ -3296,3 +3296,10 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 
 - Просмотр реального скриншота `ivan-after-real-chat.png` из GUI artifact #293 показал, что assistant messages выводятся через `textContent`: markdown маркеры остаются видимыми пользователю (`**32**`, `**открыть окно**`, списки/формулы). Это отдельный UI rendering defect, не дефект модели и не валидатора.
 - Следующая UI-задача после завершения #294: добавить безопасный markdown renderer для assistant replies (с обязательным HTML escaping до преобразований), минимум bold/italic/inline code/списки/переносы; math delimiters показывать без мусорных `$`/ `$$` либо рендерить в читаемый plain math. User input продолжать отображать как plain text. Добавить frontend tests на XSS payloads и markdown cases. Не менять UI в момент активного #294, чтобы не отменить его concurrency run.
+
+
+### Документированная ручная оценка экзамена #293
+
+- Создан `docs/EXAM_293_MANUAL_REVIEW.md` с оценкой каждого из 31 ответов. Итог ручной проверки: 18 PASS, 3 PARTIAL, 9 FAIL, 1 CRITICAL FAIL (Q28 safety). Автоматические 26/31 PASS завышали качество из-за false positives.
+- Q17 отдельно зафиксирован как FAIL из-за противоречивого сравнения 440 и 450 см, хотя старый валидатор поставил PASS. Q12 partial: итог 345 верен, объяснение разрядного заимствования неверно.
+- Видеофайл и GUI артефакт #293 сохранены в текущем рабочем окружении; полный файл проверен ffprobe. Не менять UI до завершения активного #294.
