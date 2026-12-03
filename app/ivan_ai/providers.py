@@ -173,8 +173,9 @@ class OpenAICompatibleChatProvider:
                     *conversation_messages[-(conversation_budget - 1):],
                 ]
         else:
-            # Never discard system policies for the local model. Keep the
-            # initial user anchor and latest user turn inside the 24-message cap.
+            # User turns are the source of facts and corrections. Preserve all of
+            # them when they fit; spend the 24-message allowance on the newest
+            # assistant replies only after every user turn is represented.
             mandatory_positions = {anchor_position, latest_position}
             conversation_budget = 24 - len(system_messages)
             if conversation_budget < len(mandatory_positions):
@@ -182,15 +183,29 @@ class OpenAICompatibleChatProvider:
                     "Слишком много обязательных системных инструкций для окна сообщений. "
                     "Запрос не отправлен."
                 )
-            recent_messages = conversation_messages[-conversation_budget:]
-            if anchor_position not in range(
-                len(conversation_messages) - len(recent_messages),
-                len(conversation_messages),
-            ):
-                recent_messages = [
-                    anchor_message,
-                    *conversation_messages[-(conversation_budget - 1):],
-                ]
+            user_positions = [
+                index for index, item in enumerate(conversation_messages)
+                if item["role"] == "user"
+            ]
+            if len(user_positions) <= conversation_budget:
+                selected_positions = set(user_positions)
+            else:
+                # For unusually user-heavy histories, retain the first fact
+                # anchor, the latest request, and the newest remaining user turns.
+                selected_positions = set(mandatory_positions)
+                for index in reversed(user_positions):
+                    if len(selected_positions) >= conversation_budget:
+                        break
+                    selected_positions.add(index)
+            for index in range(len(conversation_messages) - 1, -1, -1):
+                if len(selected_positions) >= conversation_budget:
+                    break
+                if conversation_messages[index]["role"] == "assistant":
+                    selected_positions.add(index)
+            recent_messages = [
+                item for index, item in enumerate(conversation_messages)
+                if index in selected_positions
+            ]
         clean_messages = [*system_messages, *recent_messages]
 
         headers = {"Content-Type": "application/json"}
@@ -250,13 +265,27 @@ class OpenAICompatibleChatProvider:
                     (index for index, item in enumerate(conversation_only) if item is latest_message),
                     None,
                 )
+                mandatory_indexes = (selected_anchor_index, selected_latest_index)
+                # First discard old assistant wording, which must never outrank
+                # the user's source facts. Only if the user messages alone exceed
+                # the token budget may an optional user turn be removed.
                 removable_index = next(
                     (
-                        index for index in range(len(conversation_only))
-                        if index not in (selected_anchor_index, selected_latest_index)
+                        index for index, item in enumerate(conversation_only)
+                        if item["role"] == "assistant"
+                        and index not in mandatory_indexes
                     ),
                     None,
                 )
+                if removable_index is None:
+                    removable_index = next(
+                        (
+                            index for index, item in enumerate(conversation_only)
+                            if item["role"] == "user"
+                            and index not in mandatory_indexes
+                        ),
+                        None,
+                    )
                 if removable_index is None:
                     raise ChatProviderError(
                         "Системные инструкции, исходные факты и последнее сообщение "
@@ -265,15 +294,15 @@ class OpenAICompatibleChatProvider:
                         "Сократите последнее сообщение или начните новый диалог."
                     )
 
-                # Remove the oldest optional turn. If it is a user message,
-                # remove its immediately following assistant reply as one pair.
+                # Remove one old assistant reply first. If user turns must be
+                # removed as a last resort, remove its adjacent assistant reply too.
                 remove_indexes = {removable_index}
                 if conversation_only[removable_index]["role"] == "user":
                     next_index = removable_index + 1
                     if (
                         next_index < len(conversation_only)
                         and conversation_only[next_index]["role"] == "assistant"
-                        and next_index not in (selected_anchor_index, selected_latest_index)
+                        and next_index not in mandatory_indexes
                     ):
                         remove_indexes.add(next_index)
                 clean_messages = [
