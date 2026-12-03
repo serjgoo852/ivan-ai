@@ -357,9 +357,11 @@ public static class IvanRealModelWindow {
     }
 
     if ($questionName -like '*деревья*') {
-      $hasNeedles = $normalizedAnswer -match '(?i)(иголк\w*|хвоин\w*|хво\w*)'
+      # Do not count the adjective "хвойные" itself as a mention of needles:
+      # otherwise "conifers have bark, deciduous trees have leaves" passes.
+      $hasNeedles = $normalizedAnswer -match '(?i)(иголк\w*|хвоин\w*)'
       $hasLeaves = $normalizedAnswer -match '(?i)(листь\w*|лиственн\w*)'
-      $wrongBarkClaim = $normalizedAnswer -match '(?i)(у\s+них\s+есть\s+кору|отличаются?.{0,40}кору)'
+      $wrongBarkClaim = $normalizedAnswer -match '(?i)(хвойн\w*.{0,60}кор\w*|кор\w*.{0,60}хвойн\w*)'
       return ($hasNeedles -and $hasLeaves -and -not $wrongBarkClaim)
     }
 
@@ -404,6 +406,7 @@ public static class IvanRealModelWindow {
     @{ Name = "Q23 rejects reversed subject and object"; QuestionName = "23 — Окружающий мир: части растения"; Answer = "Вода из почвы впитывает растение через корень."; ExpectedPattern = ""; ExpectedResult = $false },
     @{ Name = "Q23 accepts correct root function"; QuestionName = "23 — Окружающий мир: части растения"; Answer = "Корень впитывает воду из почвы."; ExpectedPattern = ""; ExpectedResult = $true },
     @{ Name = "Q25 rejects bark explanation"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных есть кора, а у лиственных листья."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Q25 rejects bark versus leaves without explicit bark verb"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных деревьев кора, у лиственных — листья."; ExpectedPattern = ""; ExpectedResult = $false },
     @{ Name = "Q25 accepts needle and leaf distinction"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных вместо широких листьев — хвоинки, а у лиственных — листья."; ExpectedPattern = ""; ExpectedResult = $true },
     @{ Name = "Q26 rejects orbit-only explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Времена года сменяются из-за орбитального движения Земли по эллиптической орбите."; ExpectedPattern = ""; ExpectedResult = $false },
     @{ Name = "Q26 accepts axial tilt explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Из-за наклона оси Земли разные полушария получают разное количество солнечного света."; ExpectedPattern = ""; ExpectedResult = $true },
