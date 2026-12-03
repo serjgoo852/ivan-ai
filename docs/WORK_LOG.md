@@ -3470,3 +3470,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Commits: ui/styles.css 0581a3a0d047ab71ccaa8bf8673c25d8766f01bf; tests/test_ui_structure.py 49737eed2b6ff606dd0c65ec774be76c4dbdbf5f.
 - PR #3 OPEN/DRAFT/NOT MERGED; code/test HEAD 49737eed2b6ff606dd0c65ec774be76c4dbdbf5f before docs sync. Workflow-run queries for push and pull_request returned empty arrays; CI result is UNCONFIRMED. Packaged GUI visual inspection PENDING. Do not claim tests passed.
 - Next: verify CI on current branch head and inspect packaged GUI spacing. Continue #290 validator/model diagnosis separately; do not launch exam #2.
+
+
+## 2026-12-04 — Checkpoint 0190: исправление строгой проверки Q21 и multiline Q27; повторный экзамен PENDING
+
+- В `tools/real_model_gui_recording.ps1` исправлена оценка ответов: добавлена `Test-ExamAnswer`, нормализующая переносы строк/табуляции и применяющая строгую семантическую проверку Q21. Q21 требует одновременно твёрдое, жидкое и газообразное состояние; «твёрдость» не считается правильным названием состояния. Q27 теперь оценивается по объединённому тексту, поэтому перечисление четырёх сторон на разных строках распознаётся.
+- Добавлены встроенные validator self-tests: отрицательный Q21 («Жидкость, Твёрдость, Газ») → ожидаемый FAIL; корректный Q21 («Твёрдое, жидкое, газообразное») → ожидаемый PASS; многострочный Q27 («Север / Юг / Восток / Запад») → ожидаемый PASS. Они выполняются до запуска 31-вопросного диалога.
+- Fixture и исходные 31 вопрос/expected patterns не менялись; production prompt не менялся. Code commit `af563c01d7c4c04b034bbb7575a99d7b119ec036`.
+- Run #292 `47123423271`, job `144313223318`: CANCELLED на шаге 4 сборки llama.cpp после нового push; шаги 5–12 SKIPPED, GUI-экзамен не начался. Не считать результатом экзамена.
+- Новый Local Model Smoke #293 `47124734578` для исправленного commit: QUEUED на момент фиксации. Полный прогон и MP4 ещё не подтверждены.
+- PR #3: OPEN / DRAFT / NOT MERGED; head на code commit `af563c01d7c4c04b034bbb7575a99d7b119ec036`. После документационных коммитов проверить фактический head отдельно.
+- Следующее действие: дождаться run #293, проверить self-tests, 31/31 GUI invocation, каждый ответ, итоговый transcript и отдельный H.264 MP4; вручную пересмотреть спорные/семантические ответы. Экзамен №2 не запускать.
