@@ -20,7 +20,7 @@
 
 **Последняя контрольная точка:** 0173 — 2026-12-03; исправленный Local Model Smoke полностью прошёл на commit `f33f0229376dfb0602e4a6d281ff7aac51565212`.
 **Последняя завершённая техническая контрольная точка:** 0173 — live Qwen3 oversized-context guard, полный LocalLlamaServerProvider end-to-end, packaged desktop с реальным Qwen3, clean shutdown и видео — SUCCESS (run `47037490121`, job `144017243569`).
-**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base `main`; исходный HEAD перед этой docs-синхронизацией `d76686fad3aae32e098d8455c8b760d42ef433fe`.
+**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base `main`; актуальный HEAD после предыдущей синхронизации журналов `0d969cb57023cfcf4362c67052ab2c3c9c87663f`.
 **CI для кода `f33f022`:** Basic Checks `47037496187` SUCCESS; Windows Checks `47037496306` SUCCESS; GUI Recording `47037496145` SUCCESS; Local Model Smoke `47037490121` SUCCESS. Windows Package run `47037496626` CANCELLED — не считать успехом. Отдельный пакетный run `47037727724` / job `package` SUCCESS; Windows Checks `47037727968`, GUI `47037727481`, Basic `47037727446` jobs SUCCESS; head SHA этих отдельных запусков требует перепроверки.
 **Checkpoint 0173:** настоящий Qwen3 tokenizer измерил payload 12 000 символов в 6 021 токен при context 2 048; oversized input отклонён до inference. Provider end-to-end прошёл.
 **Packaged desktop:** реальная Qwen3-1.7B Q4_K_M ответила через `LocalLlamaServerProvider`; приложение завершилось с exit code 0, дочерний `llama-server` завершился; H.264 GUI evidence записано. Artifacts: smoke report `15688296850`; real-Qwen3 GUI/video `15687573385` (retention до 2026-12-10).
@@ -2845,3 +2845,31 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Дождаться повторного smoke, проверить transcript и packaged Qwen3.
 - Затем усилить smoke реальной проверкой безопасного отказа для oversized prompt; только тесты, без изменения лимитов/production кода, пока нет оснований.
 - PR #3 остаётся Draft/open/unmerged; SQLite OFF; voice UI/TTS/ASR не тронуты. PRIZORA, Android и ASUS не затрагивались.
+
+## Контрольная точка 0174 — 2026-12-03: аудит smoke artifact и первичная проверка lifecycle
+
+### Проверка реального Local Model Smoke artifact
+- Скачан и распакован GitHub Actions artifact `15688296850` (`ivan-local-model-smoke-test`, run `47037490121`). Внутри обнаружены `smoke-test.txt`, `provider-conversation-smoke.json`, runtime stdout/stderr, metadata и model probe logs.
+- `smoke-test.txt` подтверждает: llama-server CPU build, GGUF metadata, Qwen3-1.7B прошла 5/5 детерминированных русских инструкций; сервер слушал только `127.0.0.1`; запрос без API key получил HTTP 401/403; authenticated chat прошёл; сервер корректно остановлен.
+- Transcript содержит 300 записей. Отдельная live-проверка oversized prompt успешна: 12 000 символов = 6 021 токен при контексте 2 048; token-count endpoint вызван один раз, inference endpoint — ноль раз; отказ корректный, без обрезания.
+- В sampling A/B обнаружено 10/55 несовпадений только в режиме `thinking_recommended_sampling` (45/55); режимы `current_default_template_greedy` 11/11, `explicit_nonthinking_greedy` 11/11 и `nonthinking_recommended_sampling` 33/33. Это диагностические A/B записи; общий Local Model Smoke завершился SUCCESS. Не менять production sampling на основании этой диагностики. Отдельно исследовать причины, если пользовательский сценарий требует thinking mode.
+- Runtime stderr содержит предупреждения об отсутствии GPU — ожидаемо для CPU-only сборки; сервер всё равно запущен и тест прошёл. Других ошибок запуска в просмотренном stderr не обнаружено.
+
+### Первичный аудит LocalLlamaServerProvider
+- Прочитан текущий `app/ivan_ai/providers.py` (blob `ef36ad2ab21e11bed7d6cc882bdaf681f5b684cb`) и список тестов в `tests/test_providers.py` (blob `f43f28508ef0a8c5e8a5013fe6053d89e4d64ec9`).
+- В коде видны проверки доверенных корней/путей, SHA-256 модели, loopback-only bind, случайный API key, lazy startup, health polling, сериализация `complete()`/`close()` через RLock, terminate→kill и сохранение process handle при неудачном shutdown.
+- Существуют отдельные тесты на startup timeout, первичную ошибку при неудачной очистке, ранний exit, close во время in-flight completion, kill fallback, повторный close после неудачного shutdown, неудачное восстановление DLL path и live child без готового provider.
+- Это статический обзор, не запуск локальных тестов и не полный доказательный аудит. Production code не менялся; дефект на данном этапе не установлен.
+
+### CI для актуального docs HEAD
+- PR #3 открыт, Draft, не объединён; base `main`; HEAD на момент проверки `0d969cb57023cfcf4362c67052ab2c3c9c87663f`.
+- Basic Checks run `47052130920`, job `144066432823` — SUCCESS.
+- Windows Checks run `47052130767`, job `144066429402` — IN PROGRESS.
+- Windows Package run `47052130697`, job `144066424089` — IN PROGRESS.
+- GUI Recording run `47052130823` — PENDING.
+- Незавершённые jobs не считать успешными. Не запускать дублирующие jobs.
+
+### Следующий шаг
+- Дождаться завершения уже запущенных Windows Checks и Windows Package; затем проверить GUI Recording и связанные артефакты.
+- Продолжить тестовый аудит failure paths `LocalLlamaServerProvider` и cleanup; проверять конкретные граничные сценарии по исходникам и тестам. Только воспроизводимый пробел оправдывает изменение тестов/кода.
+- Не менять production sampling, prompts, limits или provider без доказательств. SQLite и voice UI/TTS/ASR отложены. PR #3 не объединять; PRIZORA, Android и ASUS не трогать.
