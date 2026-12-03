@@ -46,24 +46,12 @@ jobs:
           }
           "PASS: llama-server v1.1.0 built; expected local-server flags verified." | Tee-Object -FilePath smoke-test.txt -Append
 
-      - name: Download and verify baseline and candidate models
+      - name: Download and verify the sole Qwen3-4B model
         shell: pwsh
         run: |
           $models = @(
             @{
-              Name = "Qwen3-0.6B baseline"
-              File = "Qwen3-0.6B-Q4_0.gguf"
-              Url = "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf"
-              Sha256 = "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
-            },
-            @{
-              Name = "Qwen3-1.7B comparison"
-              File = "Qwen3-1.7B-Q4_K_M.gguf"
-              Url = "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/daeb8e2d528a760970442092f6bf1e55c3b659eb/Qwen3-1.7B-Q4_K_M.gguf"
-              Sha256 = "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
-            },
-            @{
-              Name = "Qwen3-4B candidate"
+              Name = "Qwen3-4B sole candidate"
               File = "Qwen3-4B-Q4_K_M.gguf"
               Url = "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/a9a60d009fa7ff9606305047c2bf77ac25dbec49/Qwen3-4B-Q4_K_M.gguf"
               Sha256 = "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
@@ -77,12 +65,12 @@ jobs:
             "$($model.Name) SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt -Append
           }
 
-      - name: Inspect candidate GGUF metadata
+      - name: Inspect sole Qwen3-4B GGUF metadata
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Validate candidate GGUF architecture metadata
+      - name: Validate sole Qwen3-4B architecture metadata
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check -e ./llama.cpp/gguf-py
@@ -108,7 +96,7 @@ jobs:
           '@ | Set-Content -Path validate_gguf_metadata.py -Encoding utf8
           python validate_gguf_metadata.py | Tee-Object -FilePath smoke-test.txt -Append
 
-      - name: Compare local inference quality and resource use
+      - name: Test Qwen3-4B inference quality and resource use
         shell: pwsh
         run: |
           $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
@@ -148,9 +136,7 @@ jobs:
           )
 
           $models = @(
-            @{ Name = "Qwen3-0.6B baseline"; Prefix = "model-0.6b" ; File = "Qwen3-0.6B-Q4_0.gguf" },
-            @{ Name = "Qwen3-1.7B comparison"; Prefix = "model-1.7b"; File = "Qwen3-1.7B-Q4_K_M.gguf" },
-            @{ Name = "Qwen3-4B candidate"; Prefix = "model-4b"; File = "Qwen3-4B-Q4_K_M.gguf" }
+            @{ Name = "Qwen3-4B sole candidate"; Prefix = "model-4b"; File = "Qwen3-4B-Q4_K_M.gguf" }
           )
 
           try {
@@ -213,7 +199,7 @@ jobs:
             "Tests passed: $(if ($modelPassed) { $tests.Count } else { 'NOT ALL' }) / $($tests.Count)" | Tee-Object -FilePath smoke-test.txt -Append
             "Total elapsed seconds: $modelElapsed" | Tee-Object -FilePath smoke-test.txt -Append
             "Peak working set bytes: $modelPeak" | Tee-Object -FilePath smoke-test.txt -Append
-            if ($model.Name -eq 'Qwen3-4B candidate') { $candidatePassed = $modelPassed }
+            if ($model.Name -eq 'Qwen3-4B sole candidate') { $candidatePassed = $modelPassed }
             }
           }
           finally {
@@ -224,8 +210,8 @@ jobs:
 
           if ($peakWorkingSetBytes -le 0) { throw "Peak working set metric was not captured" }
           "Peak working set across model runs: $peakWorkingSetBytes bytes" | Tee-Object -FilePath smoke-test.txt -Append
-          if (-not $candidatePassed) { throw "Qwen3-4B candidate failed one or more deterministic Russian instruction checks" }
-          "PASS: Qwen3-4B candidate passed all $($tests.Count) deterministic Russian instruction checks; 0.6B baseline and 1.7B comparison recorded separately; CPU-only; offline; outbound firewall block removed; memory metric captured. This is a smoke gate, not a full language-quality approval." | Tee-Object -FilePath smoke-test.txt -Append
+          if (-not $candidatePassed) { throw "Qwen3-4B sole candidate failed one or more deterministic Russian instruction checks" }
+          "PASS: Qwen3-4B sole candidate passed all $($tests.Count) deterministic Russian instruction checks; no smaller-model comparison is run; CPU-only; offline; outbound firewall block removed; memory metric captured. This is a smoke gate, not a full language-quality approval." | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Verify local server HTTP round-trip, API key, and shutdown
         shell: pwsh
@@ -342,7 +328,7 @@ jobs:
           choco install ffmpeg -y --no-progress
           ffmpeg -hide_banner -version
 
-      - name: Run packaged desktop with real Qwen3 and record video
+      - name: Run packaged desktop with real Qwen3-4B and record video
         shell: pwsh
         run: |
           ./tools/real_model_gui_recording.ps1 `
@@ -354,7 +340,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: IvanAI-Real-Qwen3-GUI-${{ github.run_id }}
+          name: IvanAI-Real-Qwen3-4B-GUI-${{ github.run_id }}
           path: real-model-gui-evidence/
           if-no-files-found: warn
           retention-days: 7
