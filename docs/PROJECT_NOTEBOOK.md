@@ -18,17 +18,16 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0181 — 2026-12-03; run #268 FAILURE, GUI-экзамен остановился после Q4.
-**Текущий незавершённый этап:** диагностический повтор GUI-отправки в run #270; первый экзамен Qwen3 из 29 вопросов остаётся INCOMPLETE.
-**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Base SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; текущий проверенный head `5cbb221dcd7da5ddb986a571819397cfaf67332d`.
-**Последние кодовые commits:** GUI recorder diagnostic `5cdf12cb410bdaf1e0b6deb5cd679036dedb1185`; focus-visible CSS `5cbb221dcd7da5ddb986a571819397cfaf67332d`.
-**Run #268:** `47077416255`, job `144152165666`, FAILURE. Steps 1–11 SUCCESS; step 12 GUI recording FAILURE; steps 13–14 evidence upload SUCCESS. Q1–Q3 PASS; Q4 books FAIL (5 instead of 4); Q5 Heron not sent; Q6–Q29 not run. MP4 52.4167 sec incomplete.
-**Run #269:** `47082921527`, cancelled automatically after a newer push; do not treat as test failure or PASS.
-**Active diagnostic run #270:** `47082927767`, job `144171294182`, head `5cbb221dcd7da5ddb986a571819397cfaf67332d`, IN_PROGRESS. Last observed: checkout in progress; steps 3–14 pending. It includes 300 ms pauses between Tab events, Q5 screenshots after paste/Tab1/Tab2, and visible focus styling for the submit button. No result yet.
-**Provider gate:** candidate Qwen3-1.7B passed 5/5 deterministic checks; server HTTP/API/auth/shutdown and LocalLlamaServerProvider E2E — SUCCESS. This is not the full exam.
-**Next:** wait for existing run #270; inspect Q5 screenshots and invoke/completed counts, then correct focus behavior based on evidence. Keep all 29 expected criteria unchanged; books expected answer remains 4. After a complete first exam, run the books A/B in clean and context dialogs.
-**Rules:** read all three project docs completely at the start of each new chat; record all significant results in all three. Exam #2 blocked. Do not merge PR #3; no SQLite, voice UI/TTS/ASR, PRIZORA, Android or ASUS work.
+**Последняя завершённая контрольная точка:** 0184 — подготовлен 31-вопросный экзамен третьего класса и добавлена отправка Ctrl+Enter без экранных координат.
+**Текущий этап:** Stage 1 CODE CHANGES COMMITTED; Stage 2 CI verification IN_PROGRESS; Stage 3 full 31-question GUI exam PENDING.
+**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Последний проверенный code HEAD `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
+**Кодовые изменения:** UI Ctrl+Enter `b09b91381353d8284edfd178d9c6f93679d55825`; frontend contract test `197b621f1148b278e8e016ffc943e94aff86a8a9`; fixture `tests/fixtures/grade3_exam_31.json` `30f9a2b735c5a49939f3ea19062bcf0d3ab009aa`; GUI recorder reads 31-item fixture and sends Ctrl+Enter `7a25643412813f084c664d1727619eefece4995a`; fixture contract test `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
+**CI:** Local Model Smoke run `47098963494`, job `144227373580`, tested SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`, status IN_PROGRESS. Steps 1–3 SUCCESS; step 4 llama.cpp CPU build IN_PROGRESS; steps 5–14 PENDING. No GUI exam has started yet.
+**Exam fixture:** exactly 31 distinct prompts: 30 grade-three curriculum questions + Q31 books regression. Q31 expected answer remains 4. The exam is not yet executed. The previous #272 books answer 5 remains a recorded model FAIL; the GUI send failure remains a separate technical defect.
+**Next:** wait for run `47098963494`; confirm Basic/Windows/provider gates and, critically, packaged GUI Ctrl+Enter reaches `IvanBridge.chat`. If CI reaches the full exam, inspect all 31 results and the complete MP4. If keyboard submission fails, stop and diagnose before any blind rerun.
+**Rules:** PR #3 not merged; do not start exam #2; SQLite/voice work remains deferred; PRIZORA, Android and ASUS untouched.
 ---
+
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
 
