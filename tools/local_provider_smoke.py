@@ -15,7 +15,7 @@ for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
-from app.ivan_ai.providers import LocalLlamaServerProvider  # noqa: E402
+from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider  # noqa: E402
 
 
 def main() -> int:
@@ -296,6 +296,64 @@ def main() -> int:
                 "LocalLlamaServerProvider must use deterministic temperature 0.0; "
                 f"received {local_temperature!r}"
             )
+
+        # Live tokenizer guard: 12,000 characters are below the hard character
+        # cap, but Qwen3 tokenizes this payload beyond the 1,536-token input
+        # budget (2,048 context minus 512 reserved output tokens). The provider
+        # must reject after the real tokenizer count and must never call inference.
+        import urllib.request
+
+        original_urlopen = urllib.request.urlopen
+        oversized_request_urls: list[str] = []
+
+        def track_oversized_request(request, *args, **kwargs):
+            oversized_request_urls.append(request.full_url)
+            return original_urlopen(request, *args, **kwargs)
+
+        urllib.request.urlopen = track_oversized_request
+        oversized_error = None
+        try:
+            try:
+                local_chat_provider.complete([
+                    {"role": "user", "content": "x" * 12000},
+                ])
+            except ChatProviderError as exc:
+                oversized_error = str(exc)
+        finally:
+            urllib.request.urlopen = original_urlopen
+
+        token_count_calls = [
+            url for url in oversized_request_urls
+            if url.endswith("/chat/completions/input_tokens")
+        ]
+        inference_calls = [
+            url for url in oversized_request_urls
+            if url.endswith("/chat/completions")
+            and not url.endswith("/chat/completions/input_tokens")
+        ]
+        if oversized_error is None or "не помещаются в контекст" not in oversized_error:
+            raise RuntimeError(
+                "Live 12,000-character Qwen3 prompt was not rejected by the context budget: "
+                f"{oversized_error!r}"
+            )
+        if len(token_count_calls) != 1 or inference_calls:
+            raise RuntimeError(
+                "Oversized prompt did not fail closed after exactly one tokenizer check: "
+                f"token_count_calls={len(token_count_calls)}, inference_calls={len(inference_calls)}"
+            )
+        transcript.append({
+            "case": "live_qwen3_oversized_prompt_rejected_before_inference",
+            "character_count": 12000,
+            "token_count_endpoint_calls": len(token_count_calls),
+            "inference_endpoint_calls": len(inference_calls),
+            "rejection": oversized_error,
+            "passed": True,
+        })
+        print(
+            "PASS: real Qwen3 tokenizer rejected the 12,000-character prompt "
+            "after one token-count request; inference endpoint was not called."
+        )
+
         transcript.append({
             "case": "local_provider_sampling_configuration",
             "temperature": local_temperature,
