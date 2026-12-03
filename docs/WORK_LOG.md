@@ -77,10 +77,20 @@
 - No production code, provider behavior, or limits were changed.
 
 ### CI for corrected test commit
-- Local Model Smoke run `47036575532` — QUEUED at last check. No other workflow runs for this HEAD were observed yet.
-- PR #3 remains open, Draft, unmerged. Latest code HEAD at this point: `e2bd00fc70b303e53cd86c3633900807c1a05f28`.
+- Basic Checks run `47036581825` — SUCCESS.
+- Local Model Smoke run `47036575532`, job `144014167976` — IN PROGRESS (3/15 completed; building llama.cpp CPU CLI/server).
+- Windows Checks run `47036581882`, job `144014187946` — IN PROGRESS (6/15; JavaScript syntax check active).
+- Windows Package run `47036581912`, job `144014190448` — IN PROGRESS (6/19; pinned llama.cpp CPU server build active).
+- Windows GUI Recording run `47036581834`, job `144014187553` — IN PROGRESS (4/13; preparing CI-only local server/model fixture).
+- These runs test code commit `e2bd00fc70b303e53cd86c3633900807c1a05f28`; PR #3 remains open, Draft, unmerged. The current PR HEAD is docs-only commit `7e1be75b90758505291a83be58ed2f9b3678d604`.
 
 ### Next action
+- Wait for the four active workflow jobs for code commit `e2bd00f` (run IDs `47036575532`, `47036581882`, `47036581912`, `47036581834`); do not launch duplicates.
+- Inspect the live smoke assertion and complete package/GUI evidence. The Local Model Smoke job must confirm 12,000 chars, tokenizer count >1536, exactly one token-count endpoint call, zero inference endpoint calls, and the expected context-budget error.
+- If all gates pass, close checkpoint 0171. If any fail, diagnose the exact reproducible failure before another code change.
+- SQLite remains disabled; voice UI/TTS/ASR remain deferred; do not merge PR #3; do not touch PRIZORA, Android, or ASUS.
+
+### Previous next-action note (superseded by active CI above)
 - Wait for run `47036575532`; do not launch a duplicate. Inspect full logs and artifact/transcript. Confirm 12,000 chars, tokenizer count >1536, exactly one token-count endpoint call, zero inference endpoint calls, and expected context-budget error.
 - Confirm that the real-model packaged GUI/video stage completes after the guard. If all pass, close checkpoint 0171. If not, diagnose the exact reproducible failure before any further code change.
 - SQLite remains disabled; voice UI/TTS/ASR remain deferred; do not merge PR #3; do not touch PRIZORA, Android, or ASUS.
