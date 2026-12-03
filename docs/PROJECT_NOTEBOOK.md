@@ -18,14 +18,14 @@
 
 ---
 
-**Последняя контрольная точка:** 0174 — 2026-12-03; проверен artifact Local Model Smoke, выполнен первичный статический аудит LocalLlamaServerProvider. Код не менялся.
+**Последняя контрольная точка:** 0176 — 2026-12-03; Local Model Smoke artifact проверен, первичный lifecycle audit выполнен, GUI Recording SUCCESS. Код не менялся.
 **Последняя завершённая техническая контрольная точка:** 0173 — live Qwen3 oversized-context guard, полный LocalLlamaServerProvider end-to-end, packaged desktop с реальным Qwen3, clean shutdown и видео — SUCCESS (run `47037490121`, job `144017243569`).
 **Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base `main`; HEAD после фиксации checkpoint 0174: `b4f6384e4d4c3a30f6ce3eac026c53d37f014f38`.
 **CI для кода `f33f022`:** Basic Checks `47037496187` SUCCESS; Windows Checks `47037496306` SUCCESS; GUI Recording `47037496145` SUCCESS; Local Model Smoke `47037490121` SUCCESS. Windows Package run `47037496626` CANCELLED — не считать успехом. Отдельный пакетный run `47037727724` / job `package` SUCCESS; Windows Checks `47037727968`, GUI `47037727481`, Basic `47037727446` jobs SUCCESS; head SHA этих отдельных запусков требует перепроверки.
 **Checkpoint 0173:** настоящий Qwen3 tokenizer измерил payload 12 000 символов в 6 021 токен при context 2 048; oversized input отклонён до inference. Provider end-to-end прошёл.
 **Packaged desktop:** реальная Qwen3-1.7B Q4_K_M ответила через `LocalLlamaServerProvider`; приложение завершилось с exit code 0, дочерний `llama-server` завершился; H.264 GUI evidence записано. Artifacts: smoke report `15688296850`; real-Qwen3 GUI/video `15687573385` (retention до 2026-12-10).
 **Исправление 0172:** commit `f33f0229376dfb0602e4a6d281ff7aac51565212` удалил лишний локальный import `ChatProviderError`; production provider, limits, prompts и sampling не менялись.
-**Следующий шаг:** дождаться CI jobs, запущенных для предыдущего docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f` (Basic SUCCESS; Windows Checks и Package IN PROGRESS; GUI PENDING), затем продолжить доказательный аудит failure paths/provider lifecycle и cleanup. Для HEAD `b4f6384e4d4c3a30f6ce3eac026c53d37f014f38` новых runs пока не обнаружено.
+**Следующий шаг:** расследовать CANCELLED Windows Package run `47052130697`; Basic Checks, Windows Checks и GUI Recording для предыдущего docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f` — SUCCESS. Продолжить доказательный аудит failure paths/provider lifecycle и cleanup. Для более новых docs-only HEAD новых runs не обнаружено.
 **Ограничения:** PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены до подтверждения стабильности ядра; PRIZORA, Android и ASUS не затрагивать.
 
 ---
@@ -2891,3 +2891,15 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 ### Уточнение job IDs (исправление привязки)
 - Перепроверка `fetch_workflow_run_jobs` показала: Basic Checks run `47052130920` — job `144066432823` SUCCESS. Именно к этому Basic job относятся 254 теста / 1 skipped / `OK` из ранее просмотренного лога.
 - GUI Recording run `47052130823` — отдельный job `144067022927`, статус IN PROGRESS. Его лог ещё не был просмотрен; прежняя привязка job `144066432823` к GUI была ошибочной и не должна использоваться.
+
+## Контрольная точка 0176 — 2026-12-03: GUI Recording SUCCESS
+
+- GUI Recording run `47052130823`, job `144067022927` — SUCCESS.
+- Лог подтверждает запуск packaged Ivan AI, обнаружение главного окна, ожидание готовности UI, отправку chat-запроса через клавиатурную кнопку Send, получение запроса локальным fake server и корректное закрытие окна.
+- Запись MP4 проверена: H.264, 1024×768, 9 секунд; артефакт `15693731888` (`IvanAI-Windows-GUI-MP4`, 827 526 bytes), доступен.
+- Это packaged GUI smoke с fake server, не реальный Qwen3. Реальный Qwen3 packaged smoke подтверждён отдельно checkpoint 0173 и artifact `15687573385`.
+- GUI run относится к предыдущему docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`; текущая ветка содержит более новые docs-only коммиты.
+
+### Следующий шаг
+- Завершить расследование отмены Windows Package run `47052130697`; повторять package только после проверки актуального HEAD и отсутствия уже активного дубля.
+- Продолжить независимый тестовый аудит provider failure paths/cleanup. Код не менять без воспроизводимого дефекта.
