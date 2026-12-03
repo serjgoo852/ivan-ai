@@ -47,3 +47,5 @@
 .settings-panel .model-row{padding:10px}
 .settings-panel .model-status{margin:8px 0 0}
 @media(max-width:700px){.settings-panel{padding:16px}}
+
+.send-button:focus-visible{outline:2px solid #d2b579;outline-offset:2px}
