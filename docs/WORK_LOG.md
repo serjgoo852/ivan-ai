@@ -3030,3 +3030,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 
 - Correction after exact run-job lookup: Basic Checks run `47052130920` maps to job `144066432823` SUCCESS; the reviewed 254-test / 1-skipped / OK log belongs to Basic Checks.
 - GUI Recording run `47052130823` maps to job `144067022927` IN PROGRESS. Its log has not yet been reviewed. Earlier mapping of job `144066432823` to GUI was incorrect; use the corrected mapping above.
+
+## 2026-12-03 — Checkpoint 0176: GUI Recording SUCCESS
+
+- GUI Recording run `47052130823`, job `144067022927`: SUCCESS.
+- Job log confirms packaged Ivan AI process started, top-level window found, UI readiness reached, chat request submitted through keyboard-focused Send button, local fake server received the request, and window closed successfully.
+- MP4 validated as H.264, 1024×768, 9 seconds. Artifact `15693731888` (`IvanAI-Windows-GUI-MP4`, 827,526 bytes) uploaded and available.
+- This is packaged GUI smoke against a fake server, not real Qwen3. Real Qwen3 packaged smoke remains separately evidenced by checkpoint 0173 / artifact `15687573385`.
+- GUI run belongs to prior docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`, not current later docs-only HEAD.
+- Next: investigate Windows Package run `47052130697` cancellation; retry only if warranted after HEAD/active-run verification. Continue evidence-driven provider lifecycle audit. No production code changes.
