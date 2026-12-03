@@ -2,7 +2,7 @@
 
 Это постоянная инструкция для каждого продолжения проекта «Иван AI для Windows». Не пропускать, даже если контекст чата кажется знакомым.
 
-1. **До ответа о статусе, планирования или изменений** прочитать этот блок, актуальные верхние метаданные и последние контрольные точки ОБОИХ файлов: `docs/PROJECT_NOTEBOOK.md` и `docs/WORK_LOG.md`.
+1. **До ответа о статусе, планирования или изменений** внимательно прочитать ВСЕ ТРИ документа целиком: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md` и `docs/CONVERSATION_LOG.md`, включая верхние инструкции, актуальные метаданные и последние записи.
 2. Сверить записи с GitHub: PR #3 (состояние, base/head SHA), фактический HEAD рабочей ветки, последние коммиты и статусы всех относящихся к текущему HEAD GitHub Actions runs/jobs.
 3. Определить последнюю завершённую контрольную точку и точный незавершённый следующий шаг. Не повторять выполненное; running/pending/cancelled не считать успехом.
 4. После этапа обновлять оба файла: Notebook — устойчивое состояние и точка продолжения; Work Log — действия, файлы, тесты, SHA, CI run/job IDs и результаты.
@@ -18,15 +18,16 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0181 — 2026-12-03; run #268 завершился FAILURE, GUI-экзамен остановился после Q4.
-**Текущий незавершённый этап:** первый экзамен Qwen3 из 29 вопросов остаётся INCOMPLETE; требуется исправить и повторно проверить GUI-отправку.
-**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Base SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; head до этого docs update `fe1c1dc895fedee4d6ff92a4d9602ad6e312687e`.
-**Последний проверяемый кодовый commit:** `6447d34c10afa7a5e484a60ef9be02af352fe01e`; script `tools/real_model_gui_recording.ps1` blob SHA `99492931db2c740ba03c565af0a88ef0ca449eb1`.
-**Run #268:** `47077416255`, job `144152165666`, conclusion FAILURE. Steps 1–11 SUCCESS; step 12 packaged desktop GUI recording FAILURE; steps 13–14 uploaded evidence/report. Не перезапускать тот же сценарий без исправления.
-**Результат #268:** Q1–Q3 PASS; Q4 (книги) FAIL — ответ 5 вместо 4; Q5 (Герон) не отправился через GUI; Q6–Q29 не запускались. Четыре bridge invoke/completed. MP4 52.4167 сек неполный, не выдавать за полный экзамен.
-**Provider gate:** candidate Qwen3-1.7B прошёл 5/5 deterministic checks; server HTTP/API/auth/shutdown и LocalLlamaServerProvider E2E — SUCCESS. Это не полный экзамен качества.
-**Следующий шаг:** диагностировать focus/tab order в packaged WebView, надёжно фокусировать submit и подтверждать фокус до Enter; исправить расхождение run-details (90% vs код 84%); затем повторить полный экзамен №1 с неизменными expected. После него — A/B задача с книгами в чистом и контекстном диалоге, expected 4.
-**Ограничения:** экзамен №2 заблокирован; PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены; PRIZORA, Android и ASUS не трогать.
+**Последняя завершённая контрольная точка:** 0181 — 2026-12-03; run #268 FAILURE, GUI-экзамен остановился после Q4.
+**Текущий незавершённый этап:** диагностический повтор GUI-отправки в run #270; первый экзамен Qwen3 из 29 вопросов остаётся INCOMPLETE.
+**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Base SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; текущий проверенный head `5cbb221dcd7da5ddb986a571819397cfaf67332d`.
+**Последние кодовые commits:** GUI recorder diagnostic `5cdf12cb410bdaf1e0b6deb5cd679036dedb1185`; focus-visible CSS `5cbb221dcd7da5ddb986a571819397cfaf67332d`.
+**Run #268:** `47077416255`, job `144152165666`, FAILURE. Steps 1–11 SUCCESS; step 12 GUI recording FAILURE; steps 13–14 evidence upload SUCCESS. Q1–Q3 PASS; Q4 books FAIL (5 instead of 4); Q5 Heron not sent; Q6–Q29 not run. MP4 52.4167 sec incomplete.
+**Run #269:** `47082921527`, cancelled automatically after a newer push; do not treat as test failure or PASS.
+**Active diagnostic run #270:** `47082927767`, job `144171294182`, head `5cbb221dcd7da5ddb986a571819397cfaf67332d`, IN_PROGRESS. Last observed: checkout in progress; steps 3–14 pending. It includes 300 ms pauses between Tab events, Q5 screenshots after paste/Tab1/Tab2, and visible focus styling for the submit button. No result yet.
+**Provider gate:** candidate Qwen3-1.7B passed 5/5 deterministic checks; server HTTP/API/auth/shutdown and LocalLlamaServerProvider E2E — SUCCESS. This is not the full exam.
+**Next:** wait for existing run #270; inspect Q5 screenshots and invoke/completed counts, then correct focus behavior based on evidence. Keep all 29 expected criteria unchanged; books expected answer remains 4. After a complete first exam, run the books A/B in clean and context dialogs.
+**Rules:** read all three project docs completely at the start of each new chat; record all significant results in all three. Exam #2 blocked. Do not merge PR #3; no SQLite, voice UI/TTS/ASR, PRIZORA, Android or ASUS work.
 ---
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
@@ -3055,3 +3056,10 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - В `tools/real_model_gui_recording.ps1` SHA `99492931db2c740ba03c565af0a88ef0ca449eb1`: координатный клик всё ещё используется для фокусировки composer (55% ширины, 84% высоты окна), затем выполняется Tab×2 + Enter для submit. Текст run-details о 90% высоты расходится с кодом (84%) и должен быть исправлен в следующей правке. GUI-фикс Tab×2 не подтверждён.
 - Экзамен №1 остаётся INCOMPLETE. Следующее действие: диагностировать фактический keyboard focus/tab order в packaged WebView и сделать надёжную отправку с проверкой, что фокус находится на submit перед Enter; исправить неточный report; сохранить критерии всех 29 вопросов. После точечного исправления повторить первый экзамен целиком. Отдельный A/B тест задачи про книги (чистый диалог и с историей) остаётся обязательным после полного GUI-прогона; expected 4 не менять.
 - Экзамен №2 заблокирован. PR #3 остаётся OPEN/DRAFT/NOT MERGED. SQLite и voice UI/TTS/ASR не начинать; PRIZORA, Android и ASUS не трогать.
+
+
+## Контрольная точка 0182 — 2026-12-03: диагностический run #270 для фокуса GUI
+- После forensic review #268 внесены диагностические изменения: commit `5cdf12cb410bdaf1e0b6deb5cd679036dedb1185` в `tools/real_model_gui_recording.ps1` добавляет паузы 300 мс между Tab, Q5 screenshots после вставки/первого Tab/второго Tab и точное описание координаты фокуса (x=55%, y=84%). Commit `5cbb221dcd7da5ddb986a571819397cfaf67332d` добавляет видимый focus outline для submit button.
+- Run #269 `47082921527` отменён при следующем push; не считать тестовым результатом.
+- Активный run #270 `47082927767`, job `144171294182`, head `5cbb221dcd7da5ddb986a571819397cfaf67332d`: IN_PROGRESS; на момент проверки checkout выполнялся, остальные шаги pending. Это диагностический прогон, не полный экзамен и не подтверждение исправления.
+- Следующее действие: дождаться #270, изучить Q5 screenshots и bridge invoke/completed; затем по наблюдаемому фокусу определить минимальное исправление. Expected критерии не менять.
