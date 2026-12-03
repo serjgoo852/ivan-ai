@@ -2748,3 +2748,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Recorded Aida UI observations: chat history survived model switching; drag-and-drop worked while ordinary paste did not. Converted these into future Ivan UI regression scenarios, not claims about current Ivan implementation.
 - Reiterated that automatic response-language matching is already in Ivan's requirements/design and remains a test/implementation target, not a new feature proposal.
 - No source code or tests changed. No changes to PRIZORA, Android or ASUS.
+
+
+## 2026-12-03 — Checkpoint 0162: HTTP response lifecycle regression coverage
+
+- Audited current model downloader and manager code plus related tests.
+- Confirmed the downloader wraps the HTTP response in a context manager; added explicit regression coverage that the response closes on success, cancellation, incomplete transfer, read failure and invalid Content-Range metadata.
+- Verified preservation of the partial file and absence of final installation on read failure / invalid range.
+- Tests-only change in `tests/test_model_assets.py`; no production-code change because response cleanup was already correctly implemented by the context manager.
+- CI for commit `7d0d72d65fb0c4cbb30d665ee522f94375b65445` started; results pending at log time.
+- PR #3 remains Draft/open/unmerged. SQLite remains disabled; no voice UI/TTS/ASR, PRIZORA, Android or ASUS changes.
