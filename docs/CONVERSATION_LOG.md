@@ -362,3 +362,12 @@
 - Успешно: модель/hash/GGUF metadata/architecture, пять базовых CLI заданий, локальный сервер HTTP/API key/shutdown. Provider E2E остановился на этом multilingual long-history mismatch; остальные language switches не выполнены; GUI и видео пропущены.
 - Ресурсный замер CI Windows Server 2022: standalone CLI peak working set 4,432,175,104 bytes (~4.13 GiB), 5/5 prompts за 38.32 сек, генерация 8.1–9.2 tok/s. Это не измерение на ASUS.
 - Следующее действие: исследовать обрезку истории, token budget и prompt/state перед ошибочным ходом; не ослаблять проверку. Исправить первопричину, затем повторить provider smoke.
+
+
+## 2026-12-04 — Продолжение работы после восстановления контекста
+
+- Пользователь повторно установил обязательное правило: перед продолжением читать PROJECT_NOTEBOOK.md, WORK_LOG.md и CONVERSATION_LOG.md; определять актуальную контрольную точку по документам и GitHub, не по старым сообщениям; после каждого этапа фиксировать работу, ошибки, тесты, результаты и договорённости в журналах.
+- Пользователь разрешил продолжать только Ivan AI for Windows в serjgoo852/ivan-ai. PRIZORA, Android и ASUS не трогать.
+- Восстановленная точка: #307 провалился на реальной потере города после длинной истории. Первичный анализ показал, что 24-message window мог удалять ранние user corrections вместе с assistant turns. Исправлена стратегия: сохранять все user turns при возможности, затем самые новые assistant replies; token-budget pruning сначала убирает assistant replies. Код commit 8cb91c7ba43abf20f49fd977f74ce74e57984f7e; regression tests commit a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e.
+- На момент записи CI нового HEAD не подтверждён. Не сообщать о PASS до фактических результатов. Следующий шаг — проверить GitHub Actions runs/jobs и затем реальный provider smoke.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED. Qwen3-4B — единственная тестовая модель; меньшие варианты не запускать. Класс 3 не зачтён.
