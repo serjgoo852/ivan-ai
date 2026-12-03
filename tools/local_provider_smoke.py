@@ -999,6 +999,11 @@ def main() -> int:
                 "history_message_count_before_turn": len(multilingual_history) - 1,
                 "messages": list(multilingual_history),
                 "system_prompt": multilingual_bridge._system_prompt_for_message(case["user"]),
+                "provider_request_diagnostics": getattr(
+                    getattr(provider, "_chat_provider", None),
+                    "_last_request_diagnostics",
+                    None,
+                ),
                 "assistant": answer,
                 "expected_tokens": case["checks"],
                 "expected_alternative_tokens": case["any_checks"],
@@ -1007,6 +1012,13 @@ def main() -> int:
             print(
                 f"IvanBridge multilingual case={case['name']}: "
                 f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+            )
+            # Persist the failed turn before raising so the artifact contains the
+            # exact retained messages, tokenizer count, and system policy.
+            args.transcript.parent.mkdir(parents=True, exist_ok=True)
+            args.transcript.write_text(
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                encoding="utf-8",
             )
             if not passed:
                 raise RuntimeError(
