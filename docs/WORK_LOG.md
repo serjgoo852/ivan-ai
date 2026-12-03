@@ -2787,3 +2787,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Identified a documented limitation, not yet a confirmed code defect: threading.Event cannot interrupt an HTTP response read already blocked in the OS/network layer; cancellation is observed between reads and may wait for read completion/timeout. Validate bounded cancellation on Windows before changing implementation.
 - On prior commit db4d9c3, Basic, Windows Checks, Windows Package and GUI Recording all passed. Local Model Smoke was still running; llama.cpp build, model download/verification, GGUF metadata, comparison and HTTP round-trip passed; provider E2E was still running.
 - No production code change. SQLite disabled; voice UI/TTS/ASR untouched; PR #3 remains Draft/open/unmerged. No PRIZORA, Android or ASUS changes.
+
+
+## 2026-12-03 — Checkpoint 0166: cancellation during a blocked model download read
+
+- Added a deterministic Event-gated downloader regression test for cancellation requested while response.read() is already blocked.
+- The test verifies the actual cooperative-cancellation contract: the in-flight read is allowed to return; its bytes are persisted; cancellation is observed before the next read; the HTTP response closes; the partial .part file remains; no final model is installed.
+- This is not a claim that threading.Event interrupts an OS/network read. The default network timeout remains 30 seconds; actual cancellation latency depends on the read returning or timing out.
+- Tests-only commit: 214ac8525bb585d69c52d72b38897b57dcfe4a3c. CI status for this head is pending/not yet visible at log time; do not mark the test green until CI completes.
+- No production code change. PR #3 remains Draft/open/unmerged. SQLite disabled; voice UI/TTS/ASR untouched; no PRIZORA, Android or ASUS changes.
