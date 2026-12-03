@@ -2,7 +2,7 @@
 
 Это постоянная инструкция для каждого продолжения проекта «Иван AI для Windows». Не пропускать, даже если контекст чата кажется знакомым.
 
-1. **До ответа о статусе, планирования или изменений** прочитать этот блок, актуальные верхние метаданные и последние контрольные точки ОБОИХ файлов: `docs/PROJECT_NOTEBOOK.md` и `docs/WORK_LOG.md`. Не ограничиваться поиском по отдельному слову и не полагаться на память/старые сообщения.
+1. **До ответа о статусе, планирования или изменений** внимательно прочитать ВСЕ ТРИ документа целиком: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md` и `docs/CONVERSATION_LOG.md`, включая верхние инструкции, актуальные метаданные и последние записи. Не ограничиваться поиском по отдельному слову и не полагаться на память/старые сообщения.
 2. Сверить записи с GitHub: PR #3 (состояние, base/head SHA), фактический HEAD рабочей ветки, последние коммиты и статусы всех относящихся к текущему HEAD GitHub Actions runs/jobs. Даты и результаты брать из источника, не переносить из старой записи.
 3. **Перед началом любого нового этапа** определить последнюю завершённую контрольную точку и её конкретный незавершённый следующий шаг. Не повторять уже сделанное; не объявлять running/pending/cancelled проверку успешной.
 4. **После каждого законченного действия/этапа** обновить ОБА файла: Notebook — устойчивое текущее состояние, решения, ограничения и точка продолжения; Work Log — хронология конкретных действий, файлов, тестов, коммитов, CI run/job IDs и результатов. При изменении кода записывать SHA коммита и результаты проверок.
@@ -3243,3 +3243,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Inspected current `tools/real_model_gui_recording.ps1` blob SHA `99492931db2c740ba03c565af0a88ef0ca449eb1`. It still clicks composer at window-relative x=55%, y=84% to focus it, then sends Tab×2 + Enter for submit. The generated run-details text incorrectly says the send target uses 90% height. Correct the report and diagnose why focus remains on attachment rather than submit before rerunning.
 - Do not mark Tab×2 fix as successful. Do not alter the books expected answer (4) or weaken any of the 29 expected checks. The first exam remains INCOMPLETE; exam #2 remains blocked. Next: fix/verify packaged WebView focus and submission, then rerun the full first exam and inspect all responses plus a complete MP4.
 - PR #3 remains OPEN/DRAFT/NOT MERGED. No SQLite, voice UI/TTS/ASR, PRIZORA, Android, or ASUS work.
+
+
+## 2026-12-03 — Диагностическая правка GUI и запуск #270
+- После изучения артефактов #268 установлено: Q1–Q3 PASS; Q4 книги — модельный FAIL (5 вместо 4); Q5 Герон не вызвал bridge; Q6–Q29 не запускались. Видеозапись неполная (52.4167 сек). Последний кадр показывает focus outline на attachment button.
+- Проверен source `tools/real_model_gui_recording.ps1`: координатный клик используется для фокусировки composer, затем Tab×2 + Enter. Отчёт ошибочно писал 90% высоты, хотя код использовал 84%.
+- Commit `5cdf12cb410bdaf1e0b6deb5cd679036dedb1185` добавил 300 мс между Tab, Q5 screenshots после paste/Tab1/Tab2 и исправил текст report на фактические x=55%, y=84%. Commit `5cbb221dcd7da5ddb986a571819397cfaf67332d` добавил `.send-button:focus-visible` для наблюдаемой клавиатурной фокусировки.
+- Run #269 `47082921527` был cancelled после следующего push. Активный run #270 `47082927767`, job `144171294182`, head `5cbb221dcd7da5ddb986a571819397cfaf67332d`: IN_PROGRESS, checkout in progress при последней проверке. Результат не предполагать.
+- Следующий шаг: дождаться #270, проверить Q5 snapshots и invoke/completed. Полный экзамен №1 не завершён; expected 4 и все 29 критериев сохраняются.
