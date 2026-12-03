@@ -56,6 +56,35 @@
 - If the integration check passes, close checkpoint 0170. If it fails, isolate a reproducible defect before changing anything.
 - PR #3 remains open/Draft/unmerged. Do not merge. SQLite rollout remains disabled; voice UI/TTS/ASR remain deferred. Do not touch PRIZORA, Android, or ASUS.
 
+## 2026-12-03 — Checkpoint 0171: diagnose and correct live Qwen3 oversized-prompt test
+
+### Results for test commit `e40feb7b6a58134111784149f7459d12b8f5d14c`
+- Basic Checks run `47034970378` — SUCCESS.
+- Windows Checks run `47034970269`, job `144008770876` — SUCCESS; 254 tests and DXGI probe passed.
+- Windows GUI Recording run `47034970257`, job `144008770400` — SUCCESS.
+- Windows Package run `47034970184`, job `144008770221` — SUCCESS; pinned llama.cpp CPU server, Windows app folder, DXGI probe, Inno Setup installer, clean-user install/uninstall all passed.
+- Local Model Smoke run `47034963531`, job `144008748746` — FAILURE at `Exercise LocalLlamaServerProvider end to end`, specifically the new live oversized guard. Earlier steps (build, model download/verification, metadata, quality/resource comparison and server HTTP/API-key/shutdown) succeeded.
+
+### Failure diagnosis
+- Job log shows `RuntimeError: Live 12,000-character Qwen3 prompt was not rejected by the context budget: None`.
+- The test payload was 12,000 repetitions of the same character (`"x" * 12000`). That is not token-dense: Qwen3 tokenizes repeated characters compactly, so the input did not exceed the 1,536-token budget. Provider correctly proceeded instead of raising the expected context-budget error.
+- This is a test-fixture/assumption error, not evidence of a production provider defect. The earlier real-model smoke already used `("x " * 6000)[:12000]`, measured 6,021 tokens and confirmed the over-budget condition.
+
+### Test-only correction
+- Commit `e2bd00fc70b303e53cd86c3633900807c1a05f28` changes only `tools/local_provider_smoke.py`.
+- The live guard now uses the previously verified 12,000-character token-dense payload `("x " * 6000)[:12000]` and the same short system message `Answer briefly.` as the original real-tokenizer probe.
+- Assertion remains strict: provider must raise the context-budget error after one `/chat/completions/input_tokens` request and must make zero `/chat/completions` inference requests.
+- No production code, provider behavior, or limits were changed.
+
+### CI for corrected test commit
+- Local Model Smoke run `47036575532` — QUEUED at last check. No other workflow runs for this HEAD were observed yet.
+- PR #3 remains open, Draft, unmerged. Latest code HEAD at this point: `e2bd00fc70b303e53cd86c3633900807c1a05f28`.
+
+### Next action
+- Wait for run `47036575532`; do not launch a duplicate. Inspect full logs and artifact/transcript. Confirm 12,000 chars, tokenizer count >1536, exactly one token-count endpoint call, zero inference endpoint calls, and expected context-budget error.
+- Confirm that the real-model packaged GUI/video stage completes after the guard. If all pass, close checkpoint 0171. If not, diagnose the exact reproducible failure before any further code change.
+- SQLite remains disabled; voice UI/TTS/ASR remain deferred; do not merge PR #3; do not touch PRIZORA, Android, or ASUS.
+
 ---
 
 # Журнал работ Иван AI
