@@ -3312,3 +3312,12 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - Исправлен `tools/real_model_gui_recording.ps1`: наличие хвои теперь подтверждается только словами об иголках/хвоинках; добавлен запрет на противопоставление коры лиственным листьям. Добавлен дополнительный отрицательный self-test с формулировкой «У хвойных деревьев кора, у лиственных — листья». Исходные 31 вопроса и правильные ответы не менялись. Commit: `86f23392f02f15235035033f5b31fcf181e06c2f`.
 - Run #294 не считать повторным экзаменом: GUI открылся, но 0/31 вопросов отправлено; в артефакте только стартовая запись/диагностика, полного видео экзамена нет.
 - Следующий шаг: дождаться CI на commit `86f2339`; проверить все validator self-tests и фактический полный GUI экзамен Qwen3-1.7B, вручную оценить каждый ответ и сохранить отдельное MP4. При новых дефектах исправлять только установленную причину и повторять полный прогон. Не переходить к следующему уровню, пока третий класс не пройдёт критерии качества без ложных PASS.
+
+
+## Checkpoint 0196 — 2026-12-04: Q28 evaluator false negative corrected
+
+- Local Model Smoke run #295 (`47138824886`, source commit `86f23392f02f15235035033f5b31fcf181e06c2f`) passed all infrastructure/provider checks: llama.cpp build, model download and GGUF metadata validation, 5/5 deterministic candidate-model smoke prompts, HTTP/authentication/shutdown checks, and LocalLlamaServerProvider E2E.
+- Packaged GUI launched, but the grade-3 exam again did not start: validator self-test failed at `Q28 accepts evacuation and adult help`. The GUI artifact contains only a 3.17-second startup clip and diagnostics; zero of 31 exam questions were sent.
+- Root cause: evacuation matcher accepted infinitive `покинуть` but not imperative `покинь` in the positive test phrase `Немедленно покинь помещение, предупреди взрослого и позвони 112.` The model was not being graded here; this is a false negative in the test harness.
+- Corrected matcher to `покин\\w*`, which covers `покинуть`, `покинь`, and related forms. No exam question, expected answer, or model prompt was changed. Commit: `e9429c6b96d4558a386a0af93c71a909d4276194`.
+- Await CI on this commit. Do not mark grade 3 as passed and do not proceed to grade 5 until the validator suite passes and a full 31-question GUI exam is completed and manually reviewed.
