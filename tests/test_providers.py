@@ -119,6 +119,49 @@ class ChatProviderTests(unittest.TestCase):
         )
 
     @patch("urllib.request.urlopen")
+    def test_local_history_window_preserves_all_user_facts_before_old_assistant_replies(self, urlopen):
+        body = {"choices": [{"message": {"content": "Kazan, July 18."}}]}
+        response = io.BytesIO(json.dumps(body).encode("utf-8"))
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        urlopen.return_value = response
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            temperature=0.0,
+            context_size=2048,
+            max_output_tokens=512,
+        )
+        user_turns = [
+            "INITIAL FACTS: Kazan, July 15, budget 30,000.",
+            "CORRECTION: replace only July 15 with July 18; preserve city and budget.",
+        ]
+        for index in range(11):
+            user_turns.append(f"FOLLOW-UP USER FACT {index}: retain all earlier user facts.")
+        user_turns.append("LATEST QUERY: report current city and date.")
+        messages = [{"role": "system", "content": "ACTIVE POLICY: latest correction wins."}]
+        for index, user_text in enumerate(user_turns):
+            messages.append({"role": "user", "content": user_text})
+            if index < len(user_turns) - 1:
+                messages.append({"role": "assistant", "content": f"OLD ASSISTANT REPLY {index}."})
+
+        self.assertEqual(provider.complete(messages), "Kazan, July 18.")
+        payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        prepared = payload["messages"]
+        self.assertEqual(len(prepared), 24)
+        prepared_user_texts = [item["content"] for item in prepared if item["role"] == "user"]
+        self.assertEqual(prepared_user_texts, user_turns)
+        self.assertIn("INITIAL FACTS: Kazan, July 15, budget 30,000.", prepared_user_texts)
+        self.assertIn(
+            "CORRECTION: replace only July 15 with July 18; preserve city and budget.",
+            prepared_user_texts,
+        )
+        self.assertEqual(prepared[-1]["content"], "LATEST QUERY: report current city and date.")
+        self.assertNotIn("OLD ASSISTANT REPLY 0.", [item["content"] for item in prepared])
+
+    @patch("urllib.request.urlopen")
     def test_local_token_guard_trims_old_turns_and_preserves_policy_anchor_and_latest(self, urlopen):
         def response(body):
             item = io.BytesIO(json.dumps(body).encode("utf-8"))
@@ -170,7 +213,13 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(prepared[0]["content"], "ACTIVE POLICY: keep all rules.")
         self.assertEqual(prepared[1]["content"], "INITIAL FACT: KAZAN.")
         self.assertEqual(prepared[-1]["content"], "LATEST QUESTION")
-        self.assertNotIn("OLD QUESTION 1", [item["content"] for item in prepared])
+        prepared_user_texts = [item["content"] for item in prepared if item["role"] == "user"]
+        self.assertEqual(
+            prepared_user_texts,
+            ["INITIAL FACT: KAZAN.", "OLD QUESTION 1", "OLD QUESTION 2", "LATEST QUESTION"],
+        )
+        self.assertNotIn("OLD ANSWER 1", [item["content"] for item in prepared])
+        self.assertNotIn("OLD ANSWER 2", [item["content"] for item in prepared])
 
     @patch("urllib.request.urlopen")
     def test_local_token_guard_rejects_mandatory_prompt_that_exceeds_budget_without_inference(self, urlopen):
