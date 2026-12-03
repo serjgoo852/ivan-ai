@@ -3096,3 +3096,39 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 ### Ограничения
 - Пока это IN PROGRESS; не заявлять полноценный GUI test success.
 - PR #3 остаётся Draft и не объединяется. PRIZORA, Android и ASUS не затрагивались.
+
+
+## 2026-12-03 — Checkpoint 0179: расширение межпредметного и многоязычного real-Qwen3 GUI-теста (IN PROGRESS)
+
+### Запрос и решение
+- Пользователь указал, что проверка только простого сложения не подтверждает практическую пригодность помощника; попросил включить геометрию, физику, химию, историю и другие дисциплины, а также языки помимо английского.
+- Решено расширить именно real-model packaged GUI recorder, а не подменять его CLI-only или fake-server тестом.
+
+### Изменения кода
+- Commit `d37221a22f5f9812cf984f5dea6e544e09ef666d` (parent `fc3a2d69084aa62beeee4526c59813d86031161e`).
+- `tools/real_model_gui_recording.ps1`: сценарий увеличен с 9 до 29 turn-вопросов. Включены: arithmetic/reasoning; geometry (Heron, Pythagorean theorem, circle area); linear algebra; physics (speed, Ohm law, mechanical work); chemistry (water molar mass, atom count, balancing equation); history (WWII in Europe, fall of Western Roman Empire); geography (Australia capital, largest ocean); biology (mitochondria/ATP); computer science (binary); electric-train trick question; unknown live-data question; context memory and long-context extraction.
+- Многоязычная часть: русский, английский, немецкий, французский и испанский. EN/DE/FR/ES prompts сформулированы непосредственно на соответствующем языке, без явной команды switch, чтобы проверять language auto-detection; добавлены английский follow-up и возврат на русский.
+- Изменён контроль содержательных ответов: при неверном expected marker сценарий записывает FAIL и продолжает остальные вопросы, чтобы один ранний mismatch не скрывал результаты последующих дисциплин. Технические ошибки provider/timeout по-прежнему останавливают прогон. После всех turns проверяется и финализируется видео; job завершается failure, если есть answer mismatches.
+- Максимальная длительность FFmpeg capture увеличена с 15 до 90 минут; timeout Local Model Smoke job в `.github/workflows/local-model-smoke-test.yml` увеличен с 75 до 150 минут. Turn timeout — 4 минуты.
+
+### Предшествующая сборка и CI
+- До публикации нового кода завершился Windows Package run `47056650995` на предыдущем HEAD `fc3a2d69084aa62beeee4526c59813d86031161e`; job `144081602924` SUCCESS, 20/20 шагов completed. Включая pinned llama.cpp CPU server, packaged app, DXGI probe, runtime bundle, installer build, clean-user silent install/uninstall. Лог: `PASS: installer installed and uninstalled cleanly.`
+- Installer artifact `15695643137`, 30,765,386 bytes, ZIP SHA-256 `d61a429d4cd4241050845e60d020e6d9cccad59e0b11d624464ac1c3f6078152`; Windows folder artifact `15696605161`, 39,151,821 bytes, ZIP SHA-256 `b3274c8879f3a9b885783fb591de2331b626df06eb6a043c3c28fee3ed46dfb8`.
+
+### Проверки нового HEAD
+- PR #3 head подтверждён: `d37221a22f5f9812cf984f5dea6e544e09ef666d`; PR открыт, Draft, не объединён; base SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`.
+- Basic Checks run `47058130491` (#884) — SUCCESS.
+- Windows Checks run `47058130527` (#850) — IN PROGRESS.
+- Windows Package run `47058130460` (#332) — IN PROGRESS.
+- GUI Recording run `47058130446` (#286) — IN PROGRESS; fake-server workflow, не является real-Qwen3 proof.
+- Local Model Smoke push run `47058124653` (#264) — IN PROGRESS.
+- Предыдущий Local Model Smoke run `47056527674` на устаревшем SHA `057501c2d93356f34990f9649660f70cc1631835` получил CANCELLED после запуска актуального push run; не считать успехом или отказом модели.
+
+### Осталось
+- Дождаться и проверить 29-turn real-Qwen3 packaged GUI run, transcript, все PASS/FAIL, закрытие приложения и llama-server, MP4 probe и размер файла.
+- Проверить Windows Checks, Windows Package и fake-server GUI Recording на актуальном SHA.
+- После завершения обновить обе записи проекта точными результатами и новым HEAD, затем предоставить только проверенный отдельный MP4, если все требования к нему выполнены.
+
+### Ограничения
+- На момент записи полноценный 29-turn real-Qwen3 тест ещё не завершён; видео не проверено и пользователю не отправляется.
+- PR #3 не мержить. SQLite/voice остаются отложенными. PRIZORA, Android и ASUS не затрагивались.

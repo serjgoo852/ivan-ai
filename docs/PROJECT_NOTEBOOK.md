@@ -18,16 +18,14 @@
 
 ---
 
-**Последняя контрольная точка:** 0177 — 2026-12-03; Windows Package SUCCESS, installer build и clean-user install/uninstall проверены; все четыре CI gates на code HEAD 0a8977b SUCCESS. Production code не менялся.
-**Последняя завершённая техническая контрольная точка:** 0177 — Windows CPU runtime + packaged app + Inno Setup installer собраны; установка и удаление прошли в чистом пользовательском каталоге (run 47052653388, job 144068162847). Это hosted-runner verification, не физическая установка на ASUS пользователя.
-**Ветка:** integration/pr1-plus-ci-diagnostics. PR #3 открыт, Draft, не объединён; base main; проверенный code HEAD 0a8977bde8ee49f610c82ab3ef4cae34f3deb3cc. Документационный commit checkpoint 0177 будет новым branch HEAD; после записи сверить его SHA.
-**CI для code HEAD 0a8977b:** Basic Checks run 47052653443 (#877) SUCCESS; Windows Checks 47052653418 (#843) SUCCESS; GUI Recording 47052653411 (#279) SUCCESS; Windows Package 47052653388 (#325), job 144068162847 SUCCESS. Все runs относятся к одному и тому же PR head SHA 0a8977b...
-**Windows Package:** все 15 job steps SUCCESS: pinned llama.cpp CPU server build, Windows app folder, DXGI GPU probe, runtime bundling, packaged-file verification, Inno Setup installer, clean-user silent install/uninstall. Installer artifact 15694200814 (30,766,700 bytes; SHA-256 08263940404e62f3e986e4fd5529a1195c9971d0a3a5053480c87a969140cb48); app-folder artifact 15694300735 (39,150,850 bytes; SHA-256 93446b1b361f90932bb9cbcb2d630aefc2241e92af85611648091b31e1a6015c). Artifacts expire 2026-12-17 and 2026-12-10 respectively.
-**Checkpoint 0176:** packaged GUI recording against fake server SUCCESS; H.264 evidence artifact 15693731888. Real Qwen3 packaged smoke remains checkpoint 0173 / artifact 15687573385.
-**Checkpoint 0173:** Qwen3 tokenizer measured 12,000 chars as 6,021 tokens at context 2,048; oversized prompt rejected before inference; provider E2E and packaged real-Qwen3 test passed.
-**Следующий шаг:** продолжить доказательный audit LocalLlamaServerProvider failure paths; отдельно оценить безопасное изменение CI concurrency (cancel-in-progress: true сейчас отменяет активный package run при новых commits в той же concurrency group) и возможность отключить скачивание необязательных prebuilt llama.cpp UI assets. Не менять эти настройки без отдельной проверки.
-**Ограничения:** PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены до подтверждения стабильности ядра; PRIZORA, Android и ASUS не затрагивать.
-
+**Последняя контрольная точка:** 0179 — 2026-12-03; расширена программа реального Qwen3 GUI-теста до 29 сценариев по дисциплинам и языкам. Изменение кода зафиксировано commit `d37221a22f5f9812cf984f5dea6e544e09ef666d`; полная проверка на Windows runner ещё выполняется.
+**Последняя завершённая техническая контрольная точка:** 0177 — Windows CPU runtime, packaged app и Inno Setup installer собраны; clean-user install/uninstall прошли. Более поздний Package run `47056650995` / job `144081602924` также SUCCESS на предыдущем code HEAD `fc3a2d69084aa62beeee4526c59813d86031161e`; он не проверяет новый GUI recorder.
+**Ветка:** `integration/pr1-plus-ci-diagnostics`. PR #3 открыт, Draft, не объединён; base SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; актуальный code HEAD `d37221a22f5f9812cf984f5dea6e544e09ef666d`.
+**CI для текущего HEAD d37221a:** Basic Checks run `47058130491` (#884) SUCCESS; Windows Checks `47058130527` (#850) IN_PROGRESS; Windows Package `47058130460` (#332) IN_PROGRESS; GUI Recording `47058130446` (#286) IN_PROGRESS (этот workflow использует fake server и не заменяет реальную Qwen3 проверку); Local Model Smoke push run `47058124653` (#264) IN_PROGRESS. Старый Local Model Smoke run `47056527674` на SHA `057501c...` отменён (CANCELLED) после запуска нового актуального прогона.
+**Предыдущий Package gate:** run `47056650995`, job `144081602924`, на SHA `fc3a2d...` — SUCCESS; installer artifact `15695643137` (30,765,386 bytes, SHA-256 ZIP `d61a429d4cd4241050845e60d020e6d9cccad59e0b11d624464ac1c3f6078152`); app-folder artifact `15696605161` (39,151,821 bytes, SHA-256 ZIP `b3274c8879f3a9b885783fb591de2331b626df06eb6a043c3c28fee3ed46dfb8`). Лог подтверждает clean-user silent install/uninstall: PASS. Эти артефакты не являются новой демонстрацией 29-turn Qwen3.
+**Текущий охват теста:** 29 реальных GUI-вопросов: арифметика и логика; геометрия (формула Герона, Пифагор, круг); алгебра; физика (скорость, закон Ома, работа); химия (молярная масса, подсчёт атомов, уравнивание реакции); история; география; биология; информатика; русский, английский, немецкий, французский и испанский; память диалога, длинный контекст и распознавание нехватки данных.
+**Следующий шаг:** дождаться всех runs для `d37221a`; проверить PowerShell recorder, все 29 фактических ответов, transcript, process exit, остановку llama-server и MP4. Не выдавать старые MP4/artifacts как новую демонстрацию. При несовпадениях записать все результаты и исправлять только подтверждённые дефекты.
+**Ограничения:** PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены до подтверждения стабильности ядра; PRIZORA, Android и ASUS не трогать.
 ---
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
@@ -2939,3 +2937,22 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Если тест выявит проблемы с UI automation, контекстом или ожиданиями модели — исправить только на основании лога и повторить прогон на актуальном HEAD.
 - Проверить все четыре PR CI gates для актуального SHA. Только после успеха и просмотра MP4 выдать пользователю отдельный MP4, без ZIP и технических архивов.
 - До получения результата не объявлять полноценный Windows GUI тест успешным. Старое видео с одним вопросом не выдавать повторно как полный тест.
+
+
+## Контрольная точка 0179 — 2026-12-03: межпредметный и многоязычный Qwen3 GUI-тест (IN PROGRESS)
+
+- По просьбе пользователя программа испытаний расширена: простая арифметика больше не считается достаточной проверкой. Добавлены вопросы из геометрии, алгебры, физики, химии, истории, географии, биологии и информатики; проверяются формулы, вычисления, факты, объяснение решения и признание отсутствия точных данных.
+- Code commit: `d37221a22f5f9812cf984f5dea6e544e09ef666d` (parent `fc3a2d69084aa62beeee4526c59813d86031161e`). Изменены только `tools/real_model_gui_recording.ps1` и `.github/workflows/local-model-smoke-test.yml`.
+- GUI recorder теперь содержит 29 реальных turn-сценариев. Геометрия: Герон (13/14/15 → 84), Пифагор (9/12 → 15), площадь круга; математика: линейное уравнение; физика: скорость, закон Ома, работа; химия: молярная масса H2O, подсчёт атомов, коэффициенты реакции; история: 1945 и 476; география: Канберра и Тихий океан; биология: митохондрии/АТФ; информатика: двоичный 1010; логическая задача с электропоездом; проверка честного ответа при недоступной live-информации.
+- Языки проверяются не только на английском: русский, английский, немецкий, французский и испанский. Вопросы на EN/DE/FR/ES сформулированы на самих языках без явной команды переключения, чтобы проверить автоматическое определение языка; отдельно проверяется follow-up на английском и возврат к русскому.
+- Проверка ответов больше не останавливает серию при первом неправильном содержательном ответе: recorder записывает PASS/FAIL для каждого из 29 turns, продолжает диалог и завершает MP4/проверку процесса, после чего job получает failure, если есть mismatch. Ошибки provider или тайм-аут ответа по-прежнему прерывают прогон как технический сбой.
+- Тайм-аут одного ответа остаётся 4 минуты; максимальная длина захвата увеличена до 90 минут; timeout Local Model Smoke Windows job увеличен с 75 до 150 минут для полного набора сценариев.
+- Предыдущий Package gate на HEAD `fc3a2d69084aa62beeee4526c59813d86031161e`: run `47056650995`, job `144081602924` SUCCESS; все 20 job steps завершены успешно, clean-user install/uninstall подтверждены. Artifacts: installer `15695643137`, app folder `15696605161`. Это не является тестом нового 29-turn сценария.
+- После публикации commit `d37221a`: Basic Checks run `47058130491` (#884) SUCCESS; Windows Checks `47058130527` (#850) IN_PROGRESS; Windows Package `47058130460` (#332) IN_PROGRESS; GUI Recording `47058130446` (#286) IN_PROGRESS (fake server only); Local Model Smoke run `47058124653` (#264) IN PROGRESS. Старый Local Model Smoke `47056527674` на SHA `057501c...` отменён и не засчитывается.
+- PR #3 остаётся open/Draft/unmerged. Старое видео с одним арифметическим вопросом и fake-server GUI recordings не выдавать как новую демонстрацию. На момент этой записи реальный 29-turn Qwen3 прогон и MP4 ещё не проверены.
+
+### Следующий шаг
+- Дождаться Local Model Smoke run `47058124653`; проверить каждый из 29 turn-ответов и реальный packaged GUI MP4, включая формат/длительность/размер.
+- Проверить остальные PR gates для `d37221a`; после завершения синхронизировать Notebook и Work Log с точными результатами, не оставлять статусы IN PROGRESS, если они уже завершились.
+- Если языковая или предметная проверка провалится, сохранить все ответы, определить точный характер ошибки и повторить только после обоснованного исправления.
+- Не мержить PR #3; не трогать PRIZORA, Android или ASUS.
