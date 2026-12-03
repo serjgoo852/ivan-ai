@@ -18,15 +18,15 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0180 — 2026-12-03; тестовая формулировка задачи по формуле Герона очищена от подсказки ожидаемого ответа.
-**Текущий незавершённый этап:** первый экзамен Qwen3 из 29 вопросов, повторный GUI-прогон #268.
-**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Base SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; head на момент аудита `66f3c5edce6f5be6aa5ed823397676f73379b220` (docs-only).
-**Последний проверяемый кодовый commit:** `6447d34c10afa7a5e484a60ef9be02af352fe01e` — переход отправки GUI на Tab×2 + Enter.
-**Активная проверка:** Local Model Smoke #268, run `47077416255`, job `144152165666`. Шаги 1–9 SUCCESS; шаг 10 LocalLlamaServerProvider IN_PROGRESS; шаги 11–14 PENDING. Не перезапускать.
-**Результат #267:** Q1–Q3 PASS; Q4 модель ответила 5 вместо 4 (FAIL); Q5 не вызвал bridge (GUI failure); Q6–Q29 не проверены. Видео 53.25 сек неполное, пользователю не выдавать.
-**Следующий шаг:** дождаться GUI-стадии #268; подтвердить отправку Q5 и Q6–Q29, сверить ответы с исходными expected, изучить полный MP4 и transcript. Экзамен №2 заблокирован.
-**CI оговорка:** для текущего PR head `66f3c5e` PR workflow-runs и combined status не вернули checks; не заявлять CI зелёным. #268 — активный ручной Local Model Smoke на code SHA `6447d34`.
-**Ограничения:** PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены; PRIZORA, Android и ASUS не трогать.
+**Последняя завершённая контрольная точка:** 0181 — 2026-12-03; run #268 завершился FAILURE, GUI-экзамен остановился после Q4.
+**Текущий незавершённый этап:** первый экзамен Qwen3 из 29 вопросов остаётся INCOMPLETE; требуется исправить и повторно проверить GUI-отправку.
+**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Base SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; head до этого docs update `fe1c1dc895fedee4d6ff92a4d9602ad6e312687e`.
+**Последний проверяемый кодовый commit:** `6447d34c10afa7a5e484a60ef9be02af352fe01e`; script `tools/real_model_gui_recording.ps1` blob SHA `99492931db2c740ba03c565af0a88ef0ca449eb1`.
+**Run #268:** `47077416255`, job `144152165666`, conclusion FAILURE. Steps 1–11 SUCCESS; step 12 packaged desktop GUI recording FAILURE; steps 13–14 uploaded evidence/report. Не перезапускать тот же сценарий без исправления.
+**Результат #268:** Q1–Q3 PASS; Q4 (книги) FAIL — ответ 5 вместо 4; Q5 (Герон) не отправился через GUI; Q6–Q29 не запускались. Четыре bridge invoke/completed. MP4 52.4167 сек неполный, не выдавать за полный экзамен.
+**Provider gate:** candidate Qwen3-1.7B прошёл 5/5 deterministic checks; server HTTP/API/auth/shutdown и LocalLlamaServerProvider E2E — SUCCESS. Это не полный экзамен качества.
+**Следующий шаг:** диагностировать focus/tab order в packaged WebView, надёжно фокусировать submit и подтверждать фокус до Enter; исправить расхождение run-details (90% vs код 84%); затем повторить полный экзамен №1 с неизменными expected. После него — A/B задача с книгами в чистом и контекстном диалоге, expected 4.
+**Ограничения:** экзамен №2 заблокирован; PR #3 не объединять; SQLite и voice UI/TTS/ASR отложены; PRIZORA, Android и ASUS не трогать.
 ---
 
 ## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
@@ -3042,3 +3042,16 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - Artifacts на момент проверки отсутствуют. Следовательно, первый экзамен Q1–Q29 ещё не стартовал; новый запуск не создавался, поскольку существующий #268 продолжает выполняться.
 - Следующее действие: продолжать существующий run; после успешного завершения шага 10 дождаться GUI recording (step 12), проверить реальную отправку Q1–Q29, invoke/completed, все ответы, transcript и MP4. Не считать подготовку завершённой только по PASS первых девяти шагов.
 - Первый экзамен остаётся единственным текущим тестовым этапом; ответ на задачу с книгами — 4, A/B проверка после основного экзамена. PR #3 не объединять.
+
+
+## Контрольная точка 0181 — 2026-12-03: run #268 завершился FAILURE; GUI-отправка не исправлена
+
+- Run #268: `47077416255`, job `144152165666`, code SHA `6447d34c10afa7a5e484a60ef9be02af352fe01e`; job завершён с conclusion `failure`.
+- Шаги 1–11 SUCCESS, включая сборку llama.cpp, проверку GGUF, candidate Qwen3-1.7B quality/resource smoke, HTTP/API/auth/shutdown и end-to-end `LocalLlamaServerProvider`. Шаг 12 `Run packaged desktop with real Qwen3 and record video` FAILURE; шаги 13–14 успешно загрузили диагностические артефакты и smoke report.
+- Candidate Qwen3-1.7B прошёл 5/5 детерминированных проверок в provider smoke; локальный сервер прошёл loopback, API-key rejection/authenticated response и shutdown. Это не заменяет полный экзамен качества. Baseline Qwen3-0.6B имел 1 провал из 5 (direction); кандидат 1.7B — 5/5.
+- GUI artifact `15706552365` (`IvanAI-Real-Qwen3-GUI-47077416255`, 651650 bytes) содержит MP4 682303 bytes / 52.4167 sec, screenshot, diagnostics и run-details. Smoke artifact `15706547441` (49653 bytes).
+- Подтверждённые GUI результаты: Q1 arithmetic PASS (42); Q2 project keyword PASS (СЕВЕР); Q3 conversation recall PASS (СЕВЕР); Q4 books FAIL — модель штатно ответила 5 вместо ожидаемого 4; Q5 geometry/Heron — GUI send не вызвал `IvanBridge.chat`; Q6–Q29 не запускались. Только 4 chat invoke и 4 successful completions.
+- MP4 неполный; пользователю не выдавать как полный экзамен. Последний кадр показывает focus outline вокруг attachment button, что согласуется с тем, что Tab×2 + Enter не активировал submit. Это указывает на проблему GUI focus/automation, а не на провал LocalLlamaServerProvider.
+- В `tools/real_model_gui_recording.ps1` SHA `99492931db2c740ba03c565af0a88ef0ca449eb1`: координатный клик всё ещё используется для фокусировки composer (55% ширины, 84% высоты окна), затем выполняется Tab×2 + Enter для submit. Текст run-details о 90% высоты расходится с кодом (84%) и должен быть исправлен в следующей правке. GUI-фикс Tab×2 не подтверждён.
+- Экзамен №1 остаётся INCOMPLETE. Следующее действие: диагностировать фактический keyboard focus/tab order в packaged WebView и сделать надёжную отправку с проверкой, что фокус находится на submit перед Enter; исправить неточный report; сохранить критерии всех 29 вопросов. После точечного исправления повторить первый экзамен целиком. Отдельный A/B тест задачи про книги (чистый диалог и с историей) остаётся обязательным после полного GUI-прогона; expected 4 не менять.
+- Экзамен №2 заблокирован. PR #3 остаётся OPEN/DRAFT/NOT MERGED. SQLite и voice UI/TTS/ASR не начинать; PRIZORA, Android и ASUS не трогать.
