@@ -476,6 +476,14 @@
     }
     conversation.appendChild(panel);
   }
+  // Keyboard submission is independent of the send button's screen position.
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      if (!sendButton?.disabled) form.requestSubmit(sendButton);
+    }
+  });
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (!historyReady || historyFailed) {
