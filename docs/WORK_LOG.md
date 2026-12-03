@@ -3526,3 +3526,9 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 
 - Визуальный просмотр `ivan-after-real-chat.png` показал, что Markdown в ответах не форматируется: `**bold**` и другие маркеры видны как буквальные символы. Источник — plain `textContent` в message bubble; это UI defect, не ошибка Qwen3.
 - После окончания активного Local Model Smoke #294 исправить безопасный markdown rendering (HTML escaping обязательно), добавить frontend regression tests для bold/italic/code/lists/line breaks и XSS. Не менять `ui/**` до завершения #294, поскольку это отменит текущий concurrency run.
+
+
+### 2026-12-04 — Ручная оценка #293
+
+- Добавлен `docs/EXAM_293_MANUAL_REVIEW.md`: разбор Q1–Q31, причины и дальнейшие действия. Ручной результат 18 PASS / 3 PARTIAL / 9 FAIL / 1 CRITICAL FAIL. Автоматический счётчик 26/31 признан завышенным.
+- Критический дефект Q28 — небезопасный совет при запахе дыма. Q17 — противоречивое сравнение, ложный PASS валидатора. Не снижать критерии.
