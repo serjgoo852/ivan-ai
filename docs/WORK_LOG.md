@@ -25,8 +25,9 @@
 - Updated `tools/real_model_gui_recording.ps1` to load the fixture and submit through Ctrl+Enter. The fixture is checked for 31 entries and Q31 books criterion 4 before running.
 - Commits: UI `b09b91381353d8284edfd178d9c6f93679d55825`; frontend keyboard test `197b621f1148b278e8e016ffc943e94aff86a8a9`; fixture `d8a5842699ca0d35c485956eaab7dd1316e9ec6c`; recorder `7a25643412813f084c664d1727619eefece4995a`; fixture assertion and corrected syllable criterion `30f9a2b735c5a49939f3ea19062bcf0d3ab009aa` / `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
 - The previous 29-question array remains in the PowerShell source as legacy text but is superseded at runtime by the checked-in 31-question JSON fixture. Q31 is explicitly validated as books task with expected answer 4.
-- CI run `47098963494`, job `144227373580`, tested SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`: IN_PROGRESS at last poll. Steps 1–3 SUCCESS, step 4 llama.cpp build IN_PROGRESS, steps 5–14 PENDING. No GUI results yet; do not report Stage 2 as passed.
-- Stage status: Stage 1 code/fixture prepared and committed; Stage 2 CI verification pending/in progress; Stage 3 full 31-turn real-Qwen3 GUI exam pending.
+- CI run `47098963494`, job `144227373580`, tested SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`: IN_PROGRESS at last poll. Steps 1–7 SUCCESS; step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; steps 9–14 PENDING. No artifacts or GUI results yet; do not report Stage 2 as passed.
+- Stage status: Stage 1 code/fixture prepared and committed; Stage 2 CI verification IN PROGRESS at provider E2E step 8; Stage 3 full 31-turn real-Qwen3 GUI exam PENDING.
+- PR #3 is OPEN/DRAFT/NOT MERGED. PR head immediately before this paired documentation sync: `00c1ad590871116b28e9dc5d44ab3e10f7032acb`; this documentation-only sync will advance the branch without changing tested code SHA.
 
 ---
 
