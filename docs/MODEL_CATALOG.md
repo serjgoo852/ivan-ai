@@ -59,3 +59,15 @@ Both model source URLs are pinned to immutable Hugging Face revisions, not the m
 - Qwen3-1.7B: `daeb8e2d528a760970442092f6bf1e55c3b659eb`
 
 This makes the manifest's URL, expected byte count, and SHA-256 a single immutable file identity. A future model update must be a reviewed manifest change with new metadata and tests.
+
+
+## Qwen3-4B Q4_K_M — exploratory candidate (not approved)
+
+- Source: [ggml-org/Qwen3-4B-GGUF](https://huggingface.co/ggml-org/Qwen3-4B-GGUF)
+- Immutable revision: `2f3b082b1356a6123f7ed71e65aea340da25d53c`
+- File: `Qwen3-4B-Q4_K_M.gguf`
+- Size: 2,497,280,640 bytes (about 2.50 GB)
+- SHA-256: `ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328`
+- License: Apache-2.0
+- Evidence source: [immutable file record and checksum](https://huggingface.co/ggml-org/Qwen3-4B-GGUF/blob/2f3b082b1356a6123f7ed71e65aea340da25d53c/Qwen3-4B-Q4_K_M.gguf)
+- Status: candidate for CI-only comparative quality/resource testing. Not in `model_manifest.py`, not approved for user download, not measured on ASUS X751SA. Do not infer target-device compatibility from model size or cloud runner metrics.
