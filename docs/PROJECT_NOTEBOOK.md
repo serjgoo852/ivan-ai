@@ -18,14 +18,15 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0184 — подготовлен 31-вопросный экзамен третьего класса и добавлена отправка Ctrl+Enter без экранных координат.
-**Текущий этап:** Stage 1 CODE CHANGES COMMITTED; Stage 2 CI verification IN_PROGRESS; Stage 3 full 31-question GUI exam PENDING.
-**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Последний проверенный code SHA под CI `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`; актуальный PR HEAD перед текущей синхронизацией журналов `bcd0b4e362518acbd29e0311340827ebf55c6e42`.
-**Кодовые изменения:** UI Ctrl+Enter `b09b91381353d8284edfd178d9c6f93679d55825`; frontend contract test `197b621f1148b278e8e016ffc943e94aff86a8a9`; fixture `tests/fixtures/grade3_exam_31.json` `30f9a2b735c5a49939f3ea19062bcf0d3ab009aa`; GUI recorder reads 31-item fixture and sends Ctrl+Enter `7a25643412813f084c664d1727619eefece4995a`; fixture contract test `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
-**CI:** Local Model Smoke run #278 `47098963494`, job `144227373580`, tested SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`, status IN_PROGRESS. Steps 1–7 SUCCESS; step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; steps 9–14 PENDING. Artifacts absent; GUI exam has not started. PR HEAD `b432d6781032c5bf5ef1d4c73220f3dd7167dfef` is docs-only beyond tested code SHA; no checks/statuses reported for this PR head.
-**Exam fixture:** exactly 31 distinct prompts: 30 grade-three curriculum questions + Q31 books regression. Q31 expected answer remains 4. The exam is not yet executed. The previous #272 books answer 5 remains a recorded model FAIL; the GUI send failure remains a separate technical defect.
-**Next:** wait for existing run `47098963494` without launching a duplicate. If provider step 8 passes, follow steps 9–14 and verify packaged GUI Ctrl+Enter reaches `IvanBridge.chat` for all 31 questions; inspect transcript, invoke/completion counts, answers and complete MP4. Do not treat old-SHA Basic/Windows/package/GUI runs as current-head gates. If keyboard submission fails, stop and diagnose before another run.
-**Rules:** PR #3 not merged; do not start exam #2; SQLite/voice work remains deferred; PRIZORA, Android and ASUS untouched.
+**Последняя завершённая контрольная точка:** 0184 — подготовлен 31-вопросный экзамен третьего класса и добавлена первоначальная отправка Ctrl+Enter.
+**Текущий этап:** Stage 1 исправление клавиатурной отправки и удаление координат из GUI-рекордера — код закоммичен; Stage 2 CI verification — PENDING; Stage 3 полный 31-вопросный GUI-экзамен — PENDING.
+**Ветка / PR:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. Кодовые коммиты исправления: UI `8f1bb6af831bee1b0880a431591a94a81d04697a`; frontend contract test `9f359033a60c3179138c26ee77b182e5ae055756`; GUI recorder `bc14b1a13ee218d921211e66a45753778d0ad034`. Последний docs HEAD будет указан в Work Log после синхронизации.
+**Исправление:** Enter отправляет форму; Shift+Enter оставляет перенос строки; IME composition не перехватывается. Поле сообщения получает фокус при старте приложения. GUI-рекордер использует clipboard + Enter и больше не вызывает SetCursorPos/mouse_event для ввода или отправки.
+**Регрессии:** frontend contract tests проверяют Enter, Shift+Enter, IME, initial focus и отсутствие координатных кликов в recorder. Код ещё не объявляется проверенным до CI.
+**Local Model Smoke #279:** run `47104283766`, job `144245811020`. Последняя live-проверка: шаги 1–9 SUCCESS; шаг 10 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; шаги 11–14 PENDING. Этот запуск относится к предыдущему коду и не доказывает исправление Enter. Не запускать дубликат.
+**Экзамен:** `tests/fixtures/grade3_exam_31.json` содержит ровно 31 вопрос; Q31 books expected answer остаётся 4. Первый полный экзамен ещё не завершён. Предыдущий ответ модели 5 на задачу с книгами остаётся отдельным model FAIL; GUI submit failure классифицируется отдельно как техническая ошибка. Экзамен №2 не начинать.
+**Следующий шаг:** проверить завершение старого #279; затем дождаться/проверить CI на новых коммитах и убедиться, что GUI recorder проходит несколько сообщений и каждый Enter увеличивает `IvanBridge.chat invoked`. Только после прохождения этих проверок запускать полный экзамен 31/31, проверить transcript, все ответы и полное отдельное MP4.
+**Ограничения:** не объединять PR #3; SQLite и voice UI/TTS/ASR отложены; PRIZORA, Android и ASUS не трогать.
 ---
 
 
