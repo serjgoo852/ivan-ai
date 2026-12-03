@@ -133,7 +133,7 @@ public static class IvanRealModelWindow {
 
   $rect = New-Object IvanRealModelWindow+RECT
   if (-not [IvanRealModelWindow]::GetWindowRect($window, [ref]$rect)) { throw "Could not read Ivan AI window bounds." }
-  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); composer focus click uses window-relative x=55%, y=84%; submit uses Tab x2 + Enter."
+  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); composer focus click uses window-relative x=55%, y=84%; submit uses Tab x3 + Enter."
   $x = [int](($rect.Right - $rect.Left) * 0.55)
   $y = [int](($rect.Bottom - $rect.Top) * 0.84)
   [void][IvanRealModelWindow]::SetCursorPos($rect.Left + $x, $rect.Top + $y)
@@ -329,6 +329,12 @@ public static class IvanRealModelWindow {
     if ($testName -eq "Geometry — Heron formula") {
       Save-ScreenEvidence "q5-after-tab2.png"
       Write-Report "Captured Q5 focus after second Tab."
+    }
+    [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
+    Start-Sleep -Milliseconds 300
+    if ($testName -eq "Geometry — Heron formula") {
+      Save-ScreenEvidence "q5-after-tab3.png"
+      Write-Report "Captured Q5 focus after third Tab."
     }
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
   }
