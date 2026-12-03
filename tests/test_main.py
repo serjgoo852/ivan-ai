@@ -1,4 +1,5 @@
 """Desktop host provider selection and shutdown lifecycle tests."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -262,6 +263,52 @@ class DesktopLifecycleTests(unittest.TestCase):
                     main_module._language_instruction_for_message(message),
                     expected,
                 )
+
+    def test_cyrillic_language_detection_does_not_misclassify_russian_prompts(self):
+        russian_prompts = (
+            "Раздели слово «берёза» на слоги.",
+            "Карандаши разложили в 6 рядов по 8 штук. Сколько всего карандашей?",
+            "Какая часть растения впитывает воду из почвы?",
+        )
+        for message in russian_prompts:
+            with self.subTest(message=message):
+                self.assertEqual(main_module._detect_language_code(message), "ru")
+
+        self.assertEqual(
+            main_module._detect_language_code("Їжак їсть яблуко, у нього є ґудзик."),
+            "uk",
+        )
+        self.assertEqual(
+            main_module._detect_language_code("Ѓорѓи ќе оди во Скопје."),
+            "mk",
+        )
+        self.assertEqual(
+            main_module._detect_language_code("Ђорђе ће доћи сутра."),
+            "sr",
+        )
+
+    def test_ci_diagnostics_preserve_the_complete_multiline_model_answer(self):
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            diagnostics = Path(folder) / "ivan-diagnostics.txt"
+            answer = "Первая строка.\\nВторая строка: правильный ответ."
+            provider = Mock()
+            provider.complete.return_value = answer
+            bridge = main_module.IvanBridge(chat_provider=provider)
+            with patch.dict(main_module.os.environ, {
+                main_module.DIAGNOSTICS_ENV: str(diagnostics),
+                "IVAN_AI_CI_VERBOSE_DIAGNOSTICS": "1",
+            }):
+                result = bridge.chat([{"role": "user", "content": "Ответь по-русски."}])
+
+            self.assertTrue(result["ok"])
+            records = [
+                line for line in diagnostics.read_text(encoding="utf-8").splitlines()
+                if line.startswith("IvanBridge.chat CI answer JSON: ")
+            ]
+            self.assertEqual(len(records), 1)
+            encoded = records[0].split(": ", 1)[1]
+            self.assertEqual(json.loads(encoded), answer)
 
     def test_language_instruction_detects_multiple_writing_systems_and_latin_languages(self):
         cases = (
