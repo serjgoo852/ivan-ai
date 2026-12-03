@@ -2730,3 +2730,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - CI for the new head 9e9ff01b717f4807f33a0d52bac12d3da335909b was queued/pending at log time (Basic Checks, Windows Checks, Windows Package, Windows GUI Recording, Local Model Smoke). No pass is claimed until each relevant run completes and artifacts are reviewed.
 - PR #3 remains Draft/open/unmerged. SQLite remains disabled. No UI/TTS/ASR, PRIZORA, Android or ASUS changes.
 - Next: inspect all current-head CI results and Local Model Smoke/Package artifacts; continue the cleanup/rollback audit before UI or voice work.
+
+
+## 2026-12-03 — Checkpoint 0160: minimum RAM requirement
+
+- Recorded the user's decision to specify at least 8 GB RAM in Ivan Windows installation requirements.
+- The user's manual Aida experiment on a 4 GB laptop showed severe contention/stuttering with Windows, Firefox and a local model running concurrently. This is a practical warning signal, not a benchmark of Ivan Windows itself.
+- Updated PROJECT_SPEC §11.1: 8 GB is the minimum stated requirement; below that, installer should warn and leave continuation to the user. Model selection must still use available RAM and the full hardware/runtime profile; 8 GB does not guarantee a fixed speed.
+- No installer/hardware-detection code changed yet. No 16/32 GB performance guarantees were added.
+- Documentation-only commits; CI intentionally skipped. PR #3 remains Draft/open/unmerged. SQLite remains disabled; no UI/TTS/ASR, PRIZORA, Android or ASUS changes.
