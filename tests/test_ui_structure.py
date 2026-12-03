@@ -42,6 +42,18 @@ class InterfaceStructureTests(unittest.TestCase):
         self.assertIn('aria-label="Прикрепить файл"', html)
         self.assertIn("Загрузка файлов пока не подключена", html)
 
+    def test_ui_uses_clean_light_theme_and_sequential_messages(self):
+        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('content="light"', html)
+        self.assertIn("background:#fff", css)
+        self.assertIn("color:#111", css)
+        self.assertIn(".message-row.assistant-row", css)
+        self.assertIn('content:"Вы"', css)
+        self.assertIn('content:"Иван"', css)
+        self.assertIn("flex-direction:column", css)
+        self.assertIn(".message-bubble,.assistant-row .message-bubble", css)
+
     def test_ui_is_local_and_does_not_load_remote_assets(self):
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("https://", html)

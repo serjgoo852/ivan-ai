@@ -49,3 +49,47 @@
 @media(max-width:700px){.settings-panel{padding:16px}}
 
 .send-button:focus-visible{outline:2px solid #d2b579;outline-offset:2px}
+
+
+/* Approved clean light interface: white canvas, black text, single chronological stream. */
+:root{color:#111;background:#fff;color-scheme:light}
+body,.app-shell,.sidebar,.main-panel{background:#fff;color:#111}
+.sidebar{border-right:0}
+.brand-mark,.welcome-mark{background:transparent;color:#111;box-shadow:none;border-radius:0}
+.brand-mark{font-size:23px}
+.brand strong,.top-title,.welcome h1,.feature-panel h1,.hardware-card h2,.model-details strong{color:#111}
+.brand span,.nav-caption,.offline-indicator,.top-title,.status-pill,.composer-hint,.welcome p,.feature-panel p,.model-details span,.model-status,.hardware-card p{color:#333}
+.new-chat,.nav-item,.history-open,.history-delete{background:transparent;color:#111;border:0;border-radius:0}
+.new-chat:hover,.nav-item:hover,.history-delete:hover,.history-row.selected{background:transparent;color:#111}
+.nav-item.active,.history-row.selected .history-open{background:transparent;color:#111;font-weight:600}
+.nav-item span{color:#111}
+.topbar{border:0}
+.status-pill{border:0;border-radius:0;padding:0;color:#111}
+.status-pill i,.offline-indicator i{background:#555}
+.conversation{padding:32px 24px}
+.welcome-mark{width:auto;height:auto;margin:0 auto 18px;font-size:34px}
+.welcome h1{font-size:28px}
+.starter-note{border:0;border-radius:0;background:transparent;color:#222;padding:0;box-shadow:none}
+.spark{color:#111}
+.composer{width:min(780px,calc(100% - 48px))}
+.composer-box{border:0;border-radius:0;background:#fff;box-shadow:none;padding:8px 0}
+.composer textarea{color:#111}
+.composer textarea::placeholder{color:#555}
+.icon-button,.send-button{background:transparent;color:#111;border:0;border-radius:0}
+.attachment-button{background:transparent;color:#111}
+.attachment-button:hover{background:transparent;color:#111}
+.send-button{font-size:22px}
+.message-row,.message-row.assistant-row{width:min(780px,100%);margin:0 auto 22px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex:0 0 auto}
+.message-bubble,.assistant-row .message-bubble{display:block;width:100%;max-width:100%;padding:0;border:0;border-radius:0;background:transparent;color:#111;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.message-row::before{display:block;margin:0 0 3px;color:#111;font-size:12px;font-weight:600}
+.message-row:not(.assistant-row)::before{content:"Вы"}
+.message-row.assistant-row::before{content:"Иван"}
+.chat-history{gap:0}
+.history-row{border-radius:0}
+.feature-panel,.hardware-card,.model-row{border:0;border-radius:0;background:transparent;box-shadow:none}
+.feature-panel{padding:22px 0}
+.hardware-card{padding:12px 0}
+.model-row{padding:10px 0;border-bottom:1px solid #e5e5e5}
+.model-actions button,.model-status button,.locale-select{background:#fff;color:#111;border:1px solid #aaa;border-radius:2px}
+.setting-row{color:#111}
+@media(max-width:700px){.sidebar{border:0}.conversation{padding:24px 16px}.message-row,.message-row.assistant-row{width:100%}.composer{width:calc(100% - 28px)}}
