@@ -345,3 +345,11 @@
 - Пользователю важно тестировать 4B отдельно, без baseline/comparison.
 - Внесены изменения в manifest, Local Model Smoke workflow, GUI recorder и provider smoke; добавлен regression test на единственный candidate. Коммиты: `8e144ef13ee6755a9f8c6826ef39e7f5b40dbd44`, `b51e75bce3210f435ebd533de7852dda23a443ac`, `120aa2865bc7b094ea2d55e29ecfed4f466f1539`, `361f0ade86e7e8c45f0311235716de9de211a772`, `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
 - CI для итогового HEAD пока не подтверждён; не считать модель проверенной до завершения фактического workflow.
+
+
+## 2026-12-04 — Запущена проверка единственной модели Qwen3-4B
+
+- После изменений manifest/workflow/recorder/provider smoke и теста manifest GitHub автоматически запустил Local Model Smoke #307: run `47155119672`, job `144426916602`, code SHA `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
+- Последняя проверка: шаги 1–3 SUCCESS; сборка llama.cpp (шаг 4) IN_PROGRESS; загрузка и hash Qwen3-4B, GGUF metadata, инференс, provider и GUI ожидают.
+- PR #3 проверен: OPEN / DRAFT / NOT MERGED.
+- Не объявлять тест успешным и не запускать дубликат, пока #307 активен.
