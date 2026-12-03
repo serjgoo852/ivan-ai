@@ -3635,3 +3635,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - CI для нового HEAD пока не подтверждён: combined status пуст, commit workflow-runs endpoint не вернул записи на момент проверки. Не считать тесты пройденными; дождаться/найти фактические GitHub Actions runs и проверить job logs. После unit/Basic Checks выполнить реальный Local Model Smoke, проверить captured HTTP payload/token count и исходную длинную историю. Не запускать GUI/школьный экзамен до provider PASS.
 - Следующая точка: получить CI run IDs на HEAD a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e; при PASS unit tests — проверить provider smoke (актуальный номер run) и подтвердить, что Kazan + July 18 сохраняются, а бюджет 30,000 и кодовое слово не теряются. При повторном mismatch изучить transcript/token counts и провести изолирующие A/B, не ослабляя критерии.
 - Не затрагивались PRIZORA, Android и ASUS. Qwen3-4B остаётся единственной тестовой моделью по последнему прямому указанию; 0.6B/1.7B не возвращать. Класс 3 NOT PASSED.
+
+
+## 2026-12-04 — Local Model Smoke #309: проверка изменения pruning запущена
+
+- Code commit `8cb91c7ba43abf20f49fd977f74ce74e57984f7e` запустил run #308 (`47216572894`), который был CANCELLED последующим push с тестами. Это не результат проверки.
+- Итоговый code+test SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e` запустил Local Model Smoke #309 (`47216579552`), job `144647569168`, workflow `Ivan AI local model smoke test`. На последней проверке setup/checkout/build-tools — SUCCESS; llama.cpp CPU build (step 4) — IN_PROGRESS; model download/hash и последующие проверки — PENDING.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED. Текущий docs HEAD будет продвинут отдельными docs-only commits; тестируемый code SHA остаётся `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`.
+- Не запускать повторный smoke параллельно. После завершения #309 проверить provider E2E, фактический HTTP payload/token count, artifact/transcript; GUI и экзамен разрешены только после provider PASS.
