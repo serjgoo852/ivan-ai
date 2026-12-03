@@ -22,7 +22,7 @@
 - `ui/app.js`: Enter вызывает штатный `form.requestSubmit(sendButton)`; Shift+Enter сохраняет стандартный перенос строки; IME composition не прерывается. Поле ввода получает начальный фокус после инициализации истории. Обработчик submit и блокировка параллельных запросов не менялись. Commit `8f1bb6af831bee1b0880a431591a94a81d04697a`.
 - `tools/real_model_gui_recording.ps1`: удалены координатные `SetCursorPos`/`mouse_event` при фокусировке и отправке; recorder вставляет clipboard и нажимает Enter. Commit `bc14b1a13ee218d921211e66a45753778d0ad034`.
 - `tests/test_frontend_contract.py`: добавлены проверки Enter/Shift+Enter/IME/initial focus и запрет координатного ввода/отправки. Commit `9f359033a60c3179138c26ee77b182e5ae055756`.
-- Local Model Smoke #279 (`47104283766`, job `144245811020`) отдельно выполняется на предыдущем SHA: шаги 1–9 SUCCESS, шаг 10 IN_PROGRESS, 11–14 PENDING. Не приписывать его результат новому коду.
+- Local Model Smoke #279 (`47104283766`, job `144245811020`) завершился с CANCELLED на шаге 10 после SUCCESS шагов 1–9; шаги 11–12 SKIPPED, шаги загрузки отчётов SUCCESS. Запуск INCOMPLETE; он не проверил GUI submit и не содержит экзамена. Не приписывать его результат новому коду.
 - Код закоммичен; тесты на новом коде ещё не запускались/не завершены. Stage 1 COMMITTED; Stage 2 CI PENDING; полный экзамен 31 вопрос PENDING.
 
 ## 2026-12-03 — Checkpoint 0184: 31-question grade-three exam and position-independent GUI submission
