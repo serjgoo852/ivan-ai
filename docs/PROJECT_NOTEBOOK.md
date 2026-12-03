@@ -3290,3 +3290,9 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - Новое исследование для следующего сравнения: Qwen3-4B Q4_K_M от ggml-org, размер 2,497,280,640 bytes, SHA-256 `ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328`, immutable HF revision `2f3b082b1356a6123f7ed71e65aea340da25d53c`, Apache-2.0. Только CI test candidate; не добавлять в app manifest и не предлагать пользователю до сравнительных тестов качества/ресурсов.
 - Мультиязычная программа: целевой объём — 10 языков и разные региональные/разговорные варианты. Предварительный набор для исследовательских тестов: RU, EN, DE, FR, ES, IT, PT, PL, UK, AR. Это рабочая матрица, а не подтверждённый пользователем окончательный перечень. Отдельно различать язык ответа и язык UI: текущий UI locale allowlist пока RU/EN; пользовательское требование не следует считать выполненным только за счёт автоопределения языка ответа.
 - Не менять production prompt и не менять правильные ответы. Сначала получить результат #294, затем расширить мультиязычные unit tests и отдельный real-model suite.
+
+
+### GUI observation — formatting regression visible in #293
+
+- Просмотр реального скриншота `ivan-after-real-chat.png` из GUI artifact #293 показал, что assistant messages выводятся через `textContent`: markdown маркеры остаются видимыми пользователю (`**32**`, `**открыть окно**`, списки/формулы). Это отдельный UI rendering defect, не дефект модели и не валидатора.
+- Следующая UI-задача после завершения #294: добавить безопасный markdown renderer для assistant replies (с обязательным HTML escaping до преобразований), минимум bold/italic/inline code/списки/переносы; math delimiters показывать без мусорных `$`/ `$$` либо рендерить в читаемый plain math. User input продолжать отображать как plain text. Добавить frontend tests на XSS payloads и markdown cases. Не менять UI в момент активного #294, чтобы не отменить его concurrency run.
