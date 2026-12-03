@@ -300,10 +300,13 @@ public static class IvanRealModelWindow {
     [System.Windows.Forms.SendKeys]::SendWait("^a")
     [System.Windows.Forms.SendKeys]::SendWait("^v")
     Start-Sleep -Milliseconds 250
-    [void][IvanRealModelWindow]::SetCursorPos($rect.Left + [int](($rect.Right - $rect.Left) * 0.95), $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.90))
-    [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 120
-    [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    # The composer grows vertically for long prompts, so a fixed send-button
+    # coordinate can miss after several turns. Use the stable keyboard tab order:
+    # textarea -> attachment button -> submit button, then activate the submit.
+    [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
+    [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
+    Start-Sleep -Milliseconds 150
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
   }
 
   $completedCount = 0
