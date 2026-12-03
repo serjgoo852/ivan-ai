@@ -2709,3 +2709,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Updated in-place update requirements: signed/integrity-checked updates from official project domain, preserve chats/memory/settings/projects, rollback on failure; installed versions remain offline-capable.
 - Open items remain deliberately unresolved: trial clock semantics and clock tampering, precise free-plugin catalogue, exact paid tiers/prices, supported Windows action matrix, official endpoints, offline revocation/grace policy, feasibility/licensing/size of bundling all models and runtimes.
 - Documentation-only update. No application source, tests, CI, PR state, PRIZORA, Android or ASUS changes.
+
+
+## 2026-12-03 — Future roadmap: voice-controlled smart-home integrations (checkpoint 0158)
+
+- Recorded the user's future idea: after the core Ivan Windows product is complete and stable, explore natural-language voice control of compatible home devices (initial examples: lights and TV), later expanding device and sensor scenarios.
+- Added a future-only section to PROJECT_SPEC. Principles: modular adapters/local hub rather than a single-vendor lock-in; prefer LAN/local control and avoid cloud voice/telemetry unless explicitly enabled; explicit device authorization and action log; extra safeguards/confirmation for sensitive or hazardous devices; report success only after verifying device state.
+- Device list, protocol/platform, hardware requirements and compatibility remain unselected pending research. This is not a current implementation commitment and must not displace current core Windows work.
+- Documentation-only change. No source, tests, CI, PR, PRIZORA, Android or ASUS changes.
