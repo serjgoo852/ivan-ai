@@ -2283,3 +2283,5 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Вопрос про книги и ожидаемый ответ 4 не менялись: ответ 5 — реальный FAIL модели, его нельзя скрывать ослаблением проверки или подсказкой в prompt. Повторный экзамен покажет, воспроизводится ли ошибка.
 - Изменён файл `tools/real_model_gui_recording.ps1`; commit `a145d4486d810d5b5fc0bea077e072d43dddbb90` на `integration/pr1-plus-ci-diagnostics`.
 - Автоматически создан повторный run #266, ID `47068988429`, URL https://github.com/serjgoo852/ivan-ai/actions/runs/47068988429, commit `a145d4486d810d5b5fc0bea077e072d43dddbb90`; при записи статуса `queued`. Не считать повторный экзамен завершённым, пока не проверены все 29 ответов и MP4.
+
+- Обновление статуса повторного запуска: run #266 (`47068988429`) перешёл из `queued` в `in_progress`; job `144123241949` стартовал, пока выполняется сборка llama.cpp CPU CLI/server. GUI 29-turn шаг ещё pending; фактические повторные ответы пока не получены.
