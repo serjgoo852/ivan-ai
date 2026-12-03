@@ -54,6 +54,14 @@ class InterfaceStructureTests(unittest.TestCase):
         self.assertIn("flex-direction:column", css)
         self.assertIn(".message-bubble,.assistant-row .message-bubble", css)
 
+    def test_settings_and_conversation_spacing_are_comfortable(self):
+        css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn(".settings-panel{padding:28px 30px}", css)
+        self.assertIn(".message-row:not(.assistant-row){margin-bottom:4px}", css)
+        self.assertIn(".message-row.assistant-row{margin-bottom:16px}", css)
+        self.assertIn(".message-row::before{margin-bottom:2px}", css)
+        self.assertIn("@media(max-width:700px){.settings-panel{padding:18px}}", css)
+
     def test_ui_is_local_and_does_not_load_remote_assets(self):
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("https://", html)
