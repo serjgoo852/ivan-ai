@@ -728,7 +728,8 @@ class IvanBridge:
                 })
             answer = self.chat_provider.complete(prepared_messages)
             expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()
-            if expected_answer:
+            verbose_ci = os.environ.get("IVAN_AI_CI_VERBOSE_DIAGNOSTICS", "").strip() == "1"
+            if expected_answer or verbose_ci:
                 system_texts = [
                     str(item.get("content", ""))
                     for item in prepared_messages
@@ -757,10 +758,11 @@ class IvanBridge:
                     + str(getattr(local_chat_provider, "_temperature", "<unknown>"))
                 )
                 _write_diagnostic("IvanBridge.chat CI answer: " + str(answer))
-                if expected_answer.casefold() in str(answer).casefold():
-                    _write_diagnostic("IvanBridge.chat CI expected-answer assertion passed.")
-                else:
-                    _write_diagnostic("IvanBridge.chat CI expected-answer assertion failed.")
+                if expected_answer:
+                    if expected_answer.casefold() in str(answer).casefold():
+                        _write_diagnostic("IvanBridge.chat CI expected-answer assertion passed.")
+                    else:
+                        _write_diagnostic("IvanBridge.chat CI expected-answer assertion failed.")
             _write_diagnostic("IvanBridge.chat completed successfully.")
             return {"ok": True, "answer": answer}
         except ChatProviderError as exc:
