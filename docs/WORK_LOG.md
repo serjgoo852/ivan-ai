@@ -3603,3 +3603,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Added `tests/test_model_manifest.py` to assert that 4B is the only candidate and that filename, expected size, SHA-256 and license remain pinned. Commit `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
 - Code changes are committed, but no CI result is yet verified for the final branch HEAD. Model download/hash, GGUF metadata, inference, memory/latency, provider E2E and full GUI exam remain PENDING. Do not mark the model qualified based on manifest configuration alone.
 - Next: verify the GitHub Actions run on the final code+docs HEAD, inspect the model integrity and metadata gates, then inference/resource and provider/GUI artifacts. Only after smoke and evaluator self-tests pass should the full 31-question exam run. Physical ASUS testing remains separate and has not been performed.
+
+
+## 2026-12-04 — Poll Local Model Smoke #307 after 4B-only changes
+
+- Run `47155119672`, job `144426916602`, workflow `Ivan AI local model smoke test`, tested code SHA `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
+- Latest observed state: IN_PROGRESS. Steps 1–3 (job setup, checkout, build tools) SUCCESS; step 4 (llama.cpp CPU CLI/server build) IN_PROGRESS. Download/hash step for sole Qwen3-4B and all subsequent metadata/inference/server/provider/GUI/artifact steps PENDING.
+- No inference result or model quality conclusion is available yet. Do not start a duplicate while this run is active.
+- PR #3 checked: OPEN, DRAFT, NOT MERGED.
+- Run URL: https://github.com/serjgoo852/ivan-ai/actions/runs/47155119672
