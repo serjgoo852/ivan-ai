@@ -185,6 +185,21 @@ class ModelAssetDownloadTests(unittest.TestCase):
         self.assertFalse((self.root / ".downloads" / (self.spec.filename + ".part")).exists())
         self.assertTrue(response.closed, "HTTP response must close after successful download")
 
+    def test_status_attribute_does_not_require_getcode_method(self):
+        class StatusOnlyResponse(FakeDownloadResponse):
+            def getcode(self):
+                raise AssertionError("getcode must not be evaluated when status is present")
+
+        response = StatusOnlyResponse(
+            self.payload,
+            headers={"Content-Length": str(len(self.payload))},
+        )
+        result = download_model_asset(
+            self.spec, self.root, opener=FakeOpener(response), reserve_bytes=0
+        )
+        self.assertEqual(result.read_bytes(), self.payload)
+        self.assertTrue(response.closed)
+
     def test_download_resumes_partial_file_with_http_range(self):
         downloads = self.root / ".downloads"
         downloads.mkdir()
