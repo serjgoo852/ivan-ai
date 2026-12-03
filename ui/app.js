@@ -476,12 +476,11 @@
     }
     conversation.appendChild(panel);
   }
-  // Keyboard submission is independent of the send button's screen position.
+  // Enter submits; Shift+Enter inserts a newline. Ignore IME composition keystrokes.
   input.addEventListener("keydown", event => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      if (!sendButton?.disabled) form.requestSubmit(sendButton);
-    }
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    if (!sendButton?.disabled) form.requestSubmit(sendButton);
   });
 
   form.addEventListener("submit", async event => {
@@ -539,4 +538,6 @@
   } else {
     initializeLegacyHistory();
   }
+  // Give the first message field focus so keyboard-only interaction works immediately.
+  input.focus();
 })();
