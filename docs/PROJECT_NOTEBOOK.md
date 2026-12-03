@@ -2873,3 +2873,17 @@ Next: continue the remaining core chat/history/navigation user-scenario audit ag
 - Дождаться завершения уже запущенных Windows Checks и Windows Package; затем проверить GUI Recording и связанные артефакты.
 - Продолжить тестовый аудит failure paths `LocalLlamaServerProvider` и cleanup; проверять конкретные граничные сценарии по исходникам и тестам. Только воспроизводимый пробел оправдывает изменение тестов/кода.
 - Не менять production sampling, prompts, limits или provider без доказательств. SQLite и voice UI/TTS/ASR отложены. PR #3 не объединять; PRIZORA, Android и ASUS не трогать.
+
+## Контрольная точка 0175 — 2026-12-03: уточнение CI после проверки job logs
+
+- Повторно проверены jobs для предыдущего PR HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`.
+- Windows Checks run `47052130767`, job `144066429402` завершился SUCCESS.
+- Windows Package run `47052130697`, job `144066424089` завершился CANCELLED. В логе сборки нет показанной ошибки компилятора перед остановкой; последняя существенная запись — `The operation was canceled`. Поэтому это отменённая проверка, а не доказанный дефект сборки и не успех.
+- GUI Recording run `47052130823`, job `144066432823` остаётся IN PROGRESS на момент просмотра логов. В уже завершённой части пройдены 254 теста, 1 skipped, итог `OK`; финальная запись/артефакт GUI recording ещё не подтверждены.
+- Basic Checks run `47052130920`, job `144066432823` — SUCCESS (ID job сверять по соответствующему Basic run; не путать с GUI job).
+- Эти CI runs относятся к предыдущему docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`, а не к текущему journal HEAD. Не запускать дубликаты и не трактовать CANCELLED/PENDING как SUCCESS.
+
+### Следующий шаг
+- Дождаться завершения GUI Recording `47052130823` и проверить результат/артефакты.
+- Для package cancellation установить, был ли run отменён GitHub при замене/обновлении commit или внешним событием; при необходимости запустить только после сверки актуального HEAD и без параллельного дубля.
+- Продолжить статический/тестовый аудит provider failure paths. Production code не менять без воспроизводимого дефекта.
