@@ -22,7 +22,7 @@ jobs:
   local-inference:
     name: Windows x64 CPU local inference
     runs-on: windows-2022
-    timeout-minutes: 55
+    timeout-minutes: 150
     steps:
       - name: Checkout Ivan AI
         uses: actions/checkout@v4

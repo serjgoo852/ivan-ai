@@ -6,8 +6,10 @@ these adapters; users never install or launch providers separately.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
+from .data_paths import reject_reparse_point
 from .speech_capabilities import SpeechEngineCapabilities
 
 
@@ -79,13 +81,27 @@ class OpenAICompatibleChatProvider:
     Secrets are never written to project files or returned to the UI.
     """
 
-    def __init__(self, environ=None, timeout: float = 45.0, temperature: float = 0.7):
+    def __init__(
+        self,
+        environ=None,
+        timeout: float = 45.0,
+        temperature: float = 0.7,
+        context_size: int | None = None,
+        max_output_tokens: int = 512,
+    ):
         import os
         self._environ = os.environ if environ is None else environ
         self._timeout = timeout
         self._temperature = float(temperature)
+        self._context_size = context_size
+        self._max_output_tokens = int(max_output_tokens)
         if not 0.0 <= self._temperature <= 2.0:
             raise ValueError("temperature must be between 0.0 and 2.0")
+        if context_size is not None:
+            if context_size < 512 or context_size > 40960:
+                raise ValueError("context_size must be between 512 and 40960")
+            if self._max_output_tokens < 1 or self._max_output_tokens >= context_size:
+                raise ValueError("max_output_tokens must be positive and smaller than context_size")
 
     def configuration(self) -> dict[str, object]:
         base_url = self._environ.get("IVAN_AI_BASE_URL", "").strip().rstrip("/")
@@ -108,26 +124,167 @@ class OpenAICompatibleChatProvider:
             raise ChatProviderError(
                 "ИИ ещё не настроен. Нужны адрес совместимого сервера и название модели."
             )
-        clean_messages = []
-        for item in messages[-24:]:
+        normalized_messages = []
+        for item in messages:
             role = item.get("role")
             content = item.get("content")
             if role not in ("system", "user", "assistant") or not isinstance(content, str):
                 continue
-            clean_messages.append({"role": role, "content": content[:12000]})
-        if not clean_messages or clean_messages[-1]["role"] != "user":
+            if self._context_size is not None and len(content) > 12000:
+                raise ChatProviderError(
+                    "Сообщение превышает безопасный предел 12 000 символов. "
+                    "Оно не было обрезано; сократите его и повторите запрос."
+                )
+            normalized_messages.append({
+                "role": role,
+                "content": content if self._context_size is not None else content[:12000],
+            })
+
+        system_messages = [
+            item for item in normalized_messages if item["role"] == "system"
+        ]
+        conversation_messages = [
+            item for item in normalized_messages if item["role"] != "system"
+        ]
+        user_positions = [
+            index for index, item in enumerate(conversation_messages)
+            if item["role"] == "user"
+        ]
+        if not user_positions or not conversation_messages or conversation_messages[-1]["role"] != "user":
             raise ChatProviderError("Не найдено последнее сообщение пользователя.")
-        payload = json.dumps({
-            "model": config["model"],
-            "messages": clean_messages,
-            "temperature": self._temperature,
-        }).encode("utf-8")
+        anchor_position = user_positions[0]
+        latest_position = user_positions[-1]
+        anchor_message = conversation_messages[anchor_position]
+        latest_message = conversation_messages[latest_position]
+
+        if self._context_size is None:
+            # Preserve established behavior for remote providers; token-aware
+            # pruning is deliberately restricted to the managed local server.
+            if len(system_messages) > 23:
+                system_messages = [system_messages[0], *system_messages[-22:]]
+            conversation_budget = max(0, 24 - len(system_messages))
+            recent_messages = (
+                conversation_messages[-conversation_budget:]
+                if conversation_budget else []
+            )
+            if anchor_message not in recent_messages and conversation_budget > 1:
+                recent_messages = [
+                    anchor_message,
+                    *conversation_messages[-(conversation_budget - 1):],
+                ]
+        else:
+            # Never discard system policies for the local model. Keep the
+            # initial user anchor and latest user turn inside the 24-message cap.
+            mandatory_positions = {anchor_position, latest_position}
+            conversation_budget = 24 - len(system_messages)
+            if conversation_budget < len(mandatory_positions):
+                raise ChatProviderError(
+                    "Слишком много обязательных системных инструкций для окна сообщений. "
+                    "Запрос не отправлен."
+                )
+            recent_messages = conversation_messages[-conversation_budget:]
+            if anchor_position not in range(
+                len(conversation_messages) - len(recent_messages),
+                len(conversation_messages),
+            ):
+                recent_messages = [
+                    anchor_message,
+                    *conversation_messages[-(conversation_budget - 1):],
+                ]
+        clean_messages = [*system_messages, *recent_messages]
+
         headers = {"Content-Type": "application/json"}
         api_key = self._environ.get("IVAN_AI_API_KEY", "").strip()
         if api_key:
             headers["Authorization"] = "Bearer " + api_key
+        base_url = self._environ["IVAN_AI_BASE_URL"].strip().rstrip("/")
+
+        def build_payload(selected_messages):
+            body = {
+                "model": config["model"],
+                "messages": selected_messages,
+                "temperature": self._temperature,
+            }
+            if self._context_size is not None:
+                body["max_tokens"] = self._max_output_tokens
+            return json.dumps(body).encode("utf-8")
+
+        def count_local_prompt(payload_bytes):
+            count_request = Request(
+                base_url + "/chat/completions/input_tokens",
+                data=payload_bytes,
+                headers=headers,
+                method="POST",
+            )
+            try:
+                with urlopen(count_request, timeout=self._timeout) as response:
+                    count_result = json.loads(response.read().decode("utf-8"))
+                input_tokens = count_result.get("input_tokens")
+                if (
+                    not isinstance(input_tokens, int)
+                    or isinstance(input_tokens, bool)
+                    or input_tokens < 0
+                ):
+                    raise ValueError("invalid input_tokens field")
+                return input_tokens
+            except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError, UnicodeDecodeError):
+                raise ChatProviderError(
+                    "Не удалось безопасно проверить размер запроса к локальной модели. "
+                    "Запрос не отправлен; проверьте локальный движок и повторите попытку."
+                ) from None
+
+        if self._context_size is not None:
+            input_budget = self._context_size - self._max_output_tokens
+            while True:
+                payload = build_payload(clean_messages)
+                input_tokens = count_local_prompt(payload)
+                if input_tokens <= input_budget:
+                    break
+
+                conversation_only = clean_messages[len(system_messages):]
+                selected_anchor_index = next(
+                    (index for index, item in enumerate(conversation_only) if item is anchor_message),
+                    None,
+                )
+                selected_latest_index = next(
+                    (index for index, item in enumerate(conversation_only) if item is latest_message),
+                    None,
+                )
+                removable_index = next(
+                    (
+                        index for index in range(len(conversation_only))
+                        if index not in (selected_anchor_index, selected_latest_index)
+                    ),
+                    None,
+                )
+                if removable_index is None:
+                    raise ChatProviderError(
+                        "Системные инструкции, исходные факты и последнее сообщение "
+                        "не помещаются в контекст локальной модели. "
+                        "Ничего не было обрезано и запрос не отправлен. "
+                        "Сократите последнее сообщение или начните новый диалог."
+                    )
+
+                # Remove the oldest optional turn. If it is a user message,
+                # remove its immediately following assistant reply as one pair.
+                remove_indexes = {removable_index}
+                if conversation_only[removable_index]["role"] == "user":
+                    next_index = removable_index + 1
+                    if (
+                        next_index < len(conversation_only)
+                        and conversation_only[next_index]["role"] == "assistant"
+                        and next_index not in (selected_anchor_index, selected_latest_index)
+                    ):
+                        remove_indexes.add(next_index)
+                clean_messages = [
+                    item for index, item in enumerate(clean_messages)
+                    if index < len(system_messages)
+                    or (index - len(system_messages)) not in remove_indexes
+                ]
+
+        payload = build_payload(clean_messages)
         request = Request(
-            self._environ["IVAN_AI_BASE_URL"].strip().rstrip("/") + "/chat/completions",
+            base_url + "/chat/completions",
             data=payload,
             headers=headers,
             method="POST",
@@ -180,10 +337,20 @@ class LocalLlamaServerProvider:
         import time
         import urllib.request
 
-        self._managed_root = __import__("pathlib").Path(managed_root).resolve()
-        self._runtime_root = __import__("pathlib").Path(runtime_root if runtime_root is not None else managed_root).resolve()
-        self._runtime_exe = self._managed_path(runtime_exe, self._runtime_root)
-        self._model_path = self._managed_path(model_path, self._managed_root)
+        managed_root_input = Path(managed_root)
+        model_path_input = Path(model_path)
+        runtime_root_input = Path(runtime_root if runtime_root is not None else managed_root)
+        runtime_exe_input = Path(runtime_exe)
+        # Validate every original lexical path before resolve() can erase a
+        # symlink/junction ancestor or a parent-directory traversal component.
+        reject_reparse_point(managed_root_input)
+        reject_reparse_point(model_path_input)
+        reject_reparse_point(runtime_root_input)
+        reject_reparse_point(runtime_exe_input)
+        self._managed_root = managed_root_input.resolve()
+        self._runtime_root = runtime_root_input.resolve()
+        self._runtime_exe = self._managed_path(runtime_exe_input, self._runtime_root)
+        self._model_path = self._managed_path(model_path_input, self._managed_root)
         self._model_sha256 = model_sha256.lower()
         if len(self._model_sha256) != 64 or any(c not in "0123456789abcdef" for c in self._model_sha256):
             raise ValueError("A valid model SHA-256 is required")
@@ -219,6 +386,20 @@ class LocalLlamaServerProvider:
 
     def _verify_model(self):
         import hashlib
+        # Paths may have been replaced after provider construction. Recheck the
+        # resolved roots and assets immediately before touching files or launch.
+        try:
+            for path in (
+                self._runtime_root,
+                self._managed_root,
+                self._runtime_exe,
+                self._model_path,
+            ):
+                reject_reparse_point(path)
+        except (OSError, ValueError):
+            raise ChatProviderError(
+                "Пути локального движка или модели изменились либо стали небезопасными. Запуск отменён."
+            ) from None
         if not self._runtime_exe.is_file():
             raise ChatProviderError("Локальный движок llama-server не найден.")
         if not self._model_path.is_file():
@@ -230,6 +411,69 @@ class LocalLlamaServerProvider:
         if digest.hexdigest() != self._model_sha256:
             raise ChatProviderError("Контрольная сумма локальной модели не совпадает. Запуск отменён.")
 
+    def _create_server_process(self, options):
+        """Launch external runtime without inheriting PyInstaller's DLL directory."""
+        import sys
+
+        if sys.platform != "win32" or not getattr(sys, "frozen", False):
+            return self._process_factory(**options)
+
+        import ctypes
+
+        try:
+            set_dll_directory = ctypes.windll.kernel32.SetDllDirectoryW
+        except (AttributeError, OSError) as exc:
+            raise OSError("Unable to access the Windows DLL search-path API") from exc
+
+        if not set_dll_directory(None):
+            raise OSError("Unable to clear the inherited PyInstaller DLL directory")
+
+        process = None
+        launch_error = None
+        try:
+            process = self._process_factory(**options)
+        except BaseException as exc:
+            launch_error = exc
+
+        try:
+            bundle_dir = getattr(sys, "_MEIPASS", None)
+            if not bundle_dir or not set_dll_directory(str(bundle_dir)):
+                raise OSError("Unable to restore the PyInstaller DLL directory")
+        except BaseException as restore_error:
+            if process is not None:
+                # Take ownership before attempting cleanup. If both termination
+                # strategies fail, _start_locked must retain this handle so a
+                # later close() can retry instead of orphaning the child.
+                self._process = process
+                stopped = False
+                try:
+                    process.terminate()
+                    process.wait(timeout=5)
+                    stopped = True
+                except Exception:
+                    try:
+                        process.kill()
+                        process.wait(timeout=5)
+                        stopped = True
+                    except Exception:
+                        pass
+                if stopped:
+                    self._process = None
+                else:
+                    try:
+                        if process.poll() is not None:
+                            self._process = None
+                    except Exception:
+                        # An uncertain process state is still owned by Ivan.
+                        self._process = process
+            if launch_error is not None:
+                raise launch_error
+            raise OSError("Unable to restore the application DLL search path") from restore_error
+
+        if launch_error is not None:
+            raise launch_error
+        return process
+
     def _start_locked(self):
         import secrets
         import subprocess
@@ -238,7 +482,11 @@ class LocalLlamaServerProvider:
         from urllib.request import Request
 
         if self._process is not None and self._process.poll() is None:
-            return
+            if self._chat_provider is not None:
+                return
+            raise ChatProviderError(
+                "Локальный движок ИИ ещё не готов к запросам. Закройте его и повторите попытку."
+            )
         self._verify_model()
         port = int(self._port_factory())
         if not 1 <= port <= 65535:
@@ -262,9 +510,20 @@ class LocalLlamaServerProvider:
         if hasattr(subprocess, "CREATE_NO_WINDOW"):
             options["creationflags"] = subprocess.CREATE_NO_WINDOW
         try:
-            self._process = self._process_factory(**options)
+            self._process = self._create_server_process(options)
         except OSError:
-            self._process = None
+            # A spawned child may still be alive when DLL-path restoration and
+            # both cleanup attempts fail. Preserve ownership for close() retry.
+            process = self._process
+            if process is not None:
+                try:
+                    if process.poll() is not None:
+                        self._process = None
+                except Exception:
+                    pass
+            self._chat_provider = None
+            self._base_url = None
+            self._api_key = None
             raise ChatProviderError("Не удалось запустить локальный движок ИИ.") from None
 
         deadline = time.monotonic() + self._startup_timeout
@@ -282,20 +541,39 @@ class LocalLlamaServerProvider:
                             "IVAN_AI_API_KEY": self._api_key,
                         }
                         self._chat_provider = OpenAICompatibleChatProvider(
-                            environ=env, timeout=120.0, temperature=0.0
+                            environ=env,
+                            timeout=120.0,
+                            temperature=0.0,
+                            context_size=self._context_size,
+                            max_output_tokens=512,
                         )
                         return
             except Exception:
                 pass
             self._sleep(0.5)
-        self.close()
-        raise ChatProviderError("Локальный движок ИИ не запустился за отведённое время.")
+        startup_error = ChatProviderError(
+            "Локальный движок ИИ не запустился за отведённое время."
+        )
+        try:
+            self.close()
+        except Exception as cleanup_error:
+            # Cleanup is secondary: never replace the actionable startup
+            # failure with a shutdown exception. close() retains ownership
+            # when the child may still be alive, allowing a later retry.
+            startup_error.add_note(
+                f"Дополнительно не удалось остановить процесс после тайм-аута: "
+                f"{cleanup_error!r}"
+            )
+        raise startup_error
 
     def complete(self, messages: list[dict[str, str]]) -> str:
+        # Keep shutdown from terminating the child while an HTTP request is
+        # still using it. The RLock also protects lazy startup and serializes
+        # requests against close(); close() waits for the active completion.
         with self._lock:
             self._start_locked()
             provider = self._chat_provider
-        return provider.complete(messages)
+            return provider.complete(messages)
 
     def close(self):
         with self._lock:
@@ -347,8 +625,15 @@ class LocalLlamaServerProvider:
     def status(self) -> ProviderStatus:
         with self._lock:
             running = self._process is not None and self._process.poll() is None
+            ready = running and self._chat_provider is not None
+            if ready:
+                detail = "Локальная модель запущена"
+            elif running:
+                detail = "Локальный движок запущен, но ещё не готов"
+            else:
+                detail = "Локальная модель ещё не запущена"
             return ProviderStatus(
                 name="llama.cpp",
-                available=running,
-                detail="Локальная модель запущена" if running else "Локальная модель ещё не запущена",
+                available=ready,
+                detail=detail,
             )

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -52,7 +53,10 @@ def main() -> None:
                 self._send(404, {"error": "not found"})
 
         def do_POST(self) -> None:
-            if self.path != "/v1/chat/completions":
+            if self.path not in (
+                "/v1/chat/completions/input_tokens",
+                "/v1/chat/completions",
+            ):
                 self._send(404, {"error": "not found"})
                 return
             if self.headers.get("Authorization") != f"Bearer {args.api_key}":
@@ -66,6 +70,29 @@ def main() -> None:
                 return
 
             messages = request.get("messages", [])
+            if not isinstance(messages, list):
+                self._send(400, {"error": "messages must be a list"})
+                return
+            if request.get("max_tokens") != 512:
+                self._send(400, {"error": "explicit max_tokens=512 is required"})
+                return
+
+            if self.path.endswith("/input_tokens"):
+                # Deterministic fixture count: enough to exercise the exact
+                # preflight contract; real tokenizer accuracy is tested by the
+                # separate Qwen3 Local Model Smoke workflow.
+                input_tokens = sum(
+                    max(1, len(str(item.get("content", "")).split())) + 4
+                    for item in messages
+                )
+                count_path = os.environ.get("IVAN_FAKE_SERVER_TOKEN_COUNT_FILE")
+                if count_path:
+                    target = Path(count_path)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(str(input_tokens), encoding="utf-8")
+                self._send(200, {"input_tokens": input_tokens})
+                return
+
             last_user = next(
                 (item.get("content", "") for item in reversed(messages)
                  if item.get("role") == "user"),
@@ -90,6 +117,9 @@ def main() -> None:
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
+    # Stable markers prove that the CI-only process factory captures both pipes.
+    print("IVAN_FAKE_SERVER_STDOUT_READY", flush=True)
+    print("IVAN_FAKE_SERVER_STDERR_READY", file=sys.stderr, flush=True)
     server.serve_forever()
 
 

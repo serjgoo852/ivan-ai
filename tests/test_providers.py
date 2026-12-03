@@ -1,5 +1,7 @@
 import io
 import json
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -73,6 +75,173 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 45.0)
 
     @patch("urllib.request.urlopen")
+    def test_history_window_preserves_system_policy_initial_facts_and_latest_turn(self, urlopen):
+        body = {"choices": [{"message": {"content": "Kazan, July 20."}}]}
+        response = io.BytesIO(json.dumps(body).encode("utf-8"))
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        urlopen.return_value = response
+        provider = OpenAICompatibleChatProvider(environ={
+            "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+            "IVAN_AI_MODEL": "local-model",
+        }, temperature=0.0)
+        messages = [
+            {"role": "system", "content": "ACTIVE POLICY: latest correction wins."},
+            {"role": "user", "content": "INITIAL FACTS: Kazan, July 15, budget 30,000."},
+        ]
+        for index in range(12):
+            messages.extend([
+                {"role": "user", "content": f"Follow-up question {index}: retain the trip facts."},
+                {"role": "assistant", "content": f"Follow-up answer {index}."},
+            ])
+        messages.append({"role": "user", "content": "LATEST QUERY: report current city and date."})
+
+        self.assertEqual(provider.complete(messages), "Kazan, July 20.")
+        payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        prepared = payload["messages"]
+        self.assertEqual(len(prepared), 24)
+        self.assertEqual(prepared[0], {
+            "role": "system",
+            "content": "ACTIVE POLICY: latest correction wins.",
+        })
+        self.assertEqual(prepared[1], {
+            "role": "user",
+            "content": "INITIAL FACTS: Kazan, July 15, budget 30,000.",
+        })
+        self.assertEqual(prepared[-1], {
+            "role": "user",
+            "content": "LATEST QUERY: report current city and date.",
+        })
+        self.assertEqual(
+            sum(item["content"] == "INITIAL FACTS: Kazan, July 15, budget 30,000."
+                for item in prepared),
+            1,
+        )
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_guard_trims_old_turns_and_preserves_policy_anchor_and_latest(self, urlopen):
+        def response(body):
+            item = io.BytesIO(json.dumps(body).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def route(request, timeout):
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                payload = json.loads(request.data.decode("utf-8"))
+                return response({"input_tokens": len(payload["messages"]) * 100})
+            return response({"choices": [{"message": {"content": "Сохранено."}}]})
+
+        urlopen.side_effect = route
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            temperature=0.0,
+            context_size=512,
+            max_output_tokens=8,
+        )
+        messages = [
+            {"role": "system", "content": "ACTIVE POLICY: keep all rules."},
+            {"role": "user", "content": "INITIAL FACT: KAZAN."},
+            {"role": "user", "content": "OLD QUESTION 1"},
+            {"role": "assistant", "content": "OLD ANSWER 1"},
+            {"role": "user", "content": "OLD QUESTION 2"},
+            {"role": "assistant", "content": "OLD ANSWER 2"},
+            {"role": "user", "content": "LATEST QUESTION"},
+        ]
+
+        self.assertEqual(provider.complete(messages), "Сохранено.")
+        count_calls = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions/input_tokens")
+        ]
+        inference_calls = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions")
+        ]
+        self.assertGreaterEqual(len(count_calls), 2)
+        self.assertEqual(len(inference_calls), 1)
+        payload = json.loads(inference_calls[0].data.decode("utf-8"))
+        prepared = payload["messages"]
+        self.assertEqual(payload["max_tokens"], 8)
+        self.assertLessEqual(len(prepared) * 100, 504)
+        self.assertEqual(prepared[0]["content"], "ACTIVE POLICY: keep all rules.")
+        self.assertEqual(prepared[1]["content"], "INITIAL FACT: KAZAN.")
+        self.assertEqual(prepared[-1]["content"], "LATEST QUESTION")
+        self.assertNotIn("OLD QUESTION 1", [item["content"] for item in prepared])
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_guard_rejects_mandatory_prompt_that_exceeds_budget_without_inference(self, urlopen):
+        count_response = io.BytesIO(b'{"input_tokens": 512}')
+        count_response.__enter__ = lambda: count_response
+        count_response.__exit__ = lambda *args: False
+        urlopen.return_value = count_response
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            context_size=512,
+            max_output_tokens=8,
+        )
+        with self.assertRaisesRegex(ChatProviderError, "не помещаются в контекст"):
+            provider.complete([
+                {"role": "system", "content": "ACTIVE POLICY"},
+                {"role": "user", "content": "INITIAL FACT"},
+                {"role": "user", "content": "LATEST MESSAGE"},
+            ])
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertTrue(urlopen.call_args.args[0].full_url.endswith("/chat/completions/input_tokens"))
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_guard_fails_closed_when_token_count_endpoint_fails(self, urlopen):
+        urlopen.side_effect = OSError("count endpoint unavailable")
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            context_size=2048,
+            max_output_tokens=512,
+        )
+        with self.assertRaisesRegex(ChatProviderError, "Запрос не отправлен"):
+            provider.complete([{"role": "user", "content": "Проверка"}])
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertTrue(urlopen.call_args.args[0].full_url.endswith("/chat/completions/input_tokens"))
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_guard_rejects_oversized_message_instead_of_truncating(self, urlopen):
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            context_size=2048,
+        )
+        with self.assertRaisesRegex(ChatProviderError, "не было обрезано"):
+            provider.complete([{"role": "user", "content": "x" * 12001}])
+        urlopen.assert_not_called()
+
+    @patch("urllib.request.urlopen")
+    def test_external_provider_does_not_use_local_token_endpoint_or_output_cap(self, urlopen):
+        body = {"choices": [{"message": {"content": "Ответ"}}]}
+        response = io.BytesIO(json.dumps(body).encode("utf-8"))
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        urlopen.return_value = response
+        provider = OpenAICompatibleChatProvider(environ={
+            "IVAN_AI_BASE_URL": "https://example.invalid/v1",
+            "IVAN_AI_MODEL": "remote-model",
+        })
+        self.assertEqual(provider.complete([{"role": "user", "content": "Привет"}]), "Ответ")
+        self.assertEqual(urlopen.call_count, 1)
+        request = urlopen.call_args.args[0]
+        self.assertTrue(request.full_url.endswith("/chat/completions"))
+        self.assertNotIn("max_tokens", json.loads(request.data.decode("utf-8")))
+
+    @patch("urllib.request.urlopen")
     def test_openai_compatible_temperature_can_be_set_to_deterministic(self, urlopen):
         body = {"choices": [{"message": {"content": "42"}}]}
         response = io.BytesIO(json.dumps(body).encode("utf-8"))
@@ -122,6 +291,105 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 model_sha256="0" * 64,
             )
 
+
+    def test_rejects_symlink_parent_traversal_in_managed_root_before_resolution(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_parent = base / "real-parent"
+            target = real_parent / "subdir"
+            target.mkdir(parents=True)
+            linked_parent = base / "linked-parent"
+            try:
+                linked_parent.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed_root = linked_parent / ".." / "managed"
+            with self.assertRaisesRegex(ValueError, "parent-directory traversal"):
+                LocalLlamaServerProvider(
+                    runtime_exe=base / "bundle" / "llama-server.exe",
+                    model_path=managed_root / "model.gguf",
+                    managed_root=managed_root,
+                    model_sha256="0" * 64,
+                )
+            self.assertFalse((real_parent / "managed").exists())
+
+    def test_rejects_symlinked_model_even_when_target_is_inside_managed_root(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            managed_root = base / "managed"
+            managed_root.mkdir()
+            target = managed_root / "actual-model.gguf"
+            target.write_bytes(b"model")
+            linked_model = managed_root / "model.gguf"
+            try:
+                linked_model.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("File symlinks are unavailable on this runner.")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=base / "bundle" / "llama-server.exe",
+                    model_path=linked_model,
+                    managed_root=managed_root,
+                    model_sha256="0" * 64,
+                )
+
+    def test_rejects_symlinked_runtime_root_before_resolution(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            target = base / "real-runtime"
+            target.mkdir()
+            linked_root = base / "linked-runtime"
+            try:
+                linked_root.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed = base / "managed"
+            managed.mkdir()
+            model = managed / "model.gguf"
+            model.write_bytes(b"model")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=linked_root / "llama-server.exe",
+                    model_path=model,
+                    managed_root=managed,
+                    runtime_root=linked_root,
+                    model_sha256="0" * 64,
+                )
+
+    def test_rejects_symlinked_runtime_executable_ancestor(self):
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            real_dir = base / "real-runtime"
+            real_dir.mkdir()
+            linked_dir = base / "linked-runtime"
+            try:
+                linked_dir.symlink_to(real_dir, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+            managed = base / "managed"
+            managed.mkdir()
+            model = managed / "model.gguf"
+            model.write_bytes(b"model")
+            with self.assertRaisesRegex(ValueError, "символической ссылкой"):
+                LocalLlamaServerProvider(
+                    runtime_exe=linked_dir / "llama-server.exe",
+                    model_path=model,
+                    managed_root=managed,
+                    runtime_root=real_dir,
+                    model_sha256="0" * 64,
+                )
 
     def test_runtime_can_be_in_immutable_bundle_while_model_stays_in_data_root(self):
         import hashlib
@@ -212,6 +480,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
 
     def test_server_command_is_loopback_only_and_never_uses_shell(self):
         import hashlib
+        import subprocess
         import tempfile
         from pathlib import Path
         from unittest.mock import Mock
@@ -241,6 +510,10 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             command = options["args"]
             self.assertEqual(options["cwd"], str(root.resolve()))
             self.assertFalse(options["shell"])
+            # Production desktop launches stay silent; CI-only factories capture logs.
+            self.assertIs(options["stdin"], subprocess.DEVNULL)
+            self.assertIs(options["stdout"], subprocess.DEVNULL)
+            self.assertIs(options["stderr"], subprocess.DEVNULL)
             self.assertIn("127.0.0.1", command)
             self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
             self.assertEqual(command[command.index("--port") + 1], "43123")
@@ -275,6 +548,66 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             process.terminate.assert_called_once()
             process.wait.assert_called_once()
 
+    def test_startup_timeout_remains_primary_when_process_cleanup_fails(self):
+        import hashlib
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        class ChildProcess:
+            def __init__(self):
+                self.returncode = None
+                self.allow_terminate = False
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self):
+                if not self.allow_terminate:
+                    raise OSError("terminate denied")
+                self.returncode = 0
+
+            def kill(self):
+                raise OSError("kill denied")
+
+            def wait(self, timeout=None):
+                if self.returncode is None:
+                    raise subprocess.TimeoutExpired("fake-server", timeout)
+                return self.returncode
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = ChildProcess()
+            provider = LocalLlamaServerProvider(
+                runtime,
+                model,
+                root,
+                hashlib.sha256(b"model").hexdigest(),
+                startup_timeout=0,
+                process_factory=lambda **kwargs: process,
+                port_factory=lambda: 43130,
+            )
+
+            with self.assertRaisesRegex(
+                ChatProviderError, "не запустился за отведённое время"
+            ) as raised:
+                provider.complete([{"role": "user", "content": "Проверка"}])
+
+            self.assertTrue(
+                any("не удалось остановить процесс" in note.lower()
+                    for note in getattr(raised.exception, "__notes__", []))
+            )
+            self.assertIs(provider._process, process)
+
+            process.allow_terminate = True
+            provider.close()
+            self.assertIsNone(provider._process)
+
     def test_process_exit_during_startup_is_reported(self):
         import hashlib
         import tempfile
@@ -296,6 +629,73 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ChatProviderError, "завершился во время запуска"):
                 provider.complete([{"role": "user", "content": "Проверка"}])
+
+    def test_close_waits_until_inflight_completion_finishes(self):
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        request_started = threading.Event()
+        allow_request_to_finish = threading.Event()
+        close_started = threading.Event()
+        terminated = threading.Event()
+
+        class BlockingChatProvider:
+            def complete(self, messages):
+                request_started.set()
+                if not allow_request_to_finish.wait(timeout=5):
+                    raise AssertionError("test timed out waiting to release request")
+                return "Ответ модели"
+
+        class TrackedProcess:
+            def __init__(self):
+                self.exited = False
+
+            def poll(self):
+                return 0 if self.exited else None
+
+            def terminate(self):
+                terminated.set()
+                self.exited = True
+
+            def wait(self, timeout=None):
+                return 0
+
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._lock = threading.RLock()
+        provider._chat_provider = BlockingChatProvider()
+        provider._process = TrackedProcess()
+        provider._base_url = "http://127.0.0.1:43128"
+        provider._api_key = "test-key"
+        provider._start_locked = Mock()
+
+        results = []
+        completion = threading.Thread(
+            target=lambda: results.append(
+                provider.complete([{"role": "user", "content": "Проверка"}])
+            )
+        )
+        completion.start()
+        self.assertTrue(request_started.wait(timeout=2))
+
+        def close_provider():
+            close_started.set()
+            provider.close()
+
+        closer = threading.Thread(target=close_provider)
+        closer.start()
+        self.assertTrue(close_started.wait(timeout=2))
+        time.sleep(0.1)
+        self.assertFalse(terminated.is_set(), "close terminated the server during inference")
+        self.assertTrue(completion.is_alive())
+
+        allow_request_to_finish.set()
+        completion.join(timeout=2)
+        closer.join(timeout=2)
+        self.assertFalse(completion.is_alive())
+        self.assertFalse(closer.is_alive())
+        self.assertEqual(results, ["Ответ модели"])
+        self.assertTrue(terminated.is_set())
+        self.assertIsNone(provider._process)
 
     def test_shutdown_uses_kill_after_graceful_timeout(self):
         import hashlib
@@ -375,6 +775,270 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             provider.close()
             self.assertIsNone(provider._process)
 
+
+
+
+    def test_verify_model_rejects_managed_ancestor_replaced_after_initialization(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            managed_parent = base / "managed-parent"
+            managed_root = managed_parent / "managed"
+            managed_root.mkdir(parents=True)
+            runtime_root = base / "runtime"
+            runtime_root.mkdir()
+            runtime = runtime_root / "llama-server.exe"
+            model = managed_root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=model,
+                managed_root=managed_root,
+                runtime_root=runtime_root,
+                model_sha256=hashlib.sha256(b"model").hexdigest(),
+            )
+
+            moved_parent = base / "managed-parent-original"
+            managed_parent.rename(moved_parent)
+            outside = base / "outside-managed"
+            (outside / "managed").mkdir(parents=True)
+            (outside / "managed" / "model.gguf").write_bytes(b"model")
+            try:
+                managed_parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+
+            with self.assertRaisesRegex(ChatProviderError, "Пути локального движка или модели"):
+                provider._verify_model()
+
+    def test_verify_model_rejects_runtime_ancestor_replaced_after_initialization(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            runtime_parent = base / "runtime-parent"
+            runtime_root = runtime_parent / "bundle"
+            runtime_root.mkdir(parents=True)
+            runtime = runtime_root / "llama-server.exe"
+            managed_root = base / "managed"
+            managed_root.mkdir()
+            model = managed_root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime_exe=runtime,
+                model_path=model,
+                managed_root=managed_root,
+                runtime_root=runtime_root,
+                model_sha256=hashlib.sha256(b"model").hexdigest(),
+            )
+
+            moved_parent = base / "runtime-parent-original"
+            runtime_parent.rename(moved_parent)
+            outside = base / "outside-runtime"
+            (outside / "bundle").mkdir(parents=True)
+            (outside / "bundle" / "llama-server.exe").write_bytes(b"runtime")
+            try:
+                runtime_parent.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this runner.")
+
+            with self.assertRaisesRegex(ChatProviderError, "Пути локального движка или модели"):
+                provider._verify_model()
+
+    def test_frozen_windows_launch_clears_and_restores_pyinstaller_dll_directory(self):
+        from unittest.mock import Mock, patch
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        events = []
+        process = Mock()
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._process_factory = lambda **options: events.append("launch") or process
+        set_dll_directory = Mock(side_effect=lambda path: events.append(("dll", path)) or 1)
+        windll = Mock()
+        windll.kernel32.SetDllDirectoryW = set_dll_directory
+
+        with patch("sys.platform", "win32"), \
+             patch("sys.frozen", True, create=True), \
+             patch("sys._MEIPASS", r"C:\IvanAI\_internal", create=True), \
+             patch("ctypes.windll", windll, create=True):
+            result = provider._create_server_process({"args": ["fake-server.exe"]})
+
+        self.assertIs(result, process)
+        self.assertEqual(events, [
+            ("dll", None),
+            "launch",
+            ("dll", r"C:\IvanAI\_internal"),
+        ])
+
+    def test_unfrozen_launch_does_not_change_dll_directory(self):
+        from unittest.mock import Mock, patch
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        process = Mock()
+        factory = Mock(return_value=process)
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._process_factory = factory
+
+        with patch("sys.platform", "win32"), \
+             patch("sys.frozen", False, create=True):
+            result = provider._create_server_process({"args": ["fake-server.exe"]})
+
+        self.assertIs(result, process)
+        factory.assert_called_once_with(args=["fake-server.exe"])
+
+    def test_failed_pyinstaller_dll_restore_terminates_spawned_child(self):
+        from unittest.mock import Mock, patch
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        process = Mock()
+        provider = LocalLlamaServerProvider.__new__(LocalLlamaServerProvider)
+        provider._process_factory = Mock(return_value=process)
+        set_dll_directory = Mock(side_effect=[1, 0])
+        windll = Mock()
+        windll.kernel32.SetDllDirectoryW = set_dll_directory
+
+        with patch("sys.platform", "win32"), \
+             patch("sys.frozen", True, create=True), \
+             patch("sys._MEIPASS", r"C:\IvanAI\_internal", create=True), \
+             patch("ctypes.windll", windll, create=True):
+            with self.assertRaisesRegex(OSError, "restore the application DLL"):
+                provider._create_server_process({"args": ["fake-server.exe"]})
+
+        process.terminate.assert_called_once()
+        process.wait.assert_called_once_with(timeout=5)
+
+    def test_failed_dll_restore_and_failed_child_cleanup_keep_process_for_close_retry(self):
+        import hashlib
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock, patch
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        class ChildProcess:
+            def __init__(self):
+                self.returncode = None
+                self.terminate_calls = 0
+                self.kill_calls = 0
+                self.allow_terminate = False
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self):
+                self.terminate_calls += 1
+                if not self.allow_terminate:
+                    raise OSError("terminate denied")
+                self.returncode = 0
+
+            def kill(self):
+                self.kill_calls += 1
+                raise OSError("kill denied")
+
+            def wait(self, timeout=None):
+                if self.returncode is None:
+                    raise subprocess.TimeoutExpired("fake-server", timeout)
+                return self.returncode
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            process = ChildProcess()
+            provider = LocalLlamaServerProvider(
+                runtime,
+                model,
+                root,
+                hashlib.sha256(b"model").hexdigest(),
+                process_factory=lambda **kwargs: process,
+                port_factory=lambda: 43129,
+            )
+            set_dll_directory = Mock(side_effect=[1, 0])
+            windll = Mock()
+            windll.kernel32.SetDllDirectoryW = set_dll_directory
+
+            with patch("sys.platform", "win32"), patch("sys.frozen", True, create=True), patch("sys._MEIPASS", "C:/IvanAI/_internal", create=True), patch("ctypes.windll", windll, create=True):
+                with self.assertRaisesRegex(ChatProviderError, "Не удалось запустить локальный движок"):
+                    provider.complete([{"role": "user", "content": "Проверка"}])
+
+            self.assertEqual(process.terminate_calls, 1)
+            self.assertEqual(process.kill_calls, 1)
+            self.assertIs(provider._process, process)
+            self.assertFalse(provider.status().available)
+
+            # A later shutdown attempt can still reach and stop the owned child.
+            process.allow_terminate = True
+            provider.close()
+            self.assertEqual(process.terminate_calls, 2)
+            self.assertIsNone(provider._process)
+            self.assertIsNone(provider._chat_provider)
+
+    def test_live_child_without_ready_chat_provider_fails_safely_and_can_be_closed(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider
+
+        class ChildProcess:
+            def __init__(self):
+                self.returncode = None
+                self.terminate_calls = 0
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self):
+                self.terminate_calls += 1
+                self.returncode = 0
+
+            def wait(self, timeout=None):
+                return self.returncode
+
+            def kill(self):
+                raise AssertionError("kill must not be needed after terminate succeeds")
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            factory = Mock(side_effect=AssertionError("must not launch a second child"))
+            provider = LocalLlamaServerProvider(
+                runtime,
+                model,
+                root,
+                hashlib.sha256(b"model").hexdigest(),
+                process_factory=factory,
+            )
+            process = ChildProcess()
+            provider._process = process
+            provider._chat_provider = None
+
+            with self.assertRaisesRegex(ChatProviderError, "ещё не готов к запросам"):
+                provider.complete([{"role": "user", "content": "Проверка"}])
+
+            self.assertIs(provider._process, process)
+            self.assertIsNone(provider._chat_provider)
+            factory.assert_not_called()
+            self.assertFalse(provider.status().available)
+
+            provider.close()
+            self.assertEqual(process.terminate_calls, 1)
+            self.assertIsNone(provider._process)
+            self.assertIsNone(provider._chat_provider)
 
 
 if __name__ == "__main__":

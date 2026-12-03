@@ -85,15 +85,28 @@ class ChatHistoryStore:
 
     @staticmethod
     def _reject_reparse_point(path: Path) -> None:
-        """Reject symlinks and Windows reparse points at managed storage paths."""
-        try:
-            info = path.lstat()
-        except FileNotFoundError:
-            return
-        attributes = getattr(info, "st_file_attributes", 0)
-        is_reparse_point = bool(attributes & 0x400)
-        if path.is_symlink() or is_reparse_point:
-            raise ChatHistoryError("Путь хранилища не может быть символической ссылкой или junction.")
+        """Reject symlinks and Windows reparse points in the full existing path chain."""
+        raw_path = Path(path)
+        if os.pardir in raw_path.parts:
+            raise ChatHistoryError(
+                "Путь хранилища не может содержать переходы к родительскому каталогу."
+            )
+        absolute_path = Path(os.path.abspath(os.fspath(raw_path)))
+        # lstat() on the leaf alone follows any symlink/junction in its parents.
+        # Inspect every existing component without resolving it so an ancestor
+        # reparse point is rejected before mkdir(), SQLite open, or backup I/O.
+        for candidate in (absolute_path, *absolute_path.parents):
+            try:
+                info = candidate.lstat()
+            except FileNotFoundError:
+                continue
+            attributes = getattr(info, "st_file_attributes", 0)
+            is_reparse_point = bool(attributes & 0x400)
+            if candidate.is_symlink() or is_reparse_point:
+                raise ChatHistoryError(
+                    "Путь хранилища или его родительский каталог не может быть "
+                    "символической ссылкой или junction."
+                )
 
     def __init__(self, data_root: str | Path):
         self.data_root = Path(data_root)
@@ -325,18 +338,34 @@ class ChatHistoryStore:
         return digest
 
     def _atomic_write(self, destination: Path, payload: bytes) -> None:
+        self._reject_reparse_point(destination.parent)
         destination.parent.mkdir(parents=True, exist_ok=True)
+        self._reject_reparse_point(destination.parent)
+        self._reject_reparse_point(destination)
         fd, temp_name = tempfile.mkstemp(prefix=".ivan-backup-", dir=destination.parent)
         try:
-            with os.fdopen(fd, "wb") as stream:
+            # Transfer descriptor ownership immediately. Any later path-validation
+            # failure must still close the descriptor before temporary-file cleanup.
+            try:
+                stream = os.fdopen(fd, "wb")
+            except Exception:
+                os.close(fd)
+                raise
+            with stream:
+                self._reject_reparse_point(destination.parent)
+                self._reject_reparse_point(Path(temp_name))
                 stream.write(payload)
                 stream.flush()
                 os.fsync(stream.fileno())
+            self._reject_reparse_point(destination.parent)
+            self._reject_reparse_point(destination)
             os.replace(temp_name, destination)
         except Exception:
             try:
+                self._reject_reparse_point(destination.parent)
+                self._reject_reparse_point(Path(temp_name))
                 os.unlink(temp_name)
-            except OSError:
+            except (OSError, ChatHistoryError):
                 pass
             raise
 
@@ -355,6 +384,8 @@ class ChatHistoryStore:
         self._atomic_write(path, raw)
         self._atomic_write(path.with_suffix(".json.manifest"),
                            canonical_json(manifest).encode("utf-8"))
+        self._reject_reparse_point(self.backup_dir)
+        self._reject_reparse_point(path)
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ChatHistoryError("Проверка резервной копии не пройдена.")
         return path
@@ -414,8 +445,10 @@ class ChatHistoryStore:
         self._reject_reparse_point(destination)
         source = self._connect()
         target = None
-        completed = False
+        operation_error = None
         try:
+            self._reject_reparse_point(self.backup_dir)
+            self._reject_reparse_point(destination)
             target = sqlite3.connect(destination)
             target.execute("PRAGMA synchronous = FULL")
             source.backup(target)
@@ -423,31 +456,63 @@ class ChatHistoryStore:
             check = [row[0] for row in target.execute("PRAGMA integrity_check")]
             if check != ["ok"]:
                 raise ChatHistoryError("Резервная копия базы перед восстановлением повреждена.")
-            completed = True
-        finally:
+        except BaseException as exc:
+            operation_error = exc
+
+        # Close both handles even if the first close fails. A snapshot is not
+        # accepted as complete until both closes have succeeded.
+        cleanup_errors: list[BaseException] = []
+        if target is not None:
             try:
-                if target is not None:
-                    target.close()
-            finally:
-                try:
-                    source.close()
-                finally:
-                    if not completed:
-                        # Close SQLite handles before unlinking; Windows forbids deleting
-                        # an open database file and partial snapshots are never valid backups.
-                        try:
-                            destination.unlink(missing_ok=True)
-                        except OSError:
-                            pass
+                target.close()
+            except BaseException as exc:
+                cleanup_errors.append(exc)
+        try:
+            source.close()
+        except BaseException as exc:
+            cleanup_errors.append(exc)
+
+        primary_error = operation_error
+        if primary_error is None and cleanup_errors:
+            primary_error = cleanup_errors.pop(0)
+
+        if primary_error is not None:
+            for cleanup_error in cleanup_errors:
+                primary_error.add_note(
+                    f"SQLite snapshot cleanup also failed: {cleanup_error!r}"
+                )
+            try:
+                self._reject_reparse_point(self.backup_dir)
+                self._reject_reparse_point(destination)
+                destination.unlink(missing_ok=True)
+            except BaseException as cleanup_error:
+                primary_error.add_note(
+                    f"SQLite partial snapshot removal also failed: {cleanup_error!r}"
+                )
+            raise primary_error.with_traceback(primary_error.__traceback__)
+
         return destination
 
     def restore_json(self, backup_path: str | Path) -> str:
-        path = Path(backup_path)
+        raw_path = Path(backup_path)
+        self._reject_reparse_point(raw_path)
+        path = Path(os.path.abspath(os.fspath(raw_path)))
+        managed_backup_dir = Path(os.path.abspath(os.fspath(self.backup_dir)))
+        if path.parent != managed_backup_dir:
+            raise ChatHistoryError(
+                "Файл резервной копии должен находиться непосредственно в каталоге резервных копий."
+            )
+        manifest_path = path.with_suffix(".json.manifest")
+        self._reject_reparse_point(self.backup_dir)
+        self._reject_reparse_point(path)
+        self._reject_reparse_point(manifest_path)
         try:
             raw = path.read_bytes()
         except OSError as exc:
             raise ChatHistoryError("Не удалось прочитать файл резервной копии.") from exc
-        manifest_path = path.with_suffix(".json.manifest")
+        self._reject_reparse_point(self.backup_dir)
+        self._reject_reparse_point(path)
+        self._reject_reparse_point(manifest_path)
         if not manifest_path.is_file():
             raise ChatHistoryError("Манифест резервной копии отсутствует.")
         try:

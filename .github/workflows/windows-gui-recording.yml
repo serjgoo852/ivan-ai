@@ -2,6 +2,16 @@ name: Ivan AI Windows GUI recording
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-gui-recording.yml"
+      - "app/ivan_ai/providers.py"
+      - "ui/**"
+      - "tests/test_providers.py"
+      - "tools/ci_fake_local_server.py"
+      - "tools/ci_local_provider_smoke.py"
+      - "run_ivan_ai.py"
   push:
     branches: [main]
     paths:
@@ -48,6 +58,26 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           python tools/ci_local_provider_smoke.py
+      - name: Verify failure diagnostics are printed to CI output
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $diagnosticOutput = "evidence/failure-diagnostic-output.txt"
+          $env:IVAN_CI_FORCE_DIAGNOSTIC_FAILURE = "1"
+          python tools/ci_local_provider_smoke.py 2> $diagnosticOutput
+          $exitCode = $LASTEXITCODE
+          Remove-Item Env:IVAN_CI_FORCE_DIAGNOSTIC_FAILURE -ErrorAction SilentlyContinue
+          if ($exitCode -eq 0) { throw "Synthetic smoke failure unexpectedly returned exit code 0." }
+          $diagnostics = Get-Content $diagnosticOutput -Raw
+          foreach ($marker in @("IVAN_FAKE_SERVER_STDOUT_READY", "IVAN_FAKE_SERVER_STDERR_READY")) {
+            if ($diagnostics -notmatch [regex]::Escape($marker)) {
+              throw "Failure output did not include captured server marker: $marker"
+            }
+          }
+          # The non-zero exit is expected in this negative test; clear it only
+          # after the failure and both captured streams have been verified.
+          $global:LASTEXITCODE = 0
+          "PASS: both child-process output streams were printed after an expected smoke failure." | Add-Content evidence/run-details.txt
       - name: Build Windows application
         run: |
           pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "evidence/ci-placeholder.gguf;." --add-data "fake-server-dist/IvanFakeLocalServer;ci-fake-server" --collect-all webview run_ivan_ai.py
@@ -112,7 +142,7 @@ jobs:
           $env:IVAN_FAKE_SERVER_PID_FILE = $pidFile
           $env:IVAN_FAKE_SERVER_REQUEST_FILE = $requestFile
           $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnosticsFile
-          "Starting Windows desktop capture and packaged Ivan AI local-chat test." | Out-File evidence/run-details.txt
+          "Starting Windows desktop capture and packaged Ivan AI local-chat test." | Add-Content evidence/run-details.txt
           "Local runtime: $env:IVAN_AI_LOCAL_RUNTIME; model fixture: $env:IVAN_AI_LOCAL_MODEL" | Add-Content evidence/run-details.txt
           $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
           # Hide the runner PowerShell console before desktop capture so it cannot cover Ivan AI.

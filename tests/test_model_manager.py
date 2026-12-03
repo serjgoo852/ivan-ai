@@ -1,10 +1,11 @@
 import hashlib
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.ivan_ai.model_assets import ModelAssetSpec
+from app.ivan_ai.model_assets import DownloadCancelled, ModelAssetSpec
 from app.ivan_ai.model_manager import ModelManager
 
 
@@ -56,6 +57,90 @@ class ModelManagerTests(unittest.TestCase):
         self.assertFalse(self.manager.start_download("../unsafe")["ok"])
         self.assertFalse(self.manager.select("../unsafe")["ok"])
         self.assertFalse(self.manager.remove("../unsafe")["ok"])
+
+    def test_second_download_is_rejected_while_first_worker_is_active(self):
+        entered = threading.Event()
+        release = threading.Event()
+
+        def blocked_download(spec, root, *, cancel_event, progress_callback):
+            entered.set()
+            self.assertTrue(release.wait(5), "test did not release the download worker")
+            if cancel_event.is_set():
+                raise DownloadCancelled("cancelled by test")
+            return root / spec.filename
+
+        with patch("app.ivan_ai.model_manager.download_model_asset", side_effect=blocked_download):
+            self.assertTrue(self.manager.start_download("test-model")["ok"])
+            self.assertTrue(entered.wait(5), "download worker did not start")
+            second = self.manager.start_download("test-model")
+            self.assertFalse(second["ok"])
+            self.assertIn("уже выполняется", second["error"])
+            release.set()
+            worker = self.manager._thread
+            worker.join(5)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(self.manager.download_status()["state"], "complete")
+
+    def test_cancel_signals_active_worker_and_preserves_cancelled_state(self):
+        entered = threading.Event()
+        release = threading.Event()
+
+        def blocked_download(spec, root, *, cancel_event, progress_callback):
+            entered.set()
+            self.assertTrue(release.wait(5), "test did not release the download worker")
+            if cancel_event.is_set():
+                raise DownloadCancelled("cancelled by test")
+            return root / spec.filename
+
+        with patch("app.ivan_ai.model_manager.download_model_asset", side_effect=blocked_download):
+            self.assertTrue(self.manager.start_download("test-model")["ok"])
+            self.assertTrue(entered.wait(5), "download worker did not start")
+            self.assertTrue(self.manager.cancel_download()["ok"])
+            release.set()
+            worker = self.manager._thread
+            worker.join(5)
+            self.assertFalse(worker.is_alive())
+            status = self.manager.download_status()
+            self.assertEqual(status["state"], "cancelled")
+            self.assertIn("Частичный файл сохранён", status["message"])
+
+    def test_download_can_restart_after_previous_worker_finishes(self):
+        calls = []
+
+        def completed_download(spec, root, *, cancel_event, progress_callback):
+            calls.append(spec.filename)
+            return root / spec.filename
+
+        with patch("app.ivan_ai.model_manager.download_model_asset", side_effect=completed_download):
+            self.assertTrue(self.manager.start_download("test-model")["ok"])
+            first_worker = self.manager._thread
+            first_worker.join(5)
+            self.assertFalse(first_worker.is_alive())
+            self.assertEqual(self.manager.download_status()["state"], "complete")
+
+            self.assertTrue(self.manager.start_download("test-model")["ok"])
+            second_worker = self.manager._thread
+            second_worker.join(5)
+            self.assertFalse(second_worker.is_alive())
+            self.assertEqual(calls, [self.spec.filename, self.spec.filename])
+            self.assertEqual(self.manager.download_status()["state"], "complete")
+
+    def test_remove_rejects_managed_ancestor_replaced_after_initialization(self):
+        parent = self.root / "parent"
+        parent.mkdir()
+        managed = parent / "managed"
+        manager = ModelManager(managed)
+        moved_parent = self.root / "moved-parent"
+        parent.rename(moved_parent)
+        outside = self.root / "outside"
+        outside.mkdir()
+        try:
+            parent.symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are unavailable on this runner.")
+        result = manager.remove("test-model")
+        self.assertFalse(result["ok"])
+        self.assertEqual(list(outside.iterdir()), [])
 
 
 if __name__ == "__main__":

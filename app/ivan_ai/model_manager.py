@@ -6,18 +6,25 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from .data_paths import get_managed_data_root
+from .data_paths import get_managed_data_root, reject_reparse_point
 from .model_assets import DownloadCancelled, ModelDownloadError, download_model_asset, sha256_file
 from .model_manifest import MODEL_CANDIDATES
 
 class ModelManager:
     def __init__(self, root: str | Path | None = None):
         self.root = Path(root) if root is not None else get_managed_data_root()
+        reject_reparse_point(self.root)
         self.root.mkdir(parents=True, exist_ok=True)
+        reject_reparse_point(self.root)
         self._lock = threading.RLock()
         self._cancel = threading.Event()
         self._thread: threading.Thread | None = None
         self._status: dict[str, Any] = {"state": "idle", "model_id": None, "downloaded": 0, "total": 0, "message": "Загрузка не запускалась."}
+
+    def _validate_managed_path(self, *paths: Path) -> None:
+        reject_reparse_point(self.root)
+        for path in paths:
+            reject_reparse_point(path)
 
     @property
     def selection_path(self) -> Path:
@@ -25,6 +32,7 @@ class ModelManager:
 
     def selected(self) -> str | None:
         try:
+            self._validate_managed_path(self.selection_path)
             value = json.loads(self.selection_path.read_text(encoding="utf-8"))
             model_id = value.get("model_id")
             return model_id if model_id in MODEL_CANDIDATES else None
@@ -36,6 +44,7 @@ class ModelManager:
         entries = []
         for model_id, spec in MODEL_CANDIDATES.items():
             path = self.root / spec.filename
+            self._validate_managed_path(path)
             installed = path.is_file() and path.stat().st_size == spec.size_bytes
             entries.append({
                 "id": model_id, "name": spec.filename,
@@ -89,17 +98,27 @@ class ModelManager:
 
     def select(self, model_id: str | None) -> dict[str, Any]:
         if model_id is None:
-            self.selection_path.unlink(missing_ok=True)
+            try:
+                self._validate_managed_path(self.selection_path)
+                self.selection_path.unlink(missing_ok=True)
+            except (OSError, ValueError):
+                return {"ok": False, "error": "Отказ: путь хранилища модели недоступен или небезопасен."}
             return {"ok": True, "restart_required": True}
         spec = MODEL_CANDIDATES.get(model_id)
         if spec is None:
             return {"ok": False, "error": "Неизвестная модель."}
         path = self.root / spec.filename
-        if not path.is_file() or path.stat().st_size != spec.size_bytes or sha256_file(path) != spec.sha256:
-            return {"ok": False, "error": "Модель не установлена или не прошла проверку SHA-256."}
         temporary = self.selection_path.with_suffix(".tmp")
-        temporary.write_text(json.dumps({"model_id": model_id}, ensure_ascii=False), encoding="utf-8")
-        temporary.replace(self.selection_path)
+        try:
+            self._validate_managed_path(path, self.selection_path, temporary)
+            if not path.is_file() or path.stat().st_size != spec.size_bytes or sha256_file(path) != spec.sha256:
+                return {"ok": False, "error": "Модель не установлена или не прошла проверку SHA-256."}
+            self._validate_managed_path(path, self.selection_path, temporary)
+            temporary.write_text(json.dumps({"model_id": model_id}, ensure_ascii=False), encoding="utf-8")
+            self._validate_managed_path(path, self.selection_path, temporary)
+            temporary.replace(self.selection_path)
+        except (OSError, ValueError):
+            return {"ok": False, "error": "Отказ: путь хранилища модели недоступен или небезопасен."}
         return {"ok": True, "restart_required": True}
 
     def remove(self, model_id: str) -> dict[str, Any]:
@@ -109,7 +128,11 @@ class ModelManager:
         if self.selected() == model_id:
             return {"ok": False, "error": "Сначала отключите выбранную модель, затем удалите её."}
         path = self.root / spec.filename
-        if path.is_symlink():
-            return {"ok": False, "error": "Отказ: файл модели является символической ссылкой."}
-        path.unlink(missing_ok=True)
+        try:
+            self._validate_managed_path(path)
+            if path.is_symlink():
+                return {"ok": False, "error": "Отказ: файл модели является символической ссылкой."}
+            path.unlink(missing_ok=True)
+        except (OSError, ValueError):
+            return {"ok": False, "error": "Отказ: путь хранилища модели недоступен или небезопасен."}
         return {"ok": True}

@@ -64,3 +64,14 @@ python -m unittest discover -s tests -v
 - CPU local-model smoke для Qwen3-1.7B Q4_K_M: 5/5 коротких русскоязычных проверок, loopback-only server, проверка API key и clean shutdown.
 
 Эти результаты относятся к указанному commit. Любое последующее изменение исходников требует нового быстрого набора проверок. Пакетную сборку и real-model smoke не повторять после чисто документационных правок или небольших UI-переводов: запускать их снова только если изменение затрагивает packaging/runtime/model pipeline или выявлена соответствующая регрессия.
+
+
+## Последний подтверждённый real-model Windows CI этап (2026-12-03)
+
+Для test commit `9ab1b8472e8f6b0a8bfb4c7c4f8481cf4e23ff8e` успешно завершились Basic Checks #804, Windows Checks #770, Windows GUI Recording #206, Windows Package #252 и Local Model Smoke #222 (run `46900685557`). Exact PR branch head позже сдвинулся только документальными commits; сравнение подтверждает, что после test commit изменялись только PROJECT_NOTEBOOK.md и WORK_LOG.md.
+
+Local Model Smoke #222: Qwen3-1.7B Q4_K_M прошла 5/5 коротких RU checks; IvanBridge natural planning 7/7; continuous RU→EN→RU 4/4; language reminder after correction 3/3; language/history isolation 27/27. Текущая production sampling конфигурация temperature 0.0 прошла natural planning 7/7 и explicit date replacement 4/4. Рекомендованные sampling варианты остаются диагностическими: thinking mode 34/35 и 18/20, non-thinking mode 20/21 и 12/12; не включать их как workaround.
+
+Packaged desktop с SHA-256 verified Qwen3-1.7B успешно ответил 42 через LocalLlamaServerProvider, закрылся с exit code 0 и штатно остановил llama-server child. Реальная GUI видеозапись H.264 опубликована и проверена (1024×768, 13.416667 s). Artifacts: smoke `15618616184`, GUI evidence `15618850752`. Это облачная Windows runner проверка, не тест на физическом ПК пользователя.
+
+Результат не означает автоматического перехода к TTS/UI: сначала оценить стабильность на более широком наборе естественных диалогов. Не включать SQLite, не менять ASUS и не сливать PR #3 без отдельного разрешения.
