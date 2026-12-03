@@ -77,6 +77,25 @@ def _detect_language_code(message: str) -> str | None:
     if len(letters) < 4:
         return None
 
+    # Resolve Cyrillic script before statistical classification. The optional
+    # langid model has repeatedly mislabeled ordinary Russian prompts as
+    # Macedonian or Ukrainian (for example, the grade-three exam prompts).
+    cyrillic_letters = [
+        char for char in letters
+        if "\\u0400" <= char <= "\\u04ff"
+    ]
+    if len(cyrillic_letters) >= max(2, len(letters) // 3):
+        cyrillic_text = "".join(cyrillic_letters).casefold()
+        if any(char in cyrillic_text for char in "іїєґ"):
+            return "uk"
+        if any(char in cyrillic_text for char in "ѓќѕ"):
+            return "mk"
+        if any(char in cyrillic_text for char in "ђћџ"):
+            return "sr"
+        if "ў" in cyrillic_text:
+            return "be"
+        return "ru"
+
     # Statistical classification is unreliable for very short phrases
     # (for example, "Hello again" can be mistaken for another Latin language).
     # Let the deterministic word-profile fallback handle short messages.
@@ -757,7 +776,12 @@ class IvanBridge:
                     "IvanBridge.chat CI local sampling temperature: "
                     + str(getattr(local_chat_provider, "_temperature", "<unknown>"))
                 )
-                _write_diagnostic("IvanBridge.chat CI answer: " + str(answer))
+                # JSON keeps multiline model answers on one diagnostic record.
+                # The GUI recorder must validate the complete answer, not just line one.
+                _write_diagnostic(
+                    "IvanBridge.chat CI answer JSON: "
+                    + json.dumps(str(answer), ensure_ascii=False)
+                )
                 if expected_answer:
                     if expected_answer.casefold() in str(answer).casefold():
                         _write_diagnostic("IvanBridge.chat CI expected-answer assertion passed.")
