@@ -3412,3 +3412,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Добавлен структурный regression test в `tests/test_ui_structure.py` для светлой темы и одноколоночной ленты.
 - Содержание 31-вопросного экзамена, ожидаемые ответы и логика отправки сообщений не менялись. GUI submit failure Q5 из run #278 остаётся отдельной незакрытой технической задачей; экзамен не запускался повторно.
 - Следующий шаг: дождаться Basic/Windows/Local Model Smoke CI на новом коммите, исправить только подтверждённые тестами дефекты. Затем вернуться к диагностике Q5 и полному первому экзамену. PR #3 не объединять; PRIZORA, Android и ASUS не затрагивать.
+
+
+## 2026-12-03 — CI handoff after keyboard-submit fix
+
+- Static source verification after commits: UI contains Enter submit, Shift+Enter newline guard, IME guard and initial `input.focus()`; recorder contains `SendWait("{ENTER}")` and no `SetCursorPos`/ `mouse_event`; frontend test asserts these contracts.
+- Previous Local Model Smoke #279 (`47104283766`, job `144245811020`) ended with step 10 CANCELLED, steps 11–12 SKIPPED; steps 13–14 artifact uploads succeeded. This is INCOMPLETE, not a pass.
+- New Local Model Smoke #282 (`47106397084`, job `144253243865`) is IN_PROGRESS. Steps 1–3 SUCCESS, step 4 llama.cpp build IN_PROGRESS, steps 5–14 PENDING. This is the active run to monitor; no duplicate launched.
+- No full 31-question GUI exam has started. Exam remains PENDING until current CI and keyboard-submit regression are green.
