@@ -3386,3 +3386,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Следующие CI stages уже определены workflow: установить FFmpeg; запустить packaged desktop с настоящим Qwen3 и записать видео; загрузить GUI evidence и smoke report. GUI exam остаётся ожидающим фактического запуска recorder step.
 - Проверен provider smoke script: он выполняет реальный запуск провайдера, arithmetic/history/tokenizer/bridge проверки и дополнительную Qwen3 sampling/template A/B матрицу; поэтому step 8 включает значительный объём инференсов. Не прерывать и не создавать дубликат, пока текущий job не завершится или не достигнет официального timeout.
 - Никаких новых изменений кода или тестового запуска в этом ходе не делалось; зафиксировано текущее состояние и порядок следующих этапов. Q31 expected=4, критерии экзамена не ослаблять.
+
+
+## 2026-12-03 — Local Model Smoke #278: результат технической проверки
+- Run `47098963494` завершён FAILURE на кодовом SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
+- Все проверки до GUI прошли SUCCESS, включая `LocalLlamaServerProvider` end-to-end и FFmpeg install. Упакованный desktop с реальным Qwen3 стартовал и прошёл UI app_status handshake; запись видео началась.
+- В GUI PASS: Q1–Q4 (чтение, предложение, части предложения, родственные слова). Q5 «Русский язык: слоги» не отправился: за 30 секунд `IvanBridge.chat` не был вызван. Run остановлен на Q5. Это GUI submit/automation failure; Q5 не был обработан моделью. Полный 31-вопросный экзамен не пройден и модельный результат по остальным 27 вопросам неизвестен.
+- Artifacts загружены успешно: GUI evidence ID `15716601050` (`IvanAI-Real-Qwen3-GUI-47098963494`, 524,985 bytes) и smoke report ID `15715834605` (`ivan-local-model-smoke-test`, 49,712 bytes). Ссылка на run: `https://github.com/serjgoo852/ivan-ai/actions/runs/47098963494`.
+- Дальше: исследовать Q5 screenshot/diagnostics/invoke counter; сверить фактический Ctrl+Enter в `Send-ChatPrompt` с устаревшими run-details/screenshot labels; исправить источник GUI send failure и повторить полный экзамен. Не запускать второй экзамен, не менять 31 fixture question, Q31 expected=4.

@@ -183,3 +183,10 @@
 - Пользователь попросил продолжить этапы и запустить тестирование. Подтверждён активный run #278; он уже выполняет Stage 2, повторный запуск не нужен.
 - Этапы после provider E2E: FFmpeg recorder install → packaged Windows GUI + Qwen3 video recording → upload evidence/report. Полный экзамен 31 вопросов ещё не объявлен запущенным.
 - Не считать job зависшим по одному отсутствию новых API timestamps: job timeout в workflow — 150 минут; на момент проверки run был активен около 14 минут от created_at. Logs endpoint 404, но это ограничение выдачи логов, не failure.
+
+
+## 2026-12-03 — Пользователь получил ссылку на run #278 и сообщил о возможной ошибке
+- Проверен GitHub Actions run `47098963494`: FAILURE, не IN_PROGRESS. Обнаружено, что job уже завершился, и уточнён реальный этап сбоя: action step 12, запуск packaged desktop с реальным Qwen3 и запись GUI-видео.
+- Action steps 1–11 SUCCESS. В реальном GUI вопросы 1–4 PASS. Вопрос 5 «Русский язык: слоги» не вызвал `IvanBridge.chat`; GUI recorder завершился с timeout 30 секунд. Это технический сбой отправки, а не результат ответа модели.
+- Steps 13–14 SUCCESS; GUI evidence artifact `15716601050`, smoke report artifact `15715834605`. Пользователю объяснено, что смотреть нужно Jobs → Windows x64 CPU local inference → Steps; предыдущая инструкция была слишком общей.
+- Следующая работа: изучить Q5 screenshot/diagnostics и состояние composer/focus/submit, исправить отправку и несоответствующие фактическому Ctrl+Enter диагностические подписи; затем повторить полный первый экзамен. Никаких изменений PRIZORA/Android/ASUS.
