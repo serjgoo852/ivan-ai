@@ -3377,3 +3377,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 
 ## Уточнение нумерации шагов GitHub job #278
 - В интерфейсе GitHub job отображает два служебных шага (`Set up job`, `Checkout Ivan AI`) до 14 workflow action steps. Поэтому корректная нумерация: оба служебных шага SUCCESS; workflow action steps 1–7 SUCCESS; workflow action step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; action steps 9–14 PENDING.
+
+
+## 2026-12-03 — Продолжение этапов тестирования по запросу пользователя
+- Пользователь подтвердил продолжение: подготовить этапы и запускать тестирование, без повторных длинных объяснений. Работа ведётся в прежней ветке, PR #3 не объединяется.
+- Live state повторно проверен: PR #3 OPEN/DRAFT/NOT MERGED; PR HEAD на момент проверки `afa3e3f94abe2fbe4a81de671399a016dc4fdb73`. Активный Local Model Smoke run #278 `47098963494` выполняется на immutable code SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`, job `144227373580`.
+- Steps 1–7 SUCCESS; step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; steps 9–14 PENDING. Run created `2026-12-03T11:45:18Z`, latest API updated `11:45:26Z`; job всё ещё in_progress. Не объявлять тест зависшим: пока нет подтверждённого превышения job timeout (150 min). Job logs endpoint отвечает 404 BlobNotFound, поэтому вывод о внутреннем прогрессе шага не делать.
+- Следующие CI stages уже определены workflow: установить FFmpeg; запустить packaged desktop с настоящим Qwen3 и записать видео; загрузить GUI evidence и smoke report. GUI exam остаётся ожидающим фактического запуска recorder step.
+- Проверен provider smoke script: он выполняет реальный запуск провайдера, arithmetic/history/tokenizer/bridge проверки и дополнительную Qwen3 sampling/template A/B матрицу; поэтому step 8 включает значительный объём инференсов. Не прерывать и не создавать дубликат, пока текущий job не завершится или не достигнет официального timeout.
+- Никаких новых изменений кода или тестового запуска в этом ходе не делалось; зафиксировано текущее состояние и порядок следующих этапов. Q31 expected=4, критерии экзамена не ослаблять.

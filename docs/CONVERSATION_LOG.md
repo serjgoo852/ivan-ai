@@ -177,3 +177,9 @@
 
 ## Уточнение нумерации шагов GitHub job #278
 - В интерфейсе GitHub job отображает два служебных шага (`Set up job`, `Checkout Ivan AI`) до 14 workflow action steps. Поэтому корректная нумерация: оба служебных шага SUCCESS; workflow action steps 1–7 SUCCESS; workflow action step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; action steps 9–14 PENDING.
+
+
+## 2026-12-03 — Продолжение этапов после подтверждения пользователя
+- Пользователь попросил продолжить этапы и запустить тестирование. Подтверждён активный run #278; он уже выполняет Stage 2, повторный запуск не нужен.
+- Этапы после provider E2E: FFmpeg recorder install → packaged Windows GUI + Qwen3 video recording → upload evidence/report. Полный экзамен 31 вопросов ещё не объявлен запущенным.
+- Не считать job зависшим по одному отсутствию новых API timestamps: job timeout в workflow — 150 минут; на момент проверки run был активен около 14 минут от created_at. Logs endpoint 404, но это ограничение выдачи логов, не failure.
