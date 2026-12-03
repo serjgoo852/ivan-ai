@@ -2768,3 +2768,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Коммиты: 6b9e40b5b91303ae68e2c71416676aebc7a1d484 (код), db4d9c3dc522c0afe93e300761976c780cd102e2 (тест).
 - Новые CI-проверки запущены; результаты пока ожидаются. Старые проверки на 7d0d72d65fb0c4cbb30d665ee522f94375b65445: Basic, Windows Checks и GUI Recording SUCCESS; Package и Local Model Smoke ещё выполнялись при последнем опросе.
 - Следом проверить потоковую отмену/блокирующее чтение и гонки жизненного цикла ModelManager. SQLite OFF; voice UI/TTS/ASR не тронуты; PR #3 Draft/open/unmerged. Другие проекты и ASUS не затрагивались.
+
+
+## 2026-12-03 — Checkpoint 0164: external LocalAI weather and Russian text observations
+
+- Logged the user's manual test of a third-party LocalAI setup: a current-weather request for Nakhodka did not return weather; the answer pivoted to generic Primorsky Krai/nature information and contained mixed Cyrillic/Latin text, English insertions, merged/garbled words and poor coherence.
+- Clearly classified this as an external exploratory test, not an Ivan Windows test or a platform-wide conclusion. Model identity, quantization, generation settings and tool state were not provided.
+- Added future Ivan regression scenarios: honest response when current weather data is unavailable; correct web/tool invocation when enabled; Russian script/spacing/punctuation/coherence checks over longer responses.
+- Checked current official LocalAI documentation: built-in web_search and web_fetch tools exist and can be toggled in a chat; LocalAI is not inherently limited to offline-only operation. Tool availability does not prove a specific model will invoke it correctly.
+- No Ivan source code changed. No changes to PRIZORA, Android or ASUS.
