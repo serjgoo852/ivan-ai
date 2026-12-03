@@ -26,7 +26,7 @@
 **Local Model Smoke #279:** run `47104283766`, job `144245811020` — остановлен/отменён после step 9 SUCCESS; step 10 conclusion CANCELLED; steps 11–12 SKIPPED; upload steps 13–14 SUCCESS. Это не успешный GUI test и не содержит полного экзамена.
 **Local Model Smoke #282:** run `47106397084`, job `144253243865` — IN_PROGRESS; steps 1–3 SUCCESS; step 4 `Build llama.cpp CPU CLI and server` IN_PROGRESS; steps 5–14 PENDING. Run инициирован после code commits; ждать его, не запускать дубликат.
 **Экзамен:** `tests/fixtures/grade3_exam_31.json` содержит ровно 31 вопрос; Q31 books expected answer остаётся 4. Первый полный экзамен ещё не завершён. Предыдущий ответ модели 5 на задачу с книгами остаётся отдельным model FAIL; GUI submit failure классифицируется отдельно как техническая ошибка. Экзамен №2 не начинать.
-**Следующий шаг:** дождаться run #282. Проверить GUI recorder: каждый Enter должен увеличивать `IvanBridge.chat invoked` и завершать ответ; затем провести отдельный короткий submit regression на нескольких сообщениях/высотах поля. Только после прохождения CI и submit regression запускать полный экзамен 31/31, проверять transcript, все ответы и полное отдельное MP4.
+**Следующий шаг:** дождаться run #282. После успешных preflight/provider steps его packaged GUI step 12 запускает полный fixture из 31 вопроса и записывает MP4. Каждый вопрос проверяется по `IvanBridge.chat invoked` и завершению ответа; при первом техническом сбое run останавливается и полный экзамен получает INCOMPLETE. При полном прохождении проверить transcript, ответы всех 31 вопросов, invoke/completion counts и целостность отдельного MP4.
 **Ограничения:** не объединять PR #3; SQLite и voice UI/TTS/ASR отложены; PRIZORA, Android и ASUS не трогать.
 ---
 
