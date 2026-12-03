@@ -371,3 +371,10 @@
 - Восстановленная точка: #307 провалился на реальной потере города после длинной истории. Первичный анализ показал, что 24-message window мог удалять ранние user corrections вместе с assistant turns. Исправлена стратегия: сохранять все user turns при возможности, затем самые новые assistant replies; token-budget pruning сначала убирает assistant replies. Код commit 8cb91c7ba43abf20f49fd977f74ce74e57984f7e; regression tests commit a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e.
 - На момент записи CI нового HEAD не подтверждён. Не сообщать о PASS до фактических результатов. Следующий шаг — проверить GitHub Actions runs/jobs и затем реальный provider smoke.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED. Qwen3-4B — единственная тестовая модель; меньшие варианты не запускать. Класс 3 не зачтён.
+
+
+## 2026-12-04 — Актуализация статуса CI после исправления pruning
+
+- Code commit 8cb91c7 запустил Local Model Smoke #308 (47216572894), но run был CANCELLED последующим push с regression tests; не засчитывать.
+- Итоговый code+test commit a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e запустил Local Model Smoke #309 (47216579552), job 144647569168. Setup/checkout/build-tools PASS; llama.cpp CPU build IN PROGRESS; model download/hash и остальные gates PENDING.
+- Новые docs-only commits обновляют журналы и не меняют code SHA, который тестирует #309. Не запускать дубликат и не объявлять успех до завершения.
