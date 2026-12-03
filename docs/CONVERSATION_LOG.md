@@ -353,3 +353,12 @@
 - Последняя проверка: шаги 1–3 SUCCESS; сборка llama.cpp (шаг 4) IN_PROGRESS; загрузка и hash Qwen3-4B, GGUF metadata, инференс, provider и GUI ожидают.
 - PR #3 проверен: OPEN / DRAFT / NOT MERGED.
 - Не объявлять тест успешным и не запускать дубликат, пока #307 активен.
+
+
+## 2026-12-04 — Результат Qwen3-4B smoke #307: потеря города в длинной истории
+
+- Прогон #307 завершился FAILURE на реальной проверке памяти в `IvanBridge`, не на загрузке модели и не на validator bug.
+- История из 30 сообщений явно содержала: поездка в Казань, 18 июля, бюджет 30 000 рублей, кодовое слово БЕРЁЗА. На вопрос по-английски «What city and date did we choose for the trip?» Qwen3-4B ответила `Nizhny Novgorod — July 18.`. Дата сохранена, город заменён выдуманным. Ожидание KAZAN + JULY 18 корректно.
+- Успешно: модель/hash/GGUF metadata/architecture, пять базовых CLI заданий, локальный сервер HTTP/API key/shutdown. Provider E2E остановился на этом multilingual long-history mismatch; остальные language switches не выполнены; GUI и видео пропущены.
+- Ресурсный замер CI Windows Server 2022: standalone CLI peak working set 4,432,175,104 bytes (~4.13 GiB), 5/5 prompts за 38.32 сек, генерация 8.1–9.2 tok/s. Это не измерение на ASUS.
+- Следующее действие: исследовать обрезку истории, token budget и prompt/state перед ошибочным ходом; не ослаблять проверку. Исправить первопричину, затем повторить provider smoke.
