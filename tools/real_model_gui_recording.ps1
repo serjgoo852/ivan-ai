@@ -133,7 +133,7 @@ public static class IvanRealModelWindow {
 
   $rect = New-Object IvanRealModelWindow+RECT
   if (-not [IvanRealModelWindow]::GetWindowRect($window, [ref]$rect)) { throw "Could not read Ivan AI window bounds." }
-  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); send target uses window-relative 90% height."
+  Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); composer focus click uses window-relative x=55%, y=84%; submit uses Tab x2 + Enter."
   $x = [int](($rect.Right - $rect.Left) * 0.55)
   $y = [int](($rect.Bottom - $rect.Top) * 0.84)
   [void][IvanRealModelWindow]::SetCursorPos($rect.Left + $x, $rect.Top + $y)
@@ -290,22 +290,46 @@ public static class IvanRealModelWindow {
     }
   )
 
-  function Send-ChatPrompt([string]$prompt) {
+  function Save-ScreenEvidence([string]$name) {
+    $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $capture = New-Object System.Drawing.Bitmap($screenBounds.Width, $screenBounds.Height)
+    $captureGraphics = [System.Drawing.Graphics]::FromImage($capture)
+    $captureGraphics.CopyFromScreen($screenBounds.Location, [System.Drawing.Point]::Empty, $screenBounds.Size)
+    $capture.Save((Join-Path $evidence $name), [System.Drawing.Imaging.ImageFormat]::Png)
+    $captureGraphics.Dispose()
+    $capture.Dispose()
+  }
+
+  function Send-ChatPrompt([string]$prompt, [string]$testName) {
     [void][IvanRealModelWindow]::SetForegroundWindow($window)
     [void][IvanRealModelWindow]::SetCursorPos($rect.Left + [int](($rect.Right - $rect.Left) * 0.55), $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.84))
     [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 120
     [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 150
     Set-Clipboard -Value $prompt
     [System.Windows.Forms.SendKeys]::SendWait("^a")
     [System.Windows.Forms.SendKeys]::SendWait("^v")
-    Start-Sleep -Milliseconds 250
-    # The composer grows vertically for long prompts, so a fixed send-button
-    # coordinate can miss after several turns. Use the stable keyboard tab order:
-    # textarea -> attachment button -> submit button, then activate the submit.
+    Start-Sleep -Milliseconds 300
+    if ($testName -eq "Geometry — Heron formula") {
+      Save-ScreenEvidence "q5-after-paste.png"
+      Write-Report "Captured Q5 composer state after clipboard paste."
+    }
+    # Keep a pause between key events: WebView2 may not process back-to-back
+    # SendKeys calls as separate focus transitions. Capture the Q5 focus state
+    # after each transition so the next failure can be localized precisely.
     [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
+    Start-Sleep -Milliseconds 300
+    if ($testName -eq "Geometry — Heron formula") {
+      Save-ScreenEvidence "q5-after-tab1.png"
+      Write-Report "Captured Q5 focus after first Tab."
+    }
     [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
-    Start-Sleep -Milliseconds 150
+    Start-Sleep -Milliseconds 300
+    if ($testName -eq "Geometry — Heron formula") {
+      Save-ScreenEvidence "q5-after-tab2.png"
+      Write-Report "Captured Q5 focus after second Tab."
+    }
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
   }
 
@@ -315,7 +339,7 @@ public static class IvanRealModelWindow {
     $diagnosticText = if (Test-Path $diagnostics) { Get-Content $diagnostics -Raw } else { "" }
     $beforeInvokeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat invoked").Count
     $beforeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
-    Send-ChatPrompt $test.Prompt
+    Send-ChatPrompt $test.Prompt $test.Name
     Write-Report "Submitted GUI test: $($test.Name)"
     # Verify the GUI send-button click actually reached the Python bridge before
     # waiting for inference. This distinguishes a missed click from a slow model.
