@@ -3481,3 +3481,8 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Новый Local Model Smoke #293 `47124734578` для исправленного commit: QUEUED на момент фиксации. Полный прогон и MP4 ещё не подтверждены.
 - PR #3: OPEN / DRAFT / NOT MERGED; head на code commit `af563c01d7c4c04b034bbb7575a99d7b119ec036`. После документационных коммитов проверить фактический head отдельно.
 - Следующее действие: дождаться run #293, проверить self-tests, 31/31 GUI invocation, каждый ответ, итоговый transcript и отдельный H.264 MP4; вручную пересмотреть спорные/семантические ответы. Экзамен №2 не запускать.
+
+
+### 2026-12-04 — Run #293 status update
+
+- Повторный опрос GitHub Actions подтвердил: run `47124734578` IN_PROGRESS, job `144318001166`; steps 1–3 SUCCESS, step 4 (Build llama.cpp CPU CLI and server) IN_PROGRESS, steps 5–14 PENDING. Validator self-tests and the 31-turn GUI exam have not started yet. No PASS is claimed. Do not launch a duplicate run.
