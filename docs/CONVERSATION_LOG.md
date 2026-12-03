@@ -378,3 +378,20 @@
 - Code commit 8cb91c7 запустил Local Model Smoke #308 (47216572894), но run был CANCELLED последующим push с regression tests; не засчитывать.
 - Итоговый code+test commit a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e запустил Local Model Smoke #309 (47216579552), job 144647569168. Setup/checkout/build-tools PASS; llama.cpp CPU build IN PROGRESS; model download/hash и остальные gates PENDING.
 - Новые docs-only commits обновляют журналы и не меняют code SHA, который тестирует #309. Не запускать дубликат и не объявлять успех до завершения.
+
+
+## 2026-12-04 — Пользователь напомнил о прежнем исправлении Qwen3-1.7B
+
+Пользователь уточнил, что ошибка сохранения фактов уже возникала на Qwen3-1.7B, тогда была исправлена, и модель после этого отвечала правильно. Поручение: поднять прежнее исправление и сравнить его с новым поведением 4B, не начинать с нуля.
+
+Подтверждено по checkpoint 0153–0154:
+- provider fix `5c531554ba256e3c30571bdd4d89dd5ef3927252`;
+- regression unit test `36762345f917d536fe7c12a3d506b4c0e3059726`;
+- успешный real-model smoke `818a9e6be5958bc6fce1f9e8a66f1d007005d724`, run `46927856192`;
+- planning scenario и два повтора: 39/39 PASS, включая Kazan / July 20 / 35,000 при английском recall после выхода за 24-message window.
+
+Договорённость: прежний механизм не переписывать и не объявлять его причиной нового сбоя без доказательств. В #307 автоматический тест правильно зафиксировал фактический ответ Qwen3-4B `Nizhny Novgorod — July 18.` вместо Kazan. Полный failed HTTP payload отсутствует в artifact: smoke script сохраняет JSON transcript только после PASS; job log содержит ответ и traceback, но не полный request body.
+
+Provider source до новых изменений уже защищал первый user anchor и последний user turn, а Bridge формировал correction system prompt из полной истории. Следовательно, удаление Казани из payload пока не доказано. Run #309 (`47216579552`, code SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`) уже проверяет изменение отбора user messages — дождаться его результата, не запускать дубликат. При повторе ошибки сначала сохранить outbound payload, token count, retained messages и system prompt; затем сравнить один и тот же сценарий на старой успешной 1.7B реализации и текущей 4B. Тест не ослаблять.
+
+PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Qwen3-4B — единственный текущий кандидат.
