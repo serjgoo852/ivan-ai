@@ -336,3 +336,12 @@
 - Verified GGUF candidate from GainPublications: `Phi-4-mini-instruct-Q4_K_M.gguf`, exact size 2,493,840,704 bytes, SHA-256 `5d2bfa39f12d0c2b4aed118e84e5721cd547630b4fd7f1783ad30c5ffb124062`; built from Microsoft base revision `cfbefacb99257ffa30c83adab238a50856ac3083`; source describes conversion/quantization with llama.cpp and says it loads in llama-server. Microsoft config identifies Phi3ForCausalLM/model_type phi3, 32 layers, 24 attention heads, 8 KV heads. Actual GGUF metadata still must be checked in CI before inference.
 - Compatibility preflight is promising: model is a phi3 architecture; documented chat template is not Qwen-specific; llama.cpp GGUF conversion source reports llama-server loading. Still PENDING: actual GGUF metadata validation, template rendering via pinned llama.cpp v1.1.0, deterministic smoke tests, memory/time measurements, LocalLlamaServerProvider E2E and packaged GUI.
 - Do not claim Phi passed any tests or is selected as final model. Next code task is to remove Qwen-specific model assumptions and diagnostic A/B logic from manifest/workflow/provider smoke/GUI recorder, then introduce the pinned Phi candidate and model-appropriate regression tests. Keep Qwen3 excluded. Grade 3 remains NOT PASSED.
+
+
+## 2026-12-04 — Пользователь изменил выбор тестовой модели: только Qwen3-4B
+
+- Новое прямое указание: «Уберай 0.6 1.7 тестим 4в в одного».
+- Решение: исключить Qwen3-0.6B и Qwen3-1.7B из каталога, загрузки и тестовой матрицы. Проверять Qwen3-4B Q4_K_M как единственную модель. Это указание заменяет прежнее решение не возвращаться к Qwen3.
+- Пользователю важно тестировать 4B отдельно, без baseline/comparison.
+- Внесены изменения в manifest, Local Model Smoke workflow, GUI recorder и provider smoke; добавлен regression test на единственный candidate. Коммиты: `8e144ef13ee6755a9f8c6826ef39e7f5b40dbd44`, `b51e75bce3210f435ebd533de7852dda23a443ac`, `120aa2865bc7b094ea2d55e29ecfed4f466f1539`, `361f0ade86e7e8c45f0311235716de9de211a772`, `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
+- CI для итогового HEAD пока не подтверждён; не считать модель проверенной до завершения фактического workflow.
