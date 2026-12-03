@@ -82,7 +82,7 @@ def _detect_language_code(message: str) -> str | None:
     # Macedonian or Ukrainian (for example, the grade-three exam prompts).
     cyrillic_letters = [
         char for char in letters
-        if "\\u0400" <= char <= "\\u04ff"
+        if "\u0400" <= char <= "\u04ff"
     ]
     if len(cyrillic_letters) >= max(2, len(letters) // 3):
         cyrillic_text = "".join(cyrillic_letters).casefold()
