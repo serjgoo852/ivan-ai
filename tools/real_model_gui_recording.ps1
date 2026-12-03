@@ -290,6 +290,14 @@ public static class IvanRealModelWindow {
     }
   )
 
+
+  # The grade-three exam fixture is the single source of truth for the 31 GUI turns.
+  $examFixture = Join-Path $root "tests/fixtures/grade3_exam_31.json"
+  if (!(Test-Path $examFixture -PathType Leaf)) { throw "Grade-three exam fixture is missing: $examFixture" }
+  $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
+  if ($prompts.Count -ne 31) { throw "Expected exactly 31 grade-three exam questions; found $($prompts.Count)." }
+  if ($prompts[30].Name -notmatch "книгами" -or $prompts[30].Expected -notmatch "4") { throw "The final books regression question must retain expected answer 4." }
+
   function Save-ScreenEvidence([string]$name) {
     $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $capture = New-Object System.Drawing.Bitmap($screenBounds.Width, $screenBounds.Height)
@@ -315,22 +323,14 @@ public static class IvanRealModelWindow {
       Save-ScreenEvidence "q5-after-paste.png"
       Write-Report "Captured Q5 composer state after clipboard paste."
     }
-    # Submit by clicking the actual visible send-button position rather than
-    # relying on WebView2 tab order (which proved unstable in the hosted runner).
-    # The packaged window is 1040x744 in the runner; the send button is at ~94%,89%.
+    # Ctrl+Enter submits through the form handler while focus remains in the textarea.
+    # It is independent of composer height, window size and send-button coordinates.
     if ($testName -eq "Russian arithmetic") {
       Save-ScreenEvidence "q1-before-submit.png"
-      Write-Report "Captured Q1 composer after paste and before direct send-button click."
+      Write-Report "Captured Q1 composer after paste and before Ctrl+Enter submission."
     }
     [void][IvanRealModelWindow]::SetForegroundWindow($window)
-    [void][IvanRealModelWindow]::SetCursorPos(
-      $rect.Left + [int](($rect.Right - $rect.Left) * 0.94),
-      $rect.Top + [int](($rect.Bottom - $rect.Top) * 0.89)
-    )
-    Start-Sleep -Milliseconds 150
-    [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 120
-    [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    [System.Windows.Forms.SendKeys]::SendWait("^({ENTER})")
     Start-Sleep -Milliseconds 500
     if ($testName -eq "Russian arithmetic") {
       Save-ScreenEvidence "q1-after-submit-click.png"
