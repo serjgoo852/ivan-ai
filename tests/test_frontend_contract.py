@@ -1,6 +1,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import ast
+import json
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -147,6 +148,14 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("if (!result?.ok || !result.state || !Array.isArray(result.state.chats))", self.js)
         self.assertIn("showHistoryError(error?.message", self.js)
         self.assertIn("initializeHistory();", self.js)
+
+    def test_grade_three_exam_fixture_has_31_distinct_questions_and_books_regression(self):
+        fixture = json.loads((ROOT / "tests" / "fixtures" / "grade3_exam_31.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(fixture), 31)
+        self.assertEqual(len({item["Name"] for item in fixture}), 31)
+        self.assertIn("книгами", fixture[30]["Name"])
+        self.assertIn("4", fixture[30]["Expected"])
+        self.assertIn("3 книги", fixture[30]["Prompt"])
 
     def test_keyboard_submission_uses_form_without_screen_coordinates(self):
         self.assertIn('input.addEventListener("keydown"', self.js)
