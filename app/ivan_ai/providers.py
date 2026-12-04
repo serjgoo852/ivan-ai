@@ -182,7 +182,7 @@ class OpenAICompatibleChatProvider:
             # selection window and token-budget pruning; otherwise a later
             # recall question can be sent without the fact it refers to.
             memory_request_pattern = re.compile(
-                r"(?iu)(?:\bзапомни(?:ть)?\b|\bсохрани(?:ть)?\b|"
+                r"(?iu)(?:\bзапомни(?:те)?\b|\bсохрани(?:те)?\b|"
                 r"\bне\s+забудь\b|\bremember\b|\bmemorize\b|"
                 r"\bsave\s+(?:this|that|the following)\b)"
             )
