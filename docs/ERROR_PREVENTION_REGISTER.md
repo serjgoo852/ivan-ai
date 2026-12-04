@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-Последний завершившийся Local Model Smoke — **#332**, run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`. Итог **FAILURE**, но не из-за сборки или локального сервера: падение произошло на проверке автоматического переключения языка на немецкий после длинной русско-английской истории. Qwen3-4B получила корректный system prompt `Reply exclusively in German...`, но ответила по-русски: «Казань, 18 июля.».
+Последний завершившийся Local Model Smoke — **#332**, run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`: **FAILURE** на немецком ответе после длинной RU→EN истории. Новый диагностический Local Model Smoke **#336** (run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`) был **IN_PROGRESS** на последней проверке; он содержит deferred multilingual gate и шесть немецких isolation probes. Это промежуточный SHA, до финальных исправлений transcript newline/Unicode check на текущем HEAD. Пока не объявлять эти диагностики завершёнными.
 
 Подтверждённые положительные результаты #332:
 - llama.cpp v1.1.0 CPU build и проверка server flags — PASS;
@@ -70,11 +70,12 @@
 - **Не повторять:** не удалять seed=0 без отдельного теста; не добавлять его в remote payload; сохранять сравнение идентичных запросов.
 
 ### E-005 — Автоматический выбор языка ответа в длинном многоязычном диалоге
-- **Симптом:** после длинной русской истории и английского хода пользователь задал вопрос по-немецки. Bridge сформировал корректный system prompt: `Reply exclusively in German for this turn`, но модель ответила «Казань, 18 июля.» по-русски.
+- **Симптом:** после длинной русской истории и английского хода пользователь задал вопрос по-немецки. Bridge сформировал корректный system prompt `Reply exclusively in German for this turn`, но модель ответила «Казань, 18 июля.» по-русски.
 - **Где:** #332 / artifact `15790812348`, record `automatic_german_after_english`; input 640 tokens / budget 1536 / context 2048.
-- **Классификация:** ответ не соблюдает языковую инструкцию; это не ошибка детектора языка в данном конкретном запросе, поскольку system prompt уже был немецким. Возможна зависимость от длинной истории/способности модели к немецкому, но точная причина пока не установлена.
-- **Статус:** **OPEN**.
-- **Следующий диагностический порядок:** проверить немецкий в чистом диалоге; затем после короткого английского; затем после длинной RU→EN истории. Сравнить raw prompts и ответы. Не менять детектор языка, если он уже выдаёт правильную немецкую инструкцию.
+- **Классификация:** в конкретном случае это не ошибка детектора: Bridge уже передал немецкую инструкцию. Причина model-side/history interference пока не доказана.
+- **Статус:** **OPEN — real-model quality blocker**.
+- **Новая диагностика:** добавлены clean German, short RU/EN history, original long RU/EN history, minimal system prompt, strict German system prompt, strict prompt + compact history. Run #336 должен выполнить эти probes, но пока IN_PROGRESS и не подтверждён результатом. Unit test проверяет правильность German system policy и per-turn suffix в длинной истории.
+- **Не повторять:** не менять детектор языка, если prompt уже правильный; не принимать unit test за доказательство способности модели; сравнивать raw prompts и raw answers; не ослаблять проверку языка.
 
 ### E-006 — Русская орфография, грамматика и словоупотребление
 - **Симптомы из real-model transcripts:** «сбака/собака» с неверным выделением/вставкой букв; «трёва» вместо «трава»; «минеральные соли» вместо ожидаемого в задании «минеральные вещества»; «слабый» вместо «трусливый/робкий»; ранее «веществы», «веществи», «Сбака, трва, моз».
@@ -135,10 +136,10 @@
 ## C. CI, сборка и конфигурация
 
 ### E-014 — Автоматическая отмена длительных smoke runs
-- **Причина механизма:** workflow использует concurrency group `ivan-ai-local-model-smoke-test` и `cancel-in-progress: true`; новый push по watched paths может отменить текущий smoke run.
-- **Наблюдавшиеся последствия:** несколько промежуточных runs (#283–#289, #310–#314 и другие) отменялись новыми push до завершения.
-- **Статус:** **OPEN — workflow policy risk**.
-- **Не повторять:** не отправлять новый code/test push, пока дорогой smoke run активен, если не требуется сознательно отменить его; docs-only commits не запускают этот workflow по текущему path filter. Перед push проверять active run.
+- **Историческая причина:** workflow использовал concurrency group `ivan-ai-local-model-smoke-test` и `cancel-in-progress: true`; новые push по watched paths отменяли активные smoke runs (#323–#335, включая #330/#331).
+- **Изменение:** в checkpoint 0215 установлено `cancel-in-progress: false`, commit `18899975ae08a7b64c2614bdad5161bfedc5c54d`. Это должно сохранять текущий активный job; поведение ещё требует подтверждения после нового run.
+- **Статус:** **FIX IMPLEMENTED / RETEST PENDING**.
+- **Не повторять:** не отправлять новый code/test push во время активного smoke без проверки concurrency state; docs-only commits не запускают workflow по path filter. После ретеста убедиться, что активный job не отменяется.
 
 ### E-015 — GitHub Actions временно не показывал steps/logs
 - **Симптом:** #332 в API долго возвращал `steps: []`, а logs endpoint сначала отвечал `BlobNotFound`; это выглядело как зависание до первого шага.
@@ -231,3 +232,20 @@
 - Notebook final #332 correction: `e81a3ba3cb0bd7922f395a31576bfc1888d82f27`.
 - Work Log final #332 correction: `af0823aabc1d46982490e45d400a995fbdb04175`.
 - These additions explicitly supersede the earlier contemporaneous #332 pre-step/BlobNotFound status without deleting the historical record.
+
+
+## F. Ошибки диагностического процесса, выявленные в checkpoint 0215
+
+### E-023 — Fail-fast в multilingual gate блокировал последующие диагностики
+- **Симптом:** #332 завершался сразу после первого mismatch `automatic_german_after_english`; последующие multilingual switches, language reminder и history-isolation probes не выполнялись.
+- **Причина:** `tools/local_provider_smoke.py` делал `raise RuntimeError` внутри цикла по языковым кейсам.
+- **Исправление:** собирать список multilingual failures, добавлять фактический ответ модели в историю и продолжать все диагностические варианты; общий gate по-прежнему завершается FAILURE после выполнения probes и закрытия provider.
+- **Статус:** **IMPLEMENTED; RETEST IN PROGRESS** в run #336 на SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`. Текущий HEAD содержит последующие исправления transcript newline/Unicode range; #336 не покрывает их.
+- **Не повторять:** assertion должен фиксировать отказ, но не уничтожать возможность собрать остальные независимые диагностические данные. Сохранять каждый raw answer и prompt до итогового fail.
+
+### E-024 — Нет завершённого Actions run на текущем диагностическом HEAD
+- **Симптом:** текущий branch HEAD `c20323d6e079232ea6b9512c8cc390fc7e50d5b1` не имел собственного Actions run/combined status на последней проверке; активный #336 тестирует более ранний SHA.
+- **Классификация:** CI evidence gap, не результат PASS/FAIL кода.
+- **Статус:** **OPEN / PENDING**.
+- **Не повторять:** не переносить результат промежуточного SHA на текущий HEAD; после завершения #336 запускать один smoke на актуальном HEAD, не параллельно.
+
