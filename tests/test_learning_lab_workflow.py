@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "windows-checks.yml"
 LOCAL_MODEL_WORKFLOW = ROOT / ".github" / "workflows" / "local-model-smoke-test.yml"
+PACKAGE_WORKFLOW = ROOT / ".github" / "workflows" / "windows-package.yml"
 REAL_MODEL_SCRIPT = ROOT / "tools" / "real_model_gui_recording.ps1"
 
 
@@ -34,6 +35,10 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("--repo \"${{ github.repository }}\"", source)
         self.assertIn("--ref \"${{ github.ref_name }}\"", source)
         self.assertIn("--sha \"${{ github.sha }}\"", source)
+
+    def test_package_workflow_never_cancels_an_active_run(self):
+        source = PACKAGE_WORKFLOW.read_text(encoding="utf-8")
+        self.assertRegex(source, r"(?m)^  cancel-in-progress: false$")
 
     def test_real_model_video_uses_technical_smoke_and_grade_three_is_gated(self):
         workflow = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
