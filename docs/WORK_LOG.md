@@ -4046,3 +4046,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - После этих commits все четыре файла повторно прочитаны из GitHub; записи 0230 присутствуют. Последний проверенный branch ref на момент этой записи: `6e39a8d2d473944374dad7ecc79d04f486067cc5`. Далее выполняется финальная синхронизация Notebook, которая сама станет следующим docs-only HEAD.
 
 - Повторный запрос job logs в 07:41Z вернул Azure `BlobNotFound`; это ограничение доступности логов, не conclusion run. Повторно подтверждено: #357 всё ещё IN_PROGRESS, шаги 1–9 SUCCESS, шаг 10 IN_PROGRESS, 11–16 PENDING.
+
+
+## 2026-12-04 — Checkpoint 0231: подготовка обучения русской орфографии
+
+- По запросу пользователя изменён порядок допуска: сначала отдельное обучение русской орфографии, затем отдельная квалификация орфографии, и только после PASS — школьный экзамен третьего класса.
+- Изучены `tools/learning_lab.py`, `tests/test_learning_lab.py`, `docs/LEARNING_LAB.md`, `tools/local_provider_smoke.py`, `app/ivan_ai/main.py`, `app/ivan_ai/providers.py` и `tests/fixtures/grade3_exam_31.json`. Learning Lab прямо указывает, что не меняет веса модели.
+- В smoke test уже существовал четырёхзадачный A/B probe baseline vs spelling self-check prompt с двумя повторами; это диагностика, не обучение. Не выдавать его за обучение.
+- Добавлен seed SFT corpus `data/training/ru_orthography_seed.jsonl` — 24 примера: проверяемые гласные, словарные слова, жи/ши, ча/ща, чу/щу, парные согласные, окончания/согласование, формы глаголов, пунктуация, отказ от угадывания. Commit `5c8e3ee067a9103f40d66cd8d2592c85bcdf5c65`.
+- Добавлена спецификация `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md`: аудит/расширение датасета, обучение на исходных trainable weights, export/quantization, практика, held-out orthography gate, затем только 31-question exam. Commit `fff20c320e7a376017c9091b288c4943f9d34c9f`.
+- Важное ограничение: Q4_K_M GGUF — inference artifact; одни prompts/JSONL не изменяют веса. Fine-tuning не выполнялся, модель пока НЕ обучена. Платная VM и ASUS не использовались; новые тесты/экзамены не запускались.
+- Перепроверен #357: run `47288130289` completed FAILURE 2026-12-04T07:41:25Z; job `144893673650`; steps 1–9 SUCCESS, step 10 LocalLlamaServerProvider E2E FAILURE, GUI recording steps skipped. Failure smoke/provider workflow не является самостоятельным полным вердиктом о знании орфографии.
+- Исправлена предыдущая неподтверждённая версия причины: в просмотренном `tools/local_provider_smoke.py` нет основания утверждать, что отсутствует `DiagnosticChatProvider`; используется `LocalLlamaServerProvider` и вложенный `ProviderRequestCapture`.
+- Следующее: полный аудит artifact/transcript #357, проверка seed corpus, расширение обучающего корпуса и выбор разрешённой training compute. До PASS орфографии grade-three exam заблокирован.
