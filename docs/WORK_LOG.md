@@ -4091,3 +4091,18 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - GitHub directory listing returned 16 files under `GIPSY_AUDIT_2026-12-04/`; all planned categories are present, including all four project documents, four core source/test snapshots, seed dataset, orthography/Learning Lab specs and workflow YAML.
 - Read-back of README and question list succeeded; question file contains 25 numbered audit questions.
 - PR #3 remains OPEN/DRAFT/NOT MERGED. No Actions run was dispatched. Only new audit-folder files and the four required project journal/register entries were committed.
+
+## 2026-12-04 — Checkpoint 0233: low-temperature diagnostic, evaluator hardening and seed audit
+
+- Восстановлен полный контекст по актуальным root-документам и PR #3. Проверен raw job log #357: run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`; шаг 10 упал из-за `NameError: DiagnosticChatProvider is not defined`, GUI steps skipped. Полный лог — первичное доказательство; противоречащая запись Notebook 0231 superseded.
+- Проверен текущий код: `DiagnosticChatProvider` присутствует после commit `9e7774d34c489d0eb0a9df7071f35081f3e04c07`. Исправление пока source-only; syntax, unit и real-model retest не выполнены.
+- DeepSeek EE рекомендовала проверить temperature 0.1–0.2. Поскольку #357 уже показал ошибки при 0.0, это не доказательство, что температура была причиной. Для контролируемого A/B добавлены baseline и self-check варианты при 0.15 рядом с исходными 0.0; по два повтора на каждый из четырёх кейсов. Production prompt/temperature не изменялись.
+- Raw ответы показали, что часть MISMATCH была ложной: Markdown bold вставлялся внутрь правильно написанного слова; «Корни» — допустимый ответ; «минеральные соли» — допустимое завершение фразы. Evaluator теперь нормализует только Markdown bold и принимает эти грамматические/семантические варианты. Неверный антоним «слабый» остаётся FAIL. Это предотвращает повторение E-033 и не ослабляет реальные критерии.
+- Ручной аудит всех 24 JSONL пар обнаружил три проблемы качества данных: пример «ло_ка» раскрывал ответ в скобках; «моро_» не имел контекста; исходное «гриб и ягоды» было грамматически допустимым, поэтому эталонная замена на «грибы» была необоснованной. Примеры исправлены, теперь условие однозначно задаёт проверяемую форму.
+- Commits: smoke A/B initial `a85663d82748bcd4db0201ca50b1a4ecf9ff5acd`; prompt tuple restored `5ae8bc7d4d828ad592528485e0afdae30c43fb02`; module-level regex import `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8`; dataset `1eb209196b591e7ada54659b193fbd3ffbfc02bd`.
+- В ходе source edit промежуточный текстовый патч непреднамеренно удалил закрывающую часть tuple и кейс antonym. Это было замечено при чтении diff/файла до тестирования; tuple восстановлен, regex import добавлен на module scope. Не скрывать промежуточный дефект; E-043 добавлен в реестр.
+- Ручной dispatch workflow через доступную браузерную автоматизацию не стартовал: баланс сервиса отрицательный. Никакой GitHub Actions run не создан; платёж/пополнение не выполнялись. Все шесть workflow остаются `workflow_dispatch` only.
+- Fine-tuning не выполнялся, модельные веса не менялись, корректор в production не добавлялся. PR #3 не объединён; main, ASUS, Android и PRIZORA не затрагивались.
+- Следующий шаг: выполнить один Local Model Smoke на code SHA `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8` после появления доступного ручного dispatch; проверить syntax/import, четыре A/B варианта, transcript и resource logs. Grade-3 exam остаётся BLOCKED до отдельного held-out orthography PASS.
+
+Документационные commits этого этапа: Error Prevention Register `515475d69633621025c1ca40f99ee6d689545812`; Conversation Log `987291ad006765a6627a67bf38d745c6aeaa0ff5`.
