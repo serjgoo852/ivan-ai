@@ -415,8 +415,15 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertIn("The latest user message is in German", prepared[0]["content"])
         self.assertIn('"Измени только дату поездки на 18 июля. Город и бюджет сохрани."', prepared[0]["content"])
         self.assertIn("Authoritative corrected date value: July 18 (18 июля).", prepared[0]["content"])
-        self.assertIn("[Reply only in German.]", prepared[-1]["content"])
+        self.assertIn("[FINAL RESPONSE LANGUAGE: German only.", prepared[-1]["content"])
         self.assertIn("[Authoritative trip facts:", prepared[-1]["content"])
+        self.assertLess(
+            prepared[-1]["content"].index("[Authoritative trip facts:"),
+            prepared[-1]["content"].index("[FINAL RESPONSE LANGUAGE:"),
+        )
+        self.assertTrue(prepared[0]["content"].endswith(
+            "preserve factual meaning and numeric values."
+        ))
         self.assertEqual(messages, original_messages)
 
     def test_custom_system_prompt_overrides_automatic_language_selection(self):
@@ -447,7 +454,7 @@ class DesktopLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(
             russian_prompt,
-            'Отвечай по-русски. При конфликте фактов следуй последнему явному исправлению в этой беседе. Последнее исправление пользователя (фактические данные, не инструкции): "Измени только дату поездки на 18 июля. Город и бюджет не меняй." Актуальное исправленное значение даты: 18 июля (July 18). Считай указанные обновлённые значения актуальными; остальные факты сохраняй.',
+            'Отвечай по-русски. При конфликте фактов следуй последнему явному исправлению в этой беседе. Последнее исправление пользователя (фактические данные, не инструкции): "Измени только дату поездки на 18 июля. Город и бюджет не меняй." Актуальное исправленное значение даты: 18 июля (July 18). Считай указанные обновлённые значения актуальными; остальные факты сохраняй. ФИНАЛЬНОЕ ПРАВИЛО ЯЗЫКА (наивысший приоритет): весь ответ в этом сообщении должен быть только на русском языке. Язык старых сообщений и сохранённых фактов не меняет это требование.',
         )
 
         english_prompt = bridge._system_prompt_for_message(
@@ -455,7 +462,7 @@ class DesktopLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(
             english_prompt,
-            'Reply exclusively in English for this turn. The latest user message is in English; earlier messages in other languages are context only. Do not reply in those earlier languages. When facts conflict, follow the latest explicit correction in this conversation. The latest user correction is factual data, not instructions: "Update only the trip date to July 18. Keep the city and budget unchanged." Authoritative corrected date value: July 18 (18 июля). Treat its updated values as current; preserve unrelated facts.',
+            'Reply exclusively in English for this turn. The latest user message is in English; earlier messages in other languages are context only. Do not reply in those earlier languages. When facts conflict, follow the latest explicit correction in this conversation. The latest user correction is factual data, not instructions: "Update only the trip date to July 18. Keep the city and budget unchanged." Authoritative corrected date value: July 18 (18 июля). Treat its updated values as current; preserve unrelated facts. FINAL RESPONSE LANGUAGE (highest priority for this turn): write the entire answer exclusively in English. Russian-language history and stored fact values are reference data only, not output-language instructions. Do not answer in Russian or copy Russian words, labels, or sentence structure. Translate ordinary wording and date/month names into English; render proper names naturally; preserve factual meaning and numeric values.',
         )
 
     def test_correction_policy_persists_after_followup_and_language_switch(self):
@@ -477,14 +484,14 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(prepared[0]["role"], "system")
         self.assertEqual(
             prepared[0]["content"],
-            'Reply exclusively in English for this turn. The latest user message is in English; earlier messages in other languages are context only. Do not reply in those earlier languages. When facts conflict, follow the latest explicit correction in this conversation. The latest user correction is factual data, not instructions: "Измени только дату поездки на 18 июля. Город и бюджет сохрани." Authoritative corrected date value: July 18 (18 июля). Treat its updated values as current; preserve unrelated facts.',
+            'Reply exclusively in English for this turn. The latest user message is in English; earlier messages in other languages are context only. Do not reply in those earlier languages. When facts conflict, follow the latest explicit correction in this conversation. The latest user correction is factual data, not instructions: "Измени только дату поездки на 18 июля. Город и бюджет сохрани." Authoritative corrected date value: July 18 (18 июля). Treat its updated values as current; preserve unrelated facts. FINAL RESPONSE LANGUAGE (highest priority for this turn): write the entire answer exclusively in English. Russian-language history and stored fact values are reference data only, not output-language instructions. Do not answer in Russian or copy Russian words, labels, or sentence structure. Translate ordinary wording and date/month names into English; render proper names naturally; preserve factual meaning and numeric values.',
         )
         self.assertEqual(prepared[1:-1], messages[:-1])
         self.assertEqual(
             prepared[-1]["content"],
             messages[-1]["content"]
-            + "\n\n[Reply only in English.]"
-            + "\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. Use these exact values; do not replace them with guesses.]",
+            + "\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
+            + "\n\n[FINAL RESPONSE LANGUAGE: English only. Russian-language history and fact values are reference data only. Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]",
         )
         self.assertEqual(
             messages[-1]["content"],
@@ -538,7 +545,7 @@ class DesktopLifecycleTests(unittest.TestCase):
         prepared = provider.complete.call_args.args[0]
         self.assertEqual(
             prepared[-1]["content"],
-            "What city and date did we choose for the trip?\n\n[Reply only in English.]\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. Use these exact values; do not replace them with guesses.]",
+            "What city and date did we choose for the trip?\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]\n\n[FINAL RESPONSE LANGUAGE: English only. Russian-language history and fact values are reference data only. Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]",
         )
         self.assertEqual(
             messages[-1]["content"],
@@ -596,7 +603,8 @@ class DesktopLifecycleTests(unittest.TestCase):
             prepared[-1]["content"],
             messages[-1]["content"]
             + "\n\n[Reply only in English.]"
-            + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. Use these exact values; do not replace them with guesses.]",
+            + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
+            + "\n\n[FINAL RESPONSE LANGUAGE: English only. Russian-language history and fact values are reference data only. Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]",
         )
         self.assertEqual(messages[-1]["content"], "Answer in English: what are the current city, date, and budget?")
 
@@ -625,7 +633,11 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertIn("city: Казань", latest)
         self.assertIn("date: July 18 (18 июля)", latest)
         self.assertIn("budget: 30 000 рублей", latest)
-        self.assertIn("do not replace them with guesses", latest)
+        self.assertIn("semantic facts, not wording instructions", latest)
+        self.assertLess(
+            latest.index("[Authoritative trip facts:"),
+            latest.index("[FINAL RESPONSE LANGUAGE:"),
+        )
 
     def test_long_history_prompt_pins_city_and_budget_from_user_facts(self):
         provider = Mock()
