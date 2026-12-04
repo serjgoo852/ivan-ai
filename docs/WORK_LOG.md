@@ -3995,3 +3995,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Коммиты: `75bb6a4`, `f19e65c`, `5efacd0`, `980fe65`, `297accc`.
 - Статус проверок: исходники прочитаны обратно через GitHub после изменений; фактическое выполнение Python compile/focused/full suite и Qwen3-4B inference не доступно в текущей среде и НЕ заявляется. Это реализация runner, пока не подтверждённая runtime тестом.
 - Следующий шаг: выполнить compileall, focused Learning Lab tests, полный unittest suite в доступном checkout; затем реальный локальный Qwen3-4B smoke. Не запускать новый cloud run до local PASS.
+
+
+## 2026-12-04 — Checkpoint 0226: Learning Lab теперь соблюдает local-first gate
+
+- Исправлен CLI runner: удалён отдельный режим `--suite real-model`, который позволял обойти unit gate. Теперь `--suite all` сначала выполняет полный unittest suite; реальный Qwen3-4B smoke запускается только при exit code 0. При unit failure модельная стадия явно записывается как SKIPPED, а не запускается.
+- Обновлены `docs/LEARNING_LAB.md` и `docs/TEST_STRATEGY.md` с последовательной командой запуска.
+- Коммит runner gate: `842f585f2bc61f93d1164678dd576115fce1804e`; документы: `6fe4902c14f12293c1354766593c1a3002f157d0`, `c3dcb2bba453aa407df0d74347347b6d6efc20d7`.
+- Статус остаётся UNVERIFIED: ни compileall, ни focused/full unittest, ни Qwen3-4B inference не выполнялись. Следующий шаг — обеспечить исполняемый checkout/runtime, выполнить сначала focused/full suite и только при PASS — модельный этап. Cloud запуск не делать раньше local PASS.
