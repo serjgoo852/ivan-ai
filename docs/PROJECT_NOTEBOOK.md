@@ -21,14 +21,13 @@
 **Последняя завершённая контрольная точка:** 0214 — сводный аудит накопленных ошибок и результатов #332.  
 **Текущая контрольная точка:** 0215 — IN PROGRESS: диагностика немецкого ответа после длинной истории и исправление fail-fast в smoke harness.
 
-**Текущий code HEAD:** `c20323d6e079232ea6b9512c8cc390fc7e50d5b1` (ветка `integration/pr1-plus-ci-diagnostics`). PR #3 OPEN / DRAFT / NOT MERGED. Production logic в `app/ivan_ai/main.py` не менялась; изменения затрагивают unit tests, real-model diagnostic harness и CI concurrency.
+**Текущий code HEAD:** `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`. Документационные commits после него не меняют код. PR #3 OPEN / DRAFT / NOT MERGED.
 
-**Что изменено в checkpoint 0215:**
-- `tests/test_main.py`: добавлен regression test, проверяющий, что после длинной RU→EN истории и предыдущего исправления даты Bridge передаёт модели эксклюзивную немецкую инструкцию, актуальные факты и per-turn suffix; входная история остаётся неизменной. Commit `216e1649fcb3005fc7499699133c16ed0f66d783`.
-- `tools/local_provider_smoke.py`: прежний German mismatch больше не останавливает цикл сразу. Ошибки накапливаются, реальный ответ сохраняется в истории, затем выполняется отдельная матрица из шести German probes: чистый запрос, короткая RU/EN история, длинная исходная история, минимальный system prompt, строгий system prompt, строгий prompt с compact history. Финальный gate остаётся FAIL при любом mismatch, но только после сбора диагностики. Финальный blob SHA `814fb3d6975841ee7dd239ea43c5c98334fe91de`; commits `94d629b352d7522e691c9bcbadfa944ea9931d61`, `016b9fa7ded3b24935f3fe5fc57ac53173892b41`, `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`.
-- `.github/workflows/local-model-smoke-test.yml`: `cancel-in-progress: false`, чтобы новые push не отменяли активный длительный smoke. Commit `18899975ae08a7b64c2614bdad5161bfedc5c54d`. Ретест поведения concurrency ещё не завершён.
+**Активный real-model run:** #336, run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, IN_PROGRESS. На последней проверке steps были пусты, logs endpoint отвечал BlobNotFound, artifacts ещё не появились. Не считать зависшим до повторной проверки; ранее #332 тоже позднее опубликовал logs.
+**Ожидающий run текущего code HEAD:** #338, run `47243157812`, tested SHA `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`, PENDING за #336. Не запускать повторно и не отменять. #337 на SHA `18899975...` был отменён как более старый pending run, когда появился новый pending #338; это соответствует GitHub concurrency: один активный + один ожидающий, новый ожидающий заменяет старый ожидающий.
 
-**Активный real-model run:** #336, run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, статус IN_PROGRESS на последней проверке. Это промежуточный SHA: содержит deferred failure и немецкую diagnostic matrix, но предшествует исправлениям artifact newline/Unicode check на текущем HEAD. Пока не запускать второй дорогой smoke. Первые попытки чтения job steps/logs вернули пустой steps / BlobNotFound; это не доказывает зависание. Повторно запросить job/log/artifact после обновления статуса.
+**Изменение concurrency:** workflow commit `18899975ae08a7b64c2614bdad5161bfedc5c54d` устанавливает `cancel-in-progress: false`. Наблюдение #336 IN_PROGRESS + #338 PENDING показывает, что активный job не был отменён новым commit; поведение ещё проверить до завершения #338.
+
 
 **Последний завершённый model result:** #332 / run `47238140431` — FAILURE на немецком ответе после длинной RU/EN истории. Build/server/provider и planning 39/39 PASS; orthography 3/16 PASS, 13/16 FAIL. Полные доказательства и ограничения описаны в E-005 и предыдущей точке.
 
