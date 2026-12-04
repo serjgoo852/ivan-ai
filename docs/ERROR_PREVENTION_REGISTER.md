@@ -373,3 +373,11 @@
 - **CONFIRMED SOURCE CONTRADICTION:** `app/ivan_ai/main.py` transliterates `current_city` when `reply_language in _LATIN_SCRIPT_LANGUAGES` (around lines 690–697), so the English-turn expected value is `Kazan`, not `Казань`. The test still expects the old Cyrillic value (around lines 725 and 729).
 - **STATUS:** OPEN / STATIC CONTRADICTION CONFIRMED; actual unit-test execution NOT YET AVAILABLE because the local project checkout/runtime is unavailable. Do not claim a runtime failure until the test is run.
 - **REQUIRED FIX:** update only the Latin-script assertions to expect `Kazan`; preserve explicit tests that native-script languages retain the source-script city. Run the focused test and full suite locally before any push.
+
+
+## E-035 — Learning Lab описан как готовый, но не реализован
+- **Симптом:** в диалоге лаборатория называлась существующим инструментом, который можно запустить, однако recursive repository tree не содержит отдельного приложения/модуля/runner Learning Lab.
+- **Причина:** концепция overlay была смешана с уже реализованными компонентами тестирования (TEST_STRATEGY, unit tests, local_provider_smoke, GitHub Actions).
+- **Последствие:** потеря времени на поиск несуществующей точки запуска и ошибочные ожидания пользователя.
+- **Предотвращение:** считать Learning Lab реализованным только после наличия проверяемого entry point, набора сценариев, evaluator, persistence результатов и сравнительного отчёта; проверять это по коду и тестам, а не по планам/записям.
+- **Статус:** mismatch подтверждён аудитом recursive tree на HEAD `714c587fa8d8562e4b7d36fd5944e43c525bddbd`. Реализация ещё не начата. Следующий шаг — local checkout/runtime, исправление E-031/E-032/E-034, затем реализация и тестирование Lab.
