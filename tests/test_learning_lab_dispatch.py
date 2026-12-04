@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -175,6 +176,16 @@ class LearningLabDispatchTests(unittest.TestCase):
             report = _run_unit_gate(Path(tmp))
         self.assertEqual(report["status"], "FAIL")
         self.assertEqual(report["phase"], "compileall")
+        self.assertEqual(run_process.call_count, 1)
+
+    @patch("tools.learning_lab_dispatch.subprocess.run")
+    def test_compile_timeout_blocks_unit_suite(self, run_process):
+        run_process.side_effect = subprocess.TimeoutExpired("compileall", 300, output=b"still compiling")
+        with TemporaryDirectory() as tmp:
+            report = _run_unit_gate(Path(tmp))
+        self.assertEqual(report["status"], "FAIL")
+        self.assertEqual(report["phase"], "compileall")
+        self.assertEqual(report["exit_code"], 124)
         self.assertEqual(run_process.call_count, 1)
 
     def test_api_error_does_not_expose_bearer_token(self):
