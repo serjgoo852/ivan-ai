@@ -722,11 +722,13 @@ class DesktopLifecycleTests(unittest.TestCase):
 
         self.assertTrue(result["ok"])
         prepared = provider.complete.call_args.args[0]
-        self.assertIn("current trip city: Казань", prepared[0]["content"])
+        self.assertIn("current trip city: Kazan", prepared[0]["content"])
+        self.assertNotIn("current trip city: Казань", prepared[0]["content"])
         self.assertIn("Authoritative corrected date value: July 18 (18 июля).", prepared[0]["content"])
         self.assertIn("current trip budget: 30 000 рублей", prepared[0]["content"])
         latest = prepared[-1]["content"]
-        self.assertIn("city: Казань", latest)
+        self.assertIn("city: Kazan", latest)
+        self.assertNotIn("city: Казань", latest)
         self.assertIn("date: July 18 (18 июля)", latest)
         self.assertIn("budget: 30 000 рублей", latest)
         self.assertIn("semantic facts, not wording instructions", latest)
