@@ -354,3 +354,10 @@
 - EVIDENCE: run #350 log, job 144851707356, artifact 15813343660; diagnostics log retains the original Bridge changed the explicitly declared trip city before inference error, while job output ends at the int - NoneType calculation.
 - STATUS: OPEN / DIAGNOSTIC ERROR-MASKING DEFECT CONFIRMED.
 - REQUIRED FIX: guard the remaining-token calculation and serialize null when no measurement exists; retain the first exception/capture error in the transcript. Add a regression that simulates a failure before the token-count request and verifies that the original error remains visible. Diagnostics must never replace a primary error with a secondary formatting exception.
+
+### E-033 — Orthography A/B evaluator rejects valid Russian variants
+- SYMPTOM: #350 exploratory A/B reports only 3/16 PASS, but some MISMATCH results are false negatives caused by overly narrow expected regexes.
+- CONFIRMED FALSE NEGATIVES: “минеральные соли” is a valid grammatical completion of the prompt sentence; “Корни” is a valid plural answer to the plant-root question. The current fixture accepts only “минеральные вещества” and singular “корень”.
+- CONFIRMED MODEL ERRORS IN THIS SAMPLE: “трёва” appears in all four missing-vowel responses instead of “трава”; “слабый” appears in all four antonym responses and is semantically incorrect for “смелый” in this exercise. The self-check instruction did not fix either error.
+- STATUS: OPEN / EVALUATOR NEEDS REPAIR; model orthography/lexical quality also remains an open blocker. Do not use the aggregate 3/16 as a valid score.
+- REQUIRED FIX: accept semantically and grammatically valid variants (including “минеральные соли” and “корни”) while retaining strict detection of misspellings such as “трёва” and semantic errors such as “слабый” for this antonym. Use positive and negative test cases; do not broaden acceptance to arbitrary text.
