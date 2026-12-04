@@ -4119,3 +4119,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Repetition penalty 1.05–1.1 пока не применять: механизм штрафует повторяющиеся токены/последовательности, не исправляет орфографию напрямую и может вызвать побочные эффекты. Возможен только отдельный контролируемый A/B.
 - Жёсткая русскоязычная инструкция может быть отдельным prompt-only экспериментом. Не менять текущий production prompt без сравнения по грамотности, семантике, factual accuracy и языковому переключению.
 - В этом этапе код и runtime-параметры не менялись. Новый GitHub Actions run не запускался.
+
+
+## 2026-12-04 — Checkpoint 0235: подготовка smoke и блокировка dispatch
+
+- Перепроверены актуальные workflow и smoke harness: workflow активен, manual-only (workflow_dispatch); класс DiagnosticChatProvider присутствует.
+- В smoke уже есть orthography A/B: baseline/self-check при temperature 0.0 и 0.15; 4 задания × 2 повтора на каждый вариант. Repetition penalty не добавлялся, чтобы не смешивать факторы.
+- PR #3 OPEN/DRAFT/NOT MERGED. Рабочая ветка integration/pr1-plus-ci-diagnostics, проверенный HEAD 81a1cfb07ccddaeaeab2dd5152dc9e1c33d16d14.
+- Попытка запустить один ручной workflow через браузерную автоматизацию не стартовала из-за отрицательного баланса сервиса (-$1.944). Это не GitHub ошибка. Run ID отсутствует, новый Actions run не создан.
+- Никаких платежей и повторных попыток не было. Source, model, production settings и другие workflows не менялись.
+- Для продолжения пользователь может вручную открыть workflow URL, выбрать указанную ветку и нажать Run workflow один раз. После создания run сверить commit SHA и наблюдать именно этот run.
