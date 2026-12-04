@@ -3640,3 +3640,11 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Проверка исполнения: не выполнена. Ни focused, ни full unit suite, ни реальный Qwen3-4B inference не запускались. Не выдавать коммиты за PASS. Обязательный local-first gate остаётся открытым. Assistant runtime не имеет checkout/модели/llama.cpp; пользовательский ASUS и платная VM не используются.
 - Следующий шаг: получить исполняемую среду с checkout, выполнить `python -m compileall -q app tests tools`, focused `python -m unittest tests.test_learning_lab -v`, исправить выявленные ошибки, затем полный `python -m unittest discover -s tests -v`. Только после PASS — local Qwen3-4B smoke через Learning Lab, сравнение отчётов и один cloud контрольный прогон.
 - PR #3 остаётся open/draft/unmerged. Не менять main, не rebase/merge.
+
+
+## 2026-12-04 — Checkpoint 0226: Learning Lab теперь соблюдает local-first gate
+
+- Исправлен CLI runner: удалён отдельный режим `--suite real-model`, который позволял обойти unit gate. Теперь `--suite all` сначала выполняет полный unittest suite; реальный Qwen3-4B smoke запускается только при exit code 0. При unit failure модельная стадия явно записывается как SKIPPED, а не запускается.
+- Обновлены `docs/LEARNING_LAB.md` и `docs/TEST_STRATEGY.md` с последовательной командой запуска.
+- Коммит runner gate: `842f585f2bc61f93d1164678dd576115fce1804e`; документы: `6fe4902c14f12293c1354766593c1a3002f157d0`, `c3dcb2bba453aa407df0d74347347b6d6efc20d7`.
+- Статус остаётся UNVERIFIED: ни compileall, ни focused/full unittest, ни Qwen3-4B inference не выполнялись. Следующий шаг — обеспечить исполняемый checkout/runtime, выполнить сначала focused/full suite и только при PASS — модельный этап. Cloud запуск не делать раньше local PASS.
