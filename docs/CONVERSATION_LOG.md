@@ -445,3 +445,12 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - #317 (47228706660, artifact 15785729707) завершился FAILURE. В exact failed payload город Казань, дата July 18 и бюджет 30 000 присутствовали в system prompt; токенов 434/2048. Первый проход на тех же данных ответил правильно, второй — Nizhny Novgorod. Значит, regex correction и контекстная коррекция не гарантируют воспроизводимый ответ; точный payload сохранён.
 - Техническая гипотеза: проверить случайный RNG seed llama.cpp. Добавлен seed=0 только в local provider requests; remote API requests не меняются. Unit assertions добавлены. Commits: eff317f60438cf023976bbe7efb15ffc448650c2, 2c7734a203d7d8c69eee10f36a3fb0d5f12f9326.
 - Договорённость: не объявлять этот фикс решением до повторного реального Qwen3-4B smoke; не ослаблять assertions Казань / дата / бюджет; #330 завершить без дубликата, затем отдельно проверить seed-enabled SHA. Полный GUI экзамен остаётся заблокирован до provider PASS.
+
+
+## 2026-12-04 — Продолжение после фикса seed=0 и смены CI run
+
+- Пользователь повторно поручил восстановить весь контекст проекта по трём документам и продолжить с последней фактической точки; строго вести все три журнала. Работа разрешена только в Ivan AI for Windows. PRIZORA, Android и ASUS не трогать.
+- Проверка актуального PR: #3 OPEN / DRAFT / NOT MERGED, base main SHA e1d91a4db563a71ade87758d878324ca0b9995c2, head ветки integration/pr1-plus-ci-diagnostics SHA 879442618e39ceccac27d69a8b3614094f3f91de.
+- Run #330 (47236504765, job 144717363041, SHA ba089104ea391bfaa3bbb6b099f0a2f1561e011d) завершился CANCELLED на сборке llama.cpp; job logs недоступны (BlobNotFound), артефактов нет. Это не модельный FAIL.
+- После code commit eff317f60438cf023976bbe7efb15ffc448650c2 автоматически появился #331 (47238113661), CANCELLED следующим push. После test commit 2c7734a203d7d8c69eee10f36a3fb0d5f12f9326 появился #332 (47238140431), job 144722546844, IN_PROGRESS. #332 — текущая реальная проверка seed-enabled кода и unit assertions; не запускать дубликат.
+- На первой проверке job #332 уже существовал, но GitHub не вернул step list (steps null/empty). Не приписывать ни одному gate PASS. Следующий шаг — polling #332, анализ unit/provider E2E и artifact, включая повторяемость одинаковых запросов. Сохранить строгие assertions Казань / 18 июля / 30 000. GUI/exam остаются заблокированы до provider PASS.
