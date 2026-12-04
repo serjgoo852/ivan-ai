@@ -4086,3 +4086,8 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Source snapshots fetched from the branch and stored as separate text files; no source files outside the audit folder were modified in this stage.
 - No workflow/test was run; no model/weights, runtime, PR metadata or product behavior changed. PR #3 remains OPEN/DRAFT/NOT MERGED.
 - Validation pending: inspect folder listing and final branch/PR head; then report exact GitHub path.
+
+### Validation result — Gipsy audit directory
+- GitHub directory listing returned 16 files under `GIPSY_AUDIT_2026-12-04/`; all planned categories are present, including all four project documents, four core source/test snapshots, seed dataset, orthography/Learning Lab specs and workflow YAML.
+- Read-back of README and question list succeeded; question file contains 25 numbered audit questions.
+- PR #3 remains OPEN/DRAFT/NOT MERGED. No Actions run was dispatched. Only new audit-folder files and the four required project journal/register entries were committed.
