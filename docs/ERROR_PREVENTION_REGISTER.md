@@ -361,3 +361,8 @@
 - CONFIRMED MODEL ERRORS IN THIS SAMPLE: “трёва” appears in all four missing-vowel responses instead of “трава”; “слабый” appears in all four antonym responses and is semantically incorrect for “смелый” in this exercise. The self-check instruction did not fix either error.
 - STATUS: OPEN / EVALUATOR NEEDS REPAIR; model orthography/lexical quality also remains an open blocker. Do not use the aggregate 3/16 as a valid score.
 - REQUIRED FIX: accept semantically and grammatically valid variants (including “минеральные соли” and “корни”) while retaining strict detection of misspellings such as “трёва” and semantic errors such as “слабый” for this antonym. Use positive and negative test cases; do not broaden acceptance to arbitrary text.
+
+### E-031/E-032 candidate regression verification — isolated only (2026-12-04)
+- A separate local micro-regression script passed 9/9 tests for the proposed behavior: exact accepted city values (Казань/Kazan), rejection of unrelated/empty values, JSON null for missing token counts, valid remaining-token arithmetic, bool exclusion, and retention of the primary pre-inference exception.
+- Script: /mnt/data/ivan_smoke_harness_regression.py; SHA-256 6d68cb5da8f8c495020abf4d214e25ab74f5d44a2587cb6c9fa78b000f5dd1bc; py_compile PASS.
+- **This does not close E-031 or E-032.** The script is an isolated reproduction/candidate-logic test and does not import the repository's actual smoke harness. Full project tests and real Qwen3-4B local inference remain unrun because the environment lacks repository checkout, llama.cpp binaries, and the 2.497 GB model, and outbound DNS is unavailable.
