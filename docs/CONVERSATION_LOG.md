@@ -630,3 +630,9 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Исправлен smoke harness city assertion для `Kazan`; context remaining metrics сделаны null-safe; unit expectation для English language switch исправлен.
 - Создан `tools/learning_lab.py` как единая CLI-точка входа, добавлены базовые тесты runner и инструкция. Это первый кодовый этап реализации, не окончательно подтверждённая лаборатория.
 - Проверки не запускались: нет исполняемого checkout/runtime и Qwen3-4B GGUF в текущей среде. Не выдавать статический commit за тестовый PASS. Следующее действие — восстановить рабочую среду и выполнить focused/full tests, затем local model smoke; cloud только после local PASS.
+
+
+## 2026-12-04 — Checkpoint 0226: устранён обход unit-first gate в Learning Lab
+- При review runner выявлено, что отдельный `--suite real-model` позволял запускать модельный этап без успешного unit suite. Этот режим удалён.
+- Теперь только `--suite all` может перейти к Qwen3-4B: сначала полный unittest suite; при fail модельная стадия получает SKIPPED и не запускается.
+- Обновлены инструкции в LEARNING_LAB.md и TEST_STRATEGY.md. Runtime-проверка всё ещё не выполнена.
