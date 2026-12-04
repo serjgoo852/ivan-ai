@@ -22,7 +22,7 @@
 
 **Текущая контрольная точка:** 0237 — локальный изолированный harness прошёл 24/24 теста; Python compileall и YAML parse родительского workflow прошли. Это не полный suite репозитория и не Windows/PowerShell runtime PASS. Первый полный запуск Lab ещё не создан.
 
-**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный PR #3 head до этой Notebook sync commit: `1ff64613c911cfe63bcdd8ee0b996a42d53169ad`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`. `main` не менялся. Текущий Notebook commit будет docs-only.
+**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный PR #3 head до этой финальной Notebook-only sync: `6d24728da879c20644e56c648209b9eb7824e968`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`. `main` не менялся. Последующие commits после последнего изменения кода — только документационные.
 
 **Ivan Learning Lab:** существующий `.github/workflows/windows-checks.yml` используется как parent entry point, поскольку workflow path уже есть в default branch и доступен для `workflow_dispatch`. В integration branch workflow отображается как Ivan AI Learning Lab и содержит только `workflow_dispatch`. Пользователь должен выбрать integration branch; отдельный новый workflow file не добавлялся.
 
@@ -34,7 +34,7 @@
 
 **Последние локальные проверки:** 24/24 новых/связанных Learning Lab тестов PASS в изолированном sandbox; compileall PASS; Ruby Psych YAML parse для `windows-checks.yml` PASS. Полный suite репозитория, Windows build, PowerShell runtime и реальные child workflows ещё не проверены.
 
-**GitHub Actions:** для SHA `6f0c44726134a80d31511d83bd39ca8be705edaa` списки runs по `workflow_dispatch`, `pull_request`, `push` пусты. Ни одного нового run не создано. Подключённые GitHub tools позволяют читать runs/jobs/logs/artifacts, но не предоставляют новый workflow-dispatch action; поэтому первый parent run пока требует одного нажатия Run workflow в GitHub UI. После старта все три child workflow запускаются и отслеживаются автоматически. Не rerun-ить старый #357.
+**GitHub Actions:** для текущего HEAD `6d24728da879c20644e56c648209b9eb7824e968` списки runs по `workflow_dispatch`, `pull_request`, `push` пусты. Ни одного нового run не создано. Подключённые GitHub tools позволяют читать runs/jobs/logs/artifacts, но не предоставляют новый workflow-dispatch action; поэтому первый parent run пока требует одного нажатия Run workflow в GitHub UI. После старта все три child workflow запускаются и отслеживаются автоматически. Не rerun-ить старый #357.
 
 **Предыдущая модельная диагностика:** #357 (`47288130289`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`) завершился FAILURE из-за NameError в старом smoke harness; это не доказывает неисправность Qwen3 или LocalLlamaServerProvider. Исправление `DiagnosticChatProvider` уже внесено в более поздний код, но real-model retest на актуальном SHA ещё не выполнен. Орфографические/семантические ошибки модели остаются открытыми; fine-tuning не запускался, production prompt/temperature не менялись.
 
