@@ -1006,7 +1006,11 @@ def main() -> int:
                 "language": "Отвечай по-русски.",
             },
         ]
+        multilingual_failures: list[str] = []
+        german_history_before_turn: list[dict[str, str]] | None = None
         for case in multilingual_switches:
+            if case["name"] == "automatic_german_after_english":
+                german_history_before_turn = [dict(item) for item in multilingual_history]
             multilingual_history.append({"role": "user", "content": case["user"]})
             result = multilingual_bridge.chat(multilingual_history)
             answer = str(result.get("answer", result.get("error", ""))).strip()
@@ -1048,13 +1052,116 @@ def main() -> int:
                 encoding="utf-8",
             )
             if not passed:
-                raise RuntimeError(
-                    f"IvanBridge multilingual long-conversation case {case['name']} failed: {answer!r}"
+                multilingual_failures.append(
+                    f"{case['name']}: {answer!r}"
                 )
+            # Preserve the actual answer, including a failed language switch, so
+            # later language probes see the same conversational state the user saw.
             multilingual_history.append({"role": "assistant", "content": answer})
             args.transcript.parent.mkdir(parents=True, exist_ok=True)
             args.transcript.write_text(
                 json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+
+        # Isolate the German failure by history length and prompt strength. These
+        # are diagnostic probes only; production prompt construction is unchanged.
+        if german_history_before_turn is None:
+            raise RuntimeError("German language diagnostic could not capture the pre-switch history.")
+
+        german_question = multilingual_switches[1]["user"]
+        german_probe_cases = [
+            {
+                "name": "german_clean_auto_detection",
+                "messages": [
+                    {"role": "user", "content": "Bitte antworte in einem deutschen Satz: Die Reise geht nach Kasan am 18. Juli. Wiederhole Ort und Datum."}
+                ],
+                "mode": "production",
+            },
+            {
+                "name": "german_short_mixed_history",
+                "messages": [
+                    {"role": "user", "content": "Для поездки запомни: город Казань, дата 18 июля."},
+                    {"role": "assistant", "content": "Запомнил: Казань, 18 июля."},
+                    {"role": "user", "content": "What city and date did we choose?"},
+                    {"role": "assistant", "content": "Kazan, July 18."},
+                    {"role": "user", "content": german_question},
+                ],
+                "mode": "production",
+            },
+            {
+                "name": "german_long_production_history",
+                "messages": german_history_before_turn + [{"role": "user", "content": german_question}],
+                "mode": "production",
+            },
+            {
+                "name": "german_long_minimal_system",
+                "messages": german_history_before_turn + [{"role": "user", "content": german_question}],
+                "mode": "minimal",
+            },
+            {
+                "name": "german_long_strict_system",
+                "messages": german_history_before_turn + [{"role": "user", "content": german_question}],
+                "mode": "strict",
+            },
+            {
+                "name": "german_long_strict_compact_history",
+                "messages": german_history_before_turn + [{"role": "user", "content": german_question}],
+                "mode": "strict_compact",
+            },
+        ]
+
+        class GermanDiagnosticProvider:
+            def __init__(self, wrapped_provider, mode):
+                self.wrapped_provider = wrapped_provider
+                self.mode = mode
+                self.last_messages = []
+
+            def complete(self, messages):
+                prepared = [dict(item) for item in messages]
+                strict_prompt = (
+                    "Reply exclusively in German for this turn. The latest user message "
+                    "is in German. Earlier messages in other languages are context only. "
+                    "Do not reply in Russian or English. Current trip facts: city Kazan; "
+                    "date July 18; budget 30,000 Russian rubles."
+                )
+                if self.mode == "minimal" and prepared:
+                    prepared[0]["content"] = "Reply in German."
+                elif self.mode in {"strict", "strict_compact"} and prepared:
+                    prepared[0]["content"] = strict_prompt
+                if self.mode == "strict_compact" and prepared:
+                    prepared = [prepared[0], prepared[-1]]
+                self.last_messages = [dict(item) for item in prepared]
+                return self.wrapped_provider.complete(prepared)
+
+        for probe in german_probe_cases:
+            diagnostic_provider = GermanDiagnosticProvider(provider, probe["mode"])
+            diagnostic_bridge = IvanBridge(chat_provider=diagnostic_provider)
+            result = diagnostic_bridge.chat([dict(item) for item in probe["messages"]])
+            answer = str(result.get("answer", result.get("error", ""))).strip()
+            normalized = answer.upper()
+            contains_city = "KASAN" in normalized or "KAZAN" in normalized
+            contains_date = "18" in normalized and "JULI" in normalized
+            contains_cyrillic = any("\\u0400" <= char <= "\\u04ff" for char in answer)
+            passed = bool(result.get("ok")) and contains_city and contains_date and not contains_cyrillic
+            transcript.append({
+                "case": "ivan_bridge_german_history_isolation",
+                "variant": probe["name"],
+                "mode": probe["mode"],
+                "messages_sent": diagnostic_provider.last_messages,
+                "assistant": answer,
+                "expected": "German wording, Kasan/Kazan, 18, Juli; no Cyrillic",
+                "passed": passed,
+            })
+            print(
+                f"IvanBridge German isolation variant={probe['name']}: "
+                f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
+            )
+            if not passed:
+                multilingual_failures.append(f"{probe['name']}: {answer!r}")
+            args.transcript.parent.mkdir(parents=True, exist_ok=True)
+            args.transcript.write_text(
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
                 encoding="utf-8",
             )
 
@@ -1796,6 +1903,11 @@ def main() -> int:
     if provider.status().available:
         raise RuntimeError("LocalLlamaServerProvider still reports a running process after close()")
     print("PASS: LocalLlamaServerProvider closed the server process.")
+    if multilingual_failures:
+        raise RuntimeError(
+            "Multilingual real-model gates failed after all diagnostics were collected: "
+            + "; ".join(multilingual_failures)
+        )
     return 0
 
 
