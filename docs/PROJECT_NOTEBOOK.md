@@ -18,8 +18,8 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0216 — forensic review #336/#339 и фиксация повторного языкового FAIL.
-**Текущая контрольная точка:** 0218 — IN PROGRESS: исправление приоритета языковой инструкции и повторная проверка на реальной Qwen3-4B.
+**Последняя завершённая контрольная точка:** 0218 — исправление приоритета языковой инструкции подготовлено; real-model retest ещё не завершён.
+**Текущая контрольная точка:** 0219 — IN PROGRESS: повторная сверка очереди #340/#347 и ожидание проверки финального SHA на реальной Qwen3-4B.
 
 **Текущий code HEAD:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. **Branch HEAD на начало этой документационной синхронизации:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. PR #3 OPEN / DRAFT / NOT MERGED; base main SHA e1d91a4db563a71ade87758d878324ca0b9995c2. Production changes limited to language prompt assembly in app/ivan_ai/main.py; test and smoke-validator updates are in tests/test_main.py and tools/local_provider_smoke.py.
 
@@ -3599,3 +3599,15 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Изоляция показывает, что короткие и чистые запросы, часть длинных историй и strict/minimal variants проходят. Не объявлять Qwen3-4B неспособной к немецкому/французскому/испанскому; не менять production prompt наугад.
 - Следующий шаг 0217: диагностические варианты одного и того же raw transcript, меняя по одному фактору: (1) запрет ответа на русском/кириллице, (2) перенос строгой языковой политики в конец system prompt, (3) нейтрализация/перевод русскоязычного correction/fact payload. Три повтора на German/French/Spanish; сохранить исходный production baseline и строгий gate. Только после результатов решать, нужен ли production change.
 - Code HEAD остаётся `12bc5cee56da096c5535184b6e5804aa096d5045`; production code и workflow не менялись. Branch HEAD до этой синхронизации: `1cd216b5f6422c66892c4916cfbadeca79b5cd47`. PR #3 OPEN/DRAFT/NOT MERGED. Ограничения проекта без изменений.
+
+
+## Checkpoint 0219 — 2026-12-04 03:06Z: recovery audit and CI queue recheck
+
+- Re-read the current four project records from `integration/pr1-plus-ci-diagnostics`; verified the operational summary and recent history. The register is stored at `docs/ERROR_PREVENTION_REGISTER.md`.
+- Confirmed code candidate SHA: `a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f` (commit message: preserve Ukrainian Cyrillic in final language policy). The language-priority fix is implemented but is NOT yet validated by a real-model run.
+- Rechecked Local Model Smoke #340: run `47254923065`, job `144779666221`, tested intermediate SHA `5a0a7244d71ae297ab0055459e1d083613f9797b`; steps 1–9 SUCCESS, step 10 Provider E2E IN_PROGRESS, steps 11–14 PENDING; artifacts list empty. This run does not validate the final candidate SHA.
+- Rechecked #347: run `47255362414`, tested final candidate SHA `a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f`; PENDING, no job created yet. #341–#346 remain recorded as cancelled predecessors. Do not launch another smoke, cancel #340, or push watched code paths while the serialized queue is active.
+- Local Model Smoke does not run unittest. Unit suite and Basic/Windows checks for the final candidate remain NOT VERIFIED. Do not report a PASS from source inspection.
+- Read-only source review found the expected prompt-ordering regressions and Ukrainian native-script guard in the current test file; no new defect was proven that justifies changing production code while #340/#347 are queued.
+- PR #3 remains open/draft/unmerged per the latest repository records and open-PR search; do not merge. Only Qwen3-4B. SQLite, voice UI/TTS/ASR, PRIZORA, Android and ASUS remain out of scope.
+- Next action: poll #340 to terminal, inspect its final logs/artifacts; then allow #347 to run on exact SHA `a23354e...`, inspect its full transcript/artifact and only then decide whether a further code change is justified. Preserve exact tested SHA separately from any documentation-only branch commits.
