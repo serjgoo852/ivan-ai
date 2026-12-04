@@ -332,6 +332,8 @@ class LearningLabDispatchTests(unittest.TestCase):
                     "local-model-smoke-test.yml": ["IvanAI-Real-Qwen3-4B-GUI-200", "ivan-local-model-smoke-test"],
                 }[workflow]
                 return [{"id": i + 1, "name": name, "expired": False} for i, name in enumerate(names)]
+            def list_jobs(self, run_id):
+                return []
 
         with TemporaryDirectory() as tmp:
             report = run_lab(
