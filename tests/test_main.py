@@ -448,7 +448,7 @@ class DesktopLifecycleTests(unittest.TestCase):
             prepared[-1]["content"],
             messages[-1]["content"]
             + "\n\n[Reply only in English.]"
-            + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. Use these exact values; do not replace them with guesses.]",
+            + "\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. Use these exact values; do not replace them with guesses.]",
         )
         self.assertEqual(
             messages[-1]["content"],
@@ -481,7 +481,7 @@ class DesktopLifecycleTests(unittest.TestCase):
             prepared[-1]["content"],
             messages[-1]["content"]
             + "\n\n[Reply only in English.]"
-            + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. Use these exact values; do not replace them with guesses.]",
+            + "\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. Use these exact values; do not replace them with guesses.]",
         )
         self.assertEqual(messages[-1]["content"], "What city and date did we choose for the trip?")
 
@@ -558,7 +558,9 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(prepared[1:-1], messages[:-1])
         self.assertEqual(
             prepared[-1]["content"],
-            messages[-1]["content"] + "\n\n[Reply only in English.]",
+            messages[-1]["content"]
+            + "\n\n[Reply only in English.]"
+            + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. Use these exact values; do not replace them with guesses.]",
         )
         self.assertEqual(messages[-1]["content"], "Answer in English: what are the current city, date, and budget?")
 
