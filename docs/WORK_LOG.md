@@ -1,31 +1,41 @@
 # ОБЯЗАТЕЛЬНО: ПРОЧИТАТЬ ПЕРЕД ЛЮБОЙ РАБОТОЙ (START HERE)
 
-Это постоянная инструкция для каждого продолжения проекта «Иван AI для Windows». Не пропускать, даже если контекст чата кажется знакомым.
+Это постоянная инструкция для каждого продолжения проекта «Иван AI для Windows».
 
-1. **До ответа о статусе, планирования или изменений** внимательно прочитать ВСЕ ТРИ документа целиком: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md` и `docs/CONVERSATION_LOG.md`, включая верхние инструкции, актуальные метаданные и последние записи. Не ограничиваться поиском по отдельному слову и не полагаться на память/старые сообщения.
-2. Сверить записи с GitHub: PR #3 (состояние, base/head SHA), фактический HEAD рабочей ветки, последние коммиты и статусы всех относящихся к текущему HEAD GitHub Actions runs/jobs. Даты и результаты брать из источника, не переносить из старой записи.
-3. **Перед началом любого нового этапа** определить последнюю завершённую контрольную точку и её конкретный незавершённый следующий шаг. Не повторять уже сделанное; не объявлять running/pending/cancelled проверку успешной.
-4. **После каждого законченного действия/этапа** обновить ОБА файла: Notebook — устойчивое текущее состояние, решения, ограничения и точка продолжения; Work Log — хронология конкретных действий, файлов, тестов, коммитов, CI run/job IDs и результатов. При изменении кода записывать SHA коммита и результаты проверок.
-5. Если работа продолжается и этап ещё не завершён, записать его как IN PROGRESS/PENDING с точным местом остановки, run/job ID и следующим действием. После каждого нового коммита обновить актуальный HEAD; docs-only коммиты тоже меняют HEAD.
-6. Перед завершением ответа перепроверить, что обе записи сохранены на рабочей ветке, содержат одинаковую актуальную точку продолжения и не противоречат друг другу. Если обнаружено старое/противоречивое резюме в начале файла, исправить его — новые записи внизу не компенсируют устаревшие верхние метаданные.
-7. Не трогать PRIZORA, Android-проект или ASUS без отдельного разрешения. Не объединять PR #3 без полного подтверждённого gate и отдельного решения. Не включать SQLite и не начинать voice UI/TTS/ASR до выполнения зафиксированных критериев стабильности ядра.
-
-
-
-**ЖЁСТКОЕ ПРАВИЛО ФИКСАЦИИ (НЕ ЖДАТЬ НАПОМИНАНИЯ):** после каждого завершённого теста, проверки, исправления или этапа немедленно записать фактический результат в ОБА файла — Notebook и Work Log. При ошибке записать симптом, установленную/неустановленную причину и статус; при незавершённой работе — IN PROGRESS/PENDING, точное место остановки и следующий шаг. Перед любым сообщением пользователю о проделанной работе проверить, что запись действительно сохранена в GitHub. Не откладывать журналирование «на потом» и не ждать просьбы пользователя.
-
-**Правило достоверности:** если факт не проверен, прямо пометить его «не проверено». Не угадывать дату, контрольную точку, HEAD, статус теста или объём выполненной работы. Журнал — обязательная точка восстановления, а не формальность.
+1. Перед работой прочитать Notebook, Work Log, Error Prevention Register и Conversation Log целиком, включая верхние инструкции и последние записи.
+2. Сверить PR #3, branch HEAD, коммиты и относящиеся к текущему SHA CI runs/jobs.
+3. Определить последний завершённый этап и точный незавершённый шаг; не повторять выполненное.
+4. После значимого этапа синхронизировать все четыре документа и фиксировать SHA, тесты, run/job IDs и фактические результаты.
+5. Не считать pending/running/cancelled успешным. После docs-only commits также сверять HEAD.
+6. Не трогать PRIZORA, Android и ASUS без отдельного разрешения; не merge PR #3 без отдельного решения; не менять production model/prompt/sampling до разрешённого gate; не включать SQLite и voice UI/TTS/ASR преждевременно.
+7. Не заявлять, что модель проверила текст по словарю, если runtime lookup реально не выполнен.
 
 ## Актуальное состояние — 2026-12-05
 
-- Последняя завершённая контрольная точка: 0237 — Ivan Learning Lab source/contract implementation; full runtime verification remains separate and pending.
-- Текущая контрольная точка: 0239 — manual Local Model Smoke #360 exposed a missing Python `re` import in `app/ivan_ai/providers.py`. The source fix is committed as `735d065e4315d47e0980ad57c5a0a7c9f887044c`; retest is pending.
-- Run #360: run ID `47438789873`, job ID `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`; FAILURE at step 5, “Run context-memory and Russian orthography contract tests”. 41 tests ran, 7 ERROR, all seven show `NameError: name 're' is not defined` at `providers.py:184`. Other 34 tests passed. Steps 6–13 (llama.cpp build, model download/metadata, inference, HTTP, provider E2E and GUI recording) were SKIPPED. No artifacts were uploaded.
-- Cause is confirmed by raw job log, not inferred: code introduced `re.compile()` but module import list lacked `import re`.
-- Fix: inserted exactly one `import re` before `from dataclasses import dataclass`; code commit SHA `735d065e4315d47e0980ad57c5a0a7c9f887044c`. No other source changes in that commit.
-- Verified GitHub branch HEAD immediately after code commit equals `735d065e4315d47e0980ad57c5a0a7c9f887044c`. PR #3 remains OPEN/DRAFT/NOT MERGED, base `main`; main unchanged.
-- Workflow remains active/manual-only (`workflow_dispatch`). GitHub connector has no dispatch operation; do not rerun #360 because that would test stale SHA. A new manual run on current HEAD is required. Do not claim retest or real-model test passed.
-- Next: dispatch one new Local Model Smoke on `integration/pr1-plus-ci-diagnostics` at HEAD `735d065e...`; inspect full provider test summary. If preflight passes, continue to real Qwen3 and GUI orthography-training; grade-three exam remains blocked.
+- Последняя завершённая контрольная точка: 0237 — Ivan Learning Lab source/contract implementation; full runtime verification pending.
+- Последний подтверждённый code fix: `735d065e4315d47e0980ad57c5a0a7c9f887044c` добавляет отсутствующий `import re` после #360. Run #360 (run `47438789873`, job `145410762688`, SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) остаётся FAILURE на старом SHA; новый preflight ещё не подтверждён.
+- Новый docs/data этап 0240 подготовил русский языковой справочник, модельную политику, словарный data contract и небольшой seed ударений; runtime не изменялся.
+- Файлы: `docs/RUSSIAN_LANGUAGE_REFERENCE.md`, `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md`, `data/dictionaries/README.md`, `data/dictionaries/ru_pronunciation_seed.jsonl`. Обновлён `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md`.
+- Существующие данные не дублировались: `data/training/ru_orthography_seed.jsonl` содержит 24 примера; `tests/fixtures/russian_orthography_training_22.json` содержит 22-turn practice scenario.
+- Проверки данных: 7/7 новых dictionary JSONL records parse; все помечены `seed_unverified`; существующие 24/24 training JSONL records parse. Это не полный словарь и не проверка runtime.
+- Commits: reference `34ca2d4ed8db7e262cc7f287862cd79f6b268ca7`; policy `2750b4f331ab48e1356e2b691823d861ffdba332`; dictionary contract `8062f8d85fb3c90df5c6b6234e7b359777efc4b9`; pronunciation seed `8b951db1fd2c361eaefe3471ff6412bfae5eeafc`; training plan `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d`; Notebook `cb933235b67b14cf64e5f9047b42ec30178bf1e8`; Error Prevention Register `11d03e33e84ec15279c861cfdca117cb25a4fcea`; Conversation Log `5b4294039895a48fbdccdecd4e87de8c2bc5555c`.
+- PR #3 read-back: OPEN / DRAFT / NOT MERGED, base `main`; head was `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d` before journal synchronization. No merge or main change.
+- No production prompt, model, sampling, provider runtime, TTS/ASR or UI changes. No external dictionary imported; no fine-tuning; no real Qwen3 test. New system instruction is SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION.
+
+## 2026-12-05 — Checkpoint 0240: Russian language reference foundation
+
+- Audited the current repository and found existing orthography assets: 24-example `data/training/ru_orthography_seed.jsonl`, 22-turn `tests/fixtures/russian_orthography_training_22.json`, and `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md`. Extended this structure instead of creating a duplicate training corpus.
+- Added a Russian-language reference covering spelling, morphology, syntax, punctuation, orthoepy, stress, pronunciation, dictionary precedence and a mandatory pre-send validation cycle.
+- Added a separate model-facing instruction specifying complete spelling, grammar/punctuation checks, dictionary-backed stress, uncertainty handling, preservation of user facts and language isolation. Explicitly marked SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION.
+- Added dictionary data contract with source provenance, edition/version, license, retrieval date, transformation notes and SHA-256 requirements. No copyrighted dictionary was scraped or bundled.
+- Added seven small stress lookup examples, each marked `seed_unverified`. This is a schema/bootstrap seed only, not a normative dictionary.
+- Updated the existing orthography training plan to connect the new reference and data contract to the existing practice scenario.
+- JSONL parse checks: new stress seed 7/7 valid; existing orthography seed 24/24 valid. No unit suite, provider smoke, GUI test or real-model test was run for this documentation/data-only stage.
+- Commits: `34ca2d4ed8db7e262cc7f287862cd79f6b268ca7`, `2750b4f331ab48e1356e2b691823d861ffdba332`, `8062f8d85fb3c90df5c6b6234e7b359777efc4b9`, `8b951db1fd2c361eaefe3471ff6412bfae5eeafc`, `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d`, `cb933235b67b14cf64e5f9047b42ec30178bf1e8`, `11d03e33e84ec15279c861cfdca117cb25a4fcea`, `5b4294039895a48fbdccdecd4e87de8c2bc5555c`.
+- Added E-053: dictionary lookup must not be simulated or claimed without a real runtime call; external dictionary licensing and provenance are mandatory.
+- Next: first resolve the pending #360 preflight by a new manual Local Model Smoke on the current code SHA. Then implement dictionary lookup and post-generation validation behind unit/contract tests, and run a diagnostic Qwen3 A/B. Do not start grade-three exam until held-out orthography PASS and separate approval.
+
+---
 
 ## 2026-12-05 — Checkpoint 0239: diagnose #360 and fix missing regex import
 
