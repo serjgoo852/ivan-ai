@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-Последний завершившийся Local Model Smoke — **#332**, run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`: **FAILURE** на немецком ответе после длинной RU→EN истории. Новый диагностический Local Model Smoke **#336** (run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`) был **IN_PROGRESS** на последней проверке; он содержит deferred multilingual gate и шесть немецких isolation probes. Это промежуточный SHA, до финальных исправлений transcript newline/Unicode check на текущем HEAD. Пока не объявлять эти диагностики завершёнными.
+Последний завершившийся Local Model Smoke — **#332**, run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`: **FAILURE** на немецком ответе после длинной RU→EN истории. Новый диагностический Local Model Smoke **#336** (run `47243081410`, job `144738494096`, SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`) IN_PROGRESS, runner `1000003908`, steps/logs ещё не опубликованы. Run **#338** (`47243157812`) PENDING на предыдущем code SHA `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`; **#339** (`47243703300`) QUEUED на текущем SHA `12bc5cee56da096c5535184b6e5804aa096d5045`. #339 содержит исправленный чистый немецкий автоопределяемый запрос без прямого указания «ответь по-немецки». Не объявлять диагностику завершённой до получения logs/artifact.
 
 Подтверждённые положительные результаты #332:
 - llama.cpp v1.1.0 CPU build и проверка server flags — PASS;
@@ -74,7 +74,7 @@
 - **Где:** #332 / artifact `15790812348`, record `automatic_german_after_english`; input 640 tokens / budget 1536 / context 2048.
 - **Классификация:** в конкретном случае это не ошибка детектора: Bridge уже передал немецкую инструкцию. Причина model-side/history interference пока не доказана.
 - **Статус:** **OPEN — real-model quality blocker**.
-- **Новая диагностика:** добавлены clean German, short RU/EN history, original long RU/EN history, minimal system prompt, strict German system prompt, strict prompt + compact history. Run #336 должен выполнить эти probes, но пока IN_PROGRESS и не подтверждён результатом. Unit test проверяет правильность German system policy и per-turn suffix в длинной истории.
+- **Новая диагностика:** добавлены clean German, short RU/EN history, original long RU/EN history, minimal system prompt, strict German system prompt, strict prompt + compact history. Run #336 должен выполнить эти probes, но пока IN_PROGRESS без опубликованных steps/logs. #339 на актуальном code SHA включает clean German auto-detection без явной команды языка. Unit test проверяет правильность German system policy и per-turn suffix в длинной истории.
 - **Не повторять:** не менять детектор языка, если prompt уже правильный; не принимать unit test за доказательство способности модели; сравнивать raw prompts и raw answers; не ослаблять проверку языка.
 
 ### E-006 — Русская орфография, грамматика и словоупотребление
@@ -138,7 +138,7 @@
 ### E-014 — Автоматическая отмена длительных smoke runs
 - **Историческая причина:** workflow использовал concurrency group `ivan-ai-local-model-smoke-test` и `cancel-in-progress: true`; новые push по watched paths отменяли активные smoke runs (#323–#335, включая #330/#331).
 - **Изменение:** в checkpoint 0215 установлено `cancel-in-progress: false`, commit `18899975ae08a7b64c2614bdad5161bfedc5c54d`. Это должно сохранять текущий активный job; поведение ещё требует подтверждения после нового run.
-- **Статус:** **IMPLEMENTED; initial behavior observed as expected** — #336 остался IN_PROGRESS, #338 встал в PENDING; #337 как старый pending заменён новым. Полный ретест после завершения #338 ещё не закрыт.
+- **Статус:** **IMPLEMENTED; initial behavior observed** — #336 остаётся IN_PROGRESS, #338 PENDING, #339 QUEUED; активный #336 не отменён. Полный ретест завершится после наблюдения за всей очередью.
 - **Не повторять:** не отправлять новый code/test push во время активного smoke без проверки concurrency state; docs-only commits не запускают workflow по path filter. После ретеста убедиться, что активный job не отменяется.
 
 ### E-015 — GitHub Actions временно не показывал steps/logs
@@ -244,7 +244,7 @@
 - **Не повторять:** assertion должен фиксировать отказ, но не уничтожать возможность собрать остальные независимые диагностические данные. Сохранять каждый raw answer и prompt до итогового fail.
 
 ### E-024 — Нет завершённого Actions run на текущем диагностическом HEAD
-- **Симптом:** текущий code HEAD `c20323d6e079232ea6b9512c8cc390fc7e50d5b1` пока не имеет завершённого Actions результата; run #338 `47243157812` находится PENDING за #336.
+- **Симптом:** текущий code HEAD `12bc5cee56da096c5535184b6e5804aa096d5045` пока не имеет завершённого Actions результата; run #339 `47243703300` находится QUEUED, после #336 и #338.
 - **Классификация:** CI evidence gap, не результат PASS/FAIL кода.
 - **Статус:** **OPEN / PENDING**.
 - **Не повторять:** не переносить результат #336 на SHA #338; дождаться запуска и завершения #338, затем проверять его фактические logs/artifact.
