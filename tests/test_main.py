@@ -383,6 +383,42 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(prepared[1:], messages)
         self.assertEqual(len(prepared), 32)
 
+    def test_german_language_policy_is_attached_after_long_mixed_history_and_correction(self):
+        provider = Mock()
+        provider.complete.return_value = "Die Reise geht nach Kasan am 18. Juli."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Запомни план поездки: город Казань, дата 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "Запомнил план поездки."},
+        ]
+        for index in range(14):
+            messages.extend((
+                {"role": "user", "content": f"Сохрани дополнительный русский факт номер {index}."},
+                {"role": "assistant", "content": f"Дополнительный факт {index} сохранён."},
+            ))
+        messages.extend((
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет сохрани."},
+            {"role": "assistant", "content": "Казань, 18 июля, 30 000 рублей."},
+            {"role": "user", "content": "What city and date did we choose for the trip?"},
+            {"role": "assistant", "content": "Kazan, July 18."},
+            {"role": "user", "content": "Welche Stadt und welches Datum haben wir für die Reise festgelegt?"},
+        ))
+        original_messages = [dict(item) for item in messages]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        self.assertTrue(prepared[0]["content"].startswith(
+            "Reply exclusively in German for this turn."
+        ))
+        self.assertIn("The latest user message is in German", prepared[0]["content"])
+        self.assertIn('"Измени только дату поездки на 18 июля. Город и бюджет сохрани."', prepared[0]["content"])
+        self.assertIn("Authoritative corrected date value: July 18 (18 июля).", prepared[0]["content"])
+        self.assertIn("[Reply only in German.]", prepared[-1]["content"])
+        self.assertIn("[Authoritative trip facts:", prepared[-1]["content"])
+        self.assertEqual(messages, original_messages)
+
     def test_custom_system_prompt_overrides_automatic_language_selection(self):
         bridge = main_module.IvanBridge(
             chat_provider=Mock(),
