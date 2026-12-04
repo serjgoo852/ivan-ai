@@ -156,3 +156,26 @@ Grade 3 NOT PASSED / BLOCKED до отдельного held-out orthography PASS
 - **Предотвращение:** перед запуском и перед интерпретацией результата сверять run.head_sha с актуальным branch HEAD; в отчёте всегда указывать оба SHA. Не rerun-ить старый job, если нужно проверить новый commit: rerun сохраняет старый tested SHA.
 - **Статус:** SOURCE FIX PRESENT ON CURRENT BRANCH / RETEST PENDING. Не закрывать до нового ручного workflow_dispatch и успешного прохода шага LocalLlamaServerProvider end to end.
 
+
+
+## E-047 — workflow_dispatch недоступен для нового workflow-файла только в feature branch
+
+- **Симптом:** новая лаборатория могла быть создана в integration branch, но кнопка Run workflow не появлялась бы или GitHub отклонял бы dispatch.
+- **Причина:** GitHub требует, чтобы файл workflow с событием `workflow_dispatch` уже существовал в default branch.
+- **Предотвращение:** прежде чем добавлять отдельный ручной workflow, проверить наличие файла на default branch. Не объединять PR #3 только ради кнопки запуска и не добавлять автоматические триггеры.
+- **Решение:** использовать существующий путь `.github/workflows/windows-checks.yml`, который уже присутствует в default branch; в рабочей ветке его имя отображения изменено на Ivan AI Learning Lab, а trigger оставлен только `workflow_dispatch`. Пользователь должен выбрать integration branch.
+- **Статус:** SOURCE UPDATED / END-TO-END DISPATCH PENDING. Проверить реальный запуск через GitHub после подготовки всех файлов.
+
+## E-048 — повторный package dispatch может отменить активный запуск
+
+- **Риск:** `windows-package.yml` использует concurrency с `cancel-in-progress: true`; повторный запуск на той же ветке способен отменить уже работающую сборку.
+- **Предотвращение:** перед dispatch получать активные workflow runs на целевой ветке. Если активен run на том же SHA — подключиться к нему и наблюдать; если активен run на другом SHA — не запускать дубликат и не отменять его. Зафиксировать BLOCKED_ACTIVE_RUN.
+- **Решение:** `tools/learning_lab_dispatch.py` реализует `find_active_run`, повторное использование того же SHA и блокировку другого SHA. Parent Lab использует concurrency `cancel-in-progress: false`.
+- **Статус:** UNIT-CONTRACT TESTS PASS LOCALLY / GITHUB RUNTIME VERIFICATION PENDING.
+
+## E-049 — обычный real-model GUI smoke не должен запускать grade-three exam
+
+- **Симптом:** `tools/real_model_gui_recording.ps1` сначала формировал технический набор prompts, но затем безусловно заменял его 31-вопросным `grade3_exam_31.json`. Обычный Local Model Smoke тем самым запускал экзамен, который ещё заблокирован до held-out orthography PASS.
+- **Предотвращение:** routine Lab должен запускать только технический GUI smoke. Grade-three exam разрешён только после PASS отдельного held-out orthography gate и отдельного явного разрешения.
+- **Решение:** добавлен параметр `Scenario`, по умолчанию `technical-smoke`; Local Model Smoke передаёт этот сценарий явно. `grade3-exam` дополнительно требует `IVAN_AI_ORTHOGRAPHY_GATE_PASSED=1` и `IVAN_AI_GRADE3_EXAM_APPROVED=1`. При technical-smoke fixture экзамена не загружается.
+- **Статус:** SOURCE UPDATED / STATIC CONTRACT TEST ADDED / POWERSHELL RUNTIME CHECK PENDING.
