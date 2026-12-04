@@ -19,6 +19,56 @@ for _stream in (sys.stdout, sys.stderr):
 from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider  # noqa: E402
 
 
+class DiagnosticChatProvider:
+    """Apply one isolated sampling/template variant to a warmed local provider."""
+
+    def __init__(self, wrapped_provider, mode: dict[str, object]):
+        self.wrapped_provider = wrapped_provider
+        self.mode = dict(mode)
+        self.latencies: list[float] = []
+
+    def complete(self, messages: list[dict[str, str]]) -> str:
+        import urllib.request
+
+        inner = self.wrapped_provider._chat_provider
+        if inner is None:
+            raise RuntimeError("The wrapped local provider has not completed its warm-up request")
+
+        previous_temperature = inner._temperature
+        inner._temperature = float(self.mode["temperature"])
+        original_urlopen = urllib.request.urlopen
+        started = time.perf_counter()
+
+        def apply_diagnostic_parameters(request, *args, **kwargs):
+            if (
+                request.full_url.endswith("/chat/completions")
+                and request.data is not None
+            ):
+                payload = json.loads(request.data.decode("utf-8"))
+                template_kwargs = self.mode.get("chat_template_kwargs")
+                if template_kwargs is not None:
+                    payload["chat_template_kwargs"] = template_kwargs
+                for key in ("top_p", "top_k", "min_p"):
+                    value = self.mode.get(key)
+                    if value is not None:
+                        payload[key] = value
+                request = urllib.request.Request(
+                    request.full_url,
+                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                    headers=dict(request.header_items()),
+                    method=request.get_method(),
+                )
+            return original_urlopen(request, *args, **kwargs)
+
+        urllib.request.urlopen = apply_diagnostic_parameters
+        try:
+            return self.wrapped_provider.complete(messages)
+        finally:
+            self.latencies.append(time.perf_counter() - started)
+            urllib.request.urlopen = original_urlopen
+            inner._temperature = previous_temperature
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runtime", required=True, type=Path)
@@ -1003,7 +1053,7 @@ def main() -> int:
 
             for repetition in range(1, mode["repetitions"] + 1):
                 for scenario in ab_scenarios:
-                    diagnostic_provider = DiagnosticChatProvider(mode)
+                    diagnostic_provider = DiagnosticChatProvider(provider, mode)
                     diagnostic_bridge = IvanBridge(chat_provider=diagnostic_provider)
                     diagnostic_history: list[dict[str, str]] = []
                     scenario_passed = 0
