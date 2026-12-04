@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add one manual GitHub Actions entry point that runs the unit gate, dispatches the existing Windows package, GUI-recording, and real-Qwen3 workflows on the same SHA, monitors them, and publishes one report with video/artifact links.
+**Goal:** Turn the existing manual Windows Checks workflow path into one Lab entry point that runs the unit gate, dispatches the existing Windows package, GUI-recording, and real-Qwen3 workflows on the same SHA, monitors them, and publishes one report with video/artifact links.
 
-**Architecture:** Keep the existing child workflows and their tested Windows scripts as the execution engines. A standard-library Python orchestrator will use the parent workflow's short-lived GitHub token to dispatch only `workflow_dispatch` children, discover newly-created runs, poll terminal results, and aggregate artifacts. The parent workflow remains manual-only and uploads the summary even on failure.
+**Architecture:** Reuse `.github/workflows/windows-checks.yml` as the parent entry point because that workflow file already exists on the default branch and therefore satisfies GitHub's `workflow_dispatch` availability rule. Its working-branch copy stays manual-only, preserves JS/DXGI/pywebview checks, runs Python compileall and unit tests, then uses a standard-library Python orchestrator and the ephemeral GitHub token to dispatch the three existing manual-only child workflows. The children remain the source of truth for packaging and recordings.
 
 **Tech Stack:** Python 3.11 standard library (`urllib`, `json`, `argparse`, `time`, `pathlib`), GitHub Actions, existing `tools/learning_lab.py`, existing Windows workflows.
 
@@ -14,7 +14,8 @@
 
 - Repository: `serjgoo852/ivan-ai`; branch: `integration/pr1-plus-ci-diagnostics`.
 - Do not change `main`; do not merge PR #3.
-- Every workflow trigger remains manual-only: `workflow_dispatch` only.
+- Every workflow trigger on the working branch remains manual-only: `workflow_dispatch` only.
+- Parent workflow path must be the existing `.github/workflows/windows-checks.yml`; do not add a new unmerged workflow entry point.
 - Existing child workflow files remain the source of truth for Windows packaging, GUI recording, and real-Qwen3 smoke.
 - Parent workflow permissions are limited to `contents: read` and `actions: write`.
 - Never log or persist `GITHUB_TOKEN`; use only the ephemeral workflow token.
@@ -61,29 +62,33 @@
 - `dispatch(workflow_file: str, ref: str) -> None`
 - `get_run(run_id: int) -> dict`
 - `list_artifacts(run_id: int) -> list[dict]`
+- `list_jobs(run_id: int) -> list[dict]`
 - `run_lab(repo: str, ref: str, sha: str, token: str, output_dir: Path, poll_interval: int, timeout_seconds: int) -> dict`
 
-- [ ] **Step 1: Add mocked-transport tests** for dispatch request body/ref, run-list URL filters, run polling, artifact metadata parsing, API failure, timeout, and bearer-token redaction.
+- [ ] **Step 1: Add mocked-transport tests** for dispatch request body/ref, run-list URL filters, run polling, job/artifact metadata parsing, API failure, timeout, and bearer-token redaction.
 - [ ] **Step 2: Run focused tests** and confirm expected failures.
-- [ ] **Step 3: Implement** a standard-library HTTP client; snapshot existing IDs before each dispatch; discover the new child run; verify exact branch/SHA; dispatch all three children; poll each to a terminal state with a bounded timeout; collect artifact metadata.
-- [ ] **Step 4: Implement report generation** to write timestamped JSON and Markdown, including parent SHA, unit result, child run URLs, conclusions, artifact names/URLs, and explicit blockers.
+- [ ] **Step 3: Implement** a standard-library HTTP client; snapshot existing IDs before each dispatch; discover the new child run; verify exact branch/SHA; dispatch all three children; poll each to a terminal state with a bounded timeout; collect job and artifact metadata.
+- [ ] **Step 4: Implement report generation** to write timestamped JSON and Markdown, including parent SHA, unit result, child run URLs, conclusions, job failures, artifact names/URLs, and explicit blockers.
 - [ ] **Step 5: Verify** all focused tests and existing Learning Lab tests pass.
 
-### Task 3: Manual GitHub Actions entry point
+### Task 3: Existing manual Windows Checks workflow becomes Lab entry point
 
 **Files:**
-- Create: `.github/workflows/learning-lab.yml`
+- Modify: `.github/workflows/windows-checks.yml`
+- Create: `tests/test_learning_lab_workflow.py`
 
 **Interfaces:**
-- Trigger: `workflow_dispatch` only.
-- Runner: `ubuntu-latest`; Python 3.11.
+- Keep the existing workflow file path `windows-checks.yml` so it remains dispatchable from the GitHub default branch.
+- Working-branch display name: `Ivan AI Learning Lab`.
+- Trigger on the working branch: `workflow_dispatch` only.
+- Runner: `windows-2022`; Python 3.11 and Node 20.
 - Permissions: `contents: read`, `actions: write`.
 - Child workflows: `windows-package.yml`, `windows-gui-recording.yml`, `local-model-smoke-test.yml`.
 
-- [ ] **Step 1: Add a workflow contract test** that parses the new YAML and asserts the only trigger is `workflow_dispatch`, permissions are least-privilege, the runner invokes the orchestrator with `github.repository`, `github.ref_name`, `github.sha`, and `secrets.GITHUB_TOKEN`, and the summary artifact uploads under `if: always()`.
-- [ ] **Step 2: Run the workflow contract test** and confirm it fails because the workflow is absent.
-- [ ] **Step 3: Create the workflow** with a bounded timeout, dependency installation, orchestrator invocation, and `actions/upload-artifact@v4` for JSON/Markdown/unit reports. Do not edit any child workflow trigger.
-- [ ] **Step 4: Run workflow contract tests** and inspect the complete YAML for expression/shell quoting errors.
+- [ ] **Step 1: Write the workflow contract test** asserting the working-branch file has only the manual trigger, least-privilege permissions, the orchestrator receives repository/ref/SHA and `GITHUB_TOKEN`, and the consolidated report is uploaded under `if: always()`.
+- [ ] **Step 2: Run the workflow contract test** and confirm it fails against the old Windows Checks workflow.
+- [ ] **Step 3: Update the existing workflow**: preserve JavaScript syntax, DXGI probe, and pywebview import checks; replace duplicate Python compile/unit steps with the Learning Lab orchestrator; set a 240-minute bound and non-cancelling concurrency; always publish/upload reports.
+- [ ] **Step 4: Run workflow contract tests** and inspect the complete YAML for expression/shell quoting errors. Do not edit the three child workflow triggers.
 
 ### Task 4: Documentation, journal synchronization, and end-to-end gate
 
@@ -94,8 +99,8 @@
 - Modify: `docs/ERROR_PREVENTION_REGISTER.md`
 - Modify: `docs/CONVERSATION_LOG.md`
 
-- [ ] **Step 1: Update the Lab guide** with the single manual launch path, child workflow stages, report schema, artifact names, MP4 download instructions, and explicit ChatGPT dispatch limitation if it remains.
+- [ ] **Step 1: Update the Lab guide** with the existing Windows Checks workflow path, branch selection, child stages, report schema, artifact names, MP4 download instructions, and explicit ChatGPT direct-dispatch limitation if it remains.
 - [ ] **Step 2: Synchronize all four canonical project records** with the current branch HEAD, PR #3 state, actual checkpoint, new files, trigger policy, and pending end-to-end verification. Correct stale top-level checkpoint metadata rather than appending a contradictory note.
 - [ ] **Step 3: Read every changed file back** and verify all documentation records agree.
 - [ ] **Step 4: Run all locally available tests and static checks.**
-- [ ] **Step 5: Perform one real parent `workflow_dispatch` run** and verify it starts all three child workflows on the same SHA, captures all terminal results, and publishes required artifacts including both MP4s and the installer. If the current tool session cannot dispatch the parent, record END-TO-END PENDING and the exact missing capability; do not claim operational readiness.
+- [ ] **Step 5: Perform one real parent `workflow_dispatch` run** using the existing workflow path and working-branch selection; verify it starts all three child workflows on the same SHA, captures all terminal results, and publishes required artifacts including both MP4s and the installer. If the current tool session cannot dispatch the parent, record END-TO-END PENDING and the exact missing capability; do not claim operational readiness.
