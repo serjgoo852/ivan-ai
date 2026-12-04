@@ -260,3 +260,8 @@
 ### E-023 review addendum — 2026-12-04
 - Read-only inspection confirms the current six-probe matrix preserves the required separation between clean language detection, short/long history, and system-prompt strength variants.
 - The harness persists raw answers/messages per turn, accumulates mismatches, and retains a failing final gate. No new harness defect was identified in source review; real-model retest is still pending #336/#339.
+
+
+### E-024 addendum — 2026-12-04 01:47Z
+- Confirmed the apparently idle German probe run #339 is queued by workflow concurrency group ivan-ai-local-model-smoke-test; cancel-in-progress: false intentionally serializes long model runs.
+- Active #336 is still at Windows build-tools setup; the Qwen model download/inference steps have not begun. Do not diagnose this as a model-language failure or cancel the predecessor.
