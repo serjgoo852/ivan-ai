@@ -3982,3 +3982,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Ограничение исполнения не изменилось: в assistant runtime нет checkout, llama.cpp binaries и pinned Qwen3-4B GGUF; ранее проверенные raw/codeload и remote-browser пути недоступны. Пользовательский ASUS не использовать; платную VM не создавать; cloud run не запускать до local-first gate.
 - Вывод и следующий технический этап: не создавать очередной smoke run. Сначала восстановить исполняемый локальный checkout/runtime на стороне ассистента. Затем устранить E-031/E-032/E-034 и выполнить focused + полный unit suite. После этого спроектировать и добавить минимальный реальный Learning Lab как единый overlay: структурированный набор сценариев/ожиданий, runner для unit + real-model сценариев, сохранение JSONL/JSON результатов с commit/model/prompt/runtime metadata, отдельный evaluator с PASS/FAIL/INCONCLUSIVE и сравнительный отчёт регрессий. Только затем запускать Qwen3-4B локально и после PASS — один cloud контрольный прогон.
 - В этом checkpoint исходники, тесты, workflow и модельные ресурсы не менялись; новый CI run не запускался. PR #3 остаётся open/draft/unmerged.
+
+
+## 2026-12-04 — Checkpoint 0225: исправления smoke и реализация первого Learning Lab runner
+
+- Внесены исправления E-031/E-032/E-034:
+  - smoke city assertion принимает корректную латинскую транслитерацию `Kazan` и кириллическую `Казань`;
+  - context remaining metrics теперь null-safe при отсутствии token count;
+  - English unit test ожидает `Kazan`, проверка native-script сохранения остаётся отдельной.
+- Добавлен `tools/learning_lab.py`: CLI `run --suite unit|real-model|all`, сохраняет JSON отчёты с revision/time/suite/case results/model SHA/transcript; умеет baseline compare и показывает регрессии/улучшения. Реальный smoke запускается через существующий `tools/local_provider_smoke.py`.
+- Добавлены `tests/test_learning_lab.py` (парсер unittest статусов, регрессии/улучшения, новые кейсы) и `docs/LEARNING_LAB.md` с командами запуска и границами оценки.
+- Коммиты: `75bb6a4`, `f19e65c`, `5efacd0`, `980fe65`, `297accc`.
+- Статус проверок: исходники прочитаны обратно через GitHub после изменений; фактическое выполнение Python compile/focused/full suite и Qwen3-4B inference не доступно в текущей среде и НЕ заявляется. Это реализация runner, пока не подтверждённая runtime тестом.
+- Следующий шаг: выполнить compileall, focused Learning Lab tests, полный unittest suite в доступном checkout; затем реальный локальный Qwen3-4B smoke. Не запускать новый cloud run до local PASS.
