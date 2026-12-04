@@ -3905,3 +3905,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - #347 (47255362414) has now automatically started on exact candidate SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f; job 144797116941 exists. At last poll, steps 1–9 SUCCESS and step 10 Provider E2E IN_PROGRESS. Do not push watched code paths or start another smoke while #347 is active. Its result will show whether the candidate's final policy/Unicode changes resolve or retain this proper-name transliteration failure.
 - No production code change made in response to #340: preserve #347's exact candidate validation. Next: inspect #347 full logs/artifact and compare the two exact variants; if repeated, isolate named-entity transliteration from language detection and prompt ordering, then add a narrow regression without weakening language gates.
 - User explicitly requested checking #340, identifying and recording the error, and continuing investigation rather than posting status-only messages. No PR merge; PR #3 remains open/draft/unmerged. Only Qwen3-4B; no PRIZORA/Android/ASUS work.
+
+
+## 2026-12-04 — French proper-name transliteration fix
+
+- Inspected full job log for Local Model Smoke #347. Reproduced hard-gate symptom: French answer `Казань, 18 juillet.`; other language switches in the same chain passed, including Spanish on #347.
+- Identified prompt-data conflict: `current trip city` and the repeated latest-turn fact reminder carried the source value `Казань` verbatim into a Latin-script French turn. A generic instruction to render proper names naturally did not provide the model a canonical Latin spelling.
+- Updated `app/ivan_ai/main.py`: transliterate Russian proper names in authoritative city facts for Latin-script reply languages (e.g. `Казань` → `Kazan`); leave native-script languages unchanged. Added `tests/test_main.py` coverage for French prompt facts and Arabic preservation.
+- Code/test commit: `098bca3c4e914c9416bb88c59cf4eed12e25f283`. Cloud Local Model Smoke #350 (`47271830071`) queued/pending for this SHA. Local suite not run in this session; no pass claim. Next: run existing local test stand first, then inspect #350 logs/transcript and require French hard gate to pass.
