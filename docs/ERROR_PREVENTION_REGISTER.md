@@ -180,7 +180,7 @@
 ### E-021 — Верхние метаданные журналов отставали от фактической точки
 - **Симптом:** в Notebook наверху продолжал стоять checkpoint 0210 и run #330 IN_PROGRESS, хотя ниже уже записаны 0211–0213 и фактические данные изменились. Work Log и Conversation Log также содержат старые статусы, которые исторически были верны на момент записи.
 - **Причина:** новые записи добавлялись в конец, а operational summary не обновлялось.
-- **Статус:** **OPEN until this audit sync is committed**.
+- **Статус:** **FIXED in checkpoint 0214:** the current summary was reconciled with the final #332 result and the register was linked from the Notebook and both journals..
 - **Не повторять:** после каждой контрольной точки обновлять верхний current status; старые записи не переписывать задним числом — помечать их superseded/corrected в новой записи.
 
 ### E-022 — Противоречивые решения о выборе модели в исторических записях
@@ -215,3 +215,12 @@
 - После завершения этапа обновлять этот реестр, Notebook, Work Log и Conversation Log; сверять branch HEAD и PR #3.
 - PR #3 остаётся Draft/open/unmerged до полного подтверждённого gate и отдельного решения пользователя.
 - Только Qwen3-4B; не трогать PRIZORA, Android и ASUS.
+
+
+## Audit synchronization — 2026-12-04
+
+- Register creation commit: `b156b4c08b192542e056d5bc866df768a453cf07`.
+- Notebook checkpoint 0214 commit: `81cc5659241088ce003d59d05aff380099fa6fa5`.
+- Work Log checkpoint 0214 commit: `81c3f7017ac5d9de491d2f38df244e4fd389a57e`.
+- Conversation Log checkpoint 0214 commit: `a57e78eacb05804e46ac3733ac8895ac122bfc75`.
+- Current status of #332: FAILURE at multilingual German-after-English long-history gate; all passing gates and the failed raw answer are listed above and in Notebook/Work Log.
