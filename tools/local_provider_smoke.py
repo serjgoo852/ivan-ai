@@ -1044,8 +1044,8 @@ def main() -> int:
                 f"IvanBridge multilingual case={case['name']}: "
                 f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
             )
-            # Persist the failed turn before raising so the artifact contains the
-            # exact retained messages, tokenizer count, and system policy.
+            # Persist every turn immediately so the artifact retains the exact
+            # messages, tokenizer count, system policy, and raw answer.
             args.transcript.parent.mkdir(parents=True, exist_ok=True)
             args.transcript.write_text(
                 json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
