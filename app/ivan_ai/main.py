@@ -446,17 +446,17 @@ class IvanBridge:
 
         facts = []
         city_match = re.search(
-            r"(?:current trip city|город поездки):\\s*([^;.]+)",
+            r"(?:current trip city|город поездки):\s*([^;.]+)",
             system_prompt,
             re.IGNORECASE,
         )
         date_match = re.search(
-            r"(?:Authoritative corrected date value|Актуальное исправленное значение даты):\\s*([^.]+)",
+            r"(?:Authoritative corrected date value|Актуальное исправленное значение даты):\s*([^.]+)",
             system_prompt,
             re.IGNORECASE,
         )
         budget_match = re.search(
-            r"(?:current trip budget|бюджет поездки):\\s*([^;.]+)",
+            r"(?:current trip budget|бюджет поездки):\s*([^;.]+)",
             system_prompt,
             re.IGNORECASE,
         )
@@ -475,11 +475,11 @@ class IvanBridge:
         rendered = "; ".join(f"{label}: {value}" for label, value in facts)
         if russian:
             return (
-                "\\n\\n[Проверенные факты поездки: " + rendered
+                "\n\n[Проверенные факты поездки: " + rendered
                 + ". Используй именно эти значения. Не заменяй их догадками.]"
             )
         return (
-            "\\n\\n[Authoritative trip facts: " + rendered
+            "\n\n[Authoritative trip facts: " + rendered
             + ". Use these exact values; do not replace them with guesses.]"
         )
 
