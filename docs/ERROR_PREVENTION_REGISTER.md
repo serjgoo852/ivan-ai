@@ -366,3 +366,10 @@
 - A separate local micro-regression script passed 9/9 tests for the proposed behavior: exact accepted city values (Казань/Kazan), rejection of unrelated/empty values, JSON null for missing token counts, valid remaining-token arithmetic, bool exclusion, and retention of the primary pre-inference exception.
 - Script: /mnt/data/ivan_smoke_harness_regression.py; SHA-256 6d68cb5da8f8c495020abf4d214e25ab74f5d44a2587cb6c9fa78b000f5dd1bc; py_compile PASS.
 - **This does not close E-031 or E-032.** The script is an isolated reproduction/candidate-logic test and does not import the repository's actual smoke harness. Full project tests and real Qwen3-4B local inference remain unrun because the environment lacks repository checkout, llama.cpp binaries, and the 2.497 GB model, and outbound DNS is unavailable.
+
+
+### E-034 — Unit-test expectations still require Cyrillic city after Latin-script language switch
+- **SYMPTOM:** `tests/test_main.py::test_latest_user_turn_repeats_authoritative_trip_facts_after_language_switch` ends with an English user turn but asserts that the system prompt and latest-turn fact reminder still contain `Казань`.
+- **CONFIRMED SOURCE CONTRADICTION:** `app/ivan_ai/main.py` transliterates `current_city` when `reply_language in _LATIN_SCRIPT_LANGUAGES` (around lines 690–697), so the English-turn expected value is `Kazan`, not `Казань`. The test still expects the old Cyrillic value (around lines 725 and 729).
+- **STATUS:** OPEN / STATIC CONTRADICTION CONFIRMED; actual unit-test execution NOT YET AVAILABLE because the local project checkout/runtime is unavailable. Do not claim a runtime failure until the test is run.
+- **REQUIRED FIX:** update only the Latin-script assertions to expect `Kazan`; preserve explicit tests that native-script languages retain the source-script city. Run the focused test and full suite locally before any push.
