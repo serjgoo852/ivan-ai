@@ -3535,3 +3535,12 @@ User reported that run #332 appeared not to start and no step activity was visib
 - До этого gate прошли: build, Qwen3-4B hash/metadata, CLI 5/5, HTTP/API-key/auth/shutdown, LocalLlamaServerProvider authenticated chat, oversized guard, RU→EN→RU 4/4, planning 39/39 при seed=0. Orthography A/B: 3/16 PASS, 13/16 FAIL.
 - Artifact SHA-256 `21c80adcfde3eb1ba453e1202500b772feb58a37a933c2cf23ec982387b6b4e9`. GUI/video/exam не запускались. Не считать #332 полным PASS.
 - Эта запись supersedes прежнее ожидание #332 и гипотезу о runner startup stall. Не удалять старую запись: она фиксирует то, что API показывал на тот момент.
+
+
+### 2026-12-04 — Journal synchronization after context recovery
+- Four project records refreshed on the active branch after the read-only status audit:
+  - Notebook status refresh: `3cd251762ac8cc90078e1ad7fd80e9385d28242d`
+  - Work Log status recheck: `a4db97253f2a5560f73a791c6417ca9d28cdcd62`
+  - Error register CI evidence refresh: `540b74c16c49f3b2536f25f5c3af9262da8b5516`
+  - Conversation continuity/rules entry: `a9dfdb577f83b1d828c240153643bd241808bbe0`
+- These are documentation-only commits. Latest tested code HEAD remains `12bc5cee56da096c5535184b6e5804aa096d5045`; no production code or watched workflow paths changed.
