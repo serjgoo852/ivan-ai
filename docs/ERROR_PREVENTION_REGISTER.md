@@ -394,3 +394,8 @@
 - Созданы `tools/learning_lab.py`, `tests/test_learning_lab.py`, `docs/LEARNING_LAB.md`; добавлен entry point с JSON persistence, baseline comparison и явным PASS/FAIL/INCONCLUSIVE.
 - Исправлен обход local-first: модельный этап запускается только после успешного полного unit suite в режиме `--suite all`; при fail — SKIPPED.
 - **Статус:** минимальный runner реализован на уровне исходников, но ещё не прошёл даже compile/focused tests. E-035 остаётся OPEN до runtime PASS и подтверждения реального Qwen3-4B прогона.
+
+
+### E-035 — обновление 2026-12-04, checkpoint 0227
+- Runner review дополнительно исправил разбор фактического unittest skipped output и предотвращает коллизии имён отчётов при быстрых повторах.
+- **Статус:** минимальная реализация и unit tests присутствуют в ветке; runtime verification не выполнена. OPEN.
