@@ -558,6 +558,33 @@ class DesktopLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(messages[-1]["content"], "Answer in English: what are the current city, date, and budget?")
 
+    def test_latest_user_turn_repeats_authoritative_trip_facts_after_language_switch(self):
+        provider = Mock()
+        provider.complete.return_value = "Kazan, July 18, 30,000 rubles."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Для нашей поездки запомни три детали: город Казань, дата 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "ПРИНЯТО"},
+            {"role": "user", "content": "Какой город и на какую дату мы запланировали поездку? Ответь кратко."},
+            {"role": "assistant", "content": "Казань, 15 июля."},
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет не меняй. Назови город и новую дату."},
+            {"role": "assistant", "content": "Казань, 18 июля."},
+            {"role": "user", "content": "What city and date are we planning?"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        self.assertIn("current trip city: Казань", prepared[0]["content"])
+        self.assertIn("Authoritative corrected date value: July 18 (18 июля).", prepared[0]["content"])
+        self.assertIn("current trip budget: 30 000 рублей", prepared[0]["content"])
+        latest = prepared[-1]["content"]
+        self.assertIn("city: Казань", latest)
+        self.assertIn("date: July 18 (18 июля)", latest)
+        self.assertIn("budget: 30 000 рублей", latest)
+        self.assertIn("do not replace them with guesses", latest)
+
     def test_long_history_prompt_pins_city_and_budget_from_user_facts(self):
         provider = Mock()
         provider.complete.return_value = "Kazan, July 18, 30,000 rubles."
