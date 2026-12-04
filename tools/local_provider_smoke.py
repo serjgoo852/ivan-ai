@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -30,6 +31,9 @@ def main() -> int:
         default=Path("provider-conversation-smoke.json"),
     )
     args = parser.parse_args()
+    diagnostics_path = args.transcript.with_name("ivan-bridge-diagnostics.log")
+    os.environ["IVAN_AI_DIAGNOSTICS_FILE"] = str(diagnostics_path.resolve())
+    os.environ["IVAN_AI_CI_VERBOSE_DIAGNOSTICS"] = "1"
 
     provider = LocalLlamaServerProvider(
         runtime_exe=args.runtime,

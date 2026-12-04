@@ -359,4 +359,5 @@ jobs:
             server-runtime-stdout.txt
             server-runtime-stderr.txt
             provider-conversation-smoke.json
+            ivan-bridge-diagnostics.log
           if-no-files-found: warn

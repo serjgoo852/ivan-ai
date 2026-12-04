@@ -928,7 +928,15 @@ class IvanBridge:
             _write_diagnostic(f"IvanBridge.chat provider error: {exc}")
             return {"ok": False, "error": str(exc)}
         except Exception as exc:
-            _write_diagnostic(f"IvanBridge.chat unexpected error type: {type(exc).__name__}.")
+            import re
+
+            detail = str(exc).replace("\r", " ").replace("\n", " ")[:300]
+            detail = re.sub(r"(?i)\bBearer\s+\S+", "Bearer [REDACTED]", detail)
+            detail = re.sub(r"(?i)(api[_ -]?key\s*[:=]\s*)\S+", r"\1[REDACTED]", detail)
+            _write_diagnostic(
+                f"IvanBridge.chat unexpected error type: {type(exc).__name__}; "
+                f"sanitized detail: {detail!r}."
+            )
             return {"ok": False, "error": "Внутренняя ошибка Ивана. Подробности не записаны в чат."}
 
 
