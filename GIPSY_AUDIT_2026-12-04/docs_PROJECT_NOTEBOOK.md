@@ -1,0 +1,3701 @@
+# ОБЯЗАТЕЛЬНО: ПРОЧИТАТЬ ПЕРЕД ЛЮБОЙ РАБОТОЙ (START HERE)
+
+Это постоянная инструкция для каждого продолжения проекта «Иван AI для Windows». Не пропускать, даже если контекст чата кажется знакомым.
+
+1. **До ответа о статусе, планирования или изменений** внимательно прочитать ВСЕ ТРИ документа целиком: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md` и `docs/CONVERSATION_LOG.md`, включая верхние инструкции, актуальные метаданные и последние записи.
+2. Сверить записи с GitHub: PR #3 (состояние, base/head SHA), фактический HEAD рабочей ветки, последние коммиты и статусы всех относящихся к текущему HEAD GitHub Actions runs/jobs.
+3. Определить последнюю завершённую контрольную точку и точный незавершённый следующий шаг. Не повторять выполненное; running/pending/cancelled не считать успехом.
+4. После значимого этапа синхронизировать все четыре документа: Notebook — устойчивое состояние и точка продолжения; Work Log — действия, файлы, тесты, SHA, CI run/job IDs и результаты; Error Prevention Register — новые ошибки и запреты на повторение; Conversation Log — решения и договорённости пользователя.
+5. Если этап не завершён, записать IN PROGRESS/PENDING с точным местом остановки и следующим действием. После каждого коммита сверять HEAD, включая docs-only.
+6. Перед завершением проверить согласованность обоих файлов и GitHub. Исправлять устаревшие верхние метаданные, а не только дописывать историю.
+7. Не трогать PRIZORA, Android-проект или ASUS без отдельного разрешения. Не объединять PR #3 без полного gate и отдельного решения. Не включать SQLite и не начинать voice UI/TTS/ASR до подтверждения стабильности ядра.
+
+
+
+**ЖЁСТКОЕ ПРАВИЛО ФИКСАЦИИ (НЕ ЖДАТЬ НАПОМИНАНИЯ):** после каждого завершённого теста, проверки, исправления или этапа немедленно записать фактический результат в ОБА файла — Notebook и Work Log. При ошибке записать симптом, установленную/неустановленную причину и статус; при незавершённой работе — IN PROGRESS/PENDING, точное место остановки и следующий шаг. Перед любым сообщением пользователю о проделанной работе проверить, что запись действительно сохранена в GitHub. Не откладывать журналирование «на потом» и не ждать просьбы пользователя.
+
+**Правило достоверности:** непроверенные факты помечать как непроверенные. Не угадывать дату, контрольную точку, HEAD, статус теста или объём выполненной работы.
+
+---
+
+**Последняя завершённая контрольная точка:** 0231 — orthography seed corpus and training specification recorded; no model weights changed.
+**Текущая контрольная точка:** 0232 — IN PROGRESS: repair the real-model smoke diagnostic harness and qualify a safe Russian proofreading stage before changing production behavior.
+**GitHub:** branch `integration/pr1-plus-ci-diagnostics`; current code commit `9e7774d34c489d0eb0a9df7071f35081f3e04c07` fixes the missing diagnostic wrapper; this commit has NOT been executed or verified yet. PR #3 remains OPEN/DRAFT/NOT MERGED; current PR head must be refreshed after documentation commits.
+**Run #357:** `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`, completed FAILURE at 2026-12-04T07:41:25Z. Steps 1–9 SUCCESS; step 10 failed at line 1006 with `NameError: DiagnosticChatProvider is not defined`; GUI recording steps skipped. This is a confirmed smoke-harness defect, not a model/provider inference failure.
+**Raw orthography evidence from #357 log:** baseline produced `с**к**бака`, `тр**ё**ва`; mineral phrase substituted `соли` for `вещества`; antonym test returned `слабый`. Self-check improved `собака` and the plant-root response but still returned `тр**ё**ва`, `соли`, and `слабый`. Therefore prompt self-check alone is insufficient. Temperature was confirmed 0.0.
+**Code repair:** `tools/local_provider_smoke.py` now defines `DiagnosticChatProvider`, applies each A/B mode's sampling/template parameters to the already-warmed local provider, records latency, and restores settings after each request. Commit `9e7774d34c489d0eb0a9df7071f35081f3e04c07`. No test has yet run against this commit.
+**Proofreading candidate research:** `loqira/Qwen3.5-0.8B-GEC-KAZ-RUS-ENG` is a dedicated single-turn RU/EN/KK proofreader, GGUF Q4_0 ~563 MB, Apache-2.0; its model card requires exact Russian system prompt, thinking off, temperature 0. The current workflow pins llama.cpp v1.1.0; that release notes do not list Qwen3.5/qwen35 support, so runtime compatibility is NOT established. Do not add/download/use it in production until a dedicated compatibility test is performed. RusMind-Malysh-4.7 has a non-commercial/restricted proprietary license, so it is not selected for product embedding.
+**Orthography work:** `data/training/ru_orthography_seed.jsonl` (24 examples) and `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` remain dataset seed/spec only, NOT fine-tuning. Current Qwen3-4B Q4_K_M remains inference-only; no weights changed.
+**Next:** run manual Local Model Smoke on the repaired commit when dispatch is available; inspect all A/B dialogue and raw UTF-8 transcripts. In parallel, qualify whether current pinned runtime can run qwen35; if not, evaluate a controlled llama.cpp upgrade separately. Do not change production prompt, swap primary model, or enable correction pass until measured quality and no-semantic-drift checks pass.
+**Restrictions:** no grade-three exam until held-out orthography PASS; no grade 5. No paid compute or ASUS use without approval. Keep six workflows manual-only. Do not touch PRIZORA, Android, SQLite, voice UI/TTS/ASR; do not merge PR #3.
+
+---
+
+
+## Контрольная точка 0187 — 2026-12-03: разбор полного экзамена Qwen3 и исправление диагностики
+
+- Run #282 завершил все 31 GUI-вопроса и создал полный MP4, но завершился FAILURE. Первоначальный recorder читал только первую строку diagnostic answer; поэтому Q19, Q20, Q21, Q27 и Q31 отображались как FAIL на основании неполного фрагмента. Полные ответы подтверждают Q19=22, Q20=373, Q27=север/юг/восток/запад и Q31=4. Q21 содержит «Жидкость, Твёрдость, Газ»: слово «Твёрдость» неверно, а существующий OR regex допускает ложный PASS, если в полном тексте найдёт только «жидкость».
+- Реальные дефекты качества в #282: Q6 «скуластый» вместо антонима; Q7 «уютный» вместо синонима; Q8 «Сбака, трва, моз»; Q23 «веществы»; Q25 «веществи»; Q28 небезопасный совет при запахе дыма. Эти искажения находятся в raw answer от модели, не в UI.
+- Исправлен _detect_language_code: кириллический текст определяется до langid; добавлены тесты для русских экзаменационных формулировок и уникальных букв украинского/македонского/сербского.
+- IvanBridge.chat пишет полное сообщение как JSON scalar, чтобы переносы строк не дробили diagnostic record. Recorder использует ConvertFrom-Json; добавлены тесты, гарантирующие сохранение полного multiline answer.
+- tools/local_provider_smoke.py: добавлен диагностический A/B baseline vs Russian orthography self-check prompt (настоящая Qwen3, temperature 0.0, два повтора на кейс). Production prompt не изменён до получения результатов.
+- Commits: 7b466563893661ff115d3837c57283ac137cc7c4; 05e26fab4e94d594a90d6f3867bdd2def66d4cc2; 920a601bf1d03700f26a00d037c531f17c548fda; 4bd845b0424589a4d642054277a2cbc4c16b7d06; b9adce2157947528a1326891ad3bf9119088ddbb; 3d9adfd1bb66e2ea222be403f70c24c7d879f447; c4aabd6c2158b9299d1d54fbb655857c87e634da; 7cb1b11011024afd60e0dd33af3d908af3f86433.
+- Current Local Model Smoke #290: run 47114173789, job 144280647340, code SHA 7cb1b11011024afd60e0dd33af3d908af3f86433; IN PROGRESS, steps 1–3 SUCCESS, step 4 llama.cpp build IN PROGRESS, steps 5–14 PENDING. Job logs currently unavailable via BlobNotFound. Runs #283–#289 were cancelled by newer pushes; #290 is the only active run.
+- Next: wait #290; inspect the unit/contract tests, real-model A/B transcript, complete 31-answer transcript and MP4. Decide whether the explicit spelling/grammar self-check prompt improves Russian quality without regressing arithmetic. Add strict separate orthography and Q21 semantic regressions without changing the original 31 prompts or expected-answer values. Do not start exam #2 or merge PR #3.
+
+
+## Контрольная точка 0110 — 2026-12-01: Bridge API истории и проверка symlink
+
+- В Bridge добавлены методы загрузки/сохранения состояния, экспорта/восстановления backup и одноразового импорта JSON-снимка browser localStorage.
+- UI не переключён на SQLite.
+- Добавлен тест, который создаёт symlink вместо backup-файла и проверяет, что restore отклоняет ссылку, а сохранённое состояние БД не меняется. На платформах, где создание symlink запрещено, тест корректно помечается skipped.
+- Изменения: импорт — `48140627`; тест импорта — `b0069297`; тест symlink — `aefad065`.
+- Спецификация `docs/CHAT_HISTORY_SQLITE_MIGRATION.md`: этап A завершён, этап B частично реализован, C–F впереди.
+- CI для `aefad065` на момент записи: Basic Checks и Windows Checks — in_progress; Local Model Smoke — pending. GUI/Package gates для этих изменений не подтверждены.
+
+## Контрольная точка 0111 — 2026-12-01: восстановление актуального состояния и аудит HEAD (историческая запись)
+
+- Проверены `docs/PROJECT_NOTEBOOK.md`, последние записи `docs/WORK_LOG.md`, `docs/CHAT_HISTORY_SQLITE_MIGRATION.md`, `docs/TEST_STRATEGY.md`, текущая ветка и последние коммиты GitHub.
+- Единственная ветка — `main`; HEAD — `de1493f139fabcb98452ec37d0766c9489d076f4` (`docs: log safe history bridge and symlink test`). Последние изменения кода и тестов находятся в `4814062`, `b006929`, `aefad06`; более поздние коммиты — документационные.
+- Bridge-контракт и тесты найдены в `app/ivan_ai/main.py`, `app/ivan_ai/chat_history.py`, `tests/test_main.py`. Импорт делает резервную копию исходной JSON-строки до разбора и записи; повторный импорт с тем же source hash не дублирует данные; конфликтный импорт не перезаписывает непустую БД. Restore проверяет имя файла, symlink, принадлежность managed backup directory и manifest.
+- Открытых GitHub issues и pull requests не обнаружено.
+- По состоянию GitHub connector: combined status для docs HEAD не вернул status checks; commit workflow-runs endpoint вернул пустой список (этот endpoint ограничен PR-triggered runs). Поэтому CI для новых Bridge изменений не объявляется зелёным: последняя документированная информация — Basic/Windows in_progress, Local Model Smoke pending на `aefad06`.
+- Не запускались локальные тесты в этом окружении; код не менялся. UI по-прежнему localStorage; миграция пользовательских данных не выполнялась.
+- Предварительный аудит frontend для будущего адаптера (без изменения кода): `ui/app.js` синхронно читает localStorage при инициализации (`state`/`persist` около строк 99–121), затем сразу вызывает `applyLocale`, `renderHistory` и `renderChat` в конце IIFE. Записи состояния происходят из создания/удаления/выбора чата, отправки/ответа и настройки compact. Поэтому адаптер должен иметь единый async startup barrier до первого render и сериализованную очередь сохранений; нельзя допустить гонку между загрузкой SQLite и первым пользовательским действием. При ошибке импорта/чтения нельзя подменять историю пустым состоянием. localStorage оставить неизменённым как исходный snapshot/резерв, не включать неоговорённый dual-write.
+- Следующий шаг: получить подтверждённые результаты Basic Checks, Windows Checks и Local Model Smoke для `aefad06`/последнего соответствующего SHA. При успехе — проектировать асинхронный frontend adapter с безопасной первичной загрузкой, сериализацией записи и сохранением localStorage как неизменяемого источника до проверки миграции. Не переключать UI и не выполнять миграцию на компьютере пользователя.
+- PRIZORA, Android-проект и ASUS X751SA не затрагивались.
+
+## Контрольная точка 0106 — 2026-12-01: исправлена остановка инициализации UI из-за удалённой кнопки микрофона
+
+- При аудите последних GUI-изменений обнаружен устаревший обработчик `$("micButton").addEventListener(...)` в конце `ui/app.js`. Элемента `micButton` в актуальном `ui/index.html` нет (его отсутствие уже было намеренным контрактом тестов, поскольку голосовой ввод ещё не реализован).
+- Обращение к `null.addEventListener` выбрасывало исключение при старте скрипта до вызова `applyLocale()`, первичного `renderHistory()` и `renderChat()`. Обработчик удалён; фиктивная кнопка микрофона не добавлялась.
+- В `tests/test_frontend_contract.py` добавлена регрессия, запрещающая возврат ссылки `$("micButton")` при отсутствии такого элемента в HTML.
+- UI fix commit: `d452cac0e3c339cdf1353373e1c368bf49954118`. Regression-test commit / текущий HEAD: `d9dd18e1cd6c4d630618c51a6dcf0d833a4bc2ce`.
+- Basic Checks run `46534593095` — SUCCESS. Windows Checks `46534593202`, Local Model Smoke `46534593053`, GUI Recording `46534587476` и Windows Package `46534587472` на момент записи ещё выполняются; их результат не предполагать. GUI и package runs используют commit с исправленным UI-кодом; тестовый HEAD отличается только добавлением регрессионной проверки.
+- После завершения проверить Windows Checks, настоящий local-model smoke, GUI recording и Windows installer/clean install. Если все зелёные — зафиксировать окончательный статус и продолжить аудит пользовательских сценариев основного приложения.
+- Голосовой ввод не подключён и не имитируется. ASUS X751SA, PRIZORA и Android-проект не затрагивались.
+- Последнее подтверждённое направление до этого исправления — checkpoint 0105: Settings audit завершён; следующий этап — оставшиеся сценарии основного интерфейса и устойчивое локальное хранение диалогов по отдельному плану.
+
+## Контрольная точка 0105 — 2026-12-01: панель «Настройки» проверена и уплотнена
+
+- UI audit completed on the existing settings implementation; no duplicate features or fake controls were added.
+- `ui/app.js`: locale label now explicitly associates with select via `htmlFor/id`; voice/model status text uses polite live regions; progress bar has an accessible label. Model manager action feedback now survives periodic catalog polling and is cleared only when download state changes. Start/select/remove/cancel operations handle rejected bridge calls and unexpected exceptions without unhandled promise rejections. New error strings have EN translations.
+- `ui/styles.css`: settings panel width `min(700px,100%)`, padding 22px, tighter setting rows, hardware/model cards and mobile padding. Existing ChatGPT-like sidebar structure preserved.
+- `tests/test_frontend_contract.py`: new checks cover settings accessibility, model action feedback persistence and error translations.
+- Packaged GUI test opened Settings through keyboard navigation (Shift+Tab from the focused composer to the final sidebar nav item), avoiding coordinate clicks. WebView2's UI Automation provider on the runner exposed only the top-level WebView pane, not DOM controls; the UIA attempt was therefore replaced with keyboard navigation.
+- Windows GUI recording run `46447288807` — SUCCESS; artifact `15391409614` downloaded. Screenshots `gui-settings-panel.png` and `gui-settings-model-actions.png` inspected. The first shows locale, voice and hardware sections; the second shows both local model entries, size/license labels, download buttons and compact-view checkbox. No download was started.
+- Basic Checks `46447288741` — SUCCESS; Windows Checks `46447288754` — SUCCESS; Local Model Smoke `46444336468` — SUCCESS; Windows Package `46444129766` — SUCCESS. Installer artifact `15392155542` was downloaded and inspected; archive contains `IvanAI-Setup.exe`. Clean install/uninstall passed.
+- Existing features verified at contract/test level: RU/EN locale persistence, voice settings preference storage (speech engine remains unavailable), hardware diagnostics, model manifest/catalog, explicit download confirmation, SHA-256 verification on selection, cancellation/resume and safe removal. GUI screenshot confirms model list and actions render; no download consent was triggered.
+- Not added: memory/backup/update toggles without implemented backend contracts, and no camera access in this version. Chat history remains local; future backup/update work needs its own backend/security specification.
+- Next: keep the settings scope focused. Before adding new settings capabilities, define the backend contracts for backups/updates/memory only if separately approved. Current settings UI audit is complete; next main development phase can move to the remaining planned interface/interaction work. Physical ASUS X751SA has not been tested or modified; TTS/ASR engines remain unconnected.
+
+## Контрольная точка 0104 — 2026-12-01: установщик собран; следующий этап — аудит «Настроек»
+
+- Real Model Smoke `46441208835` — SUCCESS; transcript и packaged GUI artifacts проверены в checkpoint 0103. Все обязательные bridge arithmetic проверки с/без истории прошли 3/3; RU → EN → RU + recall — 4/4; packaged GUI ответил 42.
+- Windows Package `46441181061` — SUCCESS. Inno Setup installer `IvanAI-Setup.exe` собран; clean install/uninstall в чистом пользовательском расположении прошли. Artifact ID `15391130590`, размер ZIP 21,242,084 bytes; внутри проверен единственный файл `IvanAI-Setup.exe` размером 21,791,951 bytes. Windows application folder artifact ID `15391215536`, размер 25,520,475 bytes.
+- Basic Checks на текущем docs commit `594d519bcc139e8023b4cadbdded8e8076c8b5e5`: run `46443052849` — SUCCESS. Windows Checks `46443052860` ещё выполняются; предыдущий run `46441468498` — SUCCESS.
+- С этого момента real-model arithmetic/history regression gate и package/installer gate считаются пройденными на GitHub-hosted Windows runner. Это не является физической проверкой на ASUS X751SA и не подтверждает установку на ПК пользователя.
+- Следующий этап: аудит текущей панели «Настройки» и связанного backend. Уже существуют: сохранение UI locale RU/EN, голосовой capability/settings contract (сам движок речи не подключён), hardware diagnostics и local model manager с подтверждением перед загрузкой, SHA-256 verification, выбор/удаление модели. Нужно проверить реальную работу каждого элемента и сообщения об ошибках; не дублировать существующие controls и не заявлять, что TTS/ASR уже доступны.
+- Сначала завершить Windows Checks `46443052860`, затем продолжить UI audit. Никаких действий на ASUS, установки на компьютер пользователя или cloud fallback не выполнять без отдельного согласия.
+
+## Контрольная точка 0103 — 2026-12-01: real-model gate подтверждает историю диалога
+
+- Исправление порядка system policy прошло повторную проверку на настоящей Qwen3-1.7B Q4_K_M: system prompt находится первым, затем идут все предыдущие user/assistant сообщения, затем текущий user message.
+- Local Model Smoke run `46441208835` — SUCCESS; artifacts: smoke report `15391045562`, packaged GUI evidence `15391360220`.
+- Полный `provider-conversation-smoke.json` проверен: default IvanBridge без истории — 42 в 3/3; default IvanBridge с предыдущим user+assistant — 42 в 3/3; русский custom prompt с историей — 42 в 3/3; английский prompt с историей — 42 в 3/3; default production prompt без истории — 42 в 3/3. Непрерывная беседа RU → EN → RU + recall — 4/4 (ПРИНЯТО, Good morning, Белого, БЕРЁЗА).
+- Packaged GUI diagnostics подтверждают: настоящая Qwen3-1.7B, SHA-256 verified, `LocalLlamaServerProvider`, system prompt `Отвечай по-русски.` первым в role sequence `system,user`, temperature 0.0, ответ 42, expected-answer assertion passed, app exit code 0 и child llama-server завершился. Screenshot после ответа осмотрен: сообщение пользователя справа, ответ 42 слева ниже, статус «Локальная модель готова».
+- Basic Checks `46441209004` — SUCCESS; Basic Checks после обновления журналов `46441468475` — SUCCESS; Windows Checks `46441468498` — SUCCESS.
+- Windows Package run `46441181061` ещё выполняется на production fix commit `855d68aa29d867d91ce5beda867702ba500bd2b7`; после завершения проверить installer, clean install/uninstall и artifact ID.
+- Следующий этап: после успешного package gate начать аудит и доработку панели «Настройки» (UI locale, voice capabilities/settings, hardware diagnostics, local model manager), сверяясь с существующими контрактами и не создавая дубликаты уже реализованных функций. Не переходить к новым функциям, пока не проверены текущие элементы и их реальное состояние.
+- Физический ASUS не тестировался и не менялся. TTS/ASR пока не подключены; пользовательские установки и cloud fallback не выполнялись.
+
+## Контрольная точка 0102 — 2026-12-01: system prompt должен находиться перед историей
+
+- Реальный прогон `46439226289` подтвердил packaged GUI ответ `42` на первый запрос без истории; скриншот `ivan-after-real-chat.png` осмотрен. Диагностика: system prompt `Отвечай по-русски.`, температура 0.0, ответ 42, expected-answer assertion passed, приложение и дочерний llama-server завершились штатно.
+- Ручная проверка полного `provider-conversation-smoke.json` выявила важное расхождение, которое общий workflow summary скрывал: IvanBridge с короткой русской инструкцией и историей user+assistant возвращал `32` в 3/3 повторов; без истории — `42` в 3/3. Английский prompt с историей давал 42. Четырёхходовой RU → EN → RU + recall проходил 4/4, но этого недостаточно для закрытия истории.
+- Причина локализована в подготовке сообщений: system policy вставлялась перед последним user, то есть после предыдущих user/assistant ходов. В commit `855d68aa29d867d91ce5beda867702ba500bd2b7` изменено на стандартный порядок: system message в начале массива, затем вся исходная история без потерь, затем последний user.
+- Обновлены unit tests для точного порядка сообщений и latest-turn language policy. Smoke gate теперь обязан получить 3/3 на каждом из четырёх вариантов: default bridge без истории, default bridge с историей, короткий русский custom prompt с историей, английский prompt с историей. Workflow trigger расширен на весь каталог `tests/**`.
+- Basic Checks `46441209004` — SUCCESS. Windows Checks `46441208996`, Local Model Smoke `46441208835` и Windows Package `46441181061` на момент записи ещё выполняются. Предыдущий пакет `15389432456` собран до изменения порядка system prompt и не является кандидатом с последним исправлением.
+- Следующий шаг: дождаться полного real-model smoke, изучить transcript по каждому обязательному bridge варианту и packaged GUI evidence. Если все обязательные проверки зелёные — зафиксировать новую сборку/установщик, затем перейти к настройкам интерфейса. Если с историей снова неверный ответ — продолжить диагностику, интерфейс не менять.
+- ASUS пользователя не менялся. TTS/ASR не подключены; другие проекты не затрагивались.
+
+## Контрольная точка 0101 — 2026-12-01: короткие инструкции языка на каждый ход
+
+- Повторный разбор артефакта packaged GUI выявил фактический ответ `22` на `17 + 25` при длинной общей system-инструкции. Отдельные пробы показали, что короткие инструкции `Отвечай по-русски.` и `Answer in English.` работают лучше для локальной Qwen3-1.7B; длинная и промежуточные общие формулировки давали неверный результат.
+- В `app/ivan_ai/main.py` реализован выбор краткой инструкции по последнему сообщению пользователя: русский/английский определяется по тексту, а явные просьбы `по-английски`, `in English`, `по-русски`, `in Russian` переопределяют язык. Язык интерфейса не используется как источник языка ответа. Явно переданный custom system prompt сохраняет приоритет.
+- Добавлены unit tests для определения языка, явного переключения, последнего пользовательского хода и custom prompt. Smoke test настоящей модели дополнен проверкой default IvanBridge 3/3 и фиксирует фактическую краткую инструкцию в transcript. Local Model Smoke workflow теперь запускается также при изменениях `app/**` и bridge tests, чтобы production-изменения не обходили real-model gate.
+- Basic Checks `46439355203` — SUCCESS; Windows Checks `46439355444` — SUCCESS; Windows GUI recording `46439226151` — SUCCESS.
+- Local Model Smoke `46439226289` и Windows Package `46439226275` на момент записи ещё выполнялись. Их результат не предполагать; обновить checkpoint после завершения.
+- Следующий шаг: дождаться и изучить результаты настоящего local-model bridge + packaged GUI regression и сборки/установки. Если GUI снова выдаёт неправильный результат, не переходить к интерфейсу — локализовать дефект по transcript/diagnostics. Если все содержательные проверки зелёные, зафиксировать артефакт и начать этап настроек интерфейса.
+- Физический ASUS не тестировался и не менялся. TTS/ASR не подключены.
+
+## 1. Как пользоваться этой книжкой
+
+- Обновлять после каждого существенного изменения кода, документации, настройки, теста или решения.
+- Не ставить отметку «проверено», если есть только написанный код или статическая проверка по тексту.
+- Для каждой проверки записывать: что запускалось, где, результат, дату и при возможности commit SHA / ссылку на workflow.
+- Различать «создано», «запущено», «проверено», «работает на целевой Windows» и «выпущено». Это разные состояния.
+- Если проверка не выполнялась — писать «не запускалось», а не делать вывод по отсутствию ошибок.
+- Если что-то сломалось, отмечать «ошибка» и сохранять симптомы/лог; не стирать историю, пока проблема не закрыта.
+- После завершения задачи обновлять статусы здесь и добавлять подробности в [журнал работ](WORK_LOG.md).
+- Не менять чужие проекты. Рабочий репозиторий только `serjgoo852/ivan-ai`.
+
+### Значения статусов
+
+| Статус | Значение |
+|---|---|
+| `[x] Сделано` | Файл/код/документ создан и сохранён |
+| `[x] Проверено` | Проверка реально выполнена и результат записан |
+| `[ ] Не сделано` | Работа ещё не выполнена |
+| `[ ] Не запускалось` | Есть подготовленный код/тест, но его не запускали |
+| `[ ] Не проверено на Windows` | Нет фактического теста на Windows |
+| `[!] Ошибка` | Проверка выявила проблему, требуется исправление |
+
+## 2. Текущее состояние проекта
+
+### Репозиторий и документы
+- [x] Отдельный приватный репозиторий создан: `serjgoo852/ivan-ai`.
+- [x] Основная ветка `main` используется для работы.
+- [x] Спецификация продукта: [PROJECT_SPEC.md](PROJECT_SPEC.md).
+- [x] Архитектурный план: [ARCHITECTURE.md](ARCHITECTURE.md).
+- [x] План этапов: [ROADMAP.md](ROADMAP.md).
+- [x] Стратегия тестирования: [TEST_STRATEGY.md](TEST_STRATEGY.md).
+- [x] Исторический журнал: [WORK_LOG.md](WORK_LOG.md).
+- [x] Эта записная книжка создана как главный файл быстрого восстановления контекста.
+
+### Код и интерфейс — checkpoint 0007
+- [x] Python desktop-host на pywebview создан: `app/ivan_ai/main.py`.
+- [x] Локальные HTML/CSS/JS-файлы интерфейса созданы.
+- [x] Каркас чата, поле ввода и навигация записаны в GitHub.
+- [x] Список чатов, создание, переключение и удаление реализованы в исходном коде.
+- [x] История чатов сохраняется через localStorage WebView/браузера.
+- [x] Разделы «Плагины», «Инструменты», «Настройки» добавлены.
+- [x] Настройка компактного отображения добавлена.
+- [x] Контрактные тесты интерфейса созданы/обновлены.
+- [ ] Автоматические тесты не запускались.
+- [ ] Интерфейс не открыт и визуально не проверен в реальном браузере.
+- [ ] Desktop-host не запускался на Windows.
+- [ ] Надёжность localStorage в реальном Windows WebView не проверена.
+- [ ] История пока не переведена на SQLite; экспорт/импорт и резервная копия не реализованы.
+
+### Совместимость и технический аудит — checkpoint 0011
+- [x] Документальный аудит RHVoice/Piper/Vosk/sherpa-onnx и упаковщиков добавлен: `docs/VOICE_AND_PACKAGING_AUDIT.md`.
+- [x] Зафиксированы отдельные лицензионные риски движков и голосовых моделей; конкретный TTS/ASR комплект пока не выбран.
+- [x] В `ui/app.js` заменены вызовы `Array.prototype.at(-1)` на совместимую индексацию массива.
+- [x] Добавлен контрактный тест, запрещающий возврат `.at(` в UI JS.
+- [ ] CI для последнего коммита ещё выполняется/ожидает результата; до завершения не считать тесты пройденными.
+- [ ] Windows/WebView2 визуально и функционально не проверен.
+
+### Функции приложения
+- [x] Desktop host содержит `LocalLlamaServerProvider`; реальный локальный ответ через packaged GUI подтверждён в GitHub Windows CI. Провайдер включается только при явной локальной конфигурации.
+- [ ] Production runtime/model не поставляются с приложением; Qwen3-1.7B Q4_K_M остаётся кандидатом до расширенной оценки и отдельного решения о поставке.
+- [ ] Голосовой ввод ASR не реализован.
+- [ ] Синтез речи TTS не реализован.
+- [ ] Голосовой режим, остановка записи/озвучивания не реализованы.
+- [ ] Открытие папок и приложений Windows не реализовано.
+- [ ] Интернет-поиск/сетевые инструменты не реализованы.
+- [ ] Сервис долговременной памяти и SQLite не реализованы.
+- [ ] Менеджер плагинов и разрешений не реализован.
+- [ ] Резервное копирование/восстановление не реализовано.
+- [ ] Обновление и откат не реализованы.
+- [ ] Аватар и камера — будущие необязательные модули, не реализованы.
+
+### Поставка и совместимость
+- [x] Требование одного установщика `IvanAI_Setup.exe` зафиксировано.
+- [x] Требование автоматической установки внутренних библиотек, движков и ресурсов зафиксировано.
+- [x] Основная целевая матрица: Windows 10 x64 и Windows 11 x64.
+- [x] Windows 10 x86 отмечена как отдельный облегчённый вариант после аудита совместимости.
+- [x] Windows 11 x86 исключена из целевых платформ; ARM64 требует отдельной оценки.
+- [ ] Технология установщика не выбрана.
+- [ ] Автономный установщик не создан.
+- [ ] Windows 10 x64 установка не проверена.
+- [ ] Windows 11 x64 установка не проверена.
+- [ ] Windows 10 x86 совместимость не подтверждена.
+- [ ] ARM64 совместимость не подтверждена.
+- [ ] Лицензии, размер и контрольные суммы всех будущих встроенных компонентов не проверены.
+
+## 3. Контрольные точки и подтверждения
+
+| Этап | Что зафиксировано | Статус проверки |
+|---|---|---|
+| 0001–0003 | Репозиторий, требования, офлайн/онлайн и поэтапный подход | Документы сохранены; приложение ещё не создано |
+| 0004 | Первый desktop/UI каркас и CI workflow | Код сохранён; workflow не подтвердил запуск |
+| 0005 | Будущий человеческий аватар как необязательный модуль | Требование записано; не реализовано |
+| 0006 | Стратегия быстрых тестов и контрактные тесты | Тесты написаны, но не запускались |
+| 0007 | Локальная история чатов, навигация, компактный режим | Изменения сохранены; runtime-проверки не запускались |
+| 0008 | Единый установщик и матрица Windows | Требования/архитектура/план сохранены; установщик не создан |
+
+### Последние известные коммиты
+- UI HTML: `ccfbeb9588ff6a0d8713f0b1e6df1dc87fb9408a`
+- UI JS: `af17b712f019ad0430f95fc3889dc438f3005d02`
+- UI CSS: `991f77ed4315d1568b7922150370b4ab3a6c57ae`
+- Frontend contract tests: `cfdbfae5688f3794fe52537e75be503d97e1e4d3`
+- Checkpoint 0007 work log: `3fa34993c0edce101d8283fde698e28d5cf43871`
+- Checkpoint 0008 spec: `4bd7ec611c02ef42d1a5b36cf85ae5095053f157`
+- Checkpoint 0008 architecture: `c7ac6961b6458dffa9bcf5bd5019f02cf964b1eb`
+- Checkpoint 0008 roadmap correction: `477dadd965a38f15fdb945723b953f2aa5d53216`
+- Checkpoint 0008 work log: `a3a427a99fde8f4144187505a9a5dd9a59f0f6f9`
+
+## 4. Следующие действия — выполнять по порядку
+
+### Текущий ближайший этап — аудит пользовательских сценариев и подготовка безопасной поставки локальной модели
+
+- [x] Сравнить Qwen3-0.6B baseline и Qwen3-1.7B candidate в CPU-only smoke; 0.6B не прошла все проверки, Qwen3-1.7B прошла 5/5.
+- [x] Подтвердить multi-turn context: «ПРИНЯТО» → передача истории → recall «БЕРЁЗА».
+- [x] Проверить local llama-server: loopback-only 127.0.0.1, отказ без API key, успешный авторизованный запрос и штатное завершение.
+- [x] Проверить packaged GUI с настоящей Qwen3 на GitHub Windows runner; UI показывает реальный ответ, app exit 0, child server завершён.
+- [x] Улучшить recorder: старт после готовности GUI, остановка после ответа и до закрытия окна; MP4 16 s просмотрено.
+- [x] После checkpoint 0061 исправить вертикальную раскладку переписки: пользователь справа, Иван слева ниже вопроса; добавить regression test.
+- [x] Подтвердить исправленную раскладку на packaged GUI с настоящей Qwen3: run 46273067606 SUCCESS; MP4 18.67 s и post-chat screenshot проверены.
+- [x] Подтвердить multi-turn recall «БЕРЁЗА», 5/5 smoke checks Qwen3-1.7B, app exit 0 и штатное завершение child llama-server в run 46273067606.
+- [x] На docs HEAD `f8ccd3a41172c6082bb3d4c32fb0656c81d06753` Basic Checks run 46273590810 SUCCESS и Windows Checks run 46273590826 SUCCESS.
+- [ ] Сверить точные требования к целевой машине и актуальную конфигурацию ASUS X751SA; не выводить производительность по GitHub runner. Любой физический тест, установка или загрузка модели на ПК пользователя — только после отдельного явного согласия.
+- [ ] Спроектировать безопасную product-поставку runtime/model: лицензии, версия llama.cpp, SHA-256, место на диске, установка/удаление, обновление и восстановление; модель/runtime пока остаются вне production package.
+- [ ] До включения модели в пользовательский пакет определить, как приложение обнаруживает отсутствующие файлы, предлагает загрузку/установку только с согласия и проверяет целостность; cloud fallback запрещён.
+- [ ] После согласования целевого профиля подготовить отдельный воспроизводимый Windows test package и провести фактическую проверку GUI на целевой Windows, включая последовательный чат: пользователь справа, Иван слева, ответ под соответствующим вопросом.
+- [ ] Затем перейти к устойчивому локальному хранилищу диалогов (SQLite, миграции, резервная копия/восстановление), не ломая текущую историю чатов.
+- [ ] После стабилизации ядра выбрать лицензированные ASR/TTS движки и проверить голосовой цикл с возможностью остановки.
+
+### Ограничения, которые сохраняются
+- Local inference provider интегрирован в desktop host и проверен в CI с llama.cpp v1.1.0/Qwen3-1.7B; production runtime/model по-прежнему не включены в package, Qwen3 остаётся кандидатом, модель на пользовательский ПК не загружалась.
+- Реальные model profiles/registry отсутствуют; текущий ModelProfile — тестируемая схема оценки CPU RAM, а не автоматический выбор модели.
+- GPU budget проверен только на GitHub-hosted Windows runner; физический ASUS X751SA не тестировался.
+- Multi-GPU, GPU offload, model loading, скорость генерации и качество русских ответов не проверены.
+- Desktop UI визуально проверен в packaged GUI на GitHub-hosted Windows runner, включая вертикальный поток сообщений; на физическом ASUS X751SA не проверен. Полноценный Windows Setup EXE не создан.
+- TTS/ASR, локальная память SQLite, инструменты Windows, plugin host, лицензирование и обновление остаются отдельными этапами.
+
+## 5. Среда и ограничения
+
+- Компьютер для первой проверки: ASUS X751SA, Windows 10, Intel Pentium около 1.60 GHz.
+- На момент планирования было 4 GB RAM; пользователь ожидал дополнительный модуль 8 GB примерно к 10 декабря 2026 года. Перед подбором тяжёлых моделей уточнить фактическую установленную память.
+- До проверки памяти не планировать тяжёлую локальную языковую модель.
+- Codespaces не создавался и не запускался; бесплатную квоту беречь. Не запускать среду ради чтения/редактирования Markdown.
+- Не использовать платные сервисы/ресурсы без явного согласия.
+- Не записывать токены, пароли и секреты в репозиторий.
+- PRIZORA и Android-проект не трогать.
+
+## 6. Протокол обновления записной книжки
+
+После каждой рабочей сессии:
+1. Прочитать эту книжку и последние записи WORK_LOG.
+2. Проверить фактическое состояние GitHub и актуальные версии затрагиваемых файлов.
+3. Выполнить работу только в `serjgoo852/ivan-ai`.
+4. Сохранить изменения и зафиксировать commit SHA.
+5. Запустить подходящие проверки, если среда доступна; записать точные команды и результат.
+6. Отметить только реально выполненные и проверенные пункты.
+7. Добавить в WORK_LOG краткий журнал с датой, результатом, ограничениями и следующим шагом.
+8. Обновить раздел «Следующие действия» и текущий общий статус.
+
+**Правило достоверности:** сохранённый код ≠ запущенный код; пройденный статический тест ≠ проверка интерфейса; запуск на Linux ≠ проверка Windows; собранный установщик ≠ подтверждённая установка на всех целевых версиях Windows.
+
+
+## 7. Обязательный учёт выполненной работы и ошибок
+
+Это постоянная обязанность ведения проекта, а не разовая просьба.
+
+- После **каждой рабочей сессии и каждого существенного этапа** самостоятельно обновлять эту книжку и WORK_LOG, не ждать отдельного напоминания пользователя.
+- В книжке поддерживать актуальные списки: что сделано; что реально проверено; что написано, но не запускалось; что не сделано; какие ошибки найдены; какие исправлены и чем подтверждено исправление; какие остаются открытыми.
+- Для каждой найденной ошибки вести запись с симптомом, затронутым файлом/компонентом, статусом (открыта / исправлена / проверка исправления ожидается), способом исправления и результатом повторной проверки.
+- Исправленную ошибку не считать закрытой только по факту изменения кода: закрывать её после подходящей повторной проверки. Если проверить пока невозможно, писать «предположительно исправлена; проверка не выполнена».
+- Не удалять историю ошибок и не переписывать неудачные попытки так, будто их не было. Добавлять результат и ссылку на коммит.
+- В конце каждой сессии фиксировать: что изменено, что не получилось, какие ограничения помешали, какие ошибки открыты/закрыты, commit SHA, какие проверки запускались и их точный результат, следующий конкретный шаг.
+- В новом чате сначала читать эту книжку и конец WORK_LOG, затем сверять GitHub. Если фактическое состояние отличается от записей, сначала исправить учёт, а не продолжать на устаревших предположениях.
+
+**Главное правило:** пользователь не должен каждый раз напоминать о ведении журнала. Учёт — часть самой работы над Ivan AI.
+
+
+## 8. Контрольная точка 0012 — провайдеры речи и Windows CI
+
+### Сделано
+- [x] Добавлен внутренний контракт `app/ivan_ai/providers.py`: единые интерфейсы распознавания и синтеза речи, неизменяемый статус провайдера и безопасная заглушка для неподключённого движка.
+- [x] Заглушка честно сообщает, что движок не настроен, и не имитирует запись/озвучивание.
+- [x] Добавлены тесты `tests/test_providers.py` для TTS/ASR контрактов, отказа при неготовности и неизменяемости статуса.
+- [x] Добавлен отдельный GitHub Actions workflow `.github/workflows/windows-checks.yml` на Windows runner: установка зависимостей, Python/JS syntax, весь unittest suite и импорт pywebview.
+- [x] Linux CI checkpoint 0011 подтверждён: run 46144043284, job basic-checks — success; Python syntax, JavaScript syntax и consolidated tests завершились успешно.
+
+### Проверки и ограничения
+- [ ] Новые Linux/Windows workflow для checkpoint 0012 ожидают выполнения.
+- [ ] Windows CI проверяет среду и импорт pywebview, но не открывает интерактивное окно и не доказывает работу WebView2 на ASUS.
+- [ ] Конкретные TTS/ASR движки и модели не выбраны; микрофон и озвучивание в UI не подключены.
+- [ ] Установщик `IvanAI_Setup.exe` ещё не собран.
+- [ ] Реальный запуск на Windows 10/11 и визуальная проверка не выполнены.
+
+### Следующий шаг
+Дождаться обоих CI прогонов. При сбое изучить логи, исправить и повторить. Затем расширить безопасный desktop bridge и подготовить воспроизводимую Windows-сборку приложения; не объявлять готовность к пользовательскому тесту до наличия запускаемого Windows-пакета и ясного списка проверок.
+
+
+## Отложенная идея — синхронизация ChatGPT и Ivan AI
+
+**Статус: отложено; не начинать реализацию до прохождения первичного тестирования Ivan AI.**
+
+Пользователь предложил рассмотреть отдельный будущий плагин/модуль связи между приложением Ivan AI на Windows и ChatGPT:
+- обмен сообщениями и контекстом между Ivan AI и ChatGPT;
+- возможность передавать сложные запросы ChatGPT и возвращать результаты в Ivan AI;
+- согласованная передача выбранной пользователем памяти/контекста проектов, чтобы продолжать работу без ручного копирования.
+
+**Условие начала рассмотрения:** сначала Ivan AI должен пройти первичное тестирование, устойчиво запускаться и работать без заметных зависаний и критических ошибок. До этого не проектировать интеграцию, не добавлять API-зависимости и не менять текущий план стабилизации.
+
+**Будущий этап после стабилизации:** отдельно оценить официальные API и доступность, стоимость, безопасность и приватность; определить разрешения пользователя, границы передаваемой памяти, обработку ошибок/повторных запросов и режим отключения интеграции. Не считать, что приложение ChatGPT и Ivan AI могут напрямую синхронизировать внутреннюю переписку без специально реализованного интерфейса.
+
+Это зафиксировано как идея дорожной карты, а не как обещание уже существующей функции.
+
+
+## 2026-11-28 — контрольная точка 0013: подготовка Windows-пакета
+
+### Выполнено
+- Подтверждены оба workflow checkpoint 0012 на коммите `83d412c53d73e76c2254732731b9890c46f479fb`: Linux basic checks — success (run 46151063119); Windows checks — success (run 46151063061). В Windows job успешно прошли установка зависимостей, Python/JS syntax, весь unittest suite и импорт pywebview.
+- Исправлен путь к локальным UI-ресурсам в `app/ivan_ai/main.py`: приложение теперь использует PyInstaller `sys._MEIPASS` для упакованного запуска и корень репозитория при запуске из исходников. Commit: `2c47e4948ba5b4bcb5a3d9e6cec6e517b5c3b7c5`.
+- Добавлен отдельный workflow `.github/workflows/windows-package.yml`: сборка папки приложения на Windows runner через PyInstaller, проверка наличия EXE и UI-ресурсов, публикация временного CI artifact на 7 дней. Commit: `8e41791f4c45201a30edd96b23914e41ebce9696`.
+
+### Текущие проверки
+- [ ] Linux basic checks на `8e41791f...` — ожидают выполнения.
+- [ ] Windows checks на `8e41791f...` — ожидают выполнения.
+- [ ] Windows package workflow run 46151353933 — ожидает выполнения; EXE и artifact пока не подтверждены.
+- [ ] GUI/WebView2 не запускался интерактивно на физическом компьютере пользователя.
+- [ ] Это пока папка приложения для технической проверки, не единый установщик `IvanAI_Setup.exe`.
+
+### Ограничения и ошибки
+- Реальных ошибок в коде в этой партии пока не подтверждено; новые проверки ещё не завершились.
+- Не проверены WebView2 runtime, запуск упакованного EXE, антивирусные предупреждения, установка/удаление и сохранение пользовательских данных.
+- Не выбран установщик; Inno Setup не принимается без отдельной проверки лицензионной применимости.
+- Не подключены LLM, TTS, ASR, SQLite и системные действия.
+
+### Следующий шаг
+Дождаться трёх workflow на `8e41791f...`. Если сборка успешна — скачать artifact, проверить состав и при возможности выполнить безопасный headless/static smoke-test. При ошибке сборки изучить точный лог, исправить причину и повторить. Не объявлять приложение готовым к пользовательскому тестированию до реального запуска на Windows.
+
+
+## Актуальное дополнение — 2026-11-28, исправление проверки Windows-пакета
+
+- Linux basic checks run `46151390205` на commit `4cda5ba0320e94126d069b6412341a0e5ced33b5`: **success**.
+- Windows checks run `46151390217` на том же commit: **success**; все шаги, включая тесты и импорт desktop host, завершились успешно.
+- Windows package run `46151353933` на commit `8e41791f4c45201a30edd96b23914e41ebce9696`: **failure** на шаге Verify packaged files. PyInstaller сборка завершилась успешно и создала `dist/IvanAI/IvanAI.exe`; ошибка проверки — workflow искал UI в `dist/IvanAI/ui`, тогда как PyInstaller 6 использует каталог данных `dist/IvanAI/_internal/ui`.
+- Исправлен только путь проверки в `.github/workflows/windows-package.yml`; коммит `514857f700987b7ee32e003314dd12e0c9951442`. Исходник `main.py` соответствует `_MEIPASS/ui` и не менялся.
+- Новый пакетный workflow после исправления запущен автоматически; его результат и artifact ещё ожидаются. Ошибка проверки пока считается **исправленной в workflow, повторная проверка ожидается**.
+- Не подтверждены запуск EXE, WebView2 runtime на целевом ASUS, GUI, установщик и функциональность приложения.
+
+**Следующий шаг:** дождаться Windows package run после commit `514857f...`; если проверка пройдёт, проверить artifact и зафиксировать его точное содержимое. Не выдавать пакет пользователю до подтверждения структуры и дальнейшего плана запуска.
+
+
+## Актуальное дополнение — 2026-11-28: первая успешная Windows-сборка и обязательная MP4-запись
+
+### Результаты после исправления
+- Windows package workflow run 46151708292 на commit `514857f700987b7ee32e003314dd12e0c9951442`: **success**. Успешны шаги установки зависимостей, PyInstaller build, Verify packaged files и upload artifact.
+- Linux basic checks run 46151729174 на commit `1c5c7deb6a8fe3aa0b09744836b45d737708e549`: **success**.
+- Windows checks run 46151729106 на том же commit: **success**; успешно прошли syntax, полный test suite и импорт Windows desktop host.
+- Artifact ID `15265793801`, имя `IvanAI-Windows-folder-514857f700987b7ee32e003314dd12e0c9951442`, размер 14,442,181 bytes, срок хранения до 2026-12-05 13:52:38 UTC.
+- ZIP скачан и локально осмотрен: 151 запись; в корне присутствует `IvanAI.exe`; UI находится в `_internal/ui/index.html` и `_internal/ui/app.js`. Это подтверждает состав пакета, но не запуск EXE.
+- SHA-256 архива по GitHub artifact metadata: `adf8bc2d619290902523bfb30dfd1ff02562cc609ce064baf1f036f80bd092b7`.
+
+### Обязательное требование к реальному Windows-тесту — MP4
+- При первом интерактивном запуске Ivan AI в Windows записать экран в MP4 и передать пользователю файл/ссылку, если среда записи позволяет.
+- Запись должна показывать запуск, главное окно, доступные элементы интерфейса, историю/отправку сообщений, настройки/кнопки, проверку офлайн-поведения и фактические ошибки/повторные проверки. Комментировать, что именно проверяется и какой результат получен.
+- GitHub Actions headless runner не считать интерактивным GUI-тестом и не выдавать его за запись экрана. Проверить возможность записи в реальной интерактивной Windows-сессии; если CI не предоставляет GUI, подготовить безопасный способ записи на целевом ASUS и провести тест там.
+- Перед записью исключить секреты, токены, личные данные и реальные пользовательские переписки; использовать только тестовые данные.
+- Не отмечать MP4-запись как выполненную до фактического создания и проверки файла.
+
+### Текущий статус и следующий шаг
+- [x] Windows onedir package собран и artifact загружен.
+- [x] Структура ZIP проверена локально.
+- [ ] Интерактивный запуск EXE и WebView2 не проверены.
+- [ ] MP4-запись Windows GUI-теста не выполнена.
+- [ ] Совместимость с физическим ASUS X751SA не подтверждена.
+- [ ] Единый установщик `IvanAI_Setup.exe` не создан; лицензионная проверка установщика остаётся открытой.
+- Следующий этап: организовать интерактивный запуск и MP4-запись на Windows, затем тестировать установку/удаление и сохранение данных. Не переходить к интеграции ChatGPT, голосовым движкам или тяжёлой локальной модели до стабилизации базового приложения.
+
+
+## Актуальное дополнение — 2026-11-28: первый успешный Windows GUI/MP4-прогон
+
+- Workflow run [46152854009](https://github.com/serjgoo852/ivan-ai/actions/runs/46152854009) на commit `dc9cef6d0bee26684b83194fb2e437baa17f40ac`: **success**. Сборка PyInstaller, установка FFmpeg, запуск EXE, запись и upload artifact прошли успешно.
+- Обычный Linux basic checks run `46152854041`: **success**. Соседний Windows checks run `46152854011`: **cancelled** до выполнения проверок; не считать его успешным.
+- Artifact ID `15266670984`, `IvanAI-Windows-GUI-MP4`, 1,267,876 bytes ZIP, хранится до 2026-12-05 14:07:25 UTC. Архив скачан и распакован. MP4: H.264, 1024×768, 15 fps, 35 секунд, 1,805,162 bytes; ffprobe завершился успешно.
+- Визуальная проверка кадров на 5, 15 и 30 секундах: на 5 секундах окно приложения ещё пустое/загружается; на 15 секундах отчётливо видно главное окно Ivan AI; на 30 секундах приложение уже остановлено, видна консоль runner. Следовательно, MP4 действительно содержит GUI Ivan AI, но кадрирование/порядок окон неидеальны.
+- `run-details.txt`: процесс приложения оставался запущенным после 20 секунд и был остановлен для очистки. Это подтверждает, что EXE не завершился самопроизвольно за время наблюдения, но не доказывает полноценную функциональность.
+- Проверены только запуск и отображение главного окна. Кнопки, отправка сообщений, история, настройки, WebView2 поведение под нагрузкой, офлайн-сценарий и восстановление после ошибок не тестировались. Физический ASUS X751SA не использовался.
+- Локальная копия MP4 подготовлена для передачи пользователю; SHA-256: `3eb8d303bfdb2a5bb143d87793d08491c1c055aa70bf82a8115c7b5cc1e82e0b`.
+- Следующий шаг: улучшить workflow — дождаться загрузки приложения до начала записи, вывести окно Ivan AI на передний план/развернуть его и убрать консоль runner из кадра; затем записать более чистый дубль и провести сценарный GUI smoke-test. Не просить пользователя тестировать на маломощном ASUS.
+
+## Актуальное дополнение — 2026-11-28: улучшение сценария GUI-записи
+
+- В workflow добавлен поиск окна по заголовку «Иван», разворачивание окна, захват именно окна приложения через FFmpeg `gdigrab title=Иван` вместо всего рабочего стола и попытка ввести безопасное тестовое сообщение `GUI test 123`, отправить его и закрыть окно через Alt+F4.
+- Первый коммит workflow `b9702cb9e9ee1fe6999c1336a221fba5b5a61a7c` содержал ошибку отступа YAML в секции artifact upload и нерабочее позиционирование указателя без клика. Исправлено отдельным коммитом `6de4bf0acd2c5780e3a92ae41bee75d9ebc12c6e`: поправлен YAML и добавлен реальный mouse click перед вводом текста.
+- Новый прогон после исправления ещё не подтверждён. До результата не утверждать, что сценарий ввода/отправки сработал; следующий шаг — проверить GitHub Actions, скачать MP4 и осмотреть кадры/диагностику.
+- Ограничение: координаты ввода зависят от геометрии окна/экрана; если тест не попадёт в поле, перейти к более надёжной Windows UI Automation/pywinauto стратегии.
+
+## Актуальное дополнение — 2026-11-28: диагностика неудачного второго GUI-прогона и новый захват
+
+- GUI workflow run `46153454070` на commit `6de4bf0acd2c5780e3a92ae41bee75d9ebc12c6e` завершился failure на шаге `Launch app, exercise chat, and record its window`. Артефакт `15267310419` содержит только 168 bytes и не включает пригодную запись. Следовательно, ввод сообщения не подтверждён.
+- Логи job через GitHub connector не удалось получить (BlobNotFound); подробная причина шага не подтверждена. Не делать вывод, что виноват поиск окна или FFmpeg без логов.
+- Сценарий переработан: FFmpeg запускает запись всего desktop до старта приложения; затем запускается IvanAI, окно ищется и максимизируется, консоль PowerShell сворачивается, выполняется попытка ввода `GUI test 123`, затем штатное закрытие Alt+F4 и проверка MP4. Если окно по заголовку не найдено, workflow продолжает запись и сохраняет диагностическое предупреждение, а не падает сразу.
+- Новый commit workflow `8772cb400f22775dd5e73e0362596fc3f1a401bc` и поправка `8be848dd9eaebeab22528ebda4f61b7defd4e437` (убрана необязательная зависимость System.Windows.Forms для screen metadata). Новый прогон ожидает проверки; MP4 и чат-ввод пока не подтверждены.
+
+## Дополнение — 2026-11-29: результат третьего Windows GUI-прогона
+
+- Workflow run `46153682121`, commit `8be848dd9eaebeab22528ebda4f61b7defd4e437`, завершился success; сборка PyInstaller, установка FFmpeg, запуск приложения, захват desktop и загрузка артефакта прошли успешно.
+- Артефакт `15266666638` (`IvanAI-Windows-GUI-MP4`) скачан и распакован. Файл `ivan-ai-windows-gui.mp4`: H.264, 1024×768, 15 fps, 35 секунд, 1,067,203 байта. ffprobe подтвердил валидный видеопоток.
+- Просмотрен кадр записи: настоящее окно Ivan AI отображается и интерфейс виден. Однако консоль runner остаётся на заднем плане.
+- `run-details.txt` сообщает: `WARNING: title lookup did not find the Ivan window`; приложение пришлось принудительно завершить. Следовательно, автоматизация не нашла HWND, не выполнила подтверждённый ввод `GUI test 123` и не закрыла приложение штатно. Успех workflow относится к сборке/записи MP4, но не к интерактивному тесту чата.
+- Следующий технический шаг: искать top-level HWND по PID запущенного процесса через EnumWindows/GetWindowThreadProcessId, затем управлять координатами относительно фактического окна (или использовать UI Automation). Консоль скрывать только после проверки, что приложение поднялось. Снова записать и проверить видео; не заявлять ввод сообщения, пока его не видно в записи.
+
+
+## 2026-11-29 — исправление поиска GUI-окна по PID
+
+- По результатам предыдущего прогона подтверждено, что поиск окна Ivan AI по заголовку «Иван» не сработал: MP4 показывал интерфейс, но тестовый текст не был введён.
+- В `.github/workflows/windows-gui-recording.yml` заменён поиск только по заголовку на перечисление видимых окон Windows через `EnumWindows` и сопоставление PID через `GetWindowThreadProcessId`. Добавлены диагностический список окон при неудаче, разворачивание найденного окна, расчёт точки ввода относительно фактического прямоугольника окна и повторная проверка MP4 через ffprobe.
+- Коммит: `42c94e83acbe0a8d1f7a6b35f539ed6d19d068c6`.
+- Запущен новый GUI workflow run `46199576796` (Windows runner); на момент записи он ещё выполняется. Basic checks run `46199576801` также выполняется. Результат поиска окна, отправки текста и новая видеозапись пока не подтверждены.
+- ASUS X751SA пользователя не использовался. Нельзя считать интерактивный тест пройденным до проверки диагностического файла и кадров MP4.
+- Следующий шаг: дождаться обоих прогонов; при успехе скачать артефакт, проверить лог, длительность/кодек и кадры. Если окно снова не найдено — использовать диагностический список видимых окон и PID/дочерние процессы, затем исправить сценарий. После фактической проверки обновить статусы и оба журнала.
+
+
+**Текущий статус после commit 42c94e83:** исправление поиска окна по PID сохранено; GUI workflow `46199576796` и basic checks `46199576801` выполняются. Интерактивный ввод и новая запись MP4 ещё не подтверждены.
+
+
+## Контрольная точка 0014 — PID GUI workflow завершился успешно, проверка ввода требует усиления
+
+- GUI workflow run [46199576796](https://github.com/serjgoo852/ivan-ai/actions/runs/46199576796), commit `42c94e83acbe0a8d1f7a6b35f539ed6d19d068c6`: success; все 8 основных шагов успешны, включая Windows build, запуск GUI, запись и upload.
+- Basic checks run [46199576801](https://github.com/serjgoo852/ivan-ai/actions/runs/46199576801): success; Python syntax, JavaScript syntax и consolidated tests прошли.
+- Артефакт `15284988107` скачан и распакован. MP4: H.264, 1024×768, 15 fps, 40 секунд, 1,730,712 bytes; ffprobe успешен.
+- `run-details.txt`: PID 2516; найден top-level HWND 655748; прямоугольник окна `-8,-8 - 1032,728`; скрипт сообщает о вводе и отправке `GUI test 123` по координате относительно окна; процесс завершился после GUI close request с exit code 0.
+- Визуально проверены кадры: на 12s и 20s виден реальный интерфейс Ivan AI, но поле сообщения пустое; на 23s/28s/36s консоль runner перекрывает экран. Поэтому видеозапись подтверждает запуск и отображение UI, а диагностический лог сообщает о попытке ввода/отправки, но факт появления отправленного сообщения в чате визуально не подтверждён.
+- Следующая задача: исправить порядок управления окнами/записи — убрать консоль из кадра после запуска записи, вернуть фокус приложению, выполнить ввод, сделать паузу и снять кадры/лог после отправки до Alt+F4. Не закрывать приложение сразу после отправки; добавить проверку видимого результата (предпочтительно UI Automation/DOM или OCR кадра). Сначала изучить текущий workflow, не угадывать координаты повторно.
+- ASUS X751SA не использовался; локальная работа реального ИИ-движка, TTS/ASR, SQLite и установщик по-прежнему не реализованы.
+
+
+## Контрольная точка 0015 — исключение консоли runner из GUI-записи
+
+- По результатам run `46199576796` установлено: окно Ivan AI теперь обнаруживается по PID, но после взаимодействия консоль runner возвращается поверх приложения; из-за этого отправленный текст нельзя подтвердить по MP4.
+- В `.github/workflows/windows-gui-recording.yml` добавлено скрытие окна консоли PowerShell через `GetConsoleWindow`/`ShowWindow(SW_HIDE)` до старта desktop capture; перед Enter повторно устанавливается foreground для окна Ivan AI.
+- Коммит: `19bda3f7e22d01358c8a28dcc5fa4497448dede6`.
+- Изменение workflow автоматически запускает новый Windows GUI workflow. Его результат и MP4 ещё не проверены; не считать проблему закрытой до просмотра видео и диагностики.
+
+
+## Контрольная точка 0016 — повторный GUI-прогон и фактическая проверка записи
+
+- GUI workflow run [46199905386](https://github.com/serjgoo852/ivan-ai/actions/runs/46199905386), commit `19bda3f7e22d01358c8a28dcc5fa4497448dede6`: success; все шаги Windows build, запуск GUI, запись и upload завершились успешно.
+- Артефакт `15284928519` скачан. `ivan-ai-windows-gui.mp4`: H.264, 1024×768, 15 fps, 40 секунд, 1,722,497 bytes; ffprobe подтвердил валидный файл.
+- `run-details.txt`: PID 588, найдено окно HWND 197002, прямоугольник `-8,-8 - 1032,728`; сценарий сообщает о вводе и отправке `GUI test 123`; процесс завершился после GUI close request с exit code 0.
+- Кадр 20s показывает интерфейс Ivan AI, но поле ввода пустое. Кадр 28s показывает консоль runner поверх рабочего стола. Следовательно, скрытие консоли не решило возврат консоли на передний план; видимое появление сообщения в чате не подтверждено.
+- Basic checks run [46199920636](https://github.com/serjgoo852/ivan-ai/actions/runs/46199920636) и Windows checks run [46199920649](https://github.com/serjgoo852/ivan-ai/actions/runs/46199920649) на commit `2e667a129f3a0e1a14ee7e39ce2bf73a11e6f6a5`: success.
+- Важное продуктовое ограничение: `ui/app.js` всё ещё добавляет фиксированный ответ-заглушку, прямо сообщающий, что языковая модель не подключена. Иван пока не может отвечать по существу.
+- Следующий приоритет: подключить реальный LLM-адаптер с безопасной настройкой ключа/провайдера и тестом фактического ответа; отдельно доработать GUI automation/захват, чтобы тестовый ввод был виден. Не заявлять, что Иван уже отвечает, до получения и проверки содержательного ответа.
+- ASUS X751SA, локальная производительность, установщик, TTS/ASR и долговременная память не проверены/не реализованы.
+
+
+## Контрольная точка 0017 — подключён реальный чатовый API-адаптер (без провайдера/ключа)
+
+- В `app/ivan_ai/providers.py` добавлен `OpenAICompatibleChatProvider`: чтение base URL/model/API key из переменных окружения, отправка `POST /chat/completions`, ограничение истории последними 24 сообщениями и текста каждого сообщения 12 000 символами, обработка отсутствующей конфигурации, HTTP 401/403/429, сетевых ошибок и некорректного ответа.
+- В `app/ivan_ai/main.py` добавлен pywebview bridge `chat()` и статус конфигурации. Исключения провайдера возвращаются пользователю безопасными сообщениями; неизвестные внутренние ошибки не раскрывают трассировки.
+- В `ui/app.js` заменён фиксированный placeholder: UI теперь асинхронно вызывает Python bridge, показывает «Иван думает…», затем реальный ответ либо понятную ошибку. История сохраняет user/assistant сообщения, но не содержит API key.
+- Добавлены тесты отсутствующей конфигурации, сборки запроса, Authorization header и некорректного ответа. Первая попытка тестов завершилась ошибкой из-за неверного пути monkeypatch; это исправлено.
+- Basic checks run [46210816173](https://github.com/serjgoo852/ivan-ai/actions/runs/46210816173), commit `bac29f8caf67e62a8299214bf10ef7f3c7201755`: success (включая 16 unit/contract tests). Windows checks на этом SHA и новые проверки после документации ещё не завершены на момент записи.
+- Добавлен `docs/CHAT_PROVIDER_SETUP.md` с требованиями конфигурации и предупреждением: ChatGPT Plus не означает бесплатный API; платные запросы запрещено запускать без отдельного решения пользователя.
+- Важно: реальный провайдер не выбран, параметры окружения не заданы, живой сетевой запрос не выполнялся. Поэтому фактический ответ от внешней/локальной модели ещё не получен. Никаких API-расходов не создано.
+- Следующий шаг: дождаться Windows checks и package build; затем реализовать безопасный UI для выбора endpoint/model и хранения ключа в Windows Credential Manager (без записи секрета в файлы/логи). После выбора пользователем провайдера выполнить контролируемый тест подключения.
+- Предыдущая GUI-запись по-прежнему не подтверждает видимую отправку текста из-за возврата консоли runner; это отдельная задача. ASUS X751SA, TTS/ASR, SQLite, installer setup и local model не проверены/не реализованы.
+
+
+## Контрольная точка 0018 — обязательная автономность (2026-11-29)
+
+### Решение пользователя
+- Иван не должен зависеть от стороннего сервера, компании, аккаунта или постоянного интернета.
+- Основной ИИ должен работать локально на компьютере; внешние модели/серверы допускаются только как необязательная дополнительная возможность.
+- При отключении интернета Иван должен продолжать запускаться, обращаться к локальной памяти и отвечать через установленную локальную модель.
+
+### Сделано
+- В `docs/ARCHITECTURE.md` закреплён local-first runtime, локальная модель как основной режим, отсутствие скрытого fallback на удалённый сервис, локальность данных и отдельный офлайн-тест.
+- В `docs/PROJECT_SPEC.md` добавлены обязательные требования автономности и условия честного сообщения, если локальная модель не установлена.
+
+### Текущее техническое состояние
+- `OpenAICompatibleChatProvider` — адаптер к уже работающему HTTP-серверу; сам по себе не содержит языковую модель и не обеспечивает автономность.
+- Отдельный локальный runtime/provider ещё не реализован и не проверен.
+- Нельзя говорить, что Иван уже отвечает реальной моделью или работает офлайн.
+- Нельзя выбирать/скачивать тяжёлую модель без проверки ресурсов целевого компьютера; платные сервисы не подключать без отдельного согласия.
+
+### Следующие действия
+1. Изучить и сравнить локальные runtime, способ встраивания в единое Windows-приложение и лицензии моделей.
+2. Оценить профиль модели по фактическим CPU/RAM/диску целевого ASUS X751SA; не обещать скорость до измерений.
+3. Реализовать отдельный LocalModelProvider и маршрутизатор с локальным режимом по умолчанию; удалённый adapter оставить необязательным.
+4. Добавить тесты отсутствия сети/ошибок локального runtime и сценарий Windows GUI.
+5. Проверить работу локальной модели без интернета на Windows runner и затем на реальном ноутбуке, если возможно.
+
+
+## Контрольная точка 0019 — исследование локального inference runtime
+
+### Выводы исследования
+- Основной технический кандидат для прототипа: `llama.cpp` — нативный C/C++ runtime, CPU backend, Windows x64 сборка, поддержка GGUF и квантования. Это позволяет встроить локальный движок в приложение; внешний облачный сервер не требуется.
+- Кандидат для первичной проверки модели: `Qwen/Qwen3-0.6B-GGUF`, лицензия Apache-2.0. Для опубликованной сборки ggml-org указан Q4_0 около 429 MB; сторонние Q4_K_M конверсии около 484 MB. Это небольшой smoke-test, а не решение о финальной модели.
+- Текущий репозиторий пока не содержит local runtime: `requirements.txt` содержит только pywebview; провайдеры в коде пока не загружают локальные веса.
+- Если на первом прототипе будет использоваться локальный loopback endpoint, он должен быть строго `127.0.0.1`, запускаться и завершаться самим Иваном и не требовать интернета. Предпочтителен прямой API/встроенный runtime, если его удаётся надёжно упаковать.
+
+### Что ещё необходимо проверить
+- Реальный пиковый расход RAM (включая контекст, KV cache и desktop app), CPU instructions и скорость токенов в секунду.
+- Качество ответов на русском языке; 0.6B может оказаться слишком слабой моделью для постоянного помощника.
+- Windows 10 x64 runtime packaging, лицензии бинарных зависимостей, размер полного дистрибутива и корректное выключение runtime.
+- Фактическая конфигурация любого целевого устройства; ASUS X751SA — лишь один тестовый профиль. Размер модели должен подбираться по CPU/RAM/GPU/архитектуре, а не по названию конкретного компьютера.
+
+### Принятые ограничения
+- Ничего не скачивать/устанавливать на пользовательский ноутбук автоматически.
+- Не добавлять runtime или модель в зависимости/установщик до проверки.
+- Не подключать платные сервисы.
+- Считать llama.cpp и Qwen3-0.6B предварительными кандидатами, а не утверждённым окончательным стеком.
+
+### Следующий шаг
+Подготовить изолированный Windows smoke-test локального runtime и тестовую матрицу: запуск без сети, реальный ответ, русскоязычные контрольные вопросы, RAM/CPU/latency, закрытие процесса. Затем на основании измерений решить, достаточно ли 0.6B для минимального режима или нужен другой размер/модель.
+
+
+## Контрольная точка 0021 — ручной Windows smoke-test и универсальность оборудования
+
+- Добавлен `.github/workflows/local-model-smoke-test.yml` с единственным триггером `workflow_dispatch`: он не запускается при каждом push и не затрагивает пользовательский компьютер.
+- Workflow собирает `llama.cpp` из официального исходного репозитория на Windows x64 runner, скачивает отдельный файл Qwen3-0.6B Q4_0 и проверяет SHA256 `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`.
+- После сборки выполняется прямой CLI inference с русским запросом; отчёт сохраняется как GitHub Actions artifact. Workflow создан, но **не запускался**; реальный inference не подтверждён.
+- В архитектуре уточнено: ASUS X751SA — только возможный тестовый профиль. Итоговый Иван должен определять характеристики любого устройства и выбирать модель по CPU/RAM/GPU/архитектуре, а не быть привязанным к одному ноутбуку.
+- Перед ручным запуском проверить доступность бесплатной квоты GitHub Actions. Не включать этот workflow в обычные push checks.
+
+## Контрольная точка 0022 — аппаратно-независимые профили и сетево-изолированный тест
+
+- `docs/ARCHITECTURE.md` и `docs/PROJECT_SPEC.md` расширены: локальная диагностика Windows/CPU-инструкций/RAM/GPU/VRAM/диска; выбор модели с резервом на контекст и KV cache; CPU fallback; отсутствие скрытого cloud fallback; перенос памяти и настроек между компьютерами; один установщик с двумя вариантами получения модели (скачивание при установке либо большой полностью офлайн-пакет).
+- ASUS X751SA прямо определён как один из тестовых компьютеров, не как ограничение продукта.
+- Workflow `.github/workflows/local-model-smoke-test.yml` доработан: после загрузки модели создаётся Windows Firewall outbound block для `llama-cli.exe` на время inference; в отчёт добавлены exit code, elapsed time и peak working set. Правило удаляется в `finally`.
+- SHA256 тестовой модели сверена с карточкой Hugging Face: `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`; размер опубликованного файла 429 MB, лицензия Apache-2.0. Это smoke-test кандидат, не финальная модель. Источник: https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF
+- Workflow по-прежнему не запускался. Нельзя считать offline inference или сборку runtime подтверждёнными до ручного запуска и проверки artifact. Firewall rule блокирует исходящие соединения самого llama-cli, но не является полноценным доказательством отсутствия любых сетевых действий всей ОС/runner.
+- Следующий шаг: проверить YAML/workflow и результаты обычных CI; затем отдельно проверить квоту Actions перед ручным запуском. После успешного smoke-test реализовать и протестировать аппаратный профайлер на mocked hardware profiles, не заявляя поддержку непроверенных платформ.
+
+## Контрольная точка 0023 — первый аппаратный профайлер (каркас)
+
+- Добавлен app/ivan_ai/hardware.py: структуры HardwareProfile и ModelProfile, нормализация архитектуры CPU и консервативный выбор профиля по архитектуре, общей/доступной RAM, свободному месту, CPU feature requirements и запасу ресурсов.
+- Windows RAM читается через системный GlobalMemoryStatusEx; свободное место — через shutil.disk_usage. Модуль не устанавливает, не скачивает и не запускает модели.
+- Если архитектура/память/диск неизвестны или ни один профиль не подходит, модуль отказывается выбирать модель и не предлагает скрытый облачный fallback.
+- Добавлен tests/test_hardware.py с тестами нормализации архитектуры, выбора крупного/малого профиля, неизвестных CPU features, неизвестной памяти, нехватки RAM/диска и несовместимой архитектуры.
+- Важно: это первый каркас, не интегрирован с UI/установщиком. GPU/VRAM и реальные CPU flags пока не определяются; значения остаются unknown. На не-Windows системе total/available RAM пока unknown. Физические тесты на компьютерах не выполнялись.
+- Commits: hardware module 220fee687936b09d5bafc76c05d42b1ab28849f9; tests 80b19f0509aa77d6725521e28e54d04f35eaaa77.
+- Basic checks должны подтвердить новые unit tests; ожидать результата GitHub Actions перед дальнейшей интеграцией.
+
+
+### Checkpoint 0024 — отображение аппаратных характеристик
+- [x] `IvanBridge.app_status()` возвращает локальный снимок аппаратных характеристик.
+- [x] В разделе «Настройки» добавлен экран характеристик: ОС, архитектура, число логических процессоров, RAM, свободное место, GPU/VRAM и CPU features с честным отображением неизвестных значений.
+- [x] Набор CPU features преобразуется в список для сериализации через pywebview; не добавлены сетевые запросы, загрузка/запуск модели или облачный fallback.
+- [ ] Реальный запуск WebView и проверка отображения на Windows ещё не выполнены.
+- [ ] GPU/VRAM и CPU features пока не определяются детектором; значения честно показываются как неизвестные.
+- [ ] Local model runtime, модель и offline inference по-прежнему не подключены.
+- Последние изменения кода: `410888af994c5bcb822fdbcb67dc0134d466a19b` (main.py); `b7a11192e45d38515553740c43063000fe103b8f` (app.js); `2d4833b1207ccd95a772072093923bd4228d03ba` (styles.css).
+- CI на финальном кодовом коммите `410888af994c5bcb822fdbcb67dc0134d466a19b`: Basic, Windows checks и Windows package ожидают результата (runs 46212474585, 46212474635, 46212474588).
+
+
+## Контрольная точка 0025 — аппаратная совместимость и безопасный выбор профиля
+
+- Windows native architecture теперь берётся из `PROCESSOR_ARCHITEW6432` при WOW64, иначе из `PROCESSOR_ARCHITECTURE`; вне Windows используется `platform.machine()`. Добавлены тесты для WOW64, обычной Windows и non-Windows.
+- `ModelProfile` получил `quality_rank`; сортировка совместимых профилей больше не использует размер RAM/диска как суррогат качества. При равном ранге остаётся флаг `recommended`.
+- Отрицательные значения `reserve_ram_mb`/`reserve_disk_mb` отклоняются через `ValueError`.
+- CI: Basic checks и Windows checks для финального commit `c09426237bf9278b5b822f17729971ce0dae850b` успешны (runs 46212984216 и 46212985496). Windows package для промежуточного кода `945c6e5b0002047107e0e0c8997a0c7ccaa7d1c3` успешен (run 46212972583); последующие изменения в тестах проверены Basic/Windows checks.
+- Физический ПК пользователя не затрагивался. Детекция CPU feature flags, GPU/VRAM всё ещё не реализована; архитектурная проверка не доказывает совместимость конкретной модели. Local-model smoke-test не запускался.
+
+### Следующий шаг
+Реализовать только надёжное определение CPU capabilities с безопасным fallback и тестами; GPU/VRAM детекцию отдельно оценить. Не назначать модель автоматически до измерения требований runtime/context/KV cache. Затем интегрировать фактические данные в модельный selector.
+
+
+## Контрольная точка 0026 — определение CPU instruction features в Windows
+
+- Добавлен `_windows_cpu_features()` в `app/ivan_ai/hardware.py`. На Windows вызывается штатная `IsProcessorFeaturePresent` для SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2 и AVX-512F; возвращаются только функции, которые подтверждает ОС. При ошибке API или вне Windows значение остаётся `None`.
+- `detect_hardware()` теперь включает результат этого детектора в `HardwareProfile.cpu_features`; сторонние зависимости не добавлялись.
+- Добавлены тесты с изолированной подменой Win32 API: проверка выборочного возврата признаков и unknown на non-Windows.
+- CI для итогового кода `03a7c14e23686050d698cfb48e370ec82ac3a2b9`: Basic checks run 46213141445 — success; Windows checks run 46213141411 — success. Windows package run 46213133547 — success для предшествующего commit `30c988eb8118844ba34ac5a422f97cad98edf03d`; финальный тестовый commit не менял production-код.
+- Проверка выполнена на GitHub-hosted CI, не на физическом ASUS. Реальные CPU flags, GPU/VRAM и пригодность модели на ПК пользователя пока не подтверждены. Нет local inference/runtime, TTS/ASR и установщика; smoke-test модели не запускался.
+
+### Следующий шаг
+Оценить надёжное получение GPU/VRAM через Windows API без тяжёлых обязательных зависимостей. Не объявлять детектор готовым до тестов на разных адаптерах и Windows. Параллельно определить, какие системные характеристики и API нужны для runtime-aware оценки RAM/context/KV cache; не подключать модель до этого.
+
+
+## Контрольная точка 0028 — подключение DXGI GPU probe и исправление тестовой изоляции (2026-11-29)
+
+- После checkpoint 0027 добавлен нативный tools/gpu_probe/main.cpp: DXGI перечисляет адаптеры и возвращает JSON с именем, vendor/device IDs, dedicated video/system memory, shared system memory и software flag.
+- Добавлен app/ivan_ai/gpu.py: запускается только фиксированный bundled executable без shell/network, с timeout; JSON полностью валидируется; при отсутствии helper, ошибке, timeout или некорректном выводе GPU-данные остаются unknown.
+- hardware.py подключает GPU probe, отделяет программные адаптеры и выбирает первый физический адаптер как primary. В Settings UI показывается список всех адаптеров.
+- Windows package workflow собирает и включает gpu_probe.exe в _internal/tools/gpu_probe. Windows checks компилируют и запускают helper, проверяют JSON контракт.
+- Кодовые коммиты DXGI: 915d5f10bb85ac2d5ffd6138377361e0d96c018c, 7ce9903ec648644e53564f4a9eca864f9b777d8a, 39fd33a1ea3d511451da8699021881e701eda6e0, 5808225019c949141fe61feb7657705de66868ed, 706d7d3638d92cc3d9b3dd2c7978956423a058cf, d1eb5695720374d556448ff58c50295fcb6d2301, c12ecbeb93fe315959e5cbedffebb66afa41c47f.
+- docs/PROJECT_SPEC.md дополнили будущей лицензией: месячная/годовая/бессрочная; подпись ключей; секрет подписи не попадает в пользовательскую сборку; локальная проверка для offline; реализацию не начинать до отдельного этапа. Commit c906dd450f2ba9d4e298cc2e9b7dd760c8ca1413.
+- GitHub Actions на c906dd4 завершились failure: тесты подменяли os.name в общем модуле os, что влияло на pathlib и приводило к попытке создать WindowsPath на Linux или PosixPath на Windows. Синтаксические проверки прошли; тестовый набор остановился до компиляции DXGI.
+- Исправлено в tests/test_gpu.py: теперь подменяется только ссылка app.ivan_ai.gpu.os через SimpleNamespace, не глобальный os.name. Commit 056a498b51052cd82025607131ed688d0665f0e4.
+- На момент записи Basic checks run 46218673036 и Windows checks run 46218673023 для 056a498 ожидают выполнения. Результат ещё не подтверждён.
+- Физический запуск на ASUS X751SA/другом ПК не выполнялся. Детектор CPU flags и DXGI helper не считать подтверждёнными на пользовательском устройстве.
+- Local-model smoke-test workflow остаётся manual-only и не запускался; llama.cpp/Qwen3 — предварительные кандидаты, не подключены к приложению. Не скачивать/устанавливать runtime или модель на ПК пользователя без отдельного согласованного шага.
+- Следующий шаг: дождаться обоих CI на 056a498; если успешны — зафиксировать checkpoint 0028 окончательно и проверить Windows package workflow на актуальном коде. Затем безопасно продолжить валидацию GPU snapshot и только после этого вернуться к отдельному manual-only local inference smoke-test.
+
+
+## Контрольная точка 0029 — интеграционные тесты аппаратного GPU-профиля (2026-11-29)
+
+- Перед продолжением прочитаны текущие DXGI/GPU модуль, C++ helper, PyInstaller Windows package workflow, Windows checks workflow и существующие hardware/GPU tests.
+- Проверено соответствие frozen package paths: main.py использует sys._MEIPASS как APP_ROOT; PyInstaller размещает helper в _internal/tools/gpu_probe/gpu_probe.exe; hardware.detect_hardware передаёт root в detect_gpu_adapters. По прочитанному коду пути согласованы. Это статическая проверка; запуск собранного GUI на физическом ПК не выполнялся.
+- Добавлены тесты в tests/test_hardware.py: первый физический адаптер выбирается primary при наличии программного и нескольких физических; VRAM берётся из dedicated video memory; полный список адаптеров сохраняется; software-only не объявляется физическим GPU.
+- Первый CI для commit 23f524df7ed62931414685a63cb5de4266bec0ac выявил ошибку теста: Path не был импортирован. Это ошибка теста, не приложения. Исправлено импортом pathlib.Path в commit 2eb9c70972ab3d77147af2ee5792cdc304a72f47.
+- Basic checks на 2eb9c70 завершились success (run 46219264064); тестовый набор содержит 39 тестов, все прошли. Windows checks на 2eb9c70 run 46219264055 были отменены после нового push; итоговый Windows checks на последнем docs commit 8180d0a run 46219334017 — success.
+- Предыдущий ошибочный Basic run 46219234641 на 23f524d failure только из-за NameError Path. Windows run 46219234660 был отменён после нового push.
+- Следующий шаг: подтвердить Windows checks на 2eb9c70; если успех — провести отдельную сборку Windows package для актуальной версии, проверить artifact contents, затем продолжить локальную проверку GPU snapshot. Не считать физическую диагностику на ПК пользователя выполненной.
+
+
+## Контрольная точка 0030 — успешные Windows checks и подтверждение package artifact (2026-11-29)
+
+- Проверены GitHub Actions для последнего на тот момент HEAD 8180d0ac9cd011e87e3258d794ef8d2e9dc4c605: Basic checks run 46219333963 — success; Windows checks run 46219334017 — success.
+- Windows job прошёл все этапы: установка зависимостей, Python/JS syntax, 39 unit tests, компиляция C++ DXGI helper, запуск helper и проверка JSON, импорт pywebview.
+- Лог Windows job: 39 tests; DXGI helper вернул 2 adapter records на GitHub-hosted Windows runner; pywebview import OK. Это проверка runner, не физического GPU пользователя.
+- Windows package run 46214202971 на commit c12ecbeb93fe315959e5cbedffebb66afa41c47f — success. PyInstaller folder build, DXGI helper compilation/copy, Verify packaged files и upload artifact — success. Artifact IvanAI-Windows-folder-c12ecbeb93fe315959e5cbedffebb66afa41c47f, artifact ID 15291347487, около 14.6 MB, доступен до 2026-12-06.
+- После c12ecbe production files app/**, tools/**, ui/**, requirements.txt не менялись в последних коммитах; последующие изменения касались tests и docs. Поэтому package artifact включает тот же production-код, что и текущий main на checkpoint 0030. Не выдавать его за новый artifact с новым commit SHA.
+- Документы обновлены в checkpoint 0029; вызванные ими CI для 8180d0a теперь подтверждены успешными. Физический запуск на ASUS X751SA не выполнялся. Достоверность DXGI данных на реальном пользовательском оборудовании не подтверждена.
+- Следующий шаг: проверить приложение и hardware snapshot на физическом Windows 10 ноутбуке с участием пользователя, используя уже собранный artifact только после согласованного скачивания/запуска. Не устанавливать и не запускать что-либо на устройстве самостоятельно. Затем оценить runtime-aware model selection (RAM/VRAM/context/KV cache) до подключения локальной модели.
+
+
+## Контрольная точка 0031 — context/KV-aware RAM estimation (2026-11-29)
+
+- В `app/ivan_ai/hardware.py` у `ModelProfile` добавлены необязательные явные параметры оценки: `weights_ram_mb`, `runtime_overhead_ram_mb`, `context_tokens`, `kv_cache_bytes_per_token`. Оценка RAM = weights + runtime overhead + ceil(context_tokens × KV bytes/token / MiB). Все три базовых metadata должны присутствовать одновременно; неполные и отрицательные значения отклоняются. Без metadata сохраняется старый selection behavior.
+- `select_model_profile` при наличии оценки требует, чтобы и total RAM, и currently available RAM покрывали оценку плюс safety reserve. GPU offload не моделируется и не угадывается.
+- Тесты добавлены в `tests/test_hardware.py`; Basic checks run 46222184526 на commit `33f2ee7` — success, 44 теста. Windows checks run 46222184531 — success, 44 теста, DXGI helper build/run/validation success (2 adapter records на GitHub runner), pywebview import OK.
+- Windows package run 46222168118 на commit `26c23de09a221879d9131d910521566720fb609a` — success. Artifact `IvanAI-Windows-folder-26c23de09a221879d9131d910521566720fb609a`, ID `15294487439`, size 14,580,612 bytes, expires 2026-12-06. В `33f2ee7` после package commit изменялись только tests, поэтому production code в artifact совпадает с текущим HEAD.
+- Изменённые файлы: `app/ivan_ai/hardware.py`, `tests/test_hardware.py`, затем эта записная книжка и WORK_LOG. Кодовые commits: `26c23de09a221879d9131d910521566720fb609a`, `33f2ee7d7a48c2f46b7e9214f4ba88a7ff0d7e18`.
+- Не проверено: физический Windows ноутбук; реальные GPU/VRAM пользователя; local inference и скорость; GUI; installer. DXGI dedicated VRAM не равен доступному OS memory budget.
+- Следующий этап: добавить отдельное чтение DXGI local memory budget/usage через `IDXGIAdapter3::QueryVideoMemoryInfo`, покрыть Windows tests и сохранить различие между dedicated VRAM и dynamic budget.
+
+
+## Контрольная точка 0032 — DXGI OS video-memory budget and usage (2026-11-29)
+
+- tools/gpu_probe/main.cpp: подключён dxgi1_4.h; для каждого адаптера выполняется QI к IDXGIAdapter3, затем QueryVideoMemoryInfo отдельно для DXGI_MEMORY_SEGMENT_GROUP_LOCAL и NON_LOCAL. В JSON добавлены local/non-local Budget и CurrentUsage; при unsupported/failed query печатается null. Никакие reservation/write операции не выполняются.
+- app/ivan_ai/gpu.py: GpuAdapter расширен четырьмя необязательными memory budget/usage полями. Parser принимает только non-negative integers или null; bool/float/invalid types отвергаются. Отсутствующие поля остаются unknown для backward compatibility.
+- ui/app.js: Settings отображает per-adapter local budget и текущую usage данного процесса отдельно от dedicated video memory. .github/workflows/windows-checks.yml проверяет наличие всех полей и тип integer/null.
+- Basic checks run 46222405610 — success, 46 тестов. Windows checks run 46222405631 — success, 46 тестов; DXGI helper compiled and ran, emitted 2 adapter records, new JSON contract validation success, pywebview import OK. Windows package run 46222405617 — success; artifact ID 15294418629, name IvanAI-Windows-folder-3ef5e2c780054f8aa981da1ab675ad22163e553a, size 14,580,829 bytes, SHA-256 5f27cf29632be11aaca101174678fbbac418343e769cc66b10be38ff2bcc08b8, expires 2026-12-06.
+- Изменённые файлы: tools/gpu_probe/main.cpp, app/ivan_ai/gpu.py, tests/test_gpu.py, ui/app.js, .github/workflows/windows-checks.yml; code commit 3ef5e2c780054f8aa981da1ab675ad22163e553a.
+- Microsoft API semantics: Budget — OS-provided budget assigned to this process; CurrentUsage — this process's current usage. Local and non-local are separate segment groups. This is not a measurement of total system usage or guaranteed free physical VRAM. References: https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiadapter3-queryvideomemoryinfo ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ns-dxgi1_4-dxgi_query_video_memory_info ; https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/ne-dxgi1_4-dxgi_memory_segment_group.
+- Физический Windows laptop test не выполнялся; runner success не подтверждает корректность на ASUS X751SA или другом пользовательском GPU. Не реализованы GPU offload selection, local inference, TTS/ASR и installer.
+- Следующий шаг: связать аппаратный snapshot с реальным model/runtime profile только после изучения llama.cpp metadata и выбранной offload policy; отдельно рассчитать KV cache и CPU/GPU memory budget, без загрузки модели на устройство.
+
+
+## Контрольная точка 0033 — parallel-sequence KV cache and local runtime research (2026-11-29)
+
+- В ModelProfile добавлено поле parallel_sequences (default 1). context_tokens трактуется как контекст на одну активную последовательность; оценка KV cache = context_tokens × parallel_sequences × kv_cache_bytes_per_token, с округлением вверх до MiB. Значение parallel_sequences меньше 1 отклоняется.
+- Добавлены тесты удвоения KV cache для двух параллельных последовательностей и отказа при parallel_sequences=0. Basic checks run 46222633188 — success, 48 tests. Windows checks run 46222633207 — success, 48 tests; DXGI helper build/run, JSON validation, pywebview import — success.
+- Windows package run 46222633181 — success. Artifact IvanAI-Windows-folder-51d03c604ab5a326813d4adfda03e1a671709728, ID 15293758908, size 14,580,582 bytes, SHA-256 efff9e2c27ba637bed8c021c9a8506527d763c861cc6e84c163043806c92fe35, expires 2026-12-06.
+- Code commit 51d03c604ab5a326813d4adfda03e1a671709728; changed files app/ivan_ai/hardware.py and tests/test_hardware.py.
+- Исследованы официальные llama.cpp build/CLI/multi-GPU docs и GGUF spec; создан docs/LOCAL_MODEL_RUNTIME_RESEARCH.md. Вывод: начать с CPU baseline; GPU offload оценивать отдельно по runtime/backend, per-device budgets, n_gpu_layers, KV placement, context, parallel sequences, K/V cache types, scratch buffers и safety margin. --fit является дополнительным механизмом runtime, а не заменой собственному безопасному выбору.
+- PROJECT_SPEC обновлён до v1.2: реализация идёт, но текущий код не считается релизно готовым. Текущие компоненты и ограничения указаны в Notebook.
+- Физический Windows laptop test, local inference, реальная скорость/качество, GPU offload, TTS/ASR и installer не проверены/не реализованы. Модель/runtime на пользовательское устройство не загружались.
+- Следующий шаг: pinned llama.cpp CPU build + smoke test на CI с маленькой лицензированной тестовой моделью; после измерений определить CPU profile и затем отдельно GPU profile. Сначала лицензия и сборка, без автоматической установки на ПК пользователя.
+
+
+## Контрольная точка 0034 — audit existing local inference smoke workflow (2026-11-29)
+
+- Проверен существующий workflow .github/workflows/local-model-smoke-test.yml; новый workflow не создавался. Он запускается вручную (workflow_dispatch), собирает llama.cpp CPU x64 из тега v1.1.0, загружает Qwen3-0.6B-Q4_0 только на Windows CI runner, проверяет SHA-256 da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4, блокирует outbound для llama-cli через Windows Firewall и проверяет непустой кириллический ответ.
+- Проверка внешних источников: llama.cpp v1.1.0 — официальный релиз от 2026-11-26; Qwen3-0.6B-GGUF модельная страница указывает Apache-2.0, файл Q4_0 около 429 MB и совпадающий SHA-256. Это только smoke-test pair, не утверждённая модель для продукта.
+- Smoke workflow в этой сессии не запускался: он manual-only; не найден доступный штатный способ dispatch через подключённые GitHub действия. Никаких моделей/runtime на пользовательский ПК не скачивали. Не создавать дубликат workflow.
+- Смысл проверки ограничен: CPU CLI build + один локальный ответ при блокировке исходящего трафика. Это не доказывает интеграцию в Ivan AI, полную offline-функциональность, качество модели или скорость на ASUS X751SA.
+- Следующий шаг: запустить уже существующий manual workflow через GitHub Actions UI, затем изучить smoke-test report и измеренные CPU RAM/time/throughput. После этого решать, годится ли runtime/model для следующего этапа; не переносить модель в пользовательский пакет без отдельного решения.
+
+
+## Контрольная точка 0035 — make the manual CPU smoke run terminate predictably (2026-11-29)
+
+- В существующем .github/workflows/local-model-smoke-test.yml команда llama-cli дополнена явными параметрами --parallel 1, --n-gpu-layers 0, --single-turn и --offline. Это закрепляет один CPU sequence, исключает GPU layer offload в CPU-only smoke test, гарантирует завершение после одного ответа и запрещает runtime network access дополнительно к Windows Firewall outbound block.
+- Workflow остаётся workflow_dispatch only и не запускался в этой сессии. Runtime/model скачиваются только на GitHub-hosted Windows runner при ручном запуске; на пользовательский компьютер ничего не загружалось.
+- Документация уточняет: llama.cpp v1.1.0 закреплён только для тестового workflow, product runtime/version не утверждены.
+- Следующий шаг: вручную запустить workflow через GitHub Actions UI и изучить smoke report; проверить, что процесс завершился, выдал русский ответ, firewall rule снят и отчёт содержит elapsed time/peak working set.
+
+
+## Контрольная точка 0036 — CI validation after smoke workflow hardening (2026-11-29)
+
+- В checkpoint 0035 изменён только .github/workflows/local-model-smoke-test.yml и документация; приложение app/** не менялось. Workflow теперь явно задаёт --parallel 1, --n-gpu-layers 0, --single-turn и --offline в дополнение к Windows Firewall outbound block.
+- Basic checks run 46222978150 на HEAD a86661a — success, 48 tests. Windows checks run 46222978185 — success, 48 tests; Python/JS syntax, DXGI helper build/run (2 adapter records), C++ compile, JSON validation и pywebview import — success.
+- Commit a86661a20e45c0a04ab8c4c1344abdf3ebb04279 содержит workflow + notebook/worklog/research doc updates. Новый Windows package не запускался, так как app production files не менялись; последний artifact 15293758908 остаётся соответствующим последнему production code.
+- Existing local-model smoke workflow remains manual-only and has not been run. No model/runtime was downloaded to the user's PC. Product runtime remains unapproved; test workflow's v1.1.0 pin is only for CI smoke testing.
+- Следующий шаг: запустить manual workflow через GitHub Actions UI и изучить smoke report (exit, русская генерация, elapsed time, peak working set, firewall cleanup). До этого не утверждать runtime/model и не включать их в пользовательский пакет.
+
+
+## Контрольная точка 0037 — final documentation CI status (2026-11-29)
+
+- HEAD main `ab483e89e1de2a0f3bb6a464b9bdf73f322b4ad8`; preceding code/workflow commit `a86661a20e45c0a04ab8c4c1344abdf3ebb04279`.
+- Basic checks run 46223077526 — success, 48 tests. Windows checks run 46223077539 — success, 48 tests; all steps including DXGI build/run, C++ compile, JSON validation and pywebview import passed.
+- Package was not triggered for the docs-only HEAD. Last package artifact 15293758908 remains valid for current application code; app production paths have not changed since package commit 51d03c6.
+- Existing manual local model workflow has been hardened but not executed. Product runtime/model not approved; no user-device download and no physical Windows test.
+- Next: trigger the existing manual smoke workflow through GitHub Actions UI, inspect the artifact report, then decide on CPU profile and runtime integration.
+
+
+## Контрольная точка 0038 — verify documentation checkpoint CI (2026-11-29)
+
+- Проверки Basic run 46223185577 и Windows run 46223185596 на commit 10e561e — success. На обоих runners прошло 48 тестов; Windows также успешно выполнил DXGI helper build/run, C++ compile, JSON validation и pywebview import.
+- 10e561e был docs-only checkpoint commit; code/workflow commit остаётся a86661a. App production files не менялись после package commit 51d03c6; текущий Windows package artifact ID 15293758908 остаётся актуальным для приложения.
+- Manual local-model smoke workflow не запускался. Следующий этап требует ручного запуска workflow_dispatch из GitHub Actions UI; workflow уже закреплён и hardened, дубликат не нужен.
+
+
+## Контрольная точка 0039 — verify latest main CI and identify manual dispatch boundary (2026-11-29)
+
+- HEAD main `eb8050dd84ed23996e65cc70ba939c9b723f01a5` is documentation-only, parent `10e561e182bab0057bd319102875133e5c48f91c`.
+- Basic checks run `46223311370` — success, `Ran 48 tests`; Windows checks run `46223311367` — success, `Ran 48 tests`. Windows job also completed DXGI helper build/run, C++ compile, JSON validation and pywebview imports.
+- Latest Windows package artifact `15293758908` (14,580,582 bytes; expires 2026-12-06) remains valid for current app production files; no `app/**`, `tools/**`, `ui/**` or dependency changes after package commit `51d03c6`.
+- Audited the manual smoke workflow against the exact upstream llama.cpp `v1.1.0` CLI README. Its `--offline`, `--single-turn`, `--parallel`, and `--n-gpu-layers` flags exist in that pinned release. The workflow is valid as a CPU-only single-turn smoke-test design, but it has not been executed.
+- The connected GitHub integration exposes read operations and repository writes, but no workflow-dispatch action. Therefore do not claim the manual smoke test was started. User can run the existing workflow here: https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml — select `main`, click `Run workflow`, then share/allow inspection of the resulting run. No duplicate workflow created; no runtime/model downloaded to the user's PC.
+- Product runtime/model remain unapproved. No physical Windows test on ASUS X751SA. Next technical gate is the actual smoke report (exit code, Cyrillic generation, elapsed time, peak working set and firewall cleanup), then decide on model/runtime integration.
+
+
+## Контрольная точка 0040 — исправление качества smoke validation (2026-11-29)
+
+- Два ручных запуска старой версии workflow: `46234419535` и `46234393225` — оба job-level success, модель загрузилась и checksum совпал, llama.cpp CPU CLI собрался и завершил инференс с exit code 0 при установленном outbound firewall block.
+- Логи запуска `46234419535`: elapsed `4.8137462` seconds; stdout/stderr содержали незавершённый reasoning-текст, а `Peak working set bytes` оказался пустым. Старый критерий засчитывал наличие любой кириллицы и потому не проверял полноту ответа.
+- Изменён только существующий `.github/workflows/local-model-smoke-test.yml` (без дубликата): добавлен CLI flag `--reasoning off` (подтверждён в точном upstream CLI README для tag `v1.1.0`); prompt требует три нумерованных пункта; проверяется минимум три пункта и Cyrillic в stdout; peak working set считывается во время работы процесса и после завершения; workflow завершается ошибкой, если RAM metric не получена; после снятия firewall rule проверяется, что правило отсутствует.
+- Добавлен узкий `push.paths` trigger только для изменения самого smoke workflow; сохранён `workflow_dispatch`. Это позволяет автоматически выполнить повторную проверку после изменения workflow, не скачивая модель на ПК пользователя и не запускать smoke при обычных изменениях приложения.
+- Commit workflow hardening: `484ac38a52afad6ac847899e139c5f1008493ce4`.
+- На момент записи status checks для commit ещё не опубликованы; повторный smoke run и его report пока не подтверждены. Не считать исправления проверенными до получения нового workflow result.
+- Официальные основания: PowerShell Process API предоставляет PeakWorkingSet64 в байтах; llama.cpp v1.1.0 CLI поддерживает `--reasoning off`. Ссылки: https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.peakworkingset64 ; https://github.com/ggml-org/llama.cpp/blob/v1.1.0/tools/cli/README.md
+- Продуктовый runtime/model не подключён. Никаких runtime/model downloads на пользовательский ПК не выполнялось. Физический тест ASUS X751SA остаётся отдельным будущим этапом.
+- Следующий шаг: дождаться нового smoke workflow, проверить три пункта ответа, peak working set, exit code и firewall cleanup; затем скорректировать тест, если он выявит проблему.
+
+## Контрольная точка 0043 — стабилизация model comparison workflow (2026-11-29)
+
+- Повторная проверка GitHub Actions подтвердила, что runs 46241241966 и 46241249724 оставались in_progress на шаге Build llama.cpp CPU CLI; скачивание моделей и inference ещё не начинались. Артефакты отсутствовали. Причина задержки по логам пока не подтверждена; не объявлять это доказанным дефектом CMake.
+- Проверен текущий workflow: сборка использовала неограниченный --parallel; upload-artifact указывал старые имена model-stdout.txt и model-stderr.txt, тогда как новые сравнения записывают model-0.6b-stdout.txt, model-0.6b-stderr.txt, model-1.7b-stdout.txt, model-1.7b-stderr.txt. Это подтверждённая ошибка конфигурации артефакта.
+- В существующий workflow внесены минимальные изменения: сборка ограничена --parallel 2; добавлен concurrency group ivan-ai-local-model-smoke-test с отменой устаревшего запуска в рамках этой группы; пути артефакта исправлены на фактические имена файлов. Коммит: 82ab5adc5c8eb1c5ea1a1cb90b2e533cae852e3f.
+- Новый smoke run 46241770394 стартовал на Windows x64 runner; на момент записи job был in_progress, checkout выполнялся. Результат сборки/инференса ещё не известен.
+- Basic checks 46241249747 и Windows checks 46241286162 завершились success на предшествующем commit 88533d628ae5a4f8e83dd70eb2aa072b718ad564; эти результаты не подтверждают ещё не завершённый новый smoke workflow.
+- Пользовательские файлы, Windows-компьютер и приложение не менялись; модели скачиваются только на CI runner. Product runtime/model не интегрирован. ASUS X751SA физически не тестировался.
+
+### Следующий шаг
+- Дождаться run 46241770394; проверить build, checksum обоих GGUF, результаты inference, elapsed time, PeakWorkingSet и firewall cleanup. Убедиться, что артефакт содержит все пять файлов с актуальными именами.
+- Если сборка снова зависнет, получить точные логи шага и только после диагностики менять build configuration. Не запускать дополнительные дубликаты.
+
+
+## Контрольная точка 0044 — расширенная проверка русского instruction-following (2026-11-29)
+
+### Подтверждённый результат предыдущего сравнения
+- Smoke run 46241770394 завершился success на commit 82ab5adc5c8eb1c5ea1a1cb90b2e533cae852e3f; artifact ID 15302940117, содержит все пять ожидаемых файлов.
+- Обе модели скачаны на GitHub-hosted Windows runner; SHA-256 Qwen3-0.6B и Qwen3-1.7B совпали с закреплёнными значениями.
+- На одном runner Qwen3-0.6B прошла единственную арифметическую проверку за 2.488 s, Peak Working Set 822,882,304 bytes (~784.8 MiB). Qwen3-1.7B прошла ту же проверку за 3.498 s, Peak Working Set 1,934,016,512 bytes (~1,844.5 MiB). Обе завершились с exit code 0; outbound firewall rule был снят и проверен.
+- Это одна простая проверка формата/арифметики, а не оценка языкового качества. Не утверждать Qwen3-1.7B для продукта и не переносить эти runner-метрики на ASUS X751SA.
+
+### Изменения расширенного smoke теста
+- В существующем workflow добавлен набор из пяти коротких детерминированных русских instruction checks: арифметика, столица, подсчёт слов, сторона света и перевод apple. Для каждого проверяются exit code и точная строка ожидаемого ответа.
+- Qwen3-0.6B остаётся baseline: её результат только записывается. Quality gate применяется к Qwen3-1.7B, которая должна пройти все пять проверок.
+- Для каждой модели/проверки сохраняются отдельные stdout/stderr; artifact upload использует model-*-stdout.txt и model-*-stderr.txt, а также сводный smoke-test.txt.
+- В отчёте явно указано, что пять детерминированных проверок — только smoke gate, не полноценное одобрение качества модели.
+- Workflow commits: b05f8caf75643dc7c0bc52acf17166ac4edf982a (расширение набора) и 9b5f74f863f19a9e32a1b0108b426523a72e3651 (исправление списка artifact files).
+- Новый итоговый smoke run 46242676670 на commit 9b5f74f863f19a9e32a1b0108b426523a72e3651 был in_progress на шаге Build llama.cpp CPU CLI при последней проверке; результат пяти проверок пока неизвестен. Run 46242658733 на промежуточном commit отменён concurrency group до inference.
+- Basic checks 46242676640 — success. Windows checks 46242676605 были ещё in_progress на момент записи.
+
+### Ограничения и безопасность
+- Изменён только CI workflow и документация; app/**, зависимости и пользовательский компьютер не менялись.
+- Модели/runtime загружаются только на GitHub-hosted runner. Product runtime/model не интегрирован; физический ASUS X751SA не тестировался.
+
+### Следующий шаг
+- Дождаться run 46242676670, изучить artifact и проверить все пять результатов, exit codes, время, PeakWorkingSet, SHA-256 и firewall cleanup. Затем проверить Windows checks для актуального HEAD.
+- Даже при 5/5 результат остаётся ограниченным smoke gate; перед выбором модели нужны более содержательные тесты русскоязычных ответов и отдельное измерение на реальном ASUS X751SA после отдельного согласования.
+
+
+## Контрольная точка 0045 — Qwen3-1.7B прошла расширенный smoke gate; выбрана для следующего прототипа (2026-11-29)
+
+### Подтверждённый результат
+- Smoke run 46244128649 на commit c7b908934fc179002e0238b5a9f8b4ce1591906e завершился completed/success; job 141287309333, все шаги build, download/checksum, inference и artifact upload — success.
+- Artifact ID 15303663109 скачан и изучен: 21 файл, включая сводку и отдельные stdout/stderr для каждого из пяти заданий каждой модели.
+- Qwen3-1.7B Q4_K_M прошла 5/5 точных русских проверок (арифметика, столица Франции, подсчёт слов, сторона восхода Солнца, перевод apple). Каждый процесс exit code 0; итоговое elapsed 24.4982124 s; Peak Working Set 1,933,103,104 bytes (~1,843.6 MiB); наблюдаемая generation rate около 11.3 tokens/s на GitHub-hosted Windows runner.
+- Qwen3-0.6B прошла 4/5; тест направления провален из-за ответа «РЕЗУЛЬТ: востоке» вместо точного формата «РЕЗУЛЬТАТ: востоке». Итоговое elapsed 13.0805683 s; peak working set 822,362,112 bytes (~784.3 MiB); около 33.6 tokens/s на том же runner.
+- Basic checks run 46244129233 — success; Windows checks run 46244128681 — success. Все три run относятся к commit c7b908934fc179002e0238b5a9f8b4ce1591906e.
+- Workflow сообщил, что outbound firewall rule удалён и отсутствие правила проверено. Модели запускались CPU-only/offline на GitHub runner.
+
+### Решение
+- По явному решению пользователя выбрать Qwen3-1.7B Q4_K_M как основной кандидат для следующего этапа прототипирования Ivan AI. Не продолжать работу по интеграции Qwen3-0.6B как основной модели.
+- Это выбор кандидата для следующего этапа, а не окончательное подтверждение продуктовой пригодности: набор содержит только пять коротких детерминированных заданий.
+- Следующий этап: проверить GGUF metadata/контекст и точные runtime параметры, спроектировать безопасное подключение llama.cpp к приложению и подготовить более широкий русский диалоговый/инструкционный набор. После отдельного согласования — тест на физическом ASUS X751SA с фактическими RAM/CPU/GPU; не переносить CI runner metrics на ноутбук.
+- Не добавлять модель/runtime в production app или установщик до этих проверок. Ничего не скачивалось и не устанавливалось на пользовательский ПК; app/** и зависимости приложения не менялись.
+- Smoke artifact: https://github.com/serjgoo852/ivan-ai/actions/runs/46244128649
+
+
+## Контрольная точка 0046 — аудит архитектуры локального runtime (2026-11-29)
+
+- Повторно прочитаны текущие PROJECT_NOTEBOOK, WORK_LOG и LOCAL_MODEL_RUNTIME_RESEARCH из main. Подтверждена контрольная точка 0045 и результаты smoke run 46244128649. Обнаружено, что верхний статус/номер контрольной точки в PROJECT_NOTEBOOK отставал и всё ещё ссылался на checkpoint 0043; исправлен на 0046.
+- Изучены актуальные app/ivan_ai/main.py и providers.py, requirements.txt, список тестов, UI-файлы и существующий workflow. Desktop host — pywebview; IvanBridge создаёт OpenAICompatibleChatProvider и вызывает complete() для сообщений. Реального локального runtime/provider ещё нет. Существующий CI workflow один; дубликат не создавался.
+- Создан документ docs/LOCAL_MODEL_INTEGRATION_PLAN.md (commit 09fd6b731d7e8d8ff07cda3e0fec1ece31cf0307). В нём зафиксированы кандидат Qwen3-1.7B Q4_K_M, SHA-256, официальные архитектурные данные, предварительный расчёт KV cache, доказанные/не доказанные свойства и предлагаемый процессный runtime adapter.
+- Предварительный вариант для proof-of-concept: управляемый приложением llama-server subprocess, только 127.0.0.1, случайный временный API token, readiness timeout, graceful/forced cleanup, отсутствие cloud fallback. Это проектное решение для проверки, не реализованный код и не утверждение о готовой безопасности.
+- Для F16 KV cache расчёт по 28 layers × 8 KV heads × 128 dimensions × K/V × 2 bytes даёт 112 KiB/token: 2K ≈224 MiB; 4K ≈448 MiB; 8K ≈896 MiB; 32K ≈3,584 MiB. Это предварительная формула; GGUF metadata и runtime cache type должны быть проверены непосредственно перед настройкой профиля.
+- Официальная карточка Qwen3 сообщает training context 32,768 tokens; это максимум модели, не рекомендуемый default. Для первого физического теста рассматривать 2K/4K, parallel=1, после фактического аппаратного аудита.
+- Никаких изменений app/**, requirements, UI, runtime binaries или пользовательского ПК не было. Новый integration plan пока не запускался как код и не проходил CI.
+- Следующий шаг: расширить существующий CI evaluation suite с короткими детерминированными проверками и отдельными transcript-задачами для ручной оценки; затем проверить metadata выбранного GGUF и server flags именно llama.cpp v1.1.0. Не подключать runtime к UI до proof-of-concept и unit/integration tests.
+
+
+## Контрольная точка 0047 — расширение проверки GGUF и server runtime (2026-11-29)
+
+- Проверена официальная документация llama.cpp именно на tag v1.1.0, а не только текущая master-документация. В pinned server README подтверждены OpenAI-compatible chat endpoint, default host 127.0.0.1, флаги --host/--port/--api-key/--ctx-size/--reasoning/--chat-template-kwargs, а также получение chat template из metadata модели по умолчанию. Ссылка: https://github.com/ggml-org/llama.cpp/blob/v1.1.0/tools/server/README.md.
+- В существующий .github/workflows/local-model-smoke-test.yml добавлено построение обоих бинарников llama-cli и llama-server из v1.1.0; проверка наличия llama-server.exe и его --help с ожидаемыми флагами; установка официального gguf-py из того же checkout; извлечение metadata именно скачанного Qwen3-1.7B-Q4_K_M.gguf и проверка architecture=qwen3, block_count=28, attention heads=16, KV heads=8, context_length=32768. Metadata JSON и server-help включены в артефакт.
+- Workflow commit: 4feb0f9de8a3176bfdb05dc66013aa6d7dbcd147. Новый smoke run 46246508517 и basic checks run 46246508622 автоматически стартовали на этом commit; на момент checkpoint job smoke был in_progress на checkout, поэтому сборка, metadata validation и inference ещё не подтверждены.
+- В workflow не добавлялся запуск сервера с открытым сетевым портом; текущий этап только собирает бинарник, проверяет CLI и metadata. Фактический loopback HTTP round-trip, API-key enforcement и остановка процесса остаются отдельным следующим тестом.
+- Production app, dependencies, UI, installer и пользовательский компьютер не менялись. Модель/runtime скачиваются только на GitHub-hosted runner. Физический ASUS X751SA не тестировался.
+
+### Следующий шаг
+- Дождаться run 46246508517 и проверить build llama-server, help flags, GGUF metadata values, существующие 5/5 smoke checks, resource metrics и firewall cleanup; проверить basic checks 46246508622.
+- Если эти gates пройдут, добавить отдельный CI proof-of-concept: старт llama-server на случайном loopback порту с временным API key, readiness polling, OpenAI-compatible chat request, проверка отказа без ключа и контролируемое завершение процесса. Только после этого проектировать provider tests и менять приложение.
+
+
+## Контрольная точка 0048 — успешный локальный llama-server proof-of-concept и утверждённые функции Windows/голоса (2026-11-29)
+
+### Результаты CI — подтверждены
+- Commit: 0055518bcdbda80059d7d3fd790ee2138e4f5fb7 (test: verify local llama server authenticated round trip).
+- Local model smoke run 46250317708 — completed/success; job 141306832273; artifact ID 15306700599.
+- Windows checks run 46250317710 — completed/success; включая Python/JS checks, test suite, DXGI GPU probe и Windows desktop host imports.
+- Basic checks run 46250317700 — completed/success.
+- В smoke run собраны llama.cpp CLI и server из pinned tag v1.1.0; скачаны и проверены SHA-256 baseline/candidate GGUF; извлечены и валидированы metadata Qwen3-1.7B: architecture qwen3, 28 layers, 16 attention heads, 8 KV heads, context_length=40960.
+- Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских проверок; peak working set на GitHub-hosted Windows runner — 1,933,365,248 bytes (~1,844 MiB). Qwen3-0.6B baseline прошла 4/5; результат записан отдельно. Эти короткие проверки не являются полноценной оценкой качества и runner metrics нельзя переносить на ASUS X751SA.
+- Server proof-of-concept успешно выполнил readiness через /health, подтвердил единственный listener на 127.0.0.1, отклонил запрос без API key с HTTP 401/403, принял аутентифицированный OpenAI-compatible chat request и вернул непустой ответ 42; процесс корректно завершился. Это CI proof-of-concept, не интеграция в desktop app.
+- Smoke artifact/report: https://github.com/serjgoo852/ivan-ai/actions/runs/46250317708
+- Изменён только существующий workflow; новый дублирующий workflow не создавался. Приложение, зависимости, installer и компьютер пользователя не менялись.
+
+### Утверждённые продуктовые решения — записаны, пока не реализованы
+- Интерфейс и голос: текстовый чат остаётся полноценным и доступным без озвучивания; доступны режимы text-only, автоматическая озвучка текстовых ответов, ручное воспроизведение ответа кнопкой и полноценный голосовой диалог. ASR (распознавание речи) и TTS (синтез речи) — отдельные компоненты от LLM; язык интерфейса независим от языка общения. Конкретный TTS/ASR engine ещё не выбран; RHVoice — только кандидат для исследования, не утверждённая интеграция.
+- Управление компьютером: отдельный контролируемый Windows tools layer для разрешённых действий с файлами/папками, приложениями, окнами и браузером. Предусмотреть программные Windows interfaces как основной путь и screen/UI automation для приложений без API. Доступ — по разрешениям; модель не исполняет произвольный shell output. Опасные операции (удаление, установка ПО, системные изменения) требуют подтверждения. После действия проверять фактический результат.
+- Офлайн/онлайн: базовые локальные операции Windows должны работать без интернета; интернет нужен только функциям, которым реально требуется сеть (сайты, сетевые сервисы, загрузки). Наличие интернета не должно менять разрешённые локальные операции.
+- Диагностика и обслуживание ПК: отдельный раздел интерфейса «Обслуживание ПК» с быстрыми и полными проверками, отдельными категориями (состояние системы/оборудование, диски, драйверы, Windows, автозагрузка/программы), историей результатов. Запуск проверок только вручную пользователем — никакого длительного автоматического сканирования при старте Ivan AI и фонового автообслуживания.
+- Драйверы и исправления: сравнивать точную модель устройства/версию с официальными источниками, проверять совместимость и цифровую подпись; не устанавливать «всё подряд» и не считать самую новую версию автоматически лучшей. Скачивание/установка драйверов, обновления Windows, очистка и системные исправления — только после объяснения и явного подтверждения пользователя; предусмотреть восстановление/откат и проверку результата.
+- Уровни обслуживания: диагностика без изменений; рекомендации; выполнение выбранного исправления после отдельного согласия. «Быстрая проверка» должна быть короткой; полная диагностика запускается отдельно и не блокирует обычный запуск/чат.
+- Эти решения добавлены в архитектуру как будущие требования. Ни один Windows-control, ASR/TTS, driver-update или maintenance feature ещё не реализован и не проверен на пользовательском ноутбуке.
+
+### Текущие ограничения и следующий этап
+- Успешный server POC разрешает перейти к проектированию provider-level integration tests и минимального локального runtime adapter, но не означает, что приложение уже использует локальную модель.
+- Сначала изучить существующий IvanBridge/provider contracts и реализовать изолированный provider/runtime manager с unit tests; не менять UI и не ставить runtime/model на пользовательский ПК до прохождения тестов.
+- Отдельно расширить русскую оценку (свободные диалоги, суммаризация, многошаговые инструкции, устойчивость контекста) и не путать smoke gate с качественным одобрением.
+- Голосовой pipeline и Windows tools layer проектировать отдельными модулями после стабилизации локального provider; Windows diagnostics — ручной запуск из UI.
+- Физический тест на ASUS X751SA проводить только после подтверждения фактической конфигурации RAM (включая ожидаемый 8 GB модуль после его установки), CPU/GPU и свободного диска; CI runner показатели не использовать как прогноз для ноутбука.
+
+
+## Контрольная точка 0049 — первый изолированный локальный provider (2026-11-29)
+
+- После повторного чтения актуального состояния main добавлен LocalLlamaServerProvider в существующий app/ivan_ai/providers.py; прежний OpenAICompatibleChatProvider и контракт IvanBridge.chat() не переписывались.
+- Новый provider принимает только runtime/model paths внутри managed application directory; требует корректный SHA-256 модели и проверяет его до запуска; использует контекст 2048 по умолчанию (настраиваемый в проверенном диапазоне 512–40960).
+- Запуск сервера выполняется без shell, с --host 127.0.0.1, временным API key, CPU-only (--n-gpu-layers 0), reasoning off и readiness polling с timeout. stdout/stderr не сохраняют prompt, ответ или токен.
+- Добавлен управляемый lifecycle: lazy start при первом запросе, OpenAI-compatible completion через loopback и close() с terminate/wait/kill fallback.
+- Добавлены unit tests на запрет путей вне managed directory, валидацию SHA/context, блокировку запуска при несовпадении model hash, loopback-only команду, отсутствие shell и завершение процесса.
+- Commits: provider 15d3383522fb1850d956cda8a0ecd5925aaebe61; tests 8734924a5da1941da4b4f912f4cc6143046f2fe2.
+- Windows checks run 46253240358 и basic checks run 46253240325 запущены на HEAD 8734924a5da1941da4b4f912f4cc6143046f2fe2; на момент записи оба ещё выполняются. Тесты не считать пройденными до завершения и изучения результатов.
+- Важно: provider пока изолированный класс, он НЕ подключён к IvanBridge, не запускается в desktop app и не управляется закрытием окна. Runtime/model не добавлены в пакет и не загружались на пользовательский ASUS. UI и requirements не менялись.
+- Открытые проверки/ограничения: CI tests; readiness timeout и forced-kill ветки требуют дополнительных тестов; проверка process-tree cleanup на Windows; физический запуск с реальным llama-server и GGUF; корректное закрытие provider из desktop host; расширенная оценка русских диалогов.
+- Следующий шаг: получить завершение двух CI runs. Если они успешны — добавить lifecycle/timeout tests и затем безопасно подключить provider к desktop host только при наличии поставляемых runtime/model paths; при этом сохранить существующий интерфейс и не допускать cloud fallback.
+
+
+## Контрольная точка 0050 — реальный provider integration gate добавлен (2026-11-29)
+
+- В существующий .github/workflows/local-model-smoke-test.yml добавлен end-to-end шаг Exercise LocalLlamaServerProvider end to end. Он использует собранный в том же workflow llama-server v1.1.0 и скачанный GGUF Qwen3-1.7B с проверенным SHA-256; запускает реальный provider, отправляет chat request, проверяет ответ с 42, состояние running и закрытие процесса.
+- Добавлен tools/local_provider_smoke.py — узкий интеграционный runner для CI. Он не загружает модель сам и не меняет пользовательский ПК.
+- В tests/test_providers.py дополнительно добавлены проверки startup timeout, завершения процесса до readiness и kill fallback после тайм-аута graceful shutdown.
+- Commits: integration script 8a6250c48273c28d695802a07d5a8d16c65cd5e2; workflow  f2eb99fa0aa48966e3173433c11348d7caea79cb; lifecycle tests 154424938c53c42d9f77812b8e83bfbeeab9e1cc.
+- Basic checks run 46253474172 на commit 154424938c53c42d9f77812b8e83bfbeeab9e1cc завершился success. Windows checks run 46253474139 на том же commit ожидает runner; Windows-результат дополнительных lifecycle tests пока не подтверждён.
+- Local model smoke run 46253417091 на commit f2eb99fa0aa48966e3173433c11348d7caea79cb выполняется; на последней проверке job был на сборке llama.cpp CPU CLI/server. Реальный end-to-end provider step ещё не запускался. Не считать его успешным заранее.
+- Предыдущие Windows checks run 46253240358 на commit 8734924a5da1941da4b4f912f4cc6143046f2fe2 завершились success, включая provider unit tests, Python compile, DXGI probe и desktop host import.
+- Provider всё ещё не подключён к IvanBridge/UI; runtime/model не входят в app package и не устанавливались на пользовательский ASUS. Закрытие provider пока не привязано к событию закрытия окна.
+- Следующий шаг: дождаться Windows lifecycle CI и local model smoke run. При успехе изучить лог интеграционного шага, затем подключить provider к desktop host с управляемым startup/close lifecycle, без cloud fallback; отдельно проверить отсутствие оставшегося процесса после закрытия окна.
+
+
+## 8. Текущая контрольная точка 0051 — provider smoke подтверждён; следующий этап интеграции (2026-11-29)
+
+### Подтверждённые результаты
+- Повторно проверены актуальные main, PROJECT_NOTEBOOK и WORK_LOG перед продолжением. HEAD main: `572cb39e50f3ba8cf9dc4b7e1e567e91b86314bc`.
+- Local model smoke run `46253417091` на workflow commit `f2eb99fa0aa48966e3173433c11348d7caea79cb`: completed / success; job `141316569519`; artifact `15307800946`.
+- По job steps успешно завершились сборка llama.cpp CLI/server v1.1.0, загрузка и проверка модели, GGUF metadata validation, сравнение модели, loopback HTTP/API-key/shutdown test, реальный `LocalLlamaServerProvider` end-to-end test и upload artifact.
+- Qwen3-1.7B Q4_K_M: 5/5 коротких детерминированных русских smoke checks. Из лога: prompt 38.6 tokens/s, generation 16.4 tokens/s, peak working set 1,933,209,600 bytes (~1,843.7 MiB) на GitHub-hosted Windows CPU runner. Эти показатели нельзя переносить на ASUS X751SA и не считать полной оценкой качества русского диалога.
+- Baseline Qwen3-0.6B: 4/5; результат сохранён отдельно. Workflow выполнялся CPU-only; предупреждение об отсутствии GPU ожидаемо для CPU runner.
+- Server proof: listener только на `127.0.0.1`; запрос без API key отклонён HTTP 401/403; аутентифицированный chat вернул `42`; сервер завершил процесс.
+- Provider proof: `LocalLlamaServerProvider` стартовал llama-server, выполнил аутентифицированный локальный запрос, статус сообщил running, `close()` завершил сервер. Все три утверждения явно присутствуют в успешном job log.
+- Basic checks run `46253626279` и Windows checks run `46253626254` на commit `572cb39e50f3ba8cf9dc4b7e1e567e91b86314bc`: completed / success. Windows run тем самым подтверждает выполнение тестового набора, включая lifecycle tests, на актуальном HEAD.
+- Windows checks run `46253474139` на commit `1544249` завершился cancelled, а не success; его не засчитывать. Более поздний Windows checks run на `572cb39` — success. Basic checks run `46253474172` на `1544249` — success.
+- Smoke artifact: https://github.com/serjgoo852/ivan-ai/actions/runs/46253417091/artifacts/15307800946
+
+### Ограничения и открытые пункты
+- Smoke gate подтверждает технический локальный round-trip и lifecycle provider в CI, но не полноценное качество модели, работу на физическом ASUS X751SA, производительность на нём или готовность к выпуску.
+- `LocalLlamaServerProvider` пока изолирован: не подключён к `IvanBridge`, UI и событию закрытия desktop-окна. Runtime/model не включены в installer и не устанавливались на пользовательский ПК.
+- Не доказана очистка всего process tree в реальном desktop lifecycle; текущий CI provider test подтверждает завершение процесса, которым управляет provider.
+- Полноценная русская диалоговая оценка, package/runtime delivery, Windows GUI close test и физический тест ноутбука остаются невыполненными.
+- Предыдущая запись checkpoint 0050 отражала состояние до завершения run 46253417091. Её отметки pending superseded результатами этой контрольной точки; история не удаляется. Run 46253474139 позднее оказался cancelled, это не failure и не success.
+
+### Следующий шаг — интеграция в desktop host, без UI-переделки
+1. Повторно изучить текущие `app/ivan_ai/main.py`, `app/ivan_ai/providers.py`, provider tests и существующий desktop host/window-close lifecycle.
+2. Определить минимальный безопасный способ выбора provider и конфигурации managed runtime/model paths. Не включать cloud fallback и не менять текущий provider default без отдельного обоснования.
+3. Подключить создание/закрытие локального provider к lifecycle desktop host так, чтобы процесс закрывался при нормальном закрытии окна и при ошибке старта/инициализации.
+4. Добавить unit/integration tests на host lifecycle и отсутствие оставшегося процесса; прогнать Basic и Windows CI.
+5. Только после CI перейти к отдельной GUI проверке; не устанавливать runtime/model и не запускать тесты на ASUS X751SA без отдельного согласования.
+
+Пользовательский компьютер, production app и installer в этой сессии не менялись.
+
+## 9. Текущая контрольная точка 0052 — подключение local provider к desktop host (2026-11-29)
+
+### Что изменено
+- В `app/ivan_ai/main.py` добавлен выбор provider:
+  - если заданы все `IVAN_AI_LOCAL_RUNTIME`, `IVAN_AI_LOCAL_MODEL`, `IVAN_AI_LOCAL_MODEL_SHA256`, создаётся `LocalLlamaServerProvider`;
+  - необязательный `IVAN_AI_LOCAL_CONTEXT_SIZE`, по умолчанию 2048;
+  - относительные пути разрешаются от `APP_ROOT`, абсолютные пути допустимы только внутри managed application directory (проверка остаётся в provider);
+  - если локальная конфигурация частичная (включая один только context size), запуск прекращается с понятной ошибкой; автоматического cloud/remote fallback нет;
+  - если локальная конфигурация не задана вообще, сохраняется прежний `OpenAICompatibleChatProvider`.
+- `IvanBridge.close()` добавлен как идемпотентный метод; `main()` регистрирует его на `window.events.closing` и повторно вызывает в `finally` после выхода из GUI loop или ошибки старта. Provider не запускается до первого сообщения пользователя (lazy start).
+- В `LocalLlamaServerProvider.close()` исправлено управление ошибкой shutdown: ссылка на дочерний процесс не теряется, если завершение не подтверждено; последующий вызов может повторить попытку остановки.
+- `pywebview` импортируется лениво только при запуске desktop app. Это сохраняет возможность запускать базовый test suite в среде, где GUI dependency не установлена; в приложении импорт остаётся обязательным.
+- Добавлен `tests/test_main.py`: проверка выбора local/default provider, запрета неполной конфигурации и внешних путей, idempotent close, закрытия при событии окна и при ошибке старта GUI. В `tests/test_providers.py` добавлена проверка сохранения process handle после неудачной остановки и повторного закрытия.
+- Изменены только `app/ivan_ai/main.py`, `app/ivan_ai/providers.py`, `tests/test_main.py`, `tests/test_providers.py`; UI и требования продукта не менялись.
+
+### Коммиты
+- Desktop host integration: `b03ed1ef177fca5851010426a804afc0fa0bd2de`.
+- Retry-safe provider shutdown: `c51705bad1b047261a09fa464baa56ff70e84fae`.
+- Новые host tests: `0730f7fc47cb3bca22b2159b328f69e18d46c619`.
+- Последующие исправления тестируемости/lazy import/event mocks/static contract и полной проверки локальной конфигурации: `5ca0f14c66be14535e6db7fe9e030ecc8628ed5a`, `452d6c84c7fbf5937255d2415dd20530313dcf9c`, `7f91b3678d1815290f46aee8a7e5c082c9d2b81f`, `9d44e94daba881bbba853324f9efa39ce3407767`, `02173991f60408d1f5b06331287504068d630aff`, `a9ae1a33ccfe4ba334944be56eefc452f78b92a5`, `b527018662d938cda7b68adba8e7fa7b64e9880b`.
+- Текущий HEAD main: `b527018662d938cda7b68adba8e7fa7b64e9880b`.
+
+### Подтверждённые проверки
+- Basic checks run `46255369615` на HEAD `b527018`: completed/success; Python syntax, JavaScript syntax и **63 unit/contract tests** прошли.
+- Windows checks run `46255369571` на HEAD `b527018`: completed/success; зависимости, Python/JS syntax, весь test suite, DXGI GPU probe compile/run/output validation и desktop host import прошли.
+- Windows package run `46255366743` на commit `a9ae1a3`: completed/success; PyInstaller application folder, DXGI tool bundling/compile и packaged file verification прошли. Artifact ID `15307244733` (IvanAI-Windows-folder). Этот артефакт подтверждает сборку application folder, но не содержит поставляемую LLM/runtime, если это отдельно не перечислено в package workflow.
+- Ранее завершённые промежуточные ошибки не скрыты:
+  - run `46255214878`: 3 ошибки в тестах shutdown — mocks не отражали завершение процесса после wait; тестовые process mocks исправлены, добавлен retry test.
+  - run `46255244858`: Basic suite не мог импортировать новый `test_main`, потому что pywebview не устанавливался в Basic runner; импорт pywebview перенесён внутрь desktop entrypoint.
+  - run `46255295897`: один mock window не предоставлял event с `+=`, и существующий frontend contract ожидал литеральный `webview.create_window`; исправлены fake event и entrypoint, сохранив lazy import.
+  - Эти промежуточные runs — failure; последующие Basic/Windows runs на HEAD `b527018` прошли. Не считать промежуточные ошибки успешными и не стирать их из истории.
+
+### Что ещё не доказано
+- Реальное упакованное GUI приложение ещё не запускалось с выбранным local provider; тесты host lifecycle используют fake pywebview window/provider, а отдельный provider smoke на CI ранее проверил настоящий llama-server процесс вне GUI.
+- Не проверено, что закрытие реального pywebview окна в packaged app гарантированно завершает именно дочерний локальный сервер. Не создана MP4 запись нового GUI close test.
+- Runtime и Qwen3 model не включены в продуктовый пакет, не устанавливались на пользовательский ПК; физический ASUS X751SA не тестировался.
+- Qwen3-1.7B остаётся кандидатом; 5/5 smoke checks не являются полной оценкой качества русского диалога.
+
+### Следующий шаг
+- Использовать существующий `.github/workflows/windows-gui-recording.yml`, не создавать дублирующий workflow.
+- Подготовить изолированный test-only local server executable и маленький временный model placeholder в CI, чтобы запустить упакованное приложение с явно выбранным LocalLlamaServerProvider без скачивания 1.3 GB модели.
+- Записать MP4 GUI с реальным окном Ivan AI, отправкой тестового сообщения, ответом локального test server и закрытием окна; проверить по PID, что child process завершился. Test-only runtime не должен попасть в production package.
+- После успешного GUI test зафиксировать MP4/artifact и перейти к отдельному этапу поставки настоящего llama.cpp runtime и Qwen3 model. Не устанавливать и не запускать их на пользовательском ASUS без отдельного согласования.
+
+Пользовательский компьютер, production installer и UI в checkpoint 0052 не менялись.
+
+## 10. Текущая контрольная точка 0053 — packaged GUI local chat и lifecycle подтверждены (2026-11-29)
+
+### Что изменено
+- Исправлена PyInstaller entrypoint: добавлены `run_ivan_ai.py` и `app/__init__.py`. Сборка больше не запускает `app/ivan_ai/main.py` как standalone script, что ранее вызывало `attempted relative import with no known parent package`.
+- Обновлены `.github/workflows/windows-package.yml` и `.github/workflows/windows-gui-recording.yml`; Basic/Windows CI дополнительно компилируют `run_ivan_ai.py`.
+- В `ui/app.js` добавлено ожидание `pywebviewready`; send button отключён до готовности Python API. Это исправляет ранний вызов API до его инъекции в WebView.
+- В `app/ivan_ai/main.py` добавлена opt-in диагностика через `IVAN_AI_DIAGNOSTICS_FILE`. Записываются lifecycle события, но не содержимое пользовательских сообщений/ответов.
+- Добавлен `tools/ci_local_provider_smoke.py` и CI-only fake local server/model fixture. В GUI workflow fake server и placeholder включаются только в тестовую сборку; production package их не содержит.
+
+### Подтверждённые проверки
+- HEAD main: `98f534340ac6e405dd3c1d0ee498b020d8eadd6e`.
+- Basic checks `46259303215`: success, 63 tests.
+- Windows checks `46259303222`: success, 63 tests; DXGI probe build/run/output и desktop host import success.
+- Windows package `46258880498`: success; artifact `15309352545` (Windows application folder, около 14.6 MB). Это не финальный installer.
+- Windows GUI recording `46259303211`: success; artifact `15309596851`.
+- Отдельный `LocalLlamaServerProvider` smoke прошёл: authenticated chat, проверка полученного запроса и подтверждённое завершение child process при `close()`.
+- Реальный packaged GUI test: приложение PID `4676`; fake local server PID `4336`; GUI отправил `GUI test 123`, получил ответ и показал его в окне; Alt+F4 закрыл приложение с exit code 0; child PID `4336` завершился.
+- Diagnostics подтверждают `UI_FILE exists=True`, `app_status` invoked/completed, `IvanBridge.chat` вызван с `LocalLlamaServerProvider` и завершился успешно, `IvanBridge.close` invoked/completed, event loop returned.
+- MP4: 18 sec, H.264, 1024×768, 15 fps, 827,880 bytes. Видео проверено; ответ виден на кадре 16. Artifact содержит также screenshot до отправки и текстовые diagnostics.
+
+### Ошибки, исправленные на этом этапе
+- Runner shutdown в ранних GUI runs — переход на windows-2022 и heartbeat output.
+- Console-mode сборка мешала определению GUI окна по PID — финальный GUI build использует windowed mode.
+- Неверный PyInstaller entrypoint — исправлен package-aware root entrypoint.
+- Ранний вызов pywebview API — исправлен через `pywebviewready`.
+- Ошибка GUI test automation: клик ниже textarea и Enter в textarea не отправлял форму; финальный test нажимает кнопку отправки. Run `46259303211` прошёл.
+- Исторические failed runs не удалять и не засчитывать; итоговые success runs перечислены выше.
+
+### Что ещё не сделано
+- В packaged GUI использовался CI fake server и placeholder model. Настоящий llama.cpp/Qwen3 runtime/model ещё не включены в production package.
+- Qwen3-1.7B Q4_K_M не прошла полную качественную оценку; остаётся кандидатом.
+- Финальный `IvanAI_Setup.exe` не создан.
+- Нет теста на физическом ASUS X751SA; пользовательский компьютер не менялся.
+
+### Следующий шаг
+1. Спроектировать поставку настоящего llama.cpp v1.1.0 и Qwen3-1.7B Q4_K_M с SHA-256 verification, проверкой места на диске и явным согласием на загрузку/установку.
+2. Повторить packaged GUI chat/close test с настоящим llama-server и GGUF, а не CI fake server.
+3. Провести расширенную оценку русских диалогов и отдельно оценить resource limits; показатели GitHub runner не переносить на ASUS X751SA.
+4. После этих проверок переходить к финальному installer. Не устанавливать runtime/model на пользовательский ПК и не запускать физический тест ASUS без отдельного согласования.
+
+Пользовательский компьютер, ASUS X751SA и production installer в checkpoint 0053 не менялись.
+
+
+## 2026-11-29 — контрольная точка 0054: подготовлен packaged GUI-тест с настоящей Qwen3 и обязательной MP4-записью
+
+### Восстановление и проверка предыдущего результата
+- Перед продолжением прочитаны оба существующих журнала и текущие workflow/provider/desktop host. HEAD до этой работы: 5963783483a76800bf446085b44a106c9057dcc9, checkpoint 0053.
+- Повторный запуск fake GUI smoke не выполнялся: он уже прошёл на run 46259303211.
+- Из GitHub Actions artifact 15309596851 скачан и распакован прежний MP4. Файл проверен через ffprobe: H.264, 1024×768, 18 секунд. Последний кадр просмотрен: в окне виден ответ «Локальный тестовый сервер Ивана ответил». Это запись интерфейса и fake server, не настоящей Qwen3. Видео приложено пользователю в текущем чате как ivan-ai-windows-gui.mp4.
+
+### Новая работа
+- Добавлен tools/real_model_gui_recording.ps1 (commit d0fa84ad84e3908e12a7780be5a977994c3f0ac4). Скрипт предназначен для CI: проверяет SHA-256 настоящего GGUF, собирает packaged Ivan AI, помещает llama-server и его DLL, а также Qwen3-1.7B Q4_K_M в managed _internal/local-model, задаёт явную локальную конфигурацию без cloud fallback, запускает desktop GUI, вводит русское сообщение, ждёт успешного возврата LocalLlamaServerProvider, проверяет child process, закрывает окно и проверяет завершение сервера. Создаёт MP4 и скриншоты до/после чата, проверяет видео ffprobe.
+- Расширен существующий .github/workflows/local-model-smoke-test.yml (commit eb9388c205d218782aa224284073bb1c08909982): runner закреплён на windows-2022, timeout увеличен до 55 минут, добавлен trigger по helper script, FFmpeg и шаг packaged GUI с настоящим runtime/model, artifact IvanAI-Real-Qwen3-GUI-<run_id> сохраняет видео и диагностику 7 дней. Новый workflow не создавался.
+- Модель используется только на GitHub-hosted CI. Runtime/model не добавляются в production Windows package и не устанавливаются на компьютер пользователя.
+
+### Статус проверок на момент записи
+- Новые изменения пока не имеют подтверждённого результата CI. Создание script и workflow — факт; успешное выполнение real-model GUI, получение русского ответа, MP4 и закрытие child process ещё НЕ подтверждены. Не считать checkpoint завершённым до анализа run и артефакта.
+- Существующие Basic/Windows checks на HEAD 0053 были success; после нового workflow commit требуется проверить новые запуски.
+
+### Ошибки/ограничения, которые нужно проверить в первом запуске
+- PowerShell GUI automation и clipboard Unicode в Windows runner.
+- Наличие всех DLL, необходимых llama-server.exe, после копирования в managed directory.
+- PyInstaller onedir path: sys._MEIPASS должен совпасть с dist/IvanAI/_internal, чтобы runtime/model paths оставались внутри managed root.
+- Реальный запуск Qwen3 может занять время; provider startup timeout остаётся 180 секунд, ожидание GUI chat — 4 минуты.
+- MP4 фиксированной длительности до 240 секунд; проверить, что в кадрах действительно виден ответ модели, а не только факт успешного Python call.
+- В случае любой ошибки сохранить diagnostics и MP4, исправить helper/workflow, повторить только необходимые проверки и записать неудачный run.
+
+### Следующий шаг
+1. Получить run, автоматически созданный после workflow commit eb9388c, и проверить Basic/Windows/local-model workflow statuses.
+2. Если local-model job прошёл, скачать artifact, проверить MP4/скриншот после чата и подтвердить, что на экране реальный ответ Qwen3; проверить run-details, diagnostics и завершение PID llama-server.
+3. Если упал — изучить точный step/log, исправить helper и обновить оба журнала, не заявляя успех.
+4. Только после реального GUI proof переходить к расширенной оценке русского диалога и управляемой поставке runtime/model. Не трогать пользовательский ПК и ASUS X751SA.
+
+
+
+### Обновление CI после записи checkpoint 0054 (2026-11-29)
+- Basic checks run 46262675596 на workflow commit eb9388c: success.
+- Basic checks run 46262790099 на docs checkpoint b05b396: success.
+- Basic checks run 46262894276 и Windows checks run 46262894291 на текущем docs HEAD ea4b5145: оба success.
+- Windows checks run 46262790078 на b05b396: success. Более ранние дублирующие Windows runs 46262675581 и 46262760606 отменены concurrency после следующих push; это cancelled, не failures.
+- Production Windows folder package run 46262641040 на d0fa84ad: success; это обычная сборка приложения, не пакет с GGUF/runtime.
+- Local model smoke run 46262675658 на eb9388c всё ещё in_progress на этапе Build llama.cpp CPU CLI and server. Этапы скачивания модели, packaged GUI, MP4 и проверки реального child shutdown пока не запускались/не подтверждены. Не делать вывод об успехе до завершения.
+
+
+## 2026-11-29 — контрольная точка 0055: первый успешный packaged GUI с настоящей Qwen3
+
+### Реальный запуск модели и интерфейса
+- Local model smoke workflow run: 46262675658, commit eb9388c205d218782aa224284073bb1c08909982; conclusion SUCCESS. Все 14 основных шагов завершились success: сборка llama.cpp v1.1.0, загрузка/проверка SHA-256 GGUF, метаданные Qwen3, CPU/offline inference, loopback HTTP/API key, LocalLlamaServerProvider E2E, packaged GUI с настоящей моделью, MP4 evidence и upload artifacts.
+- Candidate Qwen3-1.7B Q4_K_M: SHA-256 d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5; GGUF architecture qwen3, 28 blocks, context metadata 40960; runtime launch in this test used context 2048 and CPU-only (--n-gpu-layers 0).
+- Deterministic Russian checks: candidate passed 5/5 (arithmetic, French capital, word count, cardinal direction, English-to-Russian translation). 0.6B baseline passed 4/5 (direction response missed expected exact format). Candidate mean recorded generation speed approx. 8.1–8.3 tokens/s, total five-task elapsed 23.46 s, peak working set 1,931,444,224 bytes (~1.93 GB). 0.6B baseline peak ~0.82 GB and ~22–23 tokens/s. These are GitHub-hosted Windows CPU runner metrics only, not a projection for ASUS X751SA.
+- llama-server bound to 127.0.0.1 only; request without key rejected HTTP 401/403; authenticated request returned non-empty answer; provider E2E completed and closed. Runtime logs show unauthorized request rejected and authenticated local answer; provider close() completed.
+- Packaged GUI helper launched IvanAI.exe with actual llama.cpp v1.1.0 and Qwen3-1.7B Q4_K_M inside test-only dist/IvanAI/_internal/local-model. Russian UI prompt «Ответь только числом: сколько будет 17 + 25?» returned visible answer «42». After Alt+F4, packaged app exited code 0 and llama-server child PID 6012 was confirmed exited. Diagnostics show app_status, chat completed successfully, bridge close completed, pywebview event loop returned.
+- Evidence artifact IvanAI-Real-Qwen3-GUI-46262675658, artifact ID 15310519190, original MP4 H.264 1024×768, 12 fps, 240 seconds (recorder initially used fixed duration); after frame inspection, shared with user a 26-second trimmed MP4 containing launch/chat/answer/close. Screenshot ivan-after-real-chat.png visibly shows the actual Russian prompt and response 42. The companion smoke report artifact ID 15310199762 contains per-model stdout/stderr, GGUF metadata and memory/time metrics. GUI artifact expires 2026-12-06; smoke report artifact expires 2027-02-27.
+- Important qualification: successful real-model GUI test was run on GitHub-hosted Windows CI. No local installation or testing on user's PC/ASUS X751SA; Qwen3 remains a candidate pending broader Russian dialogue and hardware resource evaluation.
+
+### Video capture improvement after reviewing first recording
+- First full MP4 was valid but lasted the full 240-second safety cap even though the desktop app had already closed around the first 25 seconds; remaining footage showed the hosted runner desktop/log window. User received a trimmed 26-second copy showing the actual app session.
+- Updated tools/real_model_gui_recording.ps1 in commit 01b88deb2493dbf702e6ae13e8ce5a8a2707e8c8 to launch FFmpeg with redirected stdin and send graceful q when the app closes (with cleanup fallback). This should make future recordings end with the actual test rather than a long idle desktop. Verification is pending in local model run 46264401252.
+- On commit 01b88deb: Basic Checks run 46264401250 completed SUCCESS; Windows checks run 46264401232, Windows package run 46264401291 and local model run 46264401252 were queued/in progress at the time of this note. Do not mark the improved recorder verified until its run and artifact are checked.
+
+### Next work
+1. Confirm run 46264401252 succeeds and inspect its new MP4 duration/content; ensure graceful FFmpeg stop produced a valid short recording.
+2. Extend the real LocalLlamaServerProvider smoke with a short two-turn Russian conversation/context-retention check (e.g. remember a simple code word, then recall it), then rerun the real-model workflow and save video/evidence where GUI behavior changes.
+3. Expand deterministic Russian evaluation beyond the current five short tasks; retain CPU/offline firewall gate and report time/peak working set. Avoid claiming full language quality from the small suite.
+4. Only after broader tests, design a user-controlled model/runtime download and resource preflight. Do not install on user's PC or test ASUS X751SA without explicit separate agreement; no cloud fallback.
+
+
+
+## 2026-11-29 — контрольная точка 0056: подготовлен следующий этап проверки диалога
+
+- В tools/local_provider_smoke.py (commit c8dbaa638bb2ba031ed2c3319c567bb5ee07fc14) добавлена проверка многошагового русского диалога: модель получает условное слово БЕРЁЗА, подтверждает его, затем должна воспроизвести его из переданной истории сообщений. Скрипт сохраняет transcript JSON без секретов. Это пока подготовленный тест, НЕ подтверждённый реальным запуском модели.
+- На commit c8dbaa63 Basic Checks run 46264829959, Windows Checks run 46264829924 и Windows Package run 46264829901 завершились SUCCESS.
+- Обновление graceful FFmpeg stop в tools/real_model_gui_recording.ps1 (commit 01b88deb2493dbf702e6ae13e8ce5a8a2707e8c8) ещё ожидает полного real-model run 46264401252. На момент этой записи job остаётся на шаге Build llama.cpp CPU CLI and server; новые видео и multi-turn проверки ещё не запускались.
+- Изменённый multi-turn smoke script пока не добавлен в paths trigger и JSON transcript пока не включён в artifact list существующего workflow. Не считать его выполненным; после завершения run 46264401252 добавить trigger и artifact path, затем запустить real-model workflow.
+- Следующий шаг: дождаться результата run 46264401252, проверить короткую MP4 запись; затем включить multi-turn script в существующий local-model workflow, сохранить transcript в artifact, повторить реальный Qwen3 provider smoke и оценить ответы. Не создавать workflow-дубликаты.
+- Никаких изменений на пользовательском компьютере и ASUS X751SA не выполнялось. Qwen3-1.7B остаётся кандидатом; облачный fallback запрещён.
+
+
+
+## Контрольная точка 0057 — автоматизирована проверка многошагового диалога
+
+- Состояние run 46264401252 / job 141351008683 на момент перепроверки: API всё ещё возвращает in_progress на сборке llama.cpp, последующие шаги pending; скачивание логов завершилось 404 BlobNotFound. Не считать старый run завершённым или успешным; улучшенная MP4-запись остаётся непроверенной.
+- В существующий .github/workflows/local-model-smoke-test.yml включён tools/local_provider_smoke.py в push.paths и provider-conversation-smoke.json в артефакт smoke report. Commit: c0638c94fbf7b48f4b5cf64b77d023cdda81227f.
+- Скрипт tools/local_provider_smoke.py уже проверяет arithmetic, acknowledgement и recall слова БЕРЁЗА на двух последовательных запросах, передавая assistant acknowledgement в messages; JSON transcript формируется после успешной проверки. Изменение workflow обеспечивает запуск этого сценария при изменении скрипта. Реальное прохождение ещё не подтверждено.
+- Запись о checkpoint 0057 также внесена в docs/WORK_LOG.md (commit a5c9ca6d525219fd27e05b4d27fb57255433ff07).
+- Следующее действие: отследить новый workflow run, вызванный изменением workflow; проверить multi-turn transcript, реальную GUI-видеозапись и завершение дочернего llama-server; затем расширить русскую оценку модели.
+- Никаких действий на компьютере пользователя; Qwen3 остаётся кандидатом, cloud fallback запрещён.
+
+
+## 2026-11-29 — контрольная точка 0058: новый real-model прогон запущен
+
+- После изменения workflow commit c0638c94fbf7b48f4b5cf64b77d023cdda81227f старый run 46264401252 автоматически завершён со статусом cancelled на шаге сборки llama.cpp. Это ожидаемое действие concurrency cancel-in-progress; проверка graceful FFmpeg stop в старом запуске не состоялась.
+- Новый real-model workflow run 46265345551 (commit c0638c94fbf7b48f4b5cf64b77d023cdda81227f) запущен. Последний статус: in_progress, шаг Build llama.cpp CPU CLI and server; последующие шаги ещё pending. Не объявлять новый тест успешным до окончания.
+- На последнем docs commit 7c1de574d358ec72ba3e2dc1c082dea1b6708051: Basic Checks run 46265390377 SUCCESS; Windows Checks run 46265390430 SUCCESS.
+- Новая проверка включает multi-turn сценарий БЕРЁЗА и сохранение provider-conversation-smoke.json в артефакт. Transcript, реальное поведение MP4 recorder и выход дочернего llama-server пока не подтверждены.
+- Следующий шаг: следить за run 46265345551; после завершения получить оба артефакта, проверить JSON, MP4 длительность/кадры, exit code приложения и завершение child process. Изменения только в GitHub; компьютер пользователя не затрагивался.
+
+
+## Контрольная точка 0059 — Windows stdout encoding fix
+
+- Run 46265345551 (commit c0638c94) завершился failure на `Exercise LocalLlamaServerProvider end to end`; точный traceback: `UnicodeEncodeError` при печати русского текста в stdout cp1252. Это сбой кодировки диагностического вывода, а не ошибка сборки/загрузки модели или самого локального HTTP backend.
+- До traceback подтверждено: llama.cpp v1.1.0 собран; candidate GGUF checksum/metadata прошли; Qwen3-1.7B дала 5/5 на текущем коротком наборе; server health/loopback 127.0.0.1/API key/authenticated response «42»/shutdown прошли. Provider начал работу, выполнил authenticated local chat и вернул арифметический ответ; exception случился на print до multi-turn теста.
+- Commit `9d66cdc301bfdeefa1337349dbbb87e3ace204ea` меняет `tools/local_provider_smoke.py`: stdout/stderr reconfigure UTF-8 (errors='replace') перед выводом русских результатов. Реальный повторный запуск обязателен.
+- Артефакт smoke report ID 15312571058 сохранён. GUI artifact не создан: каталог `real-model-gui-evidence/` отсутствовал, поскольку provider step остановил workflow до packaged GUI. Видео из этого run нет; graceful FFmpeg stop остаётся непроверенным.
+- Следующая контрольная точка должна подтвердить: (1) provider полностью проходит; (2) Qwen3 отвечает ПРИНЯТО и вспоминает БЕРЁЗА из переданной истории; (3) JSON transcript действительно загружен; (4) packaged GUI запускается с реальной Qwen3, видео существует и проверено по длительности/кадрам; (5) приложение и child llama-server завершаются штатно. После этого зафиксировать Basic/Windows CI статусы.
+- Никаких изменений на ПК пользователя/ASUS X751SA; локальная установка запрещена без отдельного согласия; cloud fallback не использовать.
+
+
+### Дополнение к checkpoint 0059 — CI status
+- Новый real-model run 46266272560 на commit 9d66cdc301bfdeefa1337349dbbb87e3ace204ea пока выполняет Build llama.cpp (step 4); проверка UTF-8 исправления, multi-turn и GUI/video ещё pending. Не объявлять исправление подтверждённым до полного шага provider smoke.
+- Basic Checks run 46266272608 на commit 9d66cdc — SUCCESS. На docs HEAD a0e53c8 Basic Checks run 46266325169 queued, Windows Checks run 46266325258 pending.
+- Smoke artifact старого run 46265345551 проверен: JSON transcript отсутствует, provider тест остановился до БЕРЁЗА; GUI evidence artifact отсутствует. Только smoke report сохранён.
+
+
+## Контрольная точка 0060 — реальный локальный Qwen3 прошёл provider и packaged GUI
+
+- Workflow run 46266272560 (commit 9d66cdc301bfdeefa1337349dbbb87e3ace204ea) завершён SUCCESS. UTF-8 stdout/stderr fix проверен на Windows: русские ответы выводятся без UnicodeEncodeError.
+- Qwen3-1.7B Q4_K_M прошла 5/5 коротких русских deterministic checks. CPU-only показатели на GitHub runner: ~11.8–12 tok/s, 22.78 s суммарно на пять заданий, peak working set ~1.93 GB. Не использовать эти цифры как оценку ASUS X751SA; локальный ноутбук не тестировался.
+- Проверен настоящий multi-turn context: «ПРИНЯТО» → передача полного message history → recall «БЕРЁЗА». JSON transcript включён в artifact 15311584978.
+- Локальный сервер: loopback-only 127.0.0.1, no-key request rejected, authorized chat returned «42», server process завершён. Никакого cloud fallback.
+- Packaged Windows GUI реально запущен с Qwen3-1.7B; UI показал результат «17 + 25 = 42». app exit code 0; IvanBridge.close completed; child llama-server PID 6944 exited. GUI/video artifact 15311694727; исходное MP4 27.33 s, H.264 1024×768. Короткий clip на 12 s подготовлен из участка с готовым окном и ответом.
+- Video recorder ещё требует улучшения: исходная запись начинается до открытия GUI (видна консоль runner) и заканчивается уже после закрытия окна (виден desktop runner). Содержимое теста доказано, но следующий capture следует запускать только после готовности окна и остановить сразу после ответа, чтобы не записывать лишние кадры.
+- В tests/test_providers.py обнаружен пропущенный unittest: test_failed_shutdown_keeps_process_handle_for_retry был расположен ниже module main guard. Перемещён внутрь LocalLlamaServerProviderTests в commit e6cc2ad2383587afcb3205017a06a097f088c306. Windows log подтвердил test_failed_shutdown_keeps_process_handle_for_retry ... ok; всего 64 tests.
+- На commit e6cc2ad Basic Checks 46267817689 и Windows Checks 46267817692 оба SUCCESS.
+- docs/WORK_LOG.md содержит соответствующую контрольную точку 0060 (commit 946906276ae638593aa450690c2d1eeeabb26da9).
+- Следующий этап: усовершенствовать recorder lifecycle без изменения provider/model behavior; только затем повторить GUI run, если требуется лучшее видео. Сохранить строгие запреты: не трогать пользовательский компьютер/ASUS X751SA без отдельного согласия, не устанавливать приложения, не использовать облачный fallback.
+
+
+
+
+### Исправление чата — checkpoint 0062 (2026-11-29)
+- [x] Исправлено фактическое горизонтальное размещение user/assistant bubbles: общий контейнер переписки теперь вертикальный flex-column; сообщения не сжимаются в соседние колонки.
+- [x] Добавлен regression test для вертикального потока и сторон выравнивания.
+- [x] Basic Checks run 46273080766 SUCCESS; Windows Checks run 46273080775 SUCCESS; Windows package run 46273067485 SUCCESS.
+- [x] Fake-server GUI lifecycle run 46273067464 SUCCESS (chat bridge, app exit 0, child server exited); его video artifact 15315410842 просмотрен, но видео не подтверждает пост-chat layout из-за чёрных/runner кадров. Не выдавать его за визуальную приёмку.
+- [ ] Real Qwen3 GUI повторная проверка с исправленным CSS: run 46273067606, на момент записи собирает llama.cpp; post-chat screenshot/video ещё не проверены.
+- Изменения кода: CSS commit 003502de322dde1166da261ad02a3dbc8b4a6e56; regression test commit 43727f431663352fb525aafec9464a9cbc148f57; trigger `ui/**` для реального model GUI workflow добавлен commit 550fb09801806990e82343c47dbcdbc009215b69.
+
+### Решение по интерфейсу чата (зафиксировано 2026-11-29)
+- Сообщения пользователя выравниваются справа.
+- Ответы Ивана выравниваются слева и появляются ниже сообщения пользователя, на которое отвечают; переписка идёт последовательно сверху вниз.
+- Не использовать постоянную боковую колонку ответов рядом с вопросами. Длинные ответы занимают доступную ширину центральной области.
+- Это утверждённое UX-требование; текущее поведение CSS/JS должно проверяться отдельно при следующем реальном UI-тесте. Не считать визуальную проверку этого требования завершённой только по коду.
+
+## Контрольная точка 0061 — recorder и локальный Qwen3 GUI повторно проверены
+
+- Commit `aaa53ef6997e2291ddbddbce62e4dba6ec899b7a` изменил `tools/real_model_gui_recording.ps1`: FFmpeg теперь запускается после подтверждения готовности окна pywebview и останавливается после скриншота ответа, до закрытия приложения.
+- На этом commit все три workflow завершились SUCCESS: Basic Checks run 46268214710; Windows Checks run 46268214726; real-model run 46268214830. В real-model job все 17 шагов завершились успешно, включая сборку llama.cpp, загрузку/проверку Qwen3, provider E2E, packaged GUI, запись и публикацию обоих артефактов.
+- Новый GUI artifact ID 15313715936 скачан и проверен. Видео `ivan-ai-real-qwen3-gui.mp4`: H.264, 1024×768, 16.0 s, 121787 bytes. Просмотрены начальный, рабочие и конечный кадры: запись начинается уже в окне «Иван», затем виден реальный запрос «17 + 25 = 42» и ответ «17 + 25 = 42»; на конечном кадре окно ещё открыто. Консоль runner и рабочий стол после закрытия приложения в видео отсутствуют. Панель задач Windows остаётся видимой внизу — это допустимый остаток окружения, но само окно приложения непрерывно показано.
+- Диагностика подтверждает: packaged app PID 7712; локальный Qwen3-1.7B Q4_K_M с проверенным SHA-256; IvanBridge.app_status/chat/close завершились; chat прошёл через LocalLlamaServerProvider; приложение завершилось с exit code 0; дочерний llama-server PID 2772 завершился. Recorder завершился с проверенным MP4.
+- Smoke artifact ID 15313406640 проверен: Qwen3-1.7B прошла 5/5 коротких детерминированных русских проверок; baseline 0.6B отдельно записан как NOT ALL / 5 (не считать кандидатом-победителем). Multi-turn transcript подтверждает «ПРИНЯТО» и последующее воспроизведение «БЕРЁЗА» из переданной истории. Локальный HTTP server: loopback 127.0.0.1, без API key отказ, с ключом ответ, штатное завершение.
+- Видео скопировано в рабочую папку для передачи пользователю: `/mnt/data/ivan-ai-real-qwen3-gui-46268214830.mp4`; SHA-256 `bcc83fecf656c274353c4c7008c0a2d1195f81657bcd24f2537cf20f50304ec1`. Это новое видео от run 46268214830, не прежний 12-секундный clip.
+- Вывод: изменение recorder подтверждено реальным запуском; packaged GUI + local Qwen3 E2E проходит. Это всё ещё проверка на GitHub-hosted Windows runner, а не на ASUS X751SA. Никаких действий на ПК пользователя, установок или cloud fallback не было.
+- Следующий этап: перейти от повторной проверки harness к аудиту пользовательского поведения/готовности локального desktop-приложения и требованиям к целевому ноутбуку; сначала сверить текущие исходники и план, не делать предположений о производительности ASUS X751SA. Оба журнала обновить этой контрольной точкой; не создавать новые журналы.
+
+
+### Дополнение к контрольной точке 0061 — проверки после обновления журналов
+- Обновление `docs/WORK_LOG.md` записано коммитом `f0011cf1b304feae3cdd8afee0ad1c1d05ad0384`; обновление `docs/PROJECT_NOTEBOOK.md` — коммитом `69d664b4a84741ce3a02fc1f145fd5016b36b16b`. Повторно прочитаны оба файла с main: запись 0061 присутствует в обоих.
+- CI на финальном коммите `69d664b4a84741ce3a02fc1f145fd5016b36b`: Basic Checks run 46271502540 SUCCESS; Windows Checks run 46271502539 SUCCESS. Более ранние проверки на промежуточном docs commit `f0011cf` были отменены concurrency после следующего commit; это не ошибки тестов.
+- Основное приложение и пользовательский компьютер не менялись. Следующий этап — аудит текущих пользовательских сценариев и очередности реализации, с сохранением согласованной модели чата: пользователь справа, Иван слева, ответы последовательно ниже вопроса.
+
+## Контрольная точка 0063 — реальная Qwen3 подтвердила исправленную раскладку (2026-11-30)
+
+- [x] Local-model workflow run 46273067606 на commit `003502de322dde1166da261ad02a3dbc8b4a6e56` завершился SUCCESS; все 14 основных шагов прошли.
+- [x] Артефакты проверены: GUI/video artifact 15315107869; smoke report artifact 15315142729.
+- [x] MP4 `ivan-ai-real-qwen3-gui.mp4`: H.264, 1024×768, 18.6667 s, 127479 bytes; просмотрены начало, обработка запроса и кадр после ответа.
+- [x] Post-chat screenshot подтверждает UX: сообщение пользователя справа, ответ Ивана слева ниже него; реальный ответ «17 + 25 = 42» / «Ответ: 42».
+- [x] Diagnostics: packaged app PID 2864, LocalLlamaServerProvider chat успешен, app exit code 0, child llama-server PID 6828 завершился, IvanBridge.close и pywebview event loop завершились штатно.
+- [x] Qwen3-1.7B Q4_K_M — 5/5 коротких детерминированных русских проверок; Qwen3-0.6B baseline — 4/5. Multi-turn transcript подтверждает «ПРИНЯТО» → recall «БЕРЁЗА». Loopback-only 127.0.0.1; неверный API key отклонён; авторизованный запрос и shutdown успешны.
+- [x] На docs HEAD `f8ccd3a41172c6082bb3d4c32fb0656c81d06753`: Basic run 46273590810 SUCCESS; Windows run 46273590826 SUCCESS.
+- [ ] Проверка на физическом ASUS X751SA, production installer и установка runtime/model остаются невыполненными; отдельное согласие пользователя обязательно.
+
+### Следующий шаг
+Аудит текущих пользовательских сценариев и исходников; затем проектирование безопасной product-поставки runtime/model и уточнение целевого оборудования. Не устанавливать ничего на ASUS X751SA без отдельного согласия, не использовать cloud fallback.
+
+
+## 2026-11-30 — контрольная точка 0064: настройки показывают фактическое состояние ИИ
+
+- Исправлен текст раздела «Настройки» в `ui/app.js` (commit `6d77adaae24dc2234cd59b7cc24c72e17f087015`): убраны неверные утверждения, будто локальная модель и подключение ИИ не активированы. Теперь настройки объясняют, что история хранится локально, подключение определяется текущей конфигурацией и отражается в строке состояния; голосовые функции пока не подключены. Статус модели берётся динамически из `status?.mode` / `status?.model`; сохранено предупреждение, что модель не загружается автоматически и режим самопроизвольно не переключается.
+- Добавлен тест `test_settings_show_actual_provider_status` (commit `a37df7518e5cfbb4eaf3812f010946168fed179c`), который проверяет фактические поля статуса и отсутствие прежнего вводящего в заблуждение текста.
+- На commit `a37df751`: Basic Checks run 46276466602 SUCCESS; Windows Checks run 46276466587 SUCCESS.
+- На commit `6d77adaa`: Windows package run 46276457756 SUCCESS; GUI recording run 46276457752 SUCCESS. GUI video artifact ID 15316531656; package artifact доступен в run 46276457756 (его ID в этой записи не фиксируется).
+- GUI artifact скачан и осмотрен: MP4 H.264, 1024×768, 18 s. На кадрах после запуска видно приложение, отправку тестового сообщения и вертикальную раскладку: вопрос справа, ответ слева ниже. Диагностика подтверждает IvanBridge.chat, app exit code 0 и завершение дочернего локального сервера. ВАЖНО: этот GUI workflow использует `ci-fake-server/IvanFakeLocalServer.exe` и `ci-placeholder.gguf`, а не настоящую Qwen3; поэтому это подтверждение GUI/lifecycle, но не реального качества модели. На раннем участке записи есть кадр чёрного окна/runner; финальный диалог отображается корректно.
+- Real-model workflow run 46276457762 на commit `6d77adaa` на момент записи остаётся `in_progress`: job `Windows x64 CPU local inference` остановился на шаге сборки llama.cpp; шаги загрузки Qwen3, inference и real-model GUI ещё pending. Не объявлять этот повторный прогон успешным. Предыдущий подтверждённый real-Qwen3 run 46273067606 на commit `003502de` остаётся последним завершённым доказательством реальной модели и исправленной раскладки.
+- Текущий код и тест перечитаны на commit `a37df751`; проверки подтверждают отсутствие старого ложного статуса. Никаких изменений на ASUS X751SA, локальных установок или cloud fallback не выполнялось.
+
+### Следующий шаг
+Дождаться и проверить run 46276457762. Если он завершится, осмотреть smoke report и видео настоящей Qwen3; затем завершить контрольную точку и выбрать следующий пользовательский сценарий для аудита. Если workflow зависнет или завершится ошибкой, изучить фактическую причину до любых изменений.
+
+
+## Контрольная точка 0065 — документация приведена в соответствие с реализацией (2026-11-30)
+
+- В ходе аудита обнаружены устаревшие описания, утверждавшие, что локальный provider/runtime ещё не подключён. Это уже не соответствовало состоянию кода после интеграции `LocalLlamaServerProvider` и успешного real-Qwen3 CI run 46273067606.
+- Обновлены README (commit `8f1fe087d473c6f41234191d37d3f24dda92b6ba`), ARCHITECTURE (commit `e03c967b0c026a205532a9874b0285f6fef17a21`) и PROJECT_SPEC (commit `6c54792f7050cd8394651540d206a6e5e1005a1d`). Зафиксировано точное состояние: provider интегрирован в desktop host и проверен на GitHub-hosted Windows runner с Qwen3-1.7B; runtime/model не входят в пользовательский пакет, Qwen3 — кандидат, installer и физическая проверка ASUS не выполнены. Требования local-first и запрет скрытого cloud fallback сохранены.
+- Сами требования к будущей автономности не ослаблялись; исправлялся только статус уже реализованного кода.
+- На момент записи real-model workflow run 46276457762 (commit `6d77adaa`) продвинулся: сборка llama.cpp, загрузка/проверка двух GGUF и проверка метаданных прошли SUCCESS; идёт этап сравнения inference quality/resource use. HTTP/API-key, provider E2E и packaged GUI с настоящей Qwen3 ещё pending. Не считать run завершённым.
+- Предыдущая запись 0064 содержит результаты UI settings: Basic Checks 46276466602 SUCCESS и Windows Checks 46276466587 SUCCESS на commit `a37df751`; fake-server GUI/lifecycle artifact осмотрен, но не является real-model доказательством.
+
+### Следующий шаг
+Дождаться run 46276457762. При успехе проверить smoke report и MP4 настоящей Qwen3, затем обновить оба журнала финальными результатами. После этого продолжить безопасную поставку runtime/model: лицензии, профили оборудования, согласие на загрузку, SHA-256, установка/удаление и обновление. Не трогать ASUS X751SA без отдельного согласия.
+
+
+## Контрольная точка 0066 — повторный real-Qwen3 E2E и исправление статуса после ответа (2026-11-30)
+
+- Real-model workflow run 46276457762 на commit 6d77adaae24dc2234cd59b7cc24c72e17f087015 завершился SUCCESS. Все шаги прошли: сборка llama.cpp v1.1.0, загрузка и SHA-256 проверка Qwen3-0.6B/Qwen3-1.7B, GGUF metadata validation, CPU inference comparison, loopback/API-key/shutdown, LocalLlamaServerProvider E2E, packaged desktop с настоящей Qwen3 и MP4 recording.
+- Артефакты run: GUI/video ID 15316242558; smoke report ID 15316227557. MP4 H.264, 1024×768, 13.916667 s, 120544 bytes; SHA-256 3c4df6bd462bf5e7587182ecb0751a17b43538b00ab71da38018ecea8c82b640. Скриншот после ответа осмотрен: вопрос справа, ответ Ивана слева ниже; ответ модели 17 + 25 = 42 / Ответ: 42. Diagnostics подтверждают LocalLlamaServerProvider, chat success, app exit 0, child llama-server PID 6460 завершился.
+- Smoke report: Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских проверок; Qwen3-0.6B прошла 4/5, ошибка — точный формат ответа по направлению света (РЕЗУЛЬТ вместо ожидаемого РЕЗУЛЬТАТ). Multi-turn transcript: ПРИНЯТО → recall БЕРЁЗА. Server ответил 42, слушал только 127.0.0.1, запрос без API key отклонён, авторизованный прошёл, shutdown успешен. Peak working set процесса llama-cli на CI runner: 1,931,722,752 bytes; это метрика отдельного CLI-процесса на GitHub runner, не суммарная память приложения/ОС и не оценка ASUS X751SA.
+- Package artifact run 46276457756, ID 15316700587, скачан и проверен: ZIP 14,606,021 bytes, 152 files, 27,579,901 bytes uncompressed. В составе нет local-model, GGUF, Qwen3 или llama-server.exe; это подтверждает, что runtime/model не попали в обычный package. Полноценного installer по-прежнему нет.
+- При просмотре реального post-chat screenshot/video найден UI status bug: после успешного ответа JS заменял provider-specific status на общий текст ИИ подключён. Исправлено в ui/app.js commit ebbf252a3ec2736f68e738b2ae34201ba7651bac: при успехе повторно запрашивается app_status и отображается фактический mode; при ошибке показывается Ошибка запроса. Добавлен test test_successful_chat_restores_actual_provider_status, commit 6f73dec08cbcf6f348cd7d4d0a7efa46be4559ba.
+- На commit 6f73dec0: Basic Checks run 46277622428 SUCCESS; Windows Checks run 46277622445 SUCCESS. Повторные Windows package run 46277618858, fake-server GUI run 46277618982 и real-model run 46277618820 на commit ebbf252a ещё выполняются на момент записи; real-model run пока собирает llama.cpp. Их результаты не объявлять заранее.
+- ASUS X751SA не затрагивался. Никаких установок/загрузок на ПК пользователя и cloud fallback не выполнялось.
+
+### Следующий шаг
+Дождаться run 46277618820 и осмотреть его real-Qwen3 post-chat screenshot: после ответа статус должен оставаться Локальная модель готова. Проверить также package и GUI workflows на commit ebbf252a. Затем обновить оба журнала финальными результатами и перейти к проектированию согласованной поставки runtime/model, не устанавливая ничего на ASUS без отдельного согласия.
+
+
+### Дополнение к контрольной точке 0066 — package/GUI и исправленный status проверены (2026-11-30)
+
+- На commit ebbf252a Windows package run 46277618858 завершился SUCCESS; fake-server GUI recording run 46277618982 завершился SUCCESS.
+- GUI artifact ID 15316812965 скачан и осмотрен: H.264, 1024×768, 18 s. В diagnostics после LocalLlamaServerProvider.chat есть повторный IvanBridge.app_status вызов; app exit 0, child fake-server PID 6364 завершился. Кадр после ответа показывает, что индикатор восстановил provider-specific текст «Локальная модель готова» вместо общего «ИИ подключён». Это подтверждает исправление UI с fake server; реальную Qwen3 подтверждает только отдельный real-model workflow.
+- На commit 6f73dec0 Basic Checks run 46277622428 SUCCESS и Windows Checks run 46277622445 SUCCESS. Это покрывает добавленный regression test и Windows проверки.
+- Real-model run 46277618820 на commit ebbf252a на последней проверке ещё выполняется на шаге сборки llama.cpp; Qwen3 download/inference и real-model GUI повторно не стартовали. Не объявлять его завершённым.
+- Никаких изменений на ASUS X751SA.
+
+
+## 2026-11-30 — аудит контура локальной модели и подготовки поставки
+
+- Повторно прочитаны `app/ivan_ai/main.py`, `app/ivan_ai/providers.py`, `app/ivan_ai/hardware.py`, `tests/test_hardware.py`, `.github/workflows/local-model-smoke-test.yml` и `.github/workflows/windows-package.yml`.
+- Подтверждено: `LocalLlamaServerProvider` разрешает runtime/model только внутри `managed_root`, проверяет SHA-256 перед запуском, слушает только `127.0.0.1`, генерирует случайный API key, отключает shell, запускает CPU режим `--n-gpu-layers 0` и владеет жизненным циклом дочернего процесса. При локальной конфигурации ошибки не переключают приложение на удалённый provider.
+- Важно точно различать default и fallback: без локальных переменных приложение создаёт OpenAI-compatible adapter, но без `IVAN_AI_BASE_URL` и `IVAN_AI_MODEL` он не настроен и сетевой запрос не отправляет. Если эти переменные явно заданы, adapter обращается к указанному адресу. Это отдельная конфигурация, не автоматический fallback из локального режима; для пользовательской поставки нужно сохранить явный opt-in и сделать локальный режим главным.
+- Аппаратный snapshot умеет определять архитектуру, CPU feature flags, общую/доступную RAM, свободное место и GPU adapters. `select_model_profile` учитывает резерв RAM/disk и KV cache. Тесты покрывают неизвестные данные и отказ от небезопасного выбора. Но в просмотренном desktop entrypoint пока не обнаружено подключение выбора model profile к пользовательскому первому запуску; нельзя утверждать, что автоматический выбор модели уже доступен в GUI.
+- Установочный workflow сейчас создаёт PyInstaller folder package и включает UI/DXGI probe; он не поставляет `llama-server.exe`, GGUF, мастер выбора модели, проверку свободного места для скачивания или безопасное удаление model assets. Следовательно, «пакет» пока не является готовым установщиком локального Ивана.
+- Важное замечание для будущей реализации: текущий provider требует runtime и модель ниже `APP_ROOT`. При PyInstaller `APP_ROOT` указывает на `sys._MEIPASS` (временный распакованный каталог). Перед реализацией установщика надо отдельно спроектировать постоянный управляемый каталог данных/моделей, проверить права записи и изменить/проверить контракт managed_root так, чтобы не помещать скачиваемую модель во временную папку PyInstaller. Ничего не менялось в коде по этому пункту.
+- Real-model workflow run 46277618820 на commit `ebbf252a` остаётся `in_progress`, но GitHub API показывает отсутствие обновлений с 2026-11-29 15:18:04 UTC; job всё ещё на шаге сборки llama.cpp, последующие шаги pending. Логи job пока недоступны через API (404/BlobNotFound). Считать это зависшим/неподтверждённым запуском, а не успешной проверкой. Предыдущий run 46276457762 остаётся последним завершённым успешным real-Qwen3 E2E.
+- Новые проверки исправленного индикатора: Basic Checks 46277622428 SUCCESS, Windows Checks 46277622445 SUCCESS на commit `6f73dec0`; Windows package 46277618858 SUCCESS и GUI recording 46277618982 SUCCESS на commit `ebbf252a`. GUI recording artifact 15316812965 осмотрен: post-chat индикатор восстановлен к «Локальная модель готова», приложение и дочерний процесс закрываются штатно.
+- ASUS X751SA не использовался; никаких локальных установок, загрузки модели или изменения пользовательского компьютера не было.
+
+### Очередь следующей инженерной работы
+1. Разобрать постоянный writable data root для PyInstaller/Windows и границы доступа/удаления.
+2. Добавить реальный model-profile catalog с документированными измерениями, а не предположительными RAM цифрами; связать с hardware snapshot до загрузки.
+3. Сделать первый запуск: показать обнаруженные характеристики, выбрать подходящий CPU model profile, показать размер/лицензию/хеш/путь и требуемое место; скачать только после явного согласия; проверять SHA-256; поддержать возобновление/откат/удаление.
+4. Собрать отдельный installer/update flow, не смешивать runtime/model с маленьким базовым пакетом без решения по размеру и лицензиям.
+5. Прогнать CI и затем отдельно, с согласием пользователя, read-only hardware check на ASUS X751SA; не устанавливать ничего до подтверждения совместимости и отдельного разрешения.
+
+
+## 2026-11-30 — контрольная точка 0067: постоянный каталог данных локальной модели
+
+- Реализован `app/ivan_ai/data_paths.py` с выбором постоянного per-user каталога: Windows `%LOCALAPPDATA%/IvanAI`; если переменная отсутствует — `%USERPROFILE%/AppData/Local/IvanAI`; на Unix-подобных системах — абсолютный `XDG_DATA_HOME/IvanAI` либо `~/.local/share/IvanAI`. Создание каталога управляется параметром `create`; имя приложения проверяется на пустое значение и разделители пути.
+- `create_chat_provider` больше не использует `APP_ROOT/sys._MEIPASS` как хранилище скачиваемых файлов. Для локального режима по умолчанию берётся постоянный каталог данных; относительные пути runtime/model разрешаются внутри него. Добавлена явная переменная `IVAN_AI_DATA_ROOT` для тестовых/portable harnesses и параметр `data_root` для тестов. UI продолжает загружаться из `APP_ROOT` независимо от расположения модели.
+- Исправлен real-model GUI harness `tools/real_model_gui_recording.ps1`: он передаёт `IVAN_AI_DATA_ROOT=dist/IvanAI/_internal`, где CI временно размещает тестовые runtime/model. Это сохраняет старую проверку packaged GUI и не смешивает её с производственным `%LOCALAPPDATA%`.
+- Добавлены `tests/test_data_paths.py` (Windows LOCALAPPDATA, fallback USERPROFILE, XDG absolute/relative, traversal guard) и integration test для явного data root в `tests/test_main.py`. Basic Checks run 46278945407 SUCCESS; Windows Checks run 46278945512 SUCCESS на commit `d4d812ef`. В Windows Checks прошли syntax, весь test suite, DXGI probe build/compile/validation и desktop host import. Windows package run 46278931839 SUCCESS.
+- Изменения кода: `5691e5fa` (data_paths), `d9d892de` (persistent root), `6e721a19` (test adjustment), `1f2f965c` (path tests), `a79636ec` (explicit env root), `30e03497` (GUI harness), `d4d812ef` (integration test). Текущий кодовый HEAD на момент записи: `d4d812efa2ef9b4b925cd5f90013cc12dad4404c`.
+- Real-model workflow run 46278931754 автоматически запущен изменением GUI harness; на момент записи всё ещё выполняет сборку llama.cpp. Qwen3 download/inference/provider/packaged GUI пока pending. Не объявлять этот повторный E2E успешным до завершения и осмотра MP4/скриншотов. Предыдущий завершённый успешный real-Qwen3 E2E остаётся run 46276457762.
+- Важное разграничение: `IVAN_AI_DATA_ROOT` — явный override для тестового harness/portable размещения, а не автоматическое включение внешнего AI. Удалённый provider по-прежнему не является fallback из локального режима; при отсутствии явной конфигурации удалённого сервера запросы не отправляются.
+- ASUS X751SA не использовался; никаких локальных установок или загрузки модели на компьютер пользователя не выполнялось.
+
+### Следующие шаги после 0067
+1. Дождаться run 46278931754; при успехе скачать и визуально проверить видео/скриншоты, проверить диагностику и закрытие дочернего процесса. При зависании/ошибке — зафиксировать отдельно, не подменять предыдущий успешный E2E.
+2. Спроектировать model-profile catalog только на основе проверяемых метаданных и фактических замеров; не назначать профили ASUS X751SA по догадке.
+3. Добавить безопасный менеджер загрузки модели: явное согласие, проверка диска, лицензии и SHA-256, временный файл/атомарное размещение, возобновление и удаление.
+4. Подключить аппаратный snapshot к первому запуску и подбору профиля; пока в GUI этого мастера нет.
+5. Не устанавливать ничего и не загружать модель на ASUS X751SA без отдельного разрешения пользователя.
+
+
+### Дополнение к 0067 — предварительный каталог моделей
+
+- Создан `docs/MODEL_CATALOG.md` и добавлена ссылка из README. Зафиксированы только проверяемые метаданные двух уже использовавшихся CI файлов: Qwen3-0.6B Q4_0 — 429 MB, SHA-256 `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`, Apache-2.0; Qwen3-1.7B Q4_K_M — 1.28 GB, SHA-256 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`, Apache-2.0. Для llama.cpp зафиксирована MIT-лицензия.
+- Кандидат 0.6B помечен baseline-only: 4/5 прежних коротких тестов. Кандидат 1.7B — ведущий технический кандидат: 5/5 коротких тестов и предыдущий успешный E2E на GitHub-hosted Windows runner. Ни один не объявлен production-моделью.
+- RAM/CPU/скорость профили намеренно не выдумывались: CI working set нельзя считать памятью всего приложения или результатом ASUS X751SA. В каталоге перечислены необходимые измерения для последующего executable model profile.
+- Источники и точные страницы файлов приведены внутри `docs/MODEL_CATALOG.md`. README ссылается на каталог и отдельно предупреждает, что модель для целевого компьютера не утверждена.
+- На docs HEAD `702b0e72`: Basic Checks 46279290252 SUCCESS и Windows Checks 46279290275 SUCCESS; Python/JS syntax, весь test suite, DXGI probe build/compile/validation и desktop host import прошли. Real-model run 46278931754 по-прежнему на этапе сборки llama.cpp; повторный Qwen3 GUI test ещё не завершён.
+
+
+### Дополнение к 0067 — завершён повторный real-Qwen3 E2E
+
+- Run `46278931754` на commit `30e0349777e75aae47eb4484ef0d77c7d2503780` завершился SUCCESS. Все 17 job steps завершились успешно: llama.cpp build, загрузка и SHA-256 моделей, GGUF metadata/architecture, CPU inference, loopback HTTP/auth/shutdown, LocalLlamaServerProvider E2E, packaged GUI с настоящей Qwen3, MP4 evidence и smoke report.
+- Артефакты скачаны и проверены: smoke report artifact `15317762155` (29,896 bytes), GUI evidence artifact `15317288899` (193,963 bytes). Видео `ivan-ai-real-qwen3-gui.mp4`: H.264, 1024×768, 13.5 s, 120,595 bytes, SHA-256 `55a2200de002d0096a69213c74aaa1a37dd0a11dbb1cd3af1685d518c67a2d46`. Скриншоты before/after открыты и визуально проверены.
+- After screenshot подтверждает русскоязычный пользовательский запрос справа и ответ локальной модели слева: `17 + 25 = 42`, затем `Ответ: 42`. Статус после запроса — «Локальная модель готова». Before screenshot показывает стартовый экран и готовность локальной модели.
+- Diagnostics: packaged desktop вызвал `LocalLlamaServerProvider`; chat успешно завершён; `app_status` повторно вызван после ответа; close вызван и завершён; pywebview loop вернулся. Отдельный `llama-server` child PID 5652 завершился при закрытии приложения; приложение завершилось exit code 0.
+- Qwen3-1.7B Q4_K_M прошла 5/5 коротких детерминированных русских проверок; Qwen3-0.6B baseline прошла 4/5. Peak working set процесса llama-cli на GitHub-hosted Windows runner: 1,931,599,872 bytes для 1.7B и 820,506,624 bytes для 0.6B. Это замер отдельного CLI-процесса на CI, не измерение всей desktop-сборки и не характеристика ASUS X751SA. В отчёте прямо указано: smoke gate, не полное одобрение качества.
+- Local server: loopback только `127.0.0.1`; без API key получил HTTP 401/403; с ключом вернул ответ `42`; корректное завершение подтверждено. Весь smoke run CPU-only/offline.
+- Этот результат закрывает ранее зависший повторный E2E run 46278931754; он теперь SUCCESS, не pending. Новый реальный GUI test подтверждает работу отдельного persistent data root override в тестовом harness. Модель всё ещё не включена в пользовательский пакет и не устанавливается на ASUS.
+- Визуальный контроль: чат вертикальный (сообщение пользователя справа, ответ Ивана ниже слева), интерфейс не сломан, статус после ответа корректен. Замечание для будущей полировки: верхний заголовок текущего диалога в скриншоте обрезан по ширине, но сам текст сообщения и ответ видны полностью; не блокирует E2E.
+
+
+## 2026-11-30 — checkpoint 0068: безопасная установка проверенной модели (offline primitives)
+
+- Добавлен `app/ivan_ai/model_assets.py`: неизменяемая спецификация `ModelAssetSpec`, строгая cross-platform проверка имени файла (включая Windows reserved names), точного размера, SHA-256 и наличия лицензии; preflight свободного места с резервом 512 MiB; потоковый SHA-256; проверенная атомарная promotion staged file через `os.replace` в постоянный managed root.
+- Принципиальное ограничение: модуль пока не загружает файлы из сети и не показывает UI согласия. Он принимает staged-файл, уже полученный будущим downloader после явного согласия пользователя. Поэтому никакой модели автоматически не скачивается, не устанавливается и не запускается.
+- Добавлен `tests/test_model_assets.py`: unsafe/reserved filename, invalid size/hash/license, free-space preflight, valid atomic promotion, wrong size/hash, protection from silent overwrite, outside-root staging and final-path guard. Windows выявил несовпадение canonical long path vs 8.3 alias в тестовом assertion; тест исправлен сравнением нормализованного родителя и имени файла.
+- CI: на промежуточном коммите `9a89dccd` Windows test suite выявил 1 ошибку только в сравнении Windows temp path aliases (82/83 tests passed); код установки не падал. Исправление в commit `290f626b305005330f44f70b539f4f3a8f48cf47`. Basic Checks run 46313923577 SUCCESS; Windows Checks run 46313923506 SUCCESS. В Windows job прошли Python/JS syntax, 83 tests, DXGI build/run/compile/validation и desktop host imports.
+- Windows package run 46313832504 SUCCESS на commit `e7625f21` (после добавления model_assets, до финального изменения только теста). Windows GUI recording run 46313832535 ещё выполняется; проверка будет отдельно записана после получения артефакта.
+- Безопасность: `install_verified_model` запрещает source вне managed root, запрещает заменять существующий финальный файл без отдельной операции, не устанавливает файл до проверки размера и SHA-256. Ошибочный staged-файл остаётся на месте для диагностики/повторной загрузки, но не становится доступной моделью.
+- Не реализованы: сетевой downloader, resume, allowlist redirect handling, runtime archive extraction, manifest catalog integration, consent UI, model selection wizard, model removal UI, target hardware profile. Эти шаги остаются отдельными этапами.
+
+Следующий этап: спроектировать downloader только под фиксированный manifest и проверяемые HTTPS источники; поддержать partial/resume, redirect host policy, отмену, progress, atomic staging и rollback. Затем подключить явный consent UI. Не запускать на ASUS X751SA и не загружать модель туда без отдельного разрешения.
+
+### Дополнение к checkpoint 0068 — исправление packaged GUI harness и чистая запись
+
+- После переноса локальных файлов в persistent data root CI fake GUI harness завершился ошибкой: приложение показывало `Локальный движок llama-server не найден`, потому что `.github/workflows/windows-gui-recording.yml` продолжал передавать runtime/model, размещённые в `dist/IvanAI/_internal`, но не задавал `IVAN_AI_DATA_ROOT`. Ошибка подтверждена артефактом run 46313832535 / artifact 15331156141; app_status отработал, chat вызван, provider закономерно не нашёл runtime в новом default `%LOCALAPPDATA%`.
+- Исправление commit `7a009c6bc6df659ce309a5924c31db51a988bc6e`: GUI workflow теперь явно задаёт `IVAN_AI_DATA_ROOT=dist/IvanAI/_internal`, как и real-model harness. Run 46314148038 SUCCESS. Diagnostics подтвердили LocalLlamaServerProvider chat success, повторный app_status, корректное закрытие приложения и возврат pywebview loop; fake server PID 5108 завершился после закрытия приложения. GUI request `GUI test 123` получен тестовым сервером.
+- Артефакт 15330953372 скачан и проверен: MP4 H.264 1024×768, 18 s, 1,363,561 bytes, SHA-256 `5b82fb60de727fc2e44cfe70972461f217bde5c7bb1d965b20694da9c84024fa`. Скриншот до чата визуально проверен; видео показывает успешный диалог, но также лишние кадры runner desktop после закрытия приложения.
+- Улучшение записи commit `88e61324df58dbd9752136215626e5de763f1235`: FFmpeg теперь стартует только после `app_status` handshake, чтобы убрать пустой/чёрный стартовый участок. Run 46314439226 SUCCESS; артефакт 15331571572 визуально проверен: UI уже виден с первых секунд, сообщение пользователя и ответ fake local server видны в кадре 6 s. Диагностика снова подтверждает chat success и clean shutdown.
+- У run 46314439226 оставались лишние кадры runner desktop в конце 18-секундного видео (приложение уже закрылось раньше лимита FFmpeg). Сокращена длительность записи до 9 секунд в commit `d64bd80f644fbfea2d1109522a31a43d95b69412`; новый run 46314754180 выполняется. До его завершения не объявлять финальную версию короткой записи подтверждённой.
+- Basic Checks и Windows Checks на commit `7a009c6b` SUCCESS; на commit `88e61324` Basic Checks и Windows Checks SUCCESS. Model assets tests включены в полный Windows suite; итоговый Windows Checks на commit `290f626b` SUCCESS (83 tests).
+
+Текущий следующий шаг: завершить run 46314754180, скачать и осмотреть короткий MP4; затем обновить верхний статус notebook и продолжить downloader design. Никаких моделей не загружалось на ASUS X751SA.
+
+### Дополнение к checkpoint 0068 — короткая запись GUI подтверждена
+
+- Run `46314754180` на commit `d64bd80f644fbfea2d1109522a31a43d95b69412` сначала завершился ошибкой в изолированном `ci_local_provider_smoke.py`: дочерний тестовый fake server завершился во время запуска. Повторный запуск только failed job (`141509415361`) прошёл SUCCESS без изменения кода; smoke прошёл, затем packaged GUI recording также прошёл. Это отмечено как разовый нестабильный запуск CI, не скрыто.
+- Финальный GUI artifact `15331906182` скачан и осмотрен. MP4 H.264, 1024×768, 9.0 s, 180,652 bytes, SHA-256 `edf22f1995c4aa4107fd66876506dbe98c29748d63a0d4d07edbeae29e0c8f3f`. Видеокадры на 2, 5, 7 и 8 секунде проверены: UI виден с начала записи, в финальном кадре остаётся открытый Иван с отправленным `GUI test 123` и ответом «Локальный тестовый сервер Ивана ответил.»; runner desktop/консоль после закрытия приложения в видео не попали.
+- Diagnostics run 46314754180: `LocalLlamaServerProvider` chat completed successfully, app_status refreshed after chat, close completed, pywebview loop returned. Fake server PID 5028 завершился после закрытия окна; app exit code 0; запрос точно получен fake server. Короткая запись подтверждена.
+- Basic Checks run `46314821957` и Windows Checks run `46314821958` на актуальном docs HEAD `8a749615` — SUCCESS. Windows run включает 83 tests, syntax, DXGI build/run/compile/validation и desktop host imports. GUI run `46314754180` SUCCESS после rerun failed job.
+
+Текущий status: permanent data root и offline model verification/install primitives готовы; preliminary catalog создан; настоящая Qwen3 packaged E2E проверена; fake-server GUI harness согласован с data root и выдаёт короткую визуально проверенную запись. Не готовы: сетевой downloader, resume/redirect policy, UI согласия/выбора/удаления моделей, полноценный installer, профиль под ASUS X751SA. Никаких изменений на компьютере пользователя не делалось.
+
+## 2026-11-30 — checkpoint 0069: resumable HTTPS downloader и pinned manifest
+
+- Расширен `ModelAssetSpec`: теперь может содержать фиксированный HTTPS source URL и явный список разрешённых hostname. Валидация запрещает HTTP, userinfo, неподписанные/неразрешённые hostnames и нестандартный порт.
+- Добавлен `download_model_asset`: HTTPS-only, проверка exact allowlisted redirect hosts (без wildcard), порт 443, `Accept-Encoding: identity`, Range resume, корректный restart если сервер игнорирует Range, проверка `Content-Length`/`Content-Range`, точного количества байтов, streaming SHA-256, progress callback, отмена с сохранением partial `.part`, cleanup при bad hash/oversized payload и atomic promotion в managed root. Существующий финальный файл не перезаписывается. Добавлена обработка прерванных HTTP streams и отказ от symlink staging.
+- Добавлен `app/ivan_ai/model_manifest.py` с двумя pinned кандидатами; импорт manifest не запускает сеть и не скачивает модель. Qwen3-0.6B Q4_0: 428,970,080 bytes, SHA-256 `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`, Apache-2.0. Qwen3-1.7B Q4_K_M: 1,282,439,264 bytes, SHA-256 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`, Apache-2.0. Размеры и hashes подтверждены raw Xet pointer metadata на официальных Hugging Face file pages.
+- Host allowlist pinned to current official Hugging Face download documentation: huggingface.co, US/EU Xet server/transfer hosts, us.aws/us.gcp CDN, regional LFS hosts. Hugging Face предупреждает, что endpoints могут меняться; перед release allowlist нужно сверить с official docs/meta.json. Источники и прямые ссылки записаны в `docs/MODEL_CATALOG.md`.
+- `tests/test_model_assets.py` расширен до 95 tests: normal download, Range resume, server ignoring Range, cancellation preserving partial, interrupted/short download, bad hash cleanup, exact manifest metadata, allowlist redirect restrictions, symlink rejection, and prior atomic install/preflight/path tests. Один ранний запуск на промежуточном commit `fea43570` выявил ошибку только в regex Content-Range (двойное экранирование); исправлено в `ad85c20d`, после чего Basic Checks run `46315579857` прошёл. Последующие проверки на актуальном code HEAD `3b9ce88d`: Basic Checks `46315659010` SUCCESS (95 tests), Windows Checks `46315659039` SUCCESS (95 tests + syntax + DXGI build/run/compile/validation + desktop host import).
+- Кодовые коммиты: `243df8a4` (downloader), `ad85c20d` (range/port hardening), `0f49edcc` (pinned manifest), `44fa0b73` (manifest tests), `1e0141a7` (catalog metadata), `5f7a14de` (architecture doc), `a681706e` (symlink/HTTP exception hardening), `3b9ce88d` (symlink tests).
+- На момент записи Windows package run `46315647467` выполняется на commit `a681706e`; GUI recording run `46315647447` ещё queued. Это ожидаемые build/GUI regressions после добавления новых модулей; финальные статусы будут добавлены после завершения.
+- Ключевая граница безопасности: downloader пока не вызывается приложением и не имеет consent UI. Импорт манифеста не делает запросов. Реальный пользовательский download возможен только после будущего явного согласия на модель, лицензию, размер и место. Никаких моделей не загружалось на ASUS X751SA.
+
+Следующий этап: завершить Windows package/GUI checks; затем добавить UI выбора модели, явное принятие лицензии и размера, индикатор прогресса/отмену, а также удаление модели отдельным подтверждаемым действием. Только после этого проводить реальный network download в отдельном CI test с маленьким fixture; полный 1.28 GB download остаётся отдельной opt-in проверкой.
+
+### Дополнение к checkpoint 0069 — immutable source revisions и packaged regression
+
+- Model manifest URLs дополнительно закреплены на неизменяемых Hugging Face commit revisions, вместо `resolve/main`: Qwen3-0.6B `a41486f827d17edd055fe6b3b0ba3f8d427c0519`; Qwen3-1.7B `daeb8e2d528a760970442092f6bf1e55c3b659eb`. Проверки manifest требуют этих revision IDs; смена модели теперь требует явного review нового commit, size и hash.
+- Источники immutable revisions и raw pointer metadata подтверждены официальными страницами Hugging Face. Exact sizes: 428,970,080 bytes и 1,282,439,264 bytes; hashes и Apache-2.0 остаются в pinned manifest. Текущие redirect hostnames взяты из официального Hub download документа, не из случайных сторонних списков.
+- Windows package run `46315647467` SUCCESS на commit `a681706e`. Packaged GUI run `46315647447` SUCCESS: artifact `15332126911` осмотрен. H.264 1024×768, 9 s, 184,447 bytes, SHA-256 `491ad455c799ee0683bdf46a19428a133b63429b2c6dcc3540f64ec69f6d6164`. Frame at 7 s visually confirms user message `GUI test 123`, reply from local fake server and status `Локальная модель готова`. Diagnostics: LocalLlamaServerProvider chat success, app_status refresh, close success, pywebview loop returned, fake server PID 1768 exited, app exit 0.
+- На текущем docs HEAD `3858193b0c4ddc98a7e4607042cd57ae7f430500`: Basic Checks `46315948972` SUCCESS; Windows Checks `46315950619` SUCCESS, 95 tests, syntax, DXGI build/run/compile/validation and desktop host import. Windows package run `46315928636` SUCCESS на `768d788a`; GUI recording run `46315928640` ещё выполняется после pinned revision update.
+- Реальный network download через новый downloader ещё не выполнялся. Unit tests используют injected in-memory responses, чтобы проверить HTTP 200/206, resume, cancellation, redirects, file length and SHA-256 без гигабайтных загрузок. UI consent, download progress UI and model selection still not implemented.
+
+
+### Дополнение к checkpoint 0069 — разделение корней runtime и модели
+
+- `LocalLlamaServerProvider` теперь принимает отдельный `runtime_root`: bundled runtime проверяется внутри доверенного каталога приложения, GGUF-модель — внутри постоянного `managed_root`. Это позволяет в будущем хранить `llama-server.exe` в immutable app bundle, а скачанную модель — в `%LOCALAPPDATA%/IvanAI`, не используя временную папку PyInstaller для пользовательских файлов.
+- `create_chat_provider` получил необязательный `bundle_root`; по умолчанию в desktop используется `APP_ROOT`, а model data root остаётся `%LOCALAPPDATA%/IvanAI` или явный `IVAN_AI_DATA_ROOT`. Для совместимости прямого API `runtime_root` добавлен в конец конструктора провайдера; старые позиционные аргументы сохранены.
+- Рабочий каталог дочернего llama-server изменён на writable `managed_root`, чтобы не пытаться создавать временные файлы в read-only каталоге установленного приложения.
+- Добавлены тесты split-root: runtime в bundle + model в user data; отказ runtime за пределами bundle; main factory split-root; проверка writable cwd. На commit `451515e8` Basic Checks `46316365558` SUCCESS, Windows Checks `46316365597` SUCCESS — 98 tests, syntax, DXGI build/run/compile/validation и desktop host import.
+- Windows package run `46316294941` SUCCESS на commit `059f20c8`. GUI recording run `46316294908` ещё выполняется на том же commit; оно использует одинаковый bundle/data root в CI harness, поэтому ожидается прежнее поведение.
+- Важное ограничение: реальный llama.cpp runtime пока ещё не встроен в desktop bundle. Код теперь архитектурно допускает это, но требуется отдельный проверенный CPU runtime bundle, лицензии/зависимости и запуск в чистом окружении без Visual Studio PATH. До этого пользовательская установка модели невозможна.
+
+
+## 2026-11-30 — checkpoint 0070: подготовка отдельного CPU runtime bundle
+
+- Добавлен `.github/workflows/windows-runtime-bundle.yml`: сборка `llama-server.exe` для Windows x64 CPU из immutable llama.cpp commit `171527522610996f5f0acf12334e185156ca8f44` (v1.1.0). Конфигурация: `GGML_NATIVE=OFF`, `GGML_OPENMP=OFF`, `BUILD_SHARED_LIBS=OFF`, `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded`; цель — переносимый CPU binary без зависимости от developer PATH.
+- Добавлен `tools/package_local_runtime.ps1`: формирует runtime directory с `llama-server.exe`, сопутствующими DLL, MIT license, runtime manifest (source commit/build options/file sizes/SHA-256), создаёт ZIP и запускает сервер `--help` при урезанном PATH. Отдельный workflow распаковывает ZIP, сверяет каждый файл по manifest и повторно запускает бинарник в clean PATH перед upload artifact.
+- Первоначально script ожидал `ggml/LICENSE`, но проверка GitHub source показала, что отдельного файла нет; используется единый root MIT `LICENSE`, который присутствует в pinned llama.cpp source. Ошибка исправлена до текущего запуска.
+- Runtime bundle run `46316618408` на commit `147544d3` стартовал: source fetch pinned commit SUCCESS; шаг `Build portable CPU llama-server` на момент записи ещё выполняется. Artifact не получен и автономность runtime пока не подтверждена. Следующие шаги packaging, clean-PATH smoke, manifest hash verification и artifact upload pending.
+- Split-root provider changes: `runtime_root` проверяет bundled runtime, `managed_root` проверяет пользовательскую модель; child process working directory теперь writable managed root. Basic/Windows checks на commit `451515e8` SUCCESS: 98 tests, syntax, DXGI build/run/compile/validation и desktop host import. Windows package run `46316294941` и GUI run `46316294908` SUCCESS на commit `059f20c8`.
+- Ограничение: runtime ещё не включён в Windows desktop package; текущий workflow только строит и проверяет отдельный artifact. Не устанавливать и не запускать на ASUS X751SA до отдельного разрешения. Полноценная интеграция runtime bundle в desktop package будет после проверки artifact и DLL dependencies.
+
+## 2026-11-30 — checkpoint 0071: диагностика автономного запуска runtime
+
+- Проверены журналы после checkpoint 0070. Текущий HEAD на момент записи: `d6686e2fc204a7c1a5b8c0dd43db3175817eed0c`.
+- Первый runtime bundle run `46316618408` завершился ошибкой на clean-PATH smoke: `llama-server --help failed in a clean PATH`. Сборка исходников до упаковки проходила; точная причина пока не установлена.
+- В `tools/package_local_runtime.ps1` добавлен диагностический вывод (commit `d6686e2f`): при сбое печатаются exit code, stdout/stderr и список файлов runtime-каталога. Это сбор диагностических данных, не исправление первопричины.
+- Повторный runtime bundle run `46318265197`, job `141520142122`, на момент записи выполняется: checkout и получение pinned llama.cpp source завершены; шаг `Build portable CPU llama-server` ещё in_progress; package/smoke и artifact upload не запускались.
+- На том же HEAD Windows Checks run `46318265182` — SUCCESS; Basic Checks run `46318265211` — SUCCESS; Windows package run `46318265200` — SUCCESS. Эти результаты подтверждают соответствующие проверки, но не подтверждают автономный запуск runtime.
+- Следующее действие: дождаться завершения runtime build; при clean-PATH failure прочитать расширенный лог и установить точную причину. При успехе — скачать и проверить ZIP, manifest, SHA-256, license, состав DLL и запуск из чистого PATH. До этих проверок runtime не включать в desktop package и не объявлять готовым.
+- Ограничения без изменений: не трогать PRIZORA и «Иван Голос»; ничего не устанавливать на ASUS X751SA и не загружать туда модель без отдельного разрешения; облачный AI/fallback не добавлять. Все дальнейшие GUI-тесты сопровождать видеозаписью и проверкой фактического кадра.
+
+
+## 2026-11-30 — checkpoint 0072: временная пауза проекта по решению пользователя
+
+- Пользователь попросил временно приостановить Ivan Windows / Ivan AI и переключить основную работу на PRIZORA, чтобы восстановить работоспособность бота и сервиса.
+- Новые изменения кода, сборки и runtime-интеграции Ivan AI пока не начинать. Текущий незакрытый вопрос сохранён: runtime bundle run `46318265197` нужно будет проверить при возобновлении; на момент предыдущего checkpoint CPU build выполнялся, автономность runtime не подтверждена.
+- Сохранить текущие ветку/коммиты и все артефакты без отката. При возобновлении сначала перечитать этот checkpoint и проверить фактический статус run `46318265197` и текущий HEAD.
+- Приоритет до отдельного решения пользователя: PRIZORA. Никаких действий на ASUS X751SA не выполнять.
+
+
+## Checkpoint 0074 — 2026-11-30: OpenSSL dependency fix committed
+
+The latest runtime workflow run `46341987528` completed with package smoke failure, but diagnostics now identify the exact missing non-system dependencies. PE imports from `dumpbin /dependents` show `libssl-3-x64.dll` and `libcrypto-3-x64.dll`; both exist in the runner's OpenSSL installation but were not copied into the runtime directory. The clean-PATH failure code remains `-1073741515` (STATUS_DLL_NOT_FOUND).
+
+Changes committed:
+- `8cb5e8d3a8e54ede7bdbf89e9c78e60c51fee73b`: package script copies only the two required OpenSSL DLLs and includes the OpenSSL license.
+- `19e5cc1d8482fc5fbdc97383389edd6e524b178f`: runtime workflow passes the OpenSSL bin directory and locates the license file in the OpenSSL installation root.
+- Work log checkpoint 0074 commit: `1291e1b009c7c2156fff53c63aeff8af1b40d3e6`.
+
+Next: inspect the workflow triggered by the packaging/workflow commits. Confirm the OpenSSL license lookup succeeds, the ZIP contains both DLLs and license, manifest sizes/SHA-256 validate, and extracted runtime launches with a clean PATH. After that, test actual local server start/health/stop. No ZIP has yet passed; runtime is not ready and must not be integrated into the desktop installer. ASUS X751SA remains untouched; no model download/install occurred. PRIZORA remains stopped.
+
+
+## Checkpoint 0075 — 2026-11-30: smoke test now exercises packaged folder
+
+A code review during runtime build found that the previous smoke test invoked the original build-directory executable, not the copy in the runtime package. Since dependencies are colocated in the package, that would fail to verify the intended deployment layout. Commit `1aa7180aa1ab921ec30edab8705d98169a84f85a` now invokes `runtime/llama-server.exe` under clean PATH and lists both MIT and OpenSSL license files in manifest metadata. Work-log checkpoint 0075 is commit `2a3baf5dc73ec71a7bdb9f256d635f9c608f896f`.
+
+This is a test-target correction only; no successful runtime package has been established. Follow the workflow triggered by the latest commits, then verify archive contents, manifest hashes, clean-PATH launch, and actual local server health/start/stop before installer integration. ASUS X751SA remains untouched and no model was downloaded or installed. PRIZORA remains stopped.
+
+
+## 2026-11-30 — checkpoint 0076: portable CPU runtime и реальный серверный smoke подтверждены
+
+- Runtime workflow `46347073422`, job `141611819271`, commit `8049525392dc266c345e658238ed2eb8eed9a12e` завершился SUCCESS. Все ключевые шаги: pinned llama.cpp fetch, CPU build, DLL diagnostics, packaging/manifest check, small model download+SHA-256, server start/API/security/shutdown, artifact upload — SUCCESS.
+- Создан ZIP artifact `IvanAI-llama-server-win-x64-cpu-v1.1.0`, artifact ID `15345381340`, размер 10,927,926 bytes, SHA-256 ZIP `8ef7a3984a15d03cf16da4c020484b4527b176b82ae9bf8b5a9247fb1411f6eb`. Срок хранения до 2026-12-14. Download: https://github.com/serjgoo852/ivan-ai/actions/runs/46347073422/artifacts/15345381340.
+- Отдельный diagnostics artifact `15344609491` содержит server logs и dependency report.
+- Проверено на Windows Server 2022 GitHub Actions runner: извлечённый runtime запускается с минимальным PATH; все файлы ZIP совпадают с manifest по размеру и SHA-256; модель Qwen3-0.6B Q4_0 совпала с pinned size 428,970,080 и SHA-256 `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`.
+- Реальный серверный smoke: `/health` HTTP 200; единственный listener `127.0.0.1`; без API key запрос отвергнут HTTP 401/403; с ключом chat completion вернул `6 умножить на 7 равно 42`; процесс штатно остановлен. Это подтверждает работу runtime в CI, но не производительность/совместимость на ASUS X751SA.
+- Ограничение: runtime ZIP пока отдельный CI artifact, не встроен в IvanAI Windows package/installer. UI согласия, выбора, загрузки, прогресса и удаления модели ещё не реализован. Установщик не создан. Не загружать модель и не устанавливать runtime на пользовательский ASUS без отдельного согласия.
+- Следующий этап: спроектировать и реализовать пользовательский model setup flow с явным согласием на размер/лицензию/путь, отменой и возобновлением, проверкой SHA-256, управлением локальной моделью; затем интегрировать pinned runtime в Windows package workflow и проверить полный packaged GUI E2E. PRIZORA и Android-проект не трогать.
+
+
+## 2026-11-30 — checkpoint 0077: закрытый режим разработчика только для владельца
+
+Пользователь утвердил отдельную возможность создавать плагины, инструменты и автоматизации по запросу, но исключительно в собственной установке Ivan AI. Обычные пользователи не должны иметь функций создания/разработки плагинов; они смогут только устанавливать и использовать пакеты, которые владелец сам подготовит и решит им передать.
+
+Зафиксированные требования:
+- Владелец получает полный режим разработчика после отдельной авторизации — пароль или ключ владельца.
+- Обычная пользовательская сборка не содержит доступного интерфейса/команд создания плагинов и инструментов.
+- Владельческий секрет нельзя встраивать в общий бинарник или распространять вместе с обычной сборкой. Простое скрытие кнопки не считается защитой.
+- Проверка права владельца должна выполняться доверенным способом; архитектуру авторизации и хранения секрета спроектировать отдельно до реализации.
+- Владелец может поручить Ивану создать инструмент/плагин, проверить его и собрать распространяемый пакет.
+- Передача пакета пользователям выполняется только по решению владельца. Пользовательская версия позволяет устанавливать и использовать только предоставленные пакеты; самостоятельное создание новых через Ивана недоступно.
+- Предусмотреть подтверждение владельцем перед выполнением/установкой созданного кода, изоляцию плагинов, права/разрешения, проверку пакета и возможность отключения/удаления.
+
+Статус: ТРЕБОВАНИЕ ЗАФИКСИРОВАНО; НЕ РЕАЛИЗОВАНО И НЕ ПРОТЕСТИРОВАНО. Не менять текущую сборку и не прерывать текущие Windows package / CPU inference workflows ради этого пункта. Вернуться к проектированию после завершения текущего этапа сборки/установщика. Перед выпуском пользовательской версии добавить отдельные тесты, доказывающие отсутствие creator UI/API у обычного пользователя и отказ в доступе к developer API без корректной owner authorization.
+
+Важная оговорка безопасности: пароль, хранящийся только локально внутри доступного пользователю приложения, не обеспечивает сильную защиту от технически подготовленного владельца компьютера. Для реального ограничения функции нужен проверяемый механизм выдачи/проверки owner entitlement или отдельная закрытая сборка/подписанный ключ; выбранный вариант оценить в threat model. Не обещать абсолютную защиту только на основании пароля в UI.
+
+
+## 2026-11-30 — checkpoint 0078: resume Ivan AI, fail-closed model selection
+
+- Пользователь подтвердил временную публикацию репозитория для продолжения работы. Проверка GitHub API: `serjgoo852/ivan-ai` visibility=`public`, default branch `main`; права admin/push подтверждены.
+- Повторно прочитаны проектный журнал, рабочий журнал, Windows package workflow, Inno Setup script, desktop host, model manager, provider implementation and provider-selection tests.
+- Code review выявил опасный сценарий: если пользователь ранее выбрал локальную модель, но сохранённая конфигурация повреждена или runtime отсутствует, приложение незаметно переключалось на OpenAI-compatible provider. Это противоречит требованию не делать скрытый cloud/remote fallback.
+- Исправлено в `app/ivan_ai/main.py`: наличие `selected-model.json` теперь означает обязательный локальный режим; повреждённый выбор, неизвестная модель, отсутствующий runtime или файл модели дают явную ошибку вместо переключения провайдера.
+- Добавлены два regression tests в `tests/test_main.py`: отсутствующий runtime и повреждённый сохранённый выбор должны завершаться fail-closed.
+- Исправлено имя installer artifact в `.github/workflows/windows-package.yml`: удалён лишний обратный слеш перед `${{ github.sha }}`.
+- Изменения: `ccbee5cb79f0385081ac2bdc63d2030a9f3b41a0`, `fd0a0de1391f1f13dd0efdfd106e3d129ca13798`, `0aac8539d56ffdaca018bd0d009ecd779a796f5a`.
+- Проверки после изменений ещё не запускались локально; автоматический package workflow должен стартовать от изменения workflow-файла. Нужно проверить фактический run/job status и логи, затем при необходимости исправить проблемы до выдачи установщика.
+- Не устанавливать приложение и не скачивать модель на ASUS X751SA без отдельного согласия. Не работать над PRIZORA и Android-проектом.
+- После завершения сборки/проверок напомнить владельцу вернуть репозиторий в Private и подтвердить видимость через GitHub API.
+
+
+## 2026-11-30 — checkpoint 0080: обязательный выбор языка установки и языка общения
+
+### Обнаруженный пропуск
+- При реальной установке Ivan AI на ASUS X751SA пользователь получил только русскоязычный установщик/интерфейс. В текущем installer/ivan-ai.iss секция Languages содержит только Russian.isl.
+- В ui/index.html установлен lang="ru", а тексты интерфейса и приветствия в HTML/JavaScript пока преимущественно зашиты на русском.
+- Это не косметическое упущение: международный сценарий установки и общения не был реализован. Предыдущая сборка не предоставляет выбора языка и не должна описываться как многоязычная.
+
+### Зафиксированное обязательное продуктовое требование
+1. При запуске Windows installer пользователь выбирает язык мастера установки. Начальные обязательные варианты — русский и английский.
+2. Выбранный язык становится первоначальным языком интерфейса Ivan AI после установки и первого запуска.
+3. Выбранный язык становится основным языком общения Ивана: приветствие, ответы, пояснения ошибок и диалог по умолчанию должны быть на этом языке.
+4. Основной язык сохраняется между перезапусками и может быть изменён позднее в настройках.
+5. Иван учитывает язык текущего сообщения: если пользователь пишет на другом поддерживаемом языке, Иван может ответить на языке сообщения, не теряя сохранённый основной язык.
+6. Система переводов должна быть расширяемой. В дальнейшем предусмотреть французский, немецкий, испанский и другие языки; не заявлять их поддержку до добавления переводов и проверок.
+7. Язык установщика и язык приложения — связанные, но отдельные уровни: нужно явно передать выбор установщика в конфигурацию первого запуска, а не считать, что перевод мастера автоматически переводит приложение.
+
+### План реализации и проверки
+- [ ] Проверить Inno Setup language selection и корректно передать выбранный язык приложению (например, через безопасную установочную настройку/параметр).
+- [ ] Вынести все пользовательские строки интерфейса в локализационные ресурсы; добавить минимум ru и en.
+- [ ] Локализовать первое приветствие, системные статусы, ошибки, кнопки, подсказки, панели и настройки.
+- [ ] Добавить сохранение предпочтительного языка и переключатель языка в настройках.
+- [ ] Добавить правило основного языка ответа в системный/пользовательский контекст провайдера; отдельно протестировать ответы на языке текущего сообщения.
+- [ ] Добавить тесты выбора языка установщика, начальной конфигурации, отсутствующих переводов/fallback и сохранения языка.
+- [ ] Собрать новый Windows installer и проверить оба сценария (Russian и English) на чистых установках CI; отдельно проверить обновление существующей установки и сохранность пользовательских данных.
+- [ ] Не менять установленную пользователем сборку и не запускать переустановку без отдельного согласия.
+
+### Текущий статус
+- Требование и план записаны; реализация НЕ начата.
+- Текущий IvanAI-Setup.exe остаётся русскоязычным, выбор языка отсутствует.
+- Никаких новых проверок или сборок для локализации в этой контрольной точке не выполнялось.
+- Следующий конкретный шаг: реализовать полноценную локализацию установщика и приложения (ru/en) с передачей выбранного языка при первом запуске, затем проверить CI-сборку обоих языковых сценариев.
+
+## Checkpoint 0081 — 2026-11-30: язык интерфейса отделён от языка ответа
+
+### Решение пользователя
+Пользователь подтвердил окончательное поведение языков:
+- Язык интерфейса выбирается при установке (первая версия: русский или английский) и затем независимо меняется в настройках.
+- Язык текущего ответа определяется языком текущего сообщения пользователя. Если интерфейс установлен на китайский, но пользователь пишет по-русски, Иван отвечает по-русски; если пользователь пишет по-китайски, Иван отвечает по-китайски.
+- Выбор языка интерфейса не должен принудительно менять язык общения и не должен мешать естественному переключению языка ответа вслед за сообщением.
+- Иван не должен самопроизвольно менять язык интерфейса из-за языка сообщения.
+- В будущем добавление китайского и других языков должно включать перевод интерфейса и проверку качества; не показывать язык как доступный, пока его ресурсы не готовы.
+
+### Архитектурное уточнение
+Язык интерфейса (UI locale) и язык ответа (per-message response language) — две независимые настройки/политики. Не хранить язык установки как обязательный язык каждого ответа. Для ответа использовать язык текущего сообщения, с разумным fallback при неоднозначном или смешанном вводе; это не меняет сохранённый UI locale.
+
+### Статус
+Требование подтверждено пользователем и записано. Реализация пока не начата. Первая поставка остаётся RU/EN для интерфейса и установщика; архитектура должна позволять позднее добавить китайский и другие локали без переписывания основной логики. Следующий шаг — спроектировать локализационные ресурсы и поток передачи выбранного UI locale из Inno Setup в приложение, одновременно обеспечить ответы на языке текущего сообщения. Не менять пользовательскую установку на ASUS и не выполнять переустановку без отдельного согласия.
+
+## Checkpoint 0082 — 2026-11-30: RU/EN installer foundation and per-message reply language
+
+### Implemented
+- Added `app/ivan_ai/localization.py` with persistent per-user UI locale storage in `%LOCALAPPDATA%\\IvanAI\\ui-locale.json`, supported initial values `ru` and `en`, and Russian fallback.
+- Exposed `get_ui_locale` and `set_ui_locale` through `IvanBridge` for the forthcoming Settings language selector.
+- Added a system instruction immediately before the latest user message: respond in the language of that message unless explicitly asked otherwise; do not infer reply language from UI locale and do not change UI settings because of a message.
+- Added English and Russian languages to Inno Setup. The selected installer language writes the initial UI locale file only if one does not already exist, preserving a previously saved user choice on upgrades. Custom desktop-shortcut task labels are localized too.
+- Added `tests/test_localization.py` covering locale persistence/defaults, unsupported locale rejection, bridge access, and separation of UI locale from response language.
+
+### Verification
+- Commit: `edd91eb2c089251d76791de66a44bdd8d93ef4c0`.
+- Basic checks workflow `46371966592`: SUCCESS.
+- Windows checks job `141690642733` in workflow `46371966869`: SUCCESS, including Python/JavaScript syntax and full test suite.
+- Windows package workflow `46371966549`: still running at the pinned llama.cpp CPU runtime build stage at the time of this checkpoint; installer compilation and install smoke have not yet been confirmed.
+- Windows GUI recording workflow `46371966624`: still running the desktop local-chat smoke/recording step.
+- No changes were made to the user's ASUS installation; no user-side install or model download was performed.
+
+### Remaining work
+- The UI itself is still predominantly Russian. The locale persistence API and installer handoff are foundations only; full RU/EN translation of static HTML, dynamic panels, model-management controls, status/error messages, and Settings selector is NOT implemented yet.
+- Next: implement the UI translation catalog and language selector, then extend CI to verify both `/LANG=russian` and `/LANG=english` installer scenarios and persistence across upgrades. Add safe fallback for malformed locale data.
+
+## Checkpoint 0083 — 2026-11-30: GUI smoke retry after transient local child-process startup failure
+
+- The first GUI recording run for code commit `edd91eb2c089251d76791de66a44bdd8d93ef4c0` failed after submitting a chat request. The packaged application opened and completed its app-status handshake, but diagnostics reported that the CI fake local server process exited during startup before writing its PID file.
+- The standalone CI local-provider smoke passed in the same workflow. The full Python/JavaScript test suite and Windows checks passed. This points to a packaged GUI child-process startup issue or intermittent CI packaging/runtime condition; it is not yet established as a regression from the new response-language instruction.
+- The failed GUI job was rerun without code changes to distinguish a transient failure. Retry job `141691869213` was still running at this checkpoint.
+- Windows package workflow `46371966549` was still compiling the pinned llama.cpp CPU runtime; installer compilation and install smoke remained unverified.
+- Do not mark GUI E2E or installer build complete until the retry and package workflow report final results. If the GUI retry fails again, add child-process exit-code/startup diagnostics and inspect the nested CI fake-server bundle before changing production runtime code.
+
+
+## Checkpoint 0084 — 2026-11-30: tray, compact widget and animated robot persona
+
+User-approved requirements:
+- Main-window minimize hides the app to the Windows system tray; the app process and active conversation remain alive.
+- Main-window close hides to tray by default. A distinct tray menu command «Выход» fully exits the application.
+- Existing TTS playback may continue while the main window is hidden. Hiding/minimizing must never activate the microphone.
+- First voice interaction uses explicit user action (push-to-talk / voice button), not always-on listening or wake word. Listening state must be visibly indicated and stoppable.
+- After tray lifecycle is reliable, add a small movable, hideable floating desktop window using the same robot character; clicking it opens/restores the full Ivan window.
+- The selected persona is the white robot with bright glowing eyes from the first main-window mockup. It is the persistent visual identity of Ivan, not a generic logo.
+- Add restrained mouth/visor animation during actual TTS playback. Later enhancements may include head/hand movements, gestures and reactions. Do not fake lip-sync when no audio is playing.
+- Distinguish idle, thinking, actual microphone capture, speech playback and error states.
+
+Implementation order: (1) tray lifecycle and clean exit, (2) compact floating widget, (3) robot avatar integration and state visuals, (4) TTS-linked speech animation and optional gestures.
+
+Status: REQUIREMENTS CONFIRMED, NOT IMPLEMENTED. No code changed in checkpoint 0084; no changes to the user's ASUS installation. Continue from the existing GUI/package verification work; do not interrupt it or modify unrelated projects.
+
+
+## Checkpoint 0085 — 2026-11-30: first RU/EN interface localization pass
+
+### Implemented
+- Added a RU/EN translation catalog in the desktop UI script for the main shell, welcome screen, navigation, plugin/tools panels, settings descriptions, language labels, and a first set of chat/status messages.- Added a language selector to Settings with Russian and English options.
+- The selected locale is loaded through the existing `IvanBridge.get_ui_locale()` API when the desktop bridge becomes ready.
+- Changing the selector calls `IvanBridge.set_ui_locale()`; the selection continues to use the existing persistent `%LOCALAPPDATA%\\IvanAI\\ui-locale.json` store.
+- Switching locale updates document language/title, shell navigation, composer labels/placeholders, welcome content, and the settings/panel copy without changing the language policy for model responses.
+- Added styling for the language selector. No changes to the installer handoff or response-language policy.
+
+### Current limitations
+- This is the first localization pass, not completion of all RU/EN coverage. Some detailed model-manager progress strings, hardware diagnostics, and backend/provider status values still need review and complete translation.
+- No Chinese/French/German UI resources added.
+- No changes to tray, compact floating window, robot persona, ASR/TTS, or the user's ASUS installation.
+
+### Validation
+- GitHub Actions were triggered for the new main-branch commits; final statuses must be checked before treating the change as verified.
+- Manually inspect the UI script for syntax and behavior in both locales after CI. Add/extend automated UI contract tests for locale selector, bridge persistence, and translated dynamic content.
+
+
+## Checkpoint 0086 — 2026-11-30: English hardware diagnostics coverage
+
+- Audited the first RU/EN UI pass against the actual frontend and IvanBridge API. Confirmed set_ui_locale() returns an {ok: true, locale: ...} result and the selector's save-failure handling matches that contract.
+- Extended the English translation catalog for hardware diagnostic labels and fallback values: OS, architecture, logical processors, RAM, disk space, graphics adapters, video memory, CPU features, AI mode, and model status text. Translated the dynamic backend AI mode before rendering it.
+- Added a frontend contract test for the translated diagnostic labels and dynamic AI mode.
+- This remains a source-level localization pass; full visual verification in both locales and installer language/persistence verification are still pending. Model names, adapter names, CPU feature identifiers, user chat text, and other data values remain unchanged by design.
+- No changes to tray, robot persona, voice features, local model selection, or the user's ASUS installation.
+- Latest source commits: hardware translation 3176d6426680c081f821a50259112f97af3df57a, correction caab02fc0f9a5bd50ebf9ae5837ed0c63172edc5, backend mode translation ef399f6683a0e23f76153ccc36f69b02e9773537. The localization contract test was added in commit cf3f507776fdf5fb4c093bd16ca0181b3f4d7dcf.
+- CI for the latest source changes must be polled before declaring this checkpoint verified.
+
+
+### Checkpoint 0086 addendum — model manager strings
+- Extended the same English catalog to cover every fixed Russian status/error message emitted by ModelManager: idle/preparing/downloading/completed/cancelled/failed states and model-selection/removal validation errors.
+- Model download progress text and fixed model-manager errors are translated at render time. Model names, source identifiers, file paths, and chat/model-generated text remain untouched.
+- Added contract assertions for the download progress and SHA-256 completion strings. Latest implementation commits: bfdf4d0190f9737fe25632f05bb5f988af5caee2 and 64e894d0c5c7a1d98e456a2819b970ef203e9159.
+- New CI runs must be checked against the final source commit; earlier in-progress package/model-smoke runs were cancelled by subsequent pushes and cannot be counted as completed.
+
+
+## Checkpoint 0087 — 2026-11-30: RU/EN localization and Windows package validation
+
+- Исправлена ошибка синтаксиса каталога переводов в `ui/app.js`; итоговый HEAD: `ec4bc2a7c20632900bfcd4a1419c372891b936ad`.
+- Для этого точного SHA успешно завершились базовые проверки (Python/JavaScript syntax и consolidated tests), Windows checks (включая Windows smoke и DXGI GPU probe), а также Windows GUI recording.
+- Успешно собран Windows x64 package: llama.cpp CPU server собран и включён в приложение, DXGI probe включён в пакет, файлы проверены; Inno Setup создал `IvanAI-Setup.exe`; установка и удаление проверены в чистом пользовательском окружении.
+- Успешно завершён CPU local-model smoke: Qwen3-1.7B Q4_K_M прошёл 5/5 детерминированных русскоязычных проверок; loopback-only server, отказ без API key, авторизованный OpenAI-compatible запрос и корректное завершение сервера проверены. Пиковая рабочая память модели на CI runner — около 1.93 GB; это не является гарантией производительности на ASUS.
+- Qwen3-0.6B baseline прошёл 4/5 тестов; на проверке направления света нарушил точный формат ответа. Для кандидата Qwen3-1.7B все 5/5 проверок пройдены.
+- Артефакты опубликованы в GitHub Actions: Windows installer и app folder — run 46375255217; smoke report и GUI evidence — run 46375255238. Сроки хранения ограничены GitHub Actions artifacts.
+- Ограничения: smoke gate не заменяет широкую оценку качества модели; тесты выполнялись на CI Windows runner, не на ASUS пользователя. Установка на ASUS, реальная оценка скорости/памяти на его оборудовании, полноценная визуальная проверка RU/EN и завершение всех будущих функций (tray, mini-window, robot, voice) не заявляются как выполненные.
+- Никаких изменений или установок на компьютере пользователя не выполнялось.
+
+
+## Checkpoint 0088 — 2026-11-30: voice requirements locked; implementation audit resumed
+
+- User confirmed the multilingual natural-conversation voice requirements. Target: pleasant non-metallic voice, clean phrasing without stutters/repeated fragments/cutoffs, natural pauses/prosody/emotional nuance; Russian and English first, architecture extensible to other languages. Speech language follows Ivan's reply language, not UI locale. Prefer a consistent voice persona across languages where quality permits.
+- No silent cloud fallback. Offline-first; any cloud speech option would require explicit user consent. Push-to-talk only for the first microphone workflow; clear recording indicator; no background listening. TTS may continue while minimized.
+- Current code audit: `providers.py` contains only abstract SpeechSynthesizer/SpeechRecognizer contracts and an UnconfiguredSpeechProvider. `IvanBridge` has no voice API, `main.py` does not instantiate ASR/TTS, `requirements.txt` contains only pywebview. The microphone button remains a placeholder. No speech engine is currently connected; no generated audio or subjective voice quality test has occurred.
+- Candidate research: official Qwen3-TTS repository lists 10 languages including Russian and English, controllable prosody and streaming. Model cards list Apache-2.0 for at least the 0.6B Base checkpoint; package/runtime and each checkpoint license must still be checked before bundling. This is a candidate, not an approved engine. CPU installation, RAM, latency and audio quality are unverified. Official source: https://github.com/QwenLM/Qwen3-TTS
+- Next engineering gate: build an isolated Windows CPU proof-of-concept (not yet a production dependency) for RU/EN sample generation. Measure cold start, time-to-first-audio, real-time factor, peak memory, WAV validity, clipping/silence and abrupt cutoffs. Subjective listening remains required; CI cannot establish that the voice is pleasant.
+- CI regression found on commit e428c45: one frontend contract test expected a single escaped newline while the UI stores a double-escaped sequence. Corrected the test only in commit 55077b9afc984a1ebed4d3916b41241cecf0191b. Basic and Windows workflows for that exact SHA are queued; do not mark green until polled.
+- No ASR/TTS implementation, no new dependencies, no model downloads, no ASUS installation or changes in this checkpoint.
+
+
+## Checkpoint 0089 — 2026-11-30: изолированный стенд Qwen3-TTS CPU
+
+- Предыдущая проверка Windows CI для точного HEAD `747c66c48fe0396c5bf86c8a1216de09f9c81782` завершилась успешно: все 12 шагов Windows job прошли, включая тесты, DXGI GPU probe и импорт desktop host.
+- Добавлен отдельный opt-in стенд `tools/voice_poc/`: сценарий генерации RU/EN WAV на Qwen3-TTS 0.6B CustomVoice, отдельный список зависимостей и инструкция запуска.
+- Стенд не импортируется приложением, не добавлен в основной `requirements.txt`, не включён в установщик и не запускается в обычном CI. Загрузка весов начинается только при явном ручном запуске сценария.
+- Сценарий принудительно использует CPU/float32, сохраняет русскую и английскую WAV-записи и JSON-отчёт с временем загрузки, временем генерации, real-time factor, пиковым RSS, параметрами WAV и простыми проверками аудиомассива.
+- Значение speaker Ryan — только стартовый тестовый голос, а не утверждённый выбор для русского или общей RU/EN персоны.
+- Важно: числовая проверка WAV не определяет естественность речи. Субъективное прослушивание обязательно; CI не заменяет тест на ASUS X751SA.
+- На этом этапе движок не подключён к Ivan AI; ASR, микрофон, воспроизведение, интерфейс и облачные функции не менялись.
+- Ограничение: сам стенд подготовлен, но генерация не запускалась, веса модели не скачивались и качество голоса не подтверждено.
+
+
+## Контрольная точка 0090 — обязательная диагностика готовности Windows-ПК
+
+- Пользователь подтвердил, что нельзя упустить и необходимо довести до конца систему аппаратной/системной диагностики, обсуждавшуюся в контрольных точках 0023–0028.
+- Уже реализованный фундамент: сбор ОС/версии/архитектуры, числа логических процессоров, общей и доступной RAM, свободного места, CPU instruction features; DXGI GPU probe с перечислением адаптеров и памяти; показ характеристик в Settings; базовый безопасный выбор совместимого профиля локальной модели.
+- Незавершённая часть: пользовательская оценка готовности и понятные предупреждения/ошибки с объяснением влияния и конкретными безопасными рекомендациями; диагностика наличия/версии/состояния драйверов с надёжным источником данных; итоговая проверка при установке и повторная полная проверка из Settings.
+- Требование UX: разделять блокирующие несовместимости, предупреждения и рекомендации. Примеры: мало RAM для конкретной модели — предложить поддерживаемую более лёгкую модель или объяснить апгрейд; отсутствующий/неподходящий драйвер — назвать устройство и показать официальный источник обновления, только если версия/проблема достоверно определены.
+- Требование безопасности: не обновлять драйверы, не менять системные настройки и не скачивать/устанавливать компоненты автоматически без явного согласия. Не выдавать неизвестное значение за ошибку или устаревший драйвер; если достоверность проверки недостаточна — явно сообщать «не удалось проверить».
+- Требование точности: оценивать пригодность не абстрактно по одному объёму RAM, а по выбранному режиму/модели и реальным ресурсным требованиям; различать «Иван не запустится», «запустится с ограничениями» и «рекомендуется улучшение».
+- Платформы: Windows 10 и Windows 11; проверка должна учитывать версию/сборку ОС, архитектуру и необходимые системные компоненты. Не заявлять поддержку, пока не проверены конкретные минимальные требования.
+- Это обязательное направление релиза наряду с голосом, но не повод менять текущий голосовой эксперимент в этом же коммите. Реализацию разбить на этапы: (1) инвентаризация уже имеющихся полей и точных минимальных требований; (2) диагностическая модель/уровни статуса и тесты; (3) UI-отчёт RU/EN; (4) read-only проверка драйверов с официальными ссылками; (5) интеграция в установщик и повторная диагностика из Settings; (6) Windows 10/11 CI и реальные целевые тесты, если доступно.
+- На момент фиксации это требование и план работ; пользовательская диагностика и проверка драйверов ещё не реализованы полностью. Нельзя описывать их как готовые.
+
+
+## Контрольная точка 0091 — 2026-11-30: утверждена архитектура пользовательских настроек голоса
+
+- Пользователь одобрил предложенную структуру раздела «Голос и речь» и поручил продолжать работу по этому варианту.
+- В разделе должны быть: выбор установленного/доступного движка; выбор голоса, если движок предоставляет варианты; скорость речи; язык озвучивания, автоматически следующий языку ответа Ивана; дополнительные параметры (высота, тембр, интонация/эмоциональность) только при реальной поддержке конкретного движка.
+- Профили параметров должны храниться отдельно для русского и английского языков. Предпочтения пользователя сохраняются между запусками.
+- Нужна кнопка прослушивания образца до применения настроек; образец должен генерироваться выбранным движком и выбранным языковым профилем. Предусмотреть восстановление настроек по умолчанию.
+- Простые предустановки («Естественный», «Спокойный», «Энергичный») допустимы только если их параметры можно честно отобразить и применить на текущем движке. Расширенные параметры можно скрыть в раскрываемой секции.
+- Важное качество: не менять высоту голоса простым изменением скорости воспроизведения; не использовать грубый time-stretch без проверки артефактов. Скорость, высота и тембр — независимые настройки только при поддержке TTS или проверенной DSP-обработки.
+- Текущий код пока не содержит голосового API/движка. providers.py содержит только контракты и заглушку; IvanBridge не подключает ASR/TTS. Поэтому на первом шаге проектируется и тестируется схема хранения/контракт возможностей, а элементы управления не должны притворяться рабочими до подключения движка.
+- Последняя проверка Actions для HEAD a68e3800a92a2d7f031564c4de2dd23d40d28810: basic checks — success; Windows checks — success; Windows package — success, все шаги завершены, включая CPU runtime, DXGI probe, Inno Setup installer и чистый install/uninstall smoke test.
+- Установщик на этом этапе является проверкой упаковки и качества релизного артефакта; пользователь не обязан устанавливать его сейчас. На ASUS пользователя ничего не устанавливалось и не менялось.
+
+
+## Контрольная точка 0092 — 2026-11-30: основа хранения настроек голоса
+
+- Добавлен app/ivan_ai/voice_settings.py: версионированная схема настроек с безопасными значениями по умолчанию, атомарным сохранением в пользовательский каталог IvanAI и валидацией входных/сохранённых данных.
+- Настройки разделены по языковым профилям ru/en: voice_id, скорость 0.7–1.3x и preset natural/calm/energetic. Есть общий auto_language и engine_id. Неизвестные/лишние поля не переносятся в сохранённую схему; некорректные значения возвращаются к безопасным defaults.
+- IvanBridge получил get_voice_settings() и set_voice_settings() с безопасным результатом ошибки сохранения.
+- Добавлен tests/test_voice_settings.py: defaults, RU/EN profiles, persistence/reload, invalid data, corrupt file.
+- Это только backend-хранилище предпочтений, а не работающий голос: движки, список реальных голосов, sample playback, ASR/TTS и UI ещё не подключены. UI должен включать параметры только по реальным capabilities движка.
+- Код отправлен в main коммитом 65baad087a73bd1a7f5924a069ff79816da52146. Проверки CI для нового HEAD ожидаются; до их завершения не объявлять реализацию проверенной.
+
+
+## Контрольная точка 0093 — 2026-11-30: контракт возможностей TTS
+
+- Windows package run 46384016547 для HEAD 77407bd завершился успешно: все шаги package job, включая сборку CPU runtime, DXGI probe, Inno Setup и install/uninstall smoke test.
+- Добавлен отдельный контракт возможностей голосового движка: языки и голоса по языкам, числовые параметры с диапазонами, предустановки, streaming и генерация образца.
+- Заглушка TTS возвращает пустой недоступный набор возможностей; неподтверждённые функции не показываются как доступные.
+- Это контракт, а не интеграция TTS. Реальный движок и UI пока не подключены. Следующий шаг — тесты контракта и проверка API выбранного движка. Модель не скачивать без отдельного согласия; ASUS пользователя не менять.
+
+
+## Контрольная точка 0094 — 2026-11-30: строгая проверка языковых кодов
+
+- После успешного CI для коммита `1918d5a137dd7ebf5f59d0c20dc4b04f322f6734` выполнен дополнительный аудит capability-контракта.
+- Найдена ошибка: нормализатор locale принимал некоторые некорректные записи с пустыми или лишними сегментами (например, `en-US-extra`) как валидный двухчастный код.
+- Исправление ограничивает формат одним языковым сегментом или парой «язык-регион»; пустые сегменты и дополнительные части отклоняются. Поддержка `en_US` сохранена с нормализацией в `en-US`.
+- Добавлены regression-тесты для `en-US-extra`, `en--US`, `-US` и `en-`.
+- Проверки нового коммита ожидаются. Никакой TTS-моделью не загружались; интеграции реального движка пока нет; ASUS пользователя не менялся.
+
+
+## Контрольная точка 0095 — 2026-11-30: API возможностей голосового движка
+
+- IvanBridge получил отдельный speech_provider; по умолчанию используется безопасная заглушка UnconfiguredSpeechProvider.
+- Добавлен get_speech_capabilities(): UI получает только проверенный JSON capability-контракт активного провайдера. Если провайдер отсутствует, сломан или не реализует контракт, API возвращает недоступное состояние без выдуманных голосов/параметров и без раскрытия внутренних ошибок.
+- Добавлены тесты: честное пустое состояние, сериализация реально объявленных возможностей тестового провайдера и безопасная обработка исключения провайдера.
+- Это ещё не подключение реального TTS и не озвучивание. Следующий шаг — интерфейс настроек, который строится из этого API и блокирует недоступные действия. Модель не скачивалась; ASUS пользователя не менялся.
+
+
+### 2026-11-30 — checkpoint 0096: начальный интерфейс «Голос и речь»
+
+- Добавлен раздел настроек «Голос и речь», который запрашивает реальные speech capabilities и сохранённые голосовые предпочтения через IvanBridge.
+- Пока движок не подключён, интерфейс прямо сообщает, что озвучивание недоступно; выбор голоса, скорости, тембра и тестовое воспроизведение не показываются как работающие функции.
+- Добавлена сохраняемая настройка автоматического выбора языка озвучивания по языку ответа. Указано, что она начнёт действовать после подключения движка.
+- Добавлены frontend contract tests на вызовы API и честное отображение состояния. Реальный TTS не подключён, модели не скачивались, ASUS пользователя не изменялся.
+- CI для нового HEAD должен быть проверен после коммита.
+
+
+## Контрольная точка 0097 — 2026-11-30: повторный CI зелёный, обнаружено расхождение в ответе GUI
+
+- Проверены результаты CI для точного исходного коммита `3566e8b3080b048953d8363def412907d263f6e6`.
+- Basic checks, Windows checks, Windows GUI recording, Windows package и Local Model Smoke завершились успешно. Полный Local Model Smoke job: все шаги завершены success.
+- Windows package artifact: `IvanAI-Setup-3566e8b3080b048953d8363def412907d263f6e6` (21,237,478 bytes) и app folder (25,519,649 bytes). Установка/удаление проверены в чистом CI user location.
+- Local smoke artifact подтвердил Qwen3-1.7B Q4_K_M: 5/5 детерминированных CLI instruction checks; Qwen3-0.6B baseline: 4/5. Кандидат peak working set на CI runner около 1.93 GB. Проверены loopback-only binding, отказ без API key, авторизованный HTTP round-trip, закрытие сервера и LocalLlamaServerProvider.
+- Отдельно проверены GUI evidence: packaged desktop действительно запустился с проверенной Qwen3-1.7B моделью, LocalLlamaServerProvider обработал запрос, окно и дочерний llama-server корректно завершились. Видео и screenshots опубликованы в artifact run 46396050281.
+- КРИТИЧЕСКОЕ ЗАМЕЧАНИЕ: на screenshot `ivan-after-real-chat.png` пользовательский запрос «Ответь только числом: сколько будет 17 + 25?» получил ответ «32», что неверно (ожидается 42). При этом CI GUI workflow проверял только успешное завершение bridge.chat, а не корректность ответа. Отдельный CLI тест того же выражения при temperature=0 прошёл, а GUI использует LocalLlamaServerProvider → OpenAICompatibleChatProvider с temperature=0.7. Причина расхождения пока не доказана; вероятная зона проверки — temperature/sampling и фактический запрос GUI. Не считать качество ответа в GUI подтверждённым.
+- Следующий шаг: добавить точный регрессионный тест «17 + 25 = 42» через реальный LocalLlamaServerProvider при текущих параметрах (temperature=0.7), проверить несколько повторов/детерминированный режим, затем выбрать и проверить безопасную настройку sampling. Усилить GUI smoke так, чтобы проверялось содержимое ответа, а не только факт завершения вызова. Не менять production sampling до получения воспроизводимых результатов.
+- TTS/ASR не подключены. Qwen3-TTS POC не запускался. Никаких изменений или установок на ASUS пользователя не выполнялось.
+- Артефакты: [Windows package](https://github.com/serjgoo852/ivan-ai/actions/runs/46396050146), [Local model smoke + GUI evidence](https://github.com/serjgoo852/ivan-ai/actions/runs/46396050281).
+
+
+## Контрольная точка 0098 — 2026-11-30: причина ошибки 17 + 25 локализована
+
+- Для исходного коммита `2728c506fc1b4b833f0f067fcb6e62d70eafdb95` завершились успешно все четыре workflow: local model smoke `46404985132`, Windows package `46404985365`, Windows checks `46404985029`, basic checks `46404985158`.
+- Local model smoke job `141800899459` завершился success. Qwen3-1.7B Q4_K_M и настоящий LocalLlamaServerProvider использовались на Windows x64 CI runner. Упакованное GUI приложение записало видео с реальной моделью, завершилось с exit code 0; дочерний llama-server корректно завершился.
+- Повторяемость арифметики: без system — 3/3 ответов содержали 42; только system «Отвечай по-русски» — 3/3 ответа 42; только пользовательские реплики в истории — 3/3 ответа 42.
+- Два независимых фактора ломают этот запрос: (1) любая проверенная дополнительная system-инструкция (короткая, текущая полная) — 3/3 ответа 32; (2) наличие предыдущей пары user+assistant в истории, даже без system, — 3/3 ответа 32. Варианты с system в начале истории и после предыдущей assistant-реплики также дали 32.
+- Ключевое подтверждение: фактический `IvanBridge.chat` воспроизвёл 32 в 3/3 попытках как с пустой историей (кроме текущего вопроса), так и с предыдущей парой user+assistant. Следовательно, ошибка возникает в реальном production message-preparation path, не только в прямом HTTP probe.
+- Это не доказывает, что все виды истории или все задачи ломаются; доказан конкретный регрессионный сценарий с Qwen3-1.7B и точным арифметическим prompt на данном CI runtime.
+- Производственный код `app/ivan_ai/main.py` и `app/ivan_ai/providers.py` не менялся. Изменён только диагностический `tools/local_provider_smoke.py`.
+- Следующий шаг: отдельные контролируемые тесты реального bridge с отключением только одного фактора за раз: system prompt (удалить/сократить до короткой русской формулировки), assistant history (текущая реплика только / последние N / роль assistant), затем проверить разные простые и многошаговые задачи. После определения минимального безопасного поведения внести минимальный production fix и добавить GUI assertion на корректность ответа, а не только на успешный вызов.
+- Windows package CI success не означает, что пользователь установил программу. На ASUS пользователя ничего не устанавливалось и не менялось. TTS/ASR по-прежнему не подключены.
+- Артефакты smoke/GUI: run `46404985132`, artifact ID `15372870639`. Проверки: [Local model smoke](https://github.com/serjgoo852/ivan-ai/actions/runs/46404985132), [Windows package](https://github.com/serjgoo852/ivan-ai/actions/runs/46404985365).
+
+
+## Контрольная точка 0099 — 2026-11-30: короткая языковая system-инструкция сохраняет историю и исправляет арифметику
+
+- Диагностический коммит `5b5f29199e521b867892d967988dcf25dc5d4448` прошёл все четыре workflow: Basic Checks `46408980027`, Local Model Smoke `46408980081`, Windows Package `46408980098`, Windows Checks `46408980126`. Все завершились success.
+- Изучен артефакт `ivan-local-model-smoke-test` (ID `15374523499`) и JSON `provider-conversation-smoke.json`, а не только summary job.
+- Важное уточнение к checkpoint 0098: нельзя заключать, что любая assistant history сама по себе ломает арифметику. На коммите 5b5f291 короткая system-инструкция `Отвечай по-русски.` вместе с предыдущей парой user+assistant (нейтральная история «снег — белый» и математическая история «2+2=4») дала правильный ответ 42 в 3/3 попытках для каждого варианта.
+- Английская короткая system-инструкция `Answer in English.` тоже дала 42 в 3/3 попытках как без истории, так и с предыдущей парой user+assistant. Это показывает, что короткая инструкция языка пользователя/ответа может работать и в разных языках, но полноценная проверка переключения языков ещё нужна.
+- Полная текущая GUI system-инструкция на английском в прежнем диагностическом наборе продолжает давать 32 в 3/3 попытках; другая короткая формулировка «Отвечай на языке пользователя. Выполняй его инструкции.» также давала 32 в 3/3. Фактический IvanBridge.chat на прежнем полном system prompt дал 32 в 3/3 без истории и с историей.
+- Вывод: ключевой подозреваемый — конкретное содержание/формулировка system prompt, а не само наличие assistant history. Предыдущий checkpoint 0098 содержал более сильное утверждение о независимом вреде assistant history; настоящий checkpoint уточняет и ограничивает тот вывод новыми контрольными результатами.
+- Дополнительно подтверждено: Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских инструкционных smoke checks; loopback server, обязательный API key, authenticated chat request, и штатное завершение сервера прошли. Это smoke gate, не полная оценка качества языка. GUI packaged app стартует и корректно завершается; отдельная GUI assertion на правильность ответа ещё требует усиления.
+- Baseline Qwen3-0.6B прошла не все пять тестов (ошибка в direction output: `РЕЗУЛЬТ` вместо `РЕЗУЛЬТАТ`), поэтому текущий кандидат 1.7B остаётся предпочтительным для дальнейшей проверки.
+- Производственные файлы `app/ivan_ai/main.py` и `app/ivan_ai/providers.py` в диагностическом коммите не менялись. Изменялся только `tools/local_provider_smoke.py`.
+- Следующий шаг: контролируемо заменить production system prompt на минимальную языковую инструкцию, сохранив полную историю, и прогнать реальный IvanBridge на арифметике, фактическом языке запроса, смене языка, соблюдении явной просьбы ответить на другом языке и контекстном recall. Затем усилить GUI smoke assertion по содержимому ответа. Не менять production без соответствующих регрессионных тестов.
+- Никаких изменений или установок на ASUS пользователя не выполнялось. TTS/ASR по-прежнему не подключены.
+- Артефакты: [Local model smoke и diagnostics](https://github.com/serjgoo852/ivan-ai/actions/runs/46408980081), [Windows package](https://github.com/serjgoo852/ivan-ai/actions/runs/46408980098).
+
+
+## Зафиксированное требование на будущее: мониторинг онлайн-экземпляров через приложение лицензирования (2026-12-01)
+
+При разработке отдельного приложения активации/управления ключами предусмотреть административную панель мониторинга работающих экземпляров «Иван AI для Windows».
+
+Требования:
+- Показывать количество экземпляров, которые в данный момент запущены и успешно связаны с сервером лицензирования через интернет (online now).
+- Показывать список активных устройств/установок с идентификатором активации или псевдонимом устройства, временем последнего сигнала и статусом подключения.
+- Клиент периодически отправляет heartbeat на сервер; сервер считает экземпляр активным только в пределах заданного TTL/окна свежести сигнала. После закрытия приложения, потери сети или выключения ПК статус должен перейти в offline по истечении TTL, а не зависать навсегда в online.
+- Отдельно показывать общее число выданных/активированных лицензий и число текущих online-сессий: это разные метрики.
+- Предусмотреть историю последних подключений и возможность администратору отзывать/деактивировать конкретную активацию; действия должны журналироваться.
+- Экземпляры, работающие полностью офлайн, не могут отображаться как текущие online. Офлайн-режим и правила повторной синхронизации/проверки лицензии должны быть определены отдельно.
+- Не собирать лишние персональные данные: использовать минимальный технический идентификатор установки, время последнего heartbeat и нужные для лицензирования метаданные; защитить API ключами/подписанными токенами и TLS.
+
+Архитектурная заметка: заложить сервер лицензирования и heartbeat-протокол в проектирование системы активации, не откладывать как случайную надстройку после выпуска. Само отдельное приложение активации/администрирования и серверная часть пока являются будущим этапом, не реализованы. Требование записано по просьбе пользователя и должно быть включено в план/ТЗ при начале разработки активации.
+
+
+## 2026-12-01 — Дополнено ТЗ будущей системы лицензирования и управления продуктами
+
+Пользователь одобрил дополнительные требования к будущей системе лицензирования. Это проектные требования и направления проектирования; они не означают, что приложение активации, сервер или механизм обновлений уже реализованы.
+
+### Управление лицензиями и ключами
+- Предусмотреть выпуск ключей вручную и/или автоматически.
+- Для лицензии хранить тип/тариф, дату выдачи, дату начала и окончания действия, статус и лимит разрешённых устройств/установок.
+- Поддержать варианты срока: месячный, годовой и бессрочный. Конкретную тарифную сетку и цены определить отдельно.
+- Предусмотреть продление лицензии без переустановки приложения, блокировку, отзыв, приостановку и повторную активацию.
+- Показывать администратору историю активаций, окончания срока и изменения статуса.
+
+### Устройства и перенос лицензии
+- Различать лицензию, активацию/установку, физическое устройство и текущую online-сессию: это разные сущности и счётчики.
+- Для каждой установки показывать псевдоним или технический идентификатор, версию клиента, дату активации и время последнего heartbeat.
+- Разрешить администратору отключить потерянное/заменённое устройство и перенести активацию на новый компьютер.
+- Не применять жёсткую необратимую привязку к аппаратным идентификаторам: предусмотреть понятный перенос при замене ПК или переустановке.
+- Live online определяется только действующей heartbeat-сессией с TTL; потеря сети или закрытие клиента переводит экземпляр в offline после истечения TTL.
+
+### Офлайн-режим и восстановление связи
+- Предусмотреть ограниченную работу клиента без интернета с последующей синхронизацией статуса лицензии при восстановлении связи.
+- Не блокировать приложение мгновенно из-за кратковременного сбоя сети или недоступности сервера лицензирования.
+- Grace period 7–14 дней рассматривается как предварительный вариант для проектирования, а не утверждённый срок. Точное значение, поведение после его окончания и защита от систематического обхода проверки должны быть согласованы отдельно.
+
+### Тарифы и пользовательские уведомления
+- Рассмотреть отдельные варианты: пробный период (trial), базовая лицензия, расширенная лицензия и бессрочная лицензия.
+- Не ухудшать искусственно качество ответов ИИ в младшем тарифе; различия тарифов должны опираться на прозрачные функции, лимиты или сервисные возможности.
+- Уведомлять пользователя о скором окончании лицензии, успешном продлении, переносе активации и изменении её статуса.
+- Конкретный состав тарифов, лимиты, цены и длительность trial пока не утверждены.
+
+### Административная панель, аудит и приватность
+- Предусмотреть операции suspend/reactivate, отзыв ключа, перенос/отключение устройства и просмотр истории действий.
+- Вести audit log административных операций и событий активации/подключения.
+- Защитить административный вход отдельно от пользовательской авторизации; предусмотреть восстановление доступа и резервное копирование данных лицензирования.
+- Управление лицензиями не должно предоставлять администратору доступ к локальным файлам пользователя, содержимому его переписки или данным модели.
+- Телеметрия должна быть прозрачной и минимальной: собирать только данные, необходимые для активации, безопасности, диагностики статуса и учёта online-сессий.
+
+### Архитектура, обновления и линейка продуктов
+- Сохраняется целевая архитектура из трёх независимых частей: Windows-клиент Ivan AI, сервер лицензирования и отдельное приложение Ivan Activation Manager.
+- Спроектировать возможность единой административной панели для нескольких будущих продуктов под брендом «Иван», с раздельными продуктами, версиями, лицензиями и правами доступа.
+- В перспективе предусмотреть распространение обновлений клиенту через защищённый канал: проверка цифровой подписи и целостности пакета, контролируемая установка и возможность отката на предыдущую рабочую версию.
+- Механизм обновлений не считать реализованным или разрешённым к автоматическому включению до отдельной спецификации, тестов и согласования политики обновлений.
+
+### Статистика и отчётность
+- Отдельно отображать: выданные лицензии, активированные лицензии, действующие/истёкшие/отозванные лицензии, уникальные установки/устройства и текущие online-сессии.
+- Предусмотреть историю активаций, подключений, версий клиентов и административных действий.
+- Не смешивать количество запусков приложения с количеством уникальных установок или одновременно подключённых экземпляров.
+
+**Статус:** дополнительные направления одобрены пользователем и внесены в проектную документацию. Конкретные тарифы, цены, grace period, лимиты устройств и правила обновлений остаются параметрами для отдельного согласования. Ничего из перечисленного ещё не реализовано. При переходе к этапу лицензирования сначала подготовить отдельное подробное ТЗ и модель угроз, затем проектировать API/сервер и приложение управления.
+
+
+## 2026-12-01 — Уточнена схема из трёх отдельных программ семейства «Иван»
+
+Пользователь уточнил и подтвердил целевое разделение на три самостоятельные программы с разными назначениями:
+
+1. **Иван AI (основное Windows-приложение).** Пользовательская программа: чат с ИИ и все основные пользовательские функции. Внутри неё пользователь вводит полученный лицензионный ключ и проходит активацию; отдельная программа для ввода ключа пользователю не требуется.
+2. **Иван Активация (программа выпуска ключей).** Отдельная административная утилита/приложение для создания и выдачи лицензионных ключей. В ней задаются параметры выпуска: продукт, тариф, срок действия и допустимый лимит активаций/устройств (после утверждения соответствующей модели лицензий).
+3. **Иван Управление (программа контроля и администрирования).** Отдельная административная программа для просмотра лицензий и активаций, online/offline экземпляров, устройств и heartbeat, истории событий, блокировки/отзыва/переноса активаций, статистики и управления продуктами семейства «Иван».
+
+**Сервер лицензирования — отдельный общий backend-компонент**, с которым взаимодействуют все три программы. Он хранит и проверяет состояние лицензий, обслуживает активацию и heartbeat, применяет статусы/ограничения и предоставляет защищённый API. Это обязательная серверная часть архитектуры, но не четвёртая пользовательская desktop-программа. Конкретный способ размещения/эксплуатации сервера определить на этапе проектирования.
+
+Разделение полномочий между «Иван Активация» и «Иван Управление» нужно описать в отдельном ТЗ: первая отвечает прежде всего за выпуск ключей, вторая — за контроль, сопровождение и администрирование уже созданных лицензий и подключений. При необходимости обе программы могут использовать общий backend и единую систему администраторской авторизации с разграничением прав.
+
+Это уточнение заменяет прежнюю расплывчатую формулировку, в которой выпуск ключей и контроль были объединены в одном «Ivan Activation Manager». Все три программы и серверная часть пока являются планом; не реализованы.
+
+
+## 2026-12-01 — checkpoint 0107: UI startup fix and Windows delivery gates verified
+
+Completed the pending CI review for checkpoint 0106. The current docs HEAD `1f2c9a04c419ee0a4ca910446dd8fa90c42a1857` has Basic Checks `46534688576` — SUCCESS and Windows Checks `46534688534` — SUCCESS. The code-fix commit `d452cac0e3c339cdf1353373e1c368bf49954118` has Windows GUI Recording `46534587476` — SUCCESS and Windows Package `46534587472` — SUCCESS. Regression-test commit `d9dd18e1cd6c4d630618c51a6dcf0d833a4bc2ce` has Basic Checks `46534593095` — SUCCESS and Local Model Smoke `46534593053` — SUCCESS. The Windows Checks run on the test-only commit was cancelled by the subsequent docs push; the latest HEAD Windows Checks run is green, so no rerun is needed.
+
+Evidence inspected, not merely job summaries:
+- GUI recording artifact `15431699245` contains a 9-second H.264 MP4 (1024×768), four screenshots and diagnostics. The recorded packaged GUI sent a prompt using keyboard focus and the Send button (no coordinate clicks; Enter was not used as a submit action), opened Settings through keyboard navigation, and exited with code 0. `IvanBridge.chat` completed; the child local-server process exited after window close. This GUI workflow intentionally uses a CI fake local server and placeholder GGUF fixture; it verifies UI interaction and process lifecycle, not model answer quality.
+- Windows Package artifact `15435245318` (21,244,396 bytes) and application-folder artifact `15432739285` (25,522,060 bytes) were produced. Workflow steps confirm pinned llama.cpp CPU server build, runtime bundling, package file verification, Inno Setup installer creation, and clean-user-location install/uninstall tests all succeeded. This is hosted-runner packaging evidence, not a physical test on the user's ASUS.
+- Real Local Model Smoke artifact `15434646136` was inspected. Qwen3-1.7B Q4_K_M passed all five deterministic Russian instruction checks; Qwen3-0.6B baseline did not pass all five. The real local server was loopback-only, rejected requests without its API key, accepted an authenticated request, and shut down cleanly. The real `IvanBridge` path returned 42 in repeated arithmetic checks with and without conversation history, handled RU→EN→RU switching, and recalled the earlier conversation code word. The transcript's intentionally diagnostic prompt variants also show that some longer/alternate system prompts can degrade arithmetic; the production path uses the short per-message language instruction and passed the bridge regression cases. Treat 1.7B as the current candidate, not as full language-quality approval.
+
+Checkpoint 0106's stale `micButton` reference is covered by a frontend regression assertion; no microphone control was added. Settings remain audited. Do not equate the fake-server GUI recording with a real-model GUI recording. No changes were made to PRIZORA, Android or the user's ASUS computer. TTS/ASR remain unconnected.
+
+Next: continue the remaining core chat/history/navigation user-scenario audit against the actual UI and bridge contracts. Specifically verify new chat, send button and keyboard focus, message rendering/role order, history open/switch/empty states, and navigation to Settings/Plugins/Tools. Add regression tests only for concrete findings. Durable SQLite persistence and backup/restore remain separate data-safety work; do not silently replace current storage.
+
+
+## Контрольная точка 0109 — 2026-12-01: аудит истории и навигации; все CI gates завершены
+
+- Исправлен сценарий удаления диалога из истории: после изменения списка чатов выполняются persist и renderHistory; renderChat вызывается только если панель Chats активна. Это предотвращает замену открытых Settings/Plugins/Tools содержимым чата. Кодовый commit: `0ee580390c539fe279c53db028dc3164610cc410`.
+- Добавлен тестовый контракт для сохранения активной панели при удалении записи истории. Test commit / текущий HEAD: `81c491ee8cb20259dc45af024f83b63735aaa68d`.
+- Дополнительно проверены по коду: создание нового чата и переход в Chats; открытие/переключение диалога из истории; обновление выбранного состояния; восстановление незавершённого pending-сообщения после перезапуска; завершение ответа при переходе пользователя в другую панель; смена RU/EN с повторным построением активной панели. Нового подтверждённого дефекта не выявлено, дополнительные изменения не вносились.
+- Basic Checks run `46548163029` — SUCCESS на HEAD `81c491e`.
+- Windows Checks run `46548162918` — SUCCESS на HEAD `81c491e`.
+- Local Model Smoke run `46548162921` — SUCCESS на HEAD `81c491e`.
+- Windows GUI Recording run `46548157869` — SUCCESS на application commit `0ee5803`; GUI workflow использует тестовый локальный сервер/fixture и подтверждает взаимодействие интерфейса и корректное завершение процессов, а не качество модели.
+- Windows Package run `46548158152` — SUCCESS на application commit `0ee5803`; Windows package gate завершён без ошибки.
+- Это подтверждение CI на GitHub-hosted runners, а не физическая установка/проверка на ASUS X751SA. Компьютер пользователя не затрагивался. TTS/ASR не подключены; история пока хранится в localStorage, SQLite и backup/restore не реализованы.
+- PRIZORA и Android-проект не затрагивались.
+
+Следующий этап: завершить оставшийся аудит интерфейсных сценариев и затем спроектировать безопасную миграцию localStorage → SQLite с сохранением существующей истории, атомарным переносом, резервной копией и планом отката. Не начинать миграцию до отдельного тестируемого плана.
+
+## Контрольная точка 0108 — 2026-12-01: устойчивость отправки и восстановления чатов; CI завершён
+
+- В ui/app.js предотвращена повторная отправка второго сообщения, пока первый запрос ещё выполняется: send button отключается на время запроса и восстанавливается в finally, в том числе после ошибки.
+- При следующем запуске приложения незавершённые сохранённые сообщения assistant больше не остаются в вечном состоянии ожидания: pending-флаг очищается, а пользователю показывается сообщение о прерванном запросе с просьбой отправить его повторно. Добавлен перевод EN.
+- Завершение ответа больше не перерисовывает чат поверх другой открытой панели (например, Settings); обновление истории выполняется, но chat view показывается только если активна панель Chats.
+- В tests/test_frontend_contract.py добавлены регрессии для блокировки параллельной отправки, восстановления pending-сообщений и сохранения активной панели при завершении запроса.
+- Ранее обнаруженная гонка в Windows GUI workflow исправлена: после регистрации вызова bridge тест ждёт появления PID и request-файлов дочернего процесса, прежде чем проверять их.
+
+Проверки на актуальном application/test HEAD 396439b72b84697acb89afe0e87ae8b774df0d6f:
+- Basic Checks 46546252513 — SUCCESS.
+- Windows Checks 46546252622 — SUCCESS.
+- Local Model Smoke 46546252652 — SUCCESS.
+- Windows GUI Recording 46546248520 — SUCCESS на commit 94b75a4842328412b8916c2cc94def424a4f73dd, содержащем актуальный UI-код и исправление ожидания дочернего процесса; workflow использует fake local server и fixture-модель, поэтому подтверждает GUI-взаимодействие и lifecycle, а не качество ответа модели.
+- Windows Package 46546248412 — SUCCESS на commit 94b75a4842328412b8916c2cc94def424a4f73dd; сборка установщика и clean install/uninstall прошли.
+- Дополнительно Local Model Smoke на конечном HEAD 396439b завершился SUCCESS, подтверждая, что тестовые изменения не нарушили реальный локальный model gate.
+
+Вывод: текущие изменения чата прошли frontend/backend checks и real-model smoke; packaged GUI interaction и Windows package gates также зелёные на commit с тем же application code. Это hosted CI evidence, не физический тест ASUS X751SA. Qwen3-1.7B остаётся кандидатом, а не полной оценкой качества для всех задач. TTS/ASR не подключены. PRIZORA, Android и компьютер пользователя не затрагивались.
+
+Следующий этап: продолжить аудит сценариев нового чата, отправки кнопкой/клавиатурой, порядка отображения ролей, открытия/переключения/пустого состояния истории и навигации Settings/Plugins/Tools. Исправлять только подтверждённые дефекты и добавлять адресные тесты. SQLite и резервное копирование требуют отдельного плана миграции и защиты пользовательских данных.
+
+
+## Решение от 2026-12-01 — Иван Android только после завершения трёх основных приложений
+
+Пользователь утвердил очередность разработки семейства «Иван»: Android-клиент не входит в текущий этап и переносится на самый последний этап. К разработке, проектированию интерфейса и реализации Android сейчас не переходить.
+
+Обязательная последовательность:
+1. **Иван Windows** — завершить разработку, довести до полноценной стабильной работы и проверить.
+2. **Иван Активация** — отдельное приложение для выпуска/создания лицензионных ключей; довести до полноценной работы и проверить.
+3. **Иван Управление** — отдельное административное приложение для контроля и управления продуктами, лицензиями и подключениями; довести до полноценной работы и проверить.
+4. **Иван Android** — рассматривать и планировать только после завершения и проверки всех трёх предыдущих приложений.
+
+Сервер лицензирования остаётся общей backend-составляющей архитектуры, а не отдельной пользовательской программой. Android не должен отвлекать ресурсы от текущей разработки Иван Windows. Ранее обсуждавшаяся идея полностью автономного Android-клиента и синхронизации с Windows пока не утверждена: вернуться к требованиям и архитектуре Android на последнем этапе.
+
+**Текущий приоритет не меняется: Иван Windows.** Следующая техническая задача по текущему плану — безопасно спроектировать миграцию истории из localStorage в SQLite с резервной копией, проверкой целостности и откатом.
+
+
+## 2026-12-01 — проект миграции истории чатов на SQLite подготовлен
+
+Проверен фактический контракт хранения в `ui/app.js`: localStorage key `ivan-ai.chat-state.v1`, верхний уровень `{ chats, activeId, compact }`, чаты содержат `id/title/messages`, сообщения — `role/text` и могут иметь `pending`. Подтверждено, что текущий startup переводит pending-сообщения в уведомление о прерванном запросе. Проверена существующая функция `get_managed_data_root()` — постоянная пользовательская папка уже предусмотрена.
+
+Создан документ `docs/CHAT_HISTORY_SQLITE_MIGRATION.md` с целевой SQLite-схемой, безопасным миграционным протоколом, резервным копированием, хеш-проверкой, транзакционным импортом, откатом, тестовой матрицей и условиями приёмки. Это только спецификация: SQLite storage module, bridge и переключение UI ещё не реализованы. LocalStorage и пользовательские данные не изменялись.
+
+Следующий шаг: реализовать изолированный Python storage module и тесты без изменения frontend; затем bridge API и отдельное UI-подключение. Не выполнять миграцию на компьютере пользователя без отдельного согласия.
+
+
+## Решение от 2026-12-01 — модульное лицензирование Ивана
+
+Пользователь поддержал предложение о лицензировании плагинов и инструментов и поручил зафиксировать его в проектной документации. Каноническая спецификация: `docs/LICENSING_ARCHITECTURE.md`.
+
+Принято: Иван Windows сохраняет базовый рабочий режим без активации; плагины/инструменты могут быть установлены, но платные/закрытые модули не запускаются до активации. Права на модули задаются лицензией и политикой доступа в метаданных: бесплатный модуль, включённый в тариф, отдельная лицензия, подписка или бессрочная лицензия. Истечение/отзыв закрывает соответствующий платный доступ, но не блокирует Ивана целиком и не удаляет пользовательские данные.
+
+Семейство состоит из трёх отдельных программ: Иван Windows (клиент и проверка прав), Иван Активация (выпуск/активация ключей), Иван Управление (администрирование пользователей, лицензий, устройств и событий). Общий сервер лицензирования — backend, не отдельная пользовательская программа. Подпись лицензий: закрытый ключ хранится только в защищённой среде выпуска, открытый ключ встраивается в клиент для локальной проверки; постоянный интернет для каждой локальной проверки не требуется. Отзыв при офлайн-работе становится известен клиенту после синхронизации.
+
+Это архитектурное решение, не готовая реализация. Тарифы, цены, состав пакетов, точный офлайн-период (ориентир 7–14 дней обсуждался, но не утверждён), схема привязки устройств и протокол сервера остаются открытыми вопросами. Текущий приоритет — завершить Иван Windows; две отдельные программы и серверную интеграцию реализовывать в соответствующих последующих этапах. Android остаётся последним этапом.
+
+
+## Решение от 2026-12-01 — требования защиты от копирования Ивана
+
+Пользователь одобрил включение защиты от копирования и обратной разработки в обязательные архитектурные требования. Цель — усложнить извлечение и модификацию критической логики и сделать простое копирование файлов недостаточным для получения платных прав; абсолютная защита локально исполняемого приложения невозможна и не обещается.
+
+Зафиксированы направления: минимизация раскрываемого кода; компиляция/обфускация только как дополнительные барьеры; перенос секретов, выпуска лицензий и подходящих критических операций на защищённую серверную сторону; проверка лицензии непосредственно при запуске защищённого модуля и выполнении backend-операции; контроль целостности компонентов; цифровая подпись обновлений; журналирование значимых событий без секретов. Сохранить утверждённые базовый режим и офлайн-проверку подписанной лицензии. Нельзя помещать закрытый ключ подписи или постоянные серверные секреты в клиент.
+
+Это требования к будущей реализации, не утверждение, что защита уже готова. После стабилизации Иван Windows провести модель угроз и определить границы клиентской/серверной логики. Текущий приоритет и очередность трёх основных программ не меняются; Android остаётся последним этапом.
+## Контрольная точка 0113 — 2026-12-01: все Windows/local-model CI gates зелёные
+
+- Basic Checks: run 46577634647 — SUCCESS на d4b962d8d2790c2701c316f1d2f911e54c92707a.
+- Windows Checks: run 46577534599 — SUCCESS на d4b962d8d2790c2701c316f1d2f911e54c92707a.
+- Windows GUI Recording: run 46577547075 — SUCCESS на 2bac02a941df31b926ea219f89a31751396bf4b4.
+- Windows Package: run 46577547071 — SUCCESS на 2bac02a941df31b926ea219f89a31751396bf4b4.
+- Local Model Smoke: run 46577552921 — SUCCESS на d3da6a01ce8c881a625bcb3c13860aa32d2e5eac.
+- Windows Package собрал установщик IvanAI Setup размером 22,474,597 байт и приложение folder artifact 26,452,321 байт. Проверка установки и удаления в чистой пользовательской директории hosted Windows runner завершилась SUCCESS. Это не проверка на ASUS пользователя.
+- Local Model Smoke: Qwen3-1.7B Q4_K_M candidate прошёл 5/5 тестов (арифметика, столица, подсчёт слов, стороны света, перевод). Пиковая working set memory — 1,932,103,680 байт (~1.8 GiB). Qwen3-0.6B baseline прошёл 4/5: тест направления света провалил точный формат (модель вернула РЕЗУЛЬТ вместо ожидаемого РЕЗУЛЬТАТ). По этому набору тестов кандидат 1.7B предпочтительнее; это ограниченный smoke-набор, не общая оценка качества модели.
+- Упакованный desktop E2E с реальной Qwen3-1.7B: запрос из UI «17 + 25» вернул 42; приложение завершилось с кодом 0, дочерний llama-server остановился. GUI evidence: H.264, 1024x768, 11.916667 сек. GPU на hosted runner не обнаружен; inference выполнен CPU.
+- Артефакты smoke report, real-Qwen3 GUI evidence и Windows installer скачаны и проверены по содержимому.
+- Текущий main HEAD на момент фиксации: d4b962d8d2790c2701c316f1d2f911e54c92707a.
+- SQLite rollout по-прежнему выключен (SQLITE_HISTORY_ENABLED = false). Все gates прошли, но до включения требуется отдельный аудит startup barrier, последовательности writes, недоступного Bridge, повреждённого snapshot, повторного импорта и целостности backup/restore. localStorage не очищать и не переписывать.
+- На ПК пользователя ничего не устанавливалось, история не переносилась. PRIZORA, Android и ASUS не затрагивались.
+- Следующий шаг: провести отдельный аудит SQLite adapter и миграционного UX, расширить тесты по выявленным пробелам, затем повторно прогнать обязательные CI. Только после этого обсуждать включение rollout; пользовательская миграция и установка на ПК остаются отдельным шагом с явным согласием.
+
+
+## Контрольная точка 0114 — 2026-12-01: повторная проверка SQLite hardening и локальной модели
+
+- Текущий кодовый HEAD: 8ffe892100fcf7de2783180eaeb68c537dd53f25.
+- Basic Checks run 46580538728 — SUCCESS на HEAD 8ffe892. Windows Checks run 46580538802 — SUCCESS на HEAD 8ffe892. В Windows Checks завершились успешно все 179 тестов, включая проверку конкурентного первого импорта SQLite.
+- Local Model Smoke run 46580539009 — SUCCESS на HEAD 8ffe892. Отчёт и артефакты скачаны, ZIP целостен. Qwen3-1.7B Q4_K_M прошёл 5/5 детерминированных русскоязычных instruction checks; peak working set 1,932,263,424 bytes (~1.80 GiB). Qwen3-0.6B baseline прошёл 4/5: единственный провал — строгая проверка ответа в direction test. CPU-only, GPU на hosted runner не обнаружен. Это smoke gate, а не полная оценка качества модели.
+- Smoke дополнительно подтвердил: llama-server healthy на loopback, listener только 127.0.0.1, запрос без API key отклонён HTTP 401/403, аутентифицированный OpenAI-compatible запрос возвращает ответ, процесс корректно останавливается.
+- Windows Package run 46580517545 — SUCCESS на 78972023a926204d1927565652fedc0ba3640aca. Собран IvanAI-Setup.exe (22,469,142 bytes); clean install/uninstall в чистой пользовательской директории hosted runner — SUCCESS. Сравнение 7897202..8ffe892 показывает, что единственное отличие — дополнительный concurrency test в tests/test_chat_history.py; production code пакета совпадает с текущим HEAD. Installer ZIP SHA-256: 5a54334bc2200a07e8da7997f7b30b941780a97debc4553392adf156a6b313e6. PE32 Windows executable, ZIP integrity OK.
+- Windows GUI Recording run 46580517620 — SUCCESS на 7897202. Видео packaged desktop с настоящей Qwen3-1.7B: H.264 1024x768, 11.416667 sec. UI отправил арифметический prompt 17 + 25, получил 42; desktop exit code 0, child llama-server завершился. Диагностика подтверждена артефактом.
+- Артефакты: smoke report ID 15454887283 (31,617 bytes); real-Qwen3 GUI ID 15454792408 (193,006 bytes); installer ID 15455376949 (ZIP 21,920,230 bytes; EXE 22,469,142 bytes); Windows folder ID 15455346992 (26,452,817 bytes). Smoke ZIP SHA-256 54d543ce2fdcc5862d5a60fbe29980e64016f08c43ce88efd5c5aec73f4a15f5; GUI ZIP SHA-256 232dd74b00011d994d38c4d93f08926ccd446e94ef7e55d2cf30ef5fe2682c01.
+- SQLite rollout остаётся OFF (SQLITE_HISTORY_ENABLED = false). Новый concurrency guard и checksum integrity checks прошли тесты, но перед включением остаются аудит поведения при Bridge недоступен, backup/restore, snapshot conflict, повреждённого/частично записанного состояния и UX отказа/восстановления. localStorage не очищать и не переписывать.
+- Ничего не установлено на компьютер пользователя, его история не переносилась. PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0115 — 2026-12-01: проверка CI после защиты манифеста резервной копии
+
+- HEAD: `99ef8e5eee847b5c59e62ad61817d8fae37a73d3` (`test: reject symlinked SQLite backup manifests`).
+- В `tests/test_main.py` добавлен сценарий: Bridge отклоняет восстановление, если JSON manifest резервной копии подменён символической ссылкой; исходная история остаётся неизменной. Это дополняет существующую проверку symlink самого backup JSON.
+- Basic Checks #661 — SUCCESS; Windows Checks #627 — SUCCESS на `99ef8e5`.
+- Local Model Smoke #124 на `99ef8e5` при последней проверке оставался `in_progress`; не считать его завершённым до получения итогового статуса.
+- Дополнительный аудит подтвердил, что `restore_json` проверяет source key, schema version, размер, SHA-256, JSON и нормализацию до восстановления; текущая SQLite база копируется через SQLite online backup и проверяется `PRAGMA integrity_check` перед заменой состояния.
+- Ограничения остаются: path checks не доказывают защиту от TOCTOU и symlink/junction в любом ancestor-компоненте; требуется отдельная проверка отказов при создании/чтении backup и согласованности DB/WAL. Не заявлять абсолютную защиту.
+- `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать; миграцию и установку на ПК пользователя не выполнять. PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0116 — 2026-12-01: backup cleanup hardening и полный CI SUCCESS
+
+- Актуальный HEAD: `8fb86a6eebc238bff95431f49551b1fe51d1596c` (`fix: guarantee failed snapshot cleanup after connection close`).
+- В `_backup_database_before_restore` устранен риск оставления частичной SQLite-копии на Windows: target connection закрывается до удаления неуспешного snapshot; закрытие source connection гарантируется вложенным `finally`, даже если закрытие target завершилось ошибкой. Успешная копия сохраняется только после `PRAGMA integrity_check == ["ok"]`.
+- Предшествующее исправление resource leak при ошибке открытия target snapshot: commit `03da1af45d16e12047cb7a9116edda9a3a355178`; regression test закрытия source при target-open failure добавлен в `57d3dac23c50d9931ed1d9d964bc366b3f565c8e`. Финальное исправление порядка cleanup — commit `cfb47915ee47e466834e98120f3ec1a8bf21305a`, затем усилена гарантия source close — HEAD `8fb86a6`.
+- На HEAD `8fb86a6`: Basic Checks #668 (run 46612009498) — SUCCESS; Windows Checks #634 (46612009432) — SUCCESS; Local Model Smoke #128 (46612009348) — SUCCESS; Windows Package #167 (46612009352) — SUCCESS; Windows GUI Recording #125 (46612009501) — SUCCESS.
+- Все пять gates относятся к одному и тому же HEAD. Это подтверждает тесты, packaged build, clean install/uninstall на hosted Windows runner и GUI/local-model smoke на hosted runner; это не является установкой или проверкой на компьютере пользователя.
+- SQLite rollout по-прежнему выключен: `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать и не переписывать; миграцию пользовательской истории и установку на ПК пользователя не выполнять без отдельного согласия.
+- Следующий этап: продолжить узкий негативный аудит backup/restore (ошибка backup/integrity_check, частичный snapshot, DB/WAL consistency, restore failure atomicity) и отдельно оценить TOCTOU/ancestor reparse-point ограничения. Не заявлять абсолютную защиту.
+- PRIZORA, Android-проект и ASUS пользователя не затрагивались.
+
+
+## Контрольная точка 0117 — 2026-12-01: отказоустойчивость SQLite restore и Local Model Smoke
+
+- Актуальный кодовый HEAD: `0e440e0b9fa030a82138697730949e698b9abb9f` (`test: preserve history when SQLite restore fails`). Ветка `main` проверена перед записью; новых коммитов поверх этого HEAD не обнаружено.
+- В `tests/test_chat_history.py` добавлены два regression tests: `test_restore_does_not_change_history_when_current_database_snapshot_fails` проверяет, что ошибка создания snapshot текущей БД не изменяет историю; `test_restore_write_failure_rolls_back_and_keeps_pre_restore_snapshot` инъецирует сбой после частичного DELETE и проверяет rollback, сохранность прежнего состояния и доступность проверенной предварительной копии.
+- На commit `0e440e0` live GitHub Actions подтверждает: Basic Checks #672 / run 46616649487 — SUCCESS; Windows Checks #638 / run 46616649484 — SUCCESS; Local Model Smoke #129 / run 46616649468 — SUCCESS.
+- Local Model Smoke #129: Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русскоязычных проверок; peak working set 1,932,173,312 bytes (~1.93 GB). Qwen3-0.6B baseline прошла 4/5, единственный сбой — точный формат ответа direction. Проверки выполнены на Windows x64 CPU runner; GPU не использовался. Это ограниченный smoke-набор, а не полная оценка качества модели.
+- В том же smoke run подтверждены loopback-only listener (127.0.0.1), отказ неаутентифицированного запроса (401/403), успешный аутентифицированный OpenAI-compatible запрос и штатное завершение llama-server. Отчёт и артефакты smoke были скачаны и проверены.
+- Windows Package #167 и Windows GUI Recording #125 ранее завершились SUCCESS на родительском commit `8fb86a6`; они не запускались повторно на `0e440e0`. Не приписывать им проверку нового SHA. На `0e440e0` подтверждены именно три перечисленных выше gates.
+- SQLite rollout остаётся выключенным: `SQLITE_HISTORY_ENABLED = false`. Исходный localStorage не очищать и не переписывать; миграцию пользовательской истории и установку на ПК пользователя не выполнять без отдельного согласия.
+- Следующий этап аудита: негативные сценарии backup failure и integrity_check failure, неполный snapshot, согласованность DB/WAL, атомарность restore и документирование ограничений TOCTOU/ancestor reparse points. Не заявлять абсолютную защиту.
+- PRIZORA, Android-проект и ASUS пользователя не затрагивались.
+
+
+## Контрольная точка 0118 — 2026-12-01: backup/restore exception coverage и полный model smoke
+
+- Кодовый HEAD: `8d88ef19638ecb1592323c7d217a6c1315a44e01` (`test: cover SQLite snapshot integrity check exceptions`).
+- В `tests/test_chat_history.py` добавлен `test_restore_snapshot_integrity_check_exception_closes_handles_and_removes_partial_file`: SQL-вызов `PRAGMA integrity_check` выбрасывает исключение после online backup; тест проверяет закрытие target/source connections и удаление неполного snapshot.
+- На одном и том же HEAD `8d88ef1` все три gates завершились SUCCESS: Basic Checks #678 / run `46622758824`; Windows Checks #644 / run `46622758636`; Local Model Smoke #132 / run `46622758716`.
+- Basic Checks выполнил 192 теста — OK. Windows smoke завершился SUCCESS.
+- Local Model Smoke #132 собрал packaged Ivan AI и запустил GUI с реальной Qwen3-1.7B Q4_K_M; SHA-256 модели проверен. Русский арифметический prompt отправлен через packaged desktop UI, ответ вернулся через LocalLlamaServerProvider; приложение завершилось с exit code 0, дочерний llama-server остановился. GUI evidence video прошёл проверку (1024x768, ~12.92 s). Артефакты smoke и GUI evidence загружены в run #132.
+- Это hosted Windows x64 CPU runner; не является установкой или проверкой на ПК пользователя. Отдельные workflow Windows Package #167 и GUI Recording #125 ранее прошли на HEAD `8fb86a6`, не на `8d88ef1`; не приписывать им новый SHA. Run #132 содержит отдельную packaged real-model GUI smoke-проверку.
+- Проверено: `ui/app.js` по-прежнему содержит `const SQLITE_HISTORY_ENABLED = false`. SQLite rollout OFF; localStorage не очищать/не переписывать; пользовательскую историю не мигрировать; на ПК пользователя ничего не устанавливать.
+- Следующий этап: продолжить аудит transactional restore, ошибок close/cleanup и reparse-point/ancestor/TOCTOU ограничений; проверить workflow/package coverage на актуальном HEAD. Не заявлять абсолютную защиту от файловых гонок.
+- PRIZORA, Android-проект и пользовательский компьютер не затрагивались.
+
+
+## Контрольная точка 0119 — 2026-12-01: административная панель со встроенной мастерской Ивана (архитектурное решение)
+
+- Пользователь одобрил объединение административных функций и персональной мастерской Ивана в **третьем приложении — административной панели**. Отдельное четвёртое приложение для мастерской не создавать.
+- Административная панель остаётся центральным местом контроля всей экосистемы: список установок Ивана, онлайн/офлайн-состояние, версии, лицензированные и нелицензированные установки, пользователи/устройства, активации, инструменты/плагины, события и диагностика.
+- «Мастерская Ивана» встраивается в панель как боковая рабочая область/панель помощника. Она должна позволять владельцу поручать Ивану разработку персональных плагинов, инструментов и модулей, их тестирование, диагностику и подготовку обновлений. Результаты разработки показываются в рабочей области для проверки и утверждения.
+- Рекомендуемая компоновка: навигация и административные разделы слева; рабочая область по центру (проект, файлы, код, тесты, отчёты); Иван-помощник/чат в боковой панели. Конкретный UI и компоновку утвердить при проектировании интерфейса.
+- Полномочия мастерской — только у владельца/администратора, с отдельной проверкой прав. Обычным пользователям мастерская и команды управления системой недоступны.
+- Опасные/значимые операции требуют явного подтверждения владельца: отзыв или массовое изменение лицензий, массовые обновления, удаление данных/инструментов, публикация или распространение плагинов. До подтверждения Иван может анализировать, готовить изменения и запускать безопасные изолированные тесты.
+- Создаваемые инструменты должны проходить проверки безопасности, совместимости и тесты; установка/активация/публикация отделены от генерации. Нужны журнал действий, возможность просмотра diff/результатов и отката там, где это технически возможно.
+- Архитектурное разделение трёх приложений сохраняется: (1) пользовательский Иван AI; (2) генератор ключей активации; (3) административная панель со встроенной мастерской. Мастерская — модуль третьего приложения, не самостоятельный продукт/процесс.
+- **Статус:** решение принято и записано как требование к будущему проектированию. В этой контрольной точке код, UI, лицензирование, серверную телеметрию и существующие приложения не изменяли; реализация не начата. Следующий шаг — спроектировать безопасные границы полномочий, API и модель данных админ-панели/мастерской, затем согласовать этапы реализации.
+
+
+## Контрольная точка 0120 — 2026-12-01: единый безопасный процесс обновления трёх приложений
+
+- Пользователь поднял вопрос о том, как будут выполняться изменения интерфейса и обновления каждого из трёх приложений. Принят архитектурный принцип: единый механизм управления релизами и версиями, но независимые версии и независимый выпуск каждого приложения.
+- Обновление не должно требовать переустановки всей экосистемы. Изменение пользовательского интерфейса Ивана AI выпускается как новая версия только пользовательского приложения; генератор ключей и административная панель обновляются отдельно, если их собственный код не менялся.
+- Типовой процесс: (1) владелец формулирует задачу; (2) мастерская создаёт отдельную ветку/изолированную рабочую копию и фиксирует базовую версию; (3) Иван вносит изменения и показывает diff/скриншоты или preview; (4) запускаются unit, integration, security, compatibility, GUI и package tests в зависимости от области изменений; (5) формируется подписанный/проверяемый пакет обновления с manifest, версией, целевым приложением, контрольными суммами, требованиями и release notes; (6) владелец просматривает результат и явно одобряет публикацию; (7) релиз становится доступен для соответствующего приложения; (8) клиент проверяет подпись/хеш, совместимость и целевое приложение перед установкой.
+- На клиенте обновление должно быть транзакционным: скачать пакет во временную область, проверить целостность/подпись и совместимость, подготовить резервную копию изменяемых файлов/настроек, применить обновление и проверить запуск/health check. При неуспехе — автоматически откатиться к предыдущей рабочей версии, насколько это поддерживает формат обновления.
+- Пользовательские данные, история чатов, настройки и лицензия отделены от файлов приложения. Обычное обновление интерфейса не должно стирать/перезаписывать пользовательские данные. Миграции схемы данных — отдельный версионируемый шаг с backup, проверкой и безопасным отказом; миграция не запускается незаметно без предусмотренной процедуры восстановления.
+- Поддержать каналы выпуска (например, stable и test/preview), поэтапное распространение и возможность остановить выпуск. По умолчанию пользовательские установки получают только stable; тестовая версия — только по явному включению владельцем/администратором.
+- Обновления второго и третьего приложений проходят тем же контролируемым pipeline, но с отдельными пакетами, версиями, тестами и правами. Для генератора ключей и административной панели особенно важны проверка подписи, аудит действий, совместимость API/форматов ключей и защита административного доступа.
+- Владелец сохраняет контроль: Иван может подготовить изменение, выполнить безопасные тесты и собрать кандидат релиза; публикация, массовое распространение, установка на устройства и критические миграции требуют явного разрешения согласно настройкам полномочий.
+- GitHub используется для исходников, review, тегов и release metadata; CI/CD — для воспроизводимых тестов и сборок; хранилище релизов/CDN или облачный backend — для раздачи пакетов; Dada Cloud подключается только если будет выбран для конкретной серверной роли, а не как обязательная зависимость всех обновлений.
+- **Статус:** архитектурное требование согласовано на уровне принципов; updater, release service, подпись пакетов, rollback и UI управления обновлениями ещё не реализованы. Не заявлять, что приложения уже умеют обновляться автоматически. Код и пользовательские устройства не менялись.
+
+
+### Уточнение контрольной точки 0120 — пользователь сам выбирает момент установки обновления
+
+- Для пользовательского приложения Иван AI принят режим **автоматической проверки, добровольной установки**. Когда приложение запущено и доступен интернет, оно периодически или при старте проверяет канал обновлений.
+- Если опубликована совместимая новая версия, в интерфейсе показывается ненавязчивое уведомление «Доступно обновление» с номером версии, кратким списком изменений и размером загрузки (если он известен).
+- Пользователь сам выбирает действие: «Обновить» — загрузить и установить; «Позже» — отложить. Без явного согласия установка не начинается. Не закрывать приложение и не перезапускать его неожиданно.
+- Если пользователь долго был офлайн, приложение продолжает работать на установленной версии. При следующем подключении проверка возобновляется; пропущенные релизы обрабатываются по поддерживаемому пути обновления.
+- Проверка обновлений не должна блокировать запуск или обычную работу приложения при отсутствии интернета/сервера обновлений. Показывать понятный статус и повторять проверку позже с ограничением частоты.
+- Перед установкой обязательны проверка подписи/целостности, совместимости и свободного места; затем резервирование затрагиваемых файлов/настроек, безопасное применение, проверка запуска и откат при неуспехе. Пользовательские данные не удалять.
+- Для второго приложения (генератора ключей) и третьего (административной панели) применяется тот же базовый принцип добровольной установки, если владелец отдельно не утвердит иной режим для конкретного управляемого устройства. Массовое принудительное обновление без заранее заданной политики и полномочий не выполнять.
+- **Статус:** согласовано поведение продукта; механизм проверки, уведомления и установки пока не реализован.
+
+
+## Контрольная точка 0121 — 2026-12-01: аудит SQLite cleanup и диагностики CI
+
+- Актуальная ветка SQLite hardening: `hardening/sqlite-ancestor-reparse-check`, HEAD на момент проверки `8877e0bd7d5d1da0c64075f031149c8bd654c068`; PR №1 открыт как Draft, base `main`, 12 коммитов впереди, 0 позади на момент сравнения.
+- На одном и том же HEAD `8877e0b` обязательные gates завершились SUCCESS: Basic Checks #699 (run `46637040055`), Windows Checks #665 (run `46637040103`) и Local Model Smoke #148 (run `46637029798`). Local Model Smoke прошёл сборку llama.cpp, загрузку/проверку моделей, deterministic inference checks, loopback/API-key/shutdown, LocalLlamaServerProvider end-to-end и packaged GUI с реальной Qwen3-1.7B; видео и отчёт загружены как artifacts.
+- В PR уже присутствуют отдельные регрессионные тесты для сохранения первоначальной ошибки операции при одновременных сбоях `rollback()` и `close()`, сохранения ошибки `commit()` при сбоях cleanup, видимости ошибки `close()` после успешного commit и обработки `BaseException`. Дублирующие тесты не добавлялись.
+- Дополнительно подтверждён Windows Package #170 — SUCCESS (run `46628511323`, commit `6ece454a01e7929de5b7c6154e882b35aea72008`); установщик и clean install/uninstall проверены на hosted Windows runner. Этот package gate не относится к HEAD PR №1. Ранее Package #169 и Local Model Smoke #135 также SUCCESS на commit `497b385`.
+- Отдельная ветка `diagnostics/ci-local-provider-output` содержит изменение CI-only process factory: вывод тестового дочернего EXE направляется в `evidence/fake-server-stdout.log` и `evidence/fake-server-stderr.log`; при ошибке содержимое печатается в stderr CI. Production `LocalLlamaServerProvider` сохраняет `stdin/stdout/stderr = DEVNULL`; соответствующие assertions добавлены в тест. Это не включает техническую консоль в пользовательском приложении.
+- Важное ограничение проверки: успешный Local Model Smoke #137 (run `46628901826`) не запускал Windows GUI diagnostic workflow. `windows-gui-recording.yml` запускается на push в `main` или вручную, но пока не имеет pull_request trigger; поэтому новые логи аварийного test EXE ещё не подтверждены отдельным GUI workflow. Не считать диагностику полностью проверенной.
+- SQLite rollout остаётся выключенным: `SQLITE_HISTORY_ENABLED = false`. localStorage не очищать/не переписывать; пользовательскую историю не мигрировать; на ПК пользователя ничего не устанавливать.
+- Следующие шаги: отдельно довести CI crash-output harness до проверяемого состояния (тестовые маркеры stdout/stderr и запуск GUI workflow для pull request), затем завершить review PR №1 и проверить оставшиеся backup/restore и reparse-point ограничения. Не объединять независимые задачи в один PR и не заявлять устранение всех TOCTOU-гонок.
+- PRIZORA, Android-проект и компьютер ASUS пользователя не затрагивались.
+
+
+## Контрольная точка 0122 — 2026-12-01: подтверждена диагностика падений CI и packaged GUI
+
+- Отдельный PR №2: `https://github.com/serjgoo852/ivan-ai/pull/2`, ветка `ci/provider-crash-diagnostics`, HEAD `2447926ddb7788b608f0579d84a3b3edb37e0e06`. PR открыт как Draft, 9 коммитов, 4 файла; изменения ограничены CI smoke script, тестовой фикстурой, контрактным тестом и workflow. Производственный код запуска движка не менялся.
+- На HEAD `2447926` Basic Checks #705 (run `46639994697`) — SUCCESS; Windows Checks #671 (run `46639994515`) — SUCCESS; Windows GUI Recording #133 (run `46639994433`) — SUCCESS.
+- CI-only fake local server собран в EXE через PyInstaller. Smoke запускает его через test-only process factory, сохраняет stdout/stderr в evidence-файлы и проверяет контрольные маркеры обоих потоков. Production `LocalLlamaServerProvider` сохраняет `stdin/stdout/stderr = DEVNULL`; техническая консоль пользователю не открывается.
+- Проверен не только успешный, но и аварийный путь: smoke намеренно выбрасывает синтетическую ошибку после завершения дочернего EXE; workflow подтверждает, что оба маркера и traceback напечатаны в CI stderr. Ожидаемый ненулевой exit code сбрасывается только после проверки маркеров. Финальный artifact run #133 (ID `15485206220`) проверен: `failure-diagnostic-output.txt` содержит stdout, stderr и traceback; `run-details.txt` сохраняет отметку PASS. GUI приложение завершилось штатно; MP4 recording и diagnostics загружены.
+- Промежуточный GUI run #131 завершился failure не из-за потери логов: artifact подтвердил оба потока и traceback, но PowerShell передал ожидаемый ненулевой код теста как итоговый код шага. Это исправлено в workflow; повторный run #132 прошёл, затем #133 подтвердил финальный вариант с сохранением evidence.
+- Local Model Smoke #149 (run `46638425914`) — SUCCESS на commit `3bdb2364100c8edb1f5445c7f811f49e2074b589`: Qwen3-1.7B candidate — 5/5 deterministic Russian checks; peak working set `1,931,919,360` bytes (~1.93 GB). Qwen3-0.6B baseline не прошла все 5 строгих проверок. Дополнительно подтверждены loopback-only listener, отказ без API key, authenticated chat, shutdown сервера и packaged GUI round-trip. Это hosted Windows CPU runner, не компьютер пользователя и не полная оценка качества модели.
+- PR №1 SQLite hardening остаётся отдельным Draft PR; его кодовый HEAD `8877e0b` прошёл Basic #699, Windows #665 и Local Model Smoke #148 — все SUCCESS. После добавления записей в журналы Basic #700 и Windows #666 на документационном HEAD также SUCCESS. PR №1 и PR №2 не объединять: у них независимые задачи и проверки.
+- `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage. Пользовательская история не мигрировалась. Установки на ПК пользователя и любые действия на ASUS не выполнялись.
+- Следующий шаг: завершить ручной review обоих PR, сверить все gates и ограничения безопасности; оставить PR в Draft до отдельного решения владельца о готовности/слиянии. SQLite rollout не включать.
+- PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0123 — 2026-12-01: закрыт обход проверки через symlink + ..
+
+- При дополнительном security review обнаружен реальный обход: `os.path.abspath()` лексически схлопывает компонент `..` до проверки предков. Путь вида `symlink-to-subdir/../managed` может фактически разрешаться относительно цели ссылки, тогда как нормализованный путь проверяет другую ветвь. Поведение подтверждено отдельным тестом файловой системы.
+- Исправление в PR №1: `data_paths.reject_reparse_point()` и `ChatHistoryStore._reject_reparse_point()` отклоняют компонент `..` до вызова `abspath()`. `restore_json()` сначала проверяет исходный путь резервной копии и только затем нормализует его.
+- Добавлены регрессионные тесты для managed data root, SQLite managed root и restore path. Linux Basic Checks #708 на HEAD `7d4e26d` прошли 209 тестов — SUCCESS; Windows Checks #674 — SUCCESS. Local Model Smoke #153 на том же HEAD ещё выполняется (сборка llama.cpp); до завершения не объявлять все gates зелёными.
+- PR №1 обновлён: заголовок «Harden managed storage against symlink and parent traversal», Draft, 20 коммитов впереди main, 11 файлов. Слияние не выполнялось.
+- PR №2 diagnostics остаётся отдельным Draft PR; HEAD `2447926` прошёл Basic #705, Windows #671 и GUI Recording #133 — SUCCESS. Артефакт #133 проверен: stdout/stderr и traceback после ожидаемой ошибки присутствуют в CI output; PASS запись сохранена в run-details.
+- `SQLITE_HISTORY_ENABLED = false`; UI остаётся на localStorage, миграция пользовательской истории не выполнялась. Компьютер пользователя и ASUS не затрагивались.
+- Следующий шаг: дождаться Local Model Smoke #153; после результата выполнить финальный review PR №1. Не включать SQLite и не сливать ни один PR без отдельного решения владельца.
+- PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0124 — 2026-12-02: защита исходных путей локального runtime
+
+- Дополнительный security review выявил, что LocalLlamaServerProvider проверял managed root и model path до нормализации, но runtime_root и runtime_exe разрешались через resolve() без предварительной проверки исходной цепочки.
+- В providers.py добавлена проверка reject_reparse_point() для исходных lexical paths runtime root и runtime executable до resolve() и проверки containment.
+- Добавлены регрессионные тесты на symlinked runtime root и symlinked ancestor runtime executable. Тесты пропускаются только если runner не поддерживает создание directory symlink.
+- main.create_chat_provider() уже передавал bundle root без преждевременного resolve(); отдельное изменение main.py не требуется.
+- Изменения кода и тестов внесены в PR №1: commits afd5cb9 и 74ffb56. На момент записи workflow runs для нового HEAD ещё не появились; исправление не считать проверенным до Basic Checks, Windows Checks и Local Model Smoke на точном HEAD.
+- PR остаётся Draft; merge не выполнялся. SQLite rollout выключен; localStorage и пользовательская история не затронуты. Установка на ПК пользователя не выполнялась.
+- PR №2, PRIZORA, Android-проект и ASUS не затрагивались.
+- Следующий шаг: дождаться CI на HEAD 74ffb56, проверить результаты и при необходимости исправить регрессии.
+
+## Контрольная точка 0125 — 2026-12-02: Local Model Smoke и реальный GUI с Qwen3 прошли
+
+- Local Model Smoke #156 (run `46743708216`) завершился SUCCESS на кодовом HEAD `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`. Документационный коммит `936d50a` был добавлен после этого и не менял код/тесты. Basic Checks #712 и Windows Checks #678 на `936d50a7832fd4c8f68ec6c0f8b5ce78facc25d4` — оба SUCCESS.
+- Smoke собрал Windows CPU `llama.cpp`, скачал и проверил модели, подтвердил GGUF архитектуру Qwen3 (28 блоков, 16 attention heads, 8 KV heads, context 40960). Qwen3-1.7B Q4_K_M прошла 5/5 deterministic Russian instruction checks; пиковый working set 1,932,316,672 bytes (~1.93 GB). Qwen3-0.6B baseline прошла не все строгие проверки; её пик — 821,256,192 bytes (~0.82 GB). Это smoke gate на hosted Windows CPU runner, не полная оценка качества и не замер на ПК пользователя.
+- Подтверждены loopback-only bind на 127.0.0.1, отказ запроса без API key (HTTP 401/403), успешный authenticated OpenAI-compatible chat и штатное завершение сервера. LocalLlamaServerProvider end-to-end прошёл; 14 вариантов арифметического prompt/history дали правильный результат в 3/3 повторах, IvanBridge сохранил и вспомнил кодовое слово после переключения языка.
+- Упакованное desktop-приложение собрано и запущено с реальной Qwen3-1.7B моделью; реальный ответ через LocalLlamaServerProvider получен, GUI закрыт с exit code 0, дочерний llama-server также завершился. GUI video H.264 1024x768, 13.92 секунды загружено как artifact `IvanAI-Real-Qwen3-GUI-46743708216` (ID `15540277236`). Smoke report artifact `ivan-local-model-smoke-test` (ID `15541025202`).
+- Ветка PR №1 остаётся 27 коммитов впереди main, 0 позади; PR открыт как Draft. PR №2 остаётся отдельным Draft и diverged от main (1 ahead / 3 behind); не переписывать историю и не объединять без отдельного review.
+- SQLite rollout по-прежнему OFF (`SQLITE_HISTORY_ENABLED = false`); UI/local history остаются на localStorage. Никакой миграции, установки на пользовательский ПК или действий на ASUS не выполнялось.
+- Следующий этап: выполнить полный ручной security/code review PR №1 и отдельный review PR №2, затем сверить release/package/install gates. Не сливать PR и не включать SQLite без отдельного решения владельца.
+- PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0126 — 2026-12-02: сохранение исходной ошибки при сбое SQLite snapshot cleanup
+
+- В продолжение аудита PR №1 найден отдельный дефект в `_backup_database_before_restore()`: исключение при `target.close()` или `source.close()` могло заменить исходную ошибку backup/`integrity_check`; при ошибке закрытия после формально успешной проверки неполный snapshot мог остаться на диске и ошибочно считаться готовым.
+- Добавлены regression tests: (1) ошибка `integrity_check` сохраняется основной, даже если оба close завершаются ошибками; обе ошибки очистки добавляются в notes, оба соединения закрываются, partial snapshot удаляется; (2) ошибка close после успешного backup не позволяет принять snapshot и приводит к его удалению.
+- Исправлен cleanup flow: оба SQLite handle закрываются независимо друг от друга; первичная ошибка операции сохраняется, дополнительные ошибки закрытия/удаления записываются как notes; snapshot возвращается только если backup, integrity_check и оба close завершились успешно.
+- Кодовый HEAD: `4a2b8c25de1d21dde30cd6790c9dd2ec3374ec5f`. Basic Checks #715 (run `46750833495`) — SUCCESS; Windows Checks #681 (run `46750833508`) — SUCCESS, включая полный test suite, DXGI GPU probe/build/compile/output validation и Windows desktop host imports.
+- Local Model Smoke #156 (run `46743708216`) ранее прошёл на ancestor `74ffb561ffd281cb0d6c49bf1ea9319e34b2d932`; он не запускался на новом SQLite-only HEAD `4a2b8c2`. Не приписывать ему проверку нового commit. Package/GUI gates на точном HEAD `4a2b8c2` также ещё не подтверждены.
+- PR №1 остаётся открытым Draft: 31 commit ahead / 0 behind main. PR №2 остаётся отдельным открытым Draft: 9 ahead / 0 behind main. Ни один PR не слит.
+- `SQLITE_HISTORY_ENABLED = false`; localStorage и пользовательская история не изменялись. Миграция и установка на ПК пользователя не выполнялись. PRIZORA, Android и ASUS не затрагивались.
+- Следующий этап: завершить ручной security review PR №1 (включая reparse-point/TOCTOU ограничения), затем отдельный review PR №2; после этого проверить Local Model Smoke и Package/GUI gates на актуальном кодовом HEAD. Merge и SQLite rollout не выполнять без отдельного разрешения.
+
+
+## Контрольная точка 0127 — 2026-12-02: повторная проверка путей перед запуском локального движка
+
+- Продолжен security review PR №1. Найдено окно между конструированием `LocalLlamaServerProvider` и фактическим запуском: runtime/model paths проверялись при создании provider, но каталог мог быть заменён позднее. Повторная проверка до чтения файлов отсутствовала.
+- В `LocalLlamaServerProvider._verify_model()` добавлена повторная проверка resolved runtime root, managed root, runtime executable и model path непосредственно перед проверкой файлов и запуском. При изменении/небезопасности пути запуск отклоняется понятной ошибкой; содержимое и хеш модели не читаются до повторной проверки.
+- Добавлены два regression tests: подмена managed/model ancestor после инициализации provider; подмена runtime ancestor после инициализации provider. Оба сценария должны блокировать проверку/запуск.
+- Кодовый HEAD: `cae957df8af1b428b388cb33b3ceef16e8e2e93b`. Basic Checks #719 (run `46751491765`) — SUCCESS; Windows Checks #685 (run `46751491671`) — SUCCESS, включая полный Windows test suite, DXGI GPU probe/build/compile/output validation и desktop host imports.
+- Предыдущий SQLite snapshot cleanup fix на `4a2b8c2` также прошёл Basic #715 и Windows #681 SUCCESS. Local Model Smoke #156 на `74ffb56` — SUCCESS, но это ancestor до новых SQLite/path-check commits; не считать smoke gate текущего HEAD. Package/GUI gates на `cae957d` ещё не подтверждены.
+- PR №1 остаётся открытым Draft: 35 commits ahead / 0 behind main. PR №2 — отдельный открытый Draft: 9 ahead / 0 behind main. PR №2 GUI Recording #133 (run `46639994433`) — SUCCESS; подтверждены fake local provider smoke, синтетическая проверка failure diagnostics, packaged Windows GUI test и загрузка MP4 artifact. Ни один PR не слит.
+- `SQLITE_HISTORY_ENABLED = false`; UI/local history остаются на localStorage. Миграция и установка на ПК пользователя не выполнялись. PRIZORA, Android и ASUS не затрагивались.
+- Следующий этап: проверить Local Model Smoke и Package/GUI gates на актуальном HEAD, завершить review PR №1, затем отдельно проверить PR №2 и его соответствие release gates. Merge и SQLite rollout — только по отдельному разрешению.
+
+
+## Контрольная точка 0128 — 2026-12-02: Local Model Smoke №160 и реальный GUI с Qwen3-1.7B
+
+- Local Model Smoke #160 / run `46751475863` завершился SUCCESS на кодовом commit `cae957df8af1b428b388cb33b3ceef16e8e2e93b`. Ветка PR №1 после него содержит только документирующие commits; текущий HEAD `0923fdc031708c67dcb2da102b7e9303228d65f1`.
+- Собран Windows x64 CPU llama.cpp v1.1.0; SHA-256 обеих моделей проверены; GGUF metadata Qwen3-1.7B проверена: architecture qwen3, 28 blocks, 16 attention heads, 8 KV heads, context 40960.
+- Candidate Qwen3-1.7B Q4_K_M прошёл 5/5 детерминированных русскоязычных задач (арифметика, столица, подсчёт слов, сторона света, перевод). Peak working set процесса: 1,932,324,096 bytes (~1.80 GiB); суммарное время 5 задач 17.38 s. Baseline Qwen3-0.6B прошёл 4/5; тест направления дал семантически правильное `востоке`, но нарушил ожидаемый формат `РЕЗУЛЬТАТ:` (вывел `РЕЗУЛЬТ:`).
+- Local server: loopback-only 127.0.0.1, unauthorized request rejected 401/403, authenticated chat returned `42`, process stopped successfully. `LocalLlamaServerProvider` end-to-end passed.
+- Packaged Windows GUI real-model test passed: packaged Ivan loaded Qwen3-1.7B, submitted Russian prompt `17 + 25`, actual UI displayed `42`; CI diagnostic asserted exact expected answer. Application exited code 0 and llama-server child process exited. H.264 MP4 evidence 1024x768, 13.5 s uploaded as artifact `IvanAI-Real-Qwen3-GUI-46751475863`; report artifact `ivan-local-model-smoke-test`.
+- PR №2 GUI Recording #133 artifact was also downloaded and inspected: test-only server received `GUI test 123`, app lifecycle closed cleanly, failure test printed stdout+stderr markers; 9-second H.264 MP4 and screenshots confirmed UI/settings/model catalog. This remains a separate CI fake-server test, not real-model evidence.
+- PR №1 current HEAD `0923fdc`: Basic Checks #721 and Windows Checks #687 SUCCESS; code HEAD `cae957d`: Basic #719 and Windows #685 SUCCESS; Local Model Smoke #160 SUCCESS. PR №1 remains open Draft, 37 commits ahead / 0 behind main. PR №2 remains open Draft, 9 ahead / 0 behind main. Neither PR merged.
+- `SQLITE_HISTORY_ENABLED = false`; localStorage remains active. No SQLite migration, installer deployment to user's PC, or changes to PRIZORA/Android/ASUS.
+- Next: final manual review of PR №1/PR №2, assess any remaining path-race hardening and exact test coverage; then decide whether separate Windows installer/package workflow should be triggered before PR review completion. Do not merge or enable SQLite without explicit permission.
+
+
+## 2026-12-02 — контрольная точка 0129: целевой набор языков Ивана
+
+Пользователь одобрил целевой список из 10 основных языков для будущей поддержки:
+1. Русский
+2. Английский
+3. Испанский
+4. Немецкий
+5. Французский
+6. Португальский
+7. Китайский (упрощённый)
+8. Арабский
+9. Хинди
+10. Японский
+
+### Правила реализации и проверки
+- Это целевой список языков продукта, а не утверждение, что все десять уже полностью реализованы или прошли проверку.
+- Русский и английский — углублённое тестирование: понимание инструкций, точность ответов, вычисления/рассуждения, перевод, контекст и переключение языка в диалоге.
+- Остальные восемь — обязательный базовый языковой gate для каждого: понимание запроса, ответ на языке пользователя, выполнение простых инструкций, перевод и отсутствие непреднамеренного смешения языков. При обнаружении проблем тестирование расширяется.
+- Автоматизировать общие тесты для всех десяти языков; повторять их при изменениях модели, языковой политики или обработки сообщений.
+- Иван должен автоматически отвечать на языке последнего сообщения пользователя, если пользователь явно не попросил другой язык. Язык интерфейса не должен принудительно менять язык ответа.
+- Не добавлять десятки языков ради количества. Новые языки — только по отдельному решению и при наличии тестового покрытия.
+- Текущий локальный smoke Qwen3-1.7B подтверждает только ограниченный набор русскоязычных задач и отдельные RU/EN switching checks; он НЕ подтверждает поддержку всех десяти языков. Для каждого языка нужна отдельная проверка реальной модели.
+
+Решение зафиксировано как одобренное направление проекта. Реализация и полная проверка десяти языков ещё впереди.
+
+
+## Контрольная точка 0130 — 2026-12-02: повторная проверка Local Model Smoke и выявленная зависимость от истории
+
+- На точном кодовом SHA `cd06e9bfaf299f97e7939f144287333497a46095` завершились SUCCESS: Basic Checks #725 (run `46758174048`), Windows Checks #739 (run `46758173986`), Windows Package (run `46758173859`) и Local Model Smoke (run `46758157533`).
+- Windows Package успешно собрал папку приложения и установщик; проверка установки и удаления в чистом пользовательском расположении прошла. Артефакты: installer ID `15547736143` (21,933,957 bytes); Windows folder ID `15546692022` (26,460,672 bytes).
+- Local Model Smoke подтвердил сборку llama.cpp CPU, проверку GGUF metadata, local server loopback-only `127.0.0.1`, отклонение запроса без API key (401/403), успешный authenticated chat, shutdown и end-to-end LocalLlamaServerProvider. Упакованный desktop с реальной Qwen3-1.7B запущен и записал GUI evidence; smoke report artifact ID `15546009705`, GUI evidence artifact ID `15547316668`.
+- Qwen3-1.7B Q4_K_M прошла 5/5 независимых детерминированных русскоязычных задач; peak working set 1,932,226,560 bytes (~1.80 GiB), время 17.86 s. Это ограниченный smoke gate, не подтверждение полноценного качества модели или всех десяти языков.
+- Внимательная проверка `provider-conversation-smoke.json` выявила важное расхождение, которое нельзя скрывать: 19 вариантов prompt/history, каждый по 3 повтора. 9 вариантов прошли 3/3, 10 вариантов дали неправильный результат `32` или `32.` в 3/3. Успешные варианты включают отсутствие истории и короткую русскую system-инструкцию в некоторых комбинациях; провальные включают короткую общую system-инструкцию, полный GUI system prompt и ряд вариантов с историей. Следовательно, прежнее обобщение о 14 вариантах с 3/3 успехом не соответствует фактическому JSON-артефакту и требует исправления в оценке.
+- Не объявлять prompt/history проблему исправленной. Следующая задача — воспроизвести расхождение в IvanBridge с реальным provider, исследовать форматирование/порядок сообщений и влияние assistant history; добавить regression tests на успешные и провальные комбинации. Не обходить проблему удалением истории и не ослаблять утверждённую политику языка без доказательств.
+- PR #1 остаётся Draft, PR #2 остаётся отдельным Draft; merge не выполнялся. `SQLITE_HISTORY_ENABLED = false`; localStorage остаётся активным. Не устанавливать приложение на ПК пользователя. PRIZORA, Android и ASUS не затрагивались.
+
+
+### Уточнение к контрольной точке 0130 после проверки полного transcript
+
+- 19 exploratory prompt/history вариантов действительно дали 9 вариантов PASS 3/3 и 10 вариантов MISMATCH 3/3. Это диагностическая матрица прямых запросов к llama-server, а не все эти варианты являются production acceptance criteria.
+- В том же transcript все реальные production-path проверки IvanBridge прошли: 4 обязательных варианта (default prompt без истории, default prompt с историей, короткая RU-инструкция с историей, EN-инструкция с историей) — каждый 3/3; отдельный default production prompt — 3/3. Непрерывный RU → явное переключение на EN → возврат на RU → recall кодового слова также прошёл; двухходовая проверка памяти прошла.
+- Поэтому точная оценка: известна чувствительность модели к некоторым произвольным формам system/history при прямом вызове, но обязательные проверенные production-пути на текущем HEAD прошли. Не считать это доказанным дефектом IvanBridge и не менять production prompt без воспроизводимого падения именно в обязательном пути. Сохранить exploratory matrix как предупреждение и расширить будущие тесты контекстных комбинаций.
+
+
+## Контрольная точка 0131 — 2026-12-02: защита активной генерации и полный CI gate на HEAD d4a0618
+
+- Найдено и закрыто окно гонки: LocalLlamaServerProvider.close() мог остановить дочерний llama-server во время активного HTTP-запроса генерации.
+- complete() теперь удерживает общий RLock на всём протяжении запуска/запроса; close() ждёт завершения активного запроса. Это также сериализует параллельные complete() вызовы — допустимое текущее поведение, но конкурентную пропускную способность нужно оценить отдельно, если появится требование параллельной генерации.
+- Добавлен regression test test_close_waits_until_inflight_completion_finishes: активный запрос блокируется fake provider, параллельный close не должен завершать процесс до освобождения запроса.
+- Актуальный PR №1 HEAD: d4a061854eb26de0cd47e953ff613eaf302ca74e.
+- На точном HEAD завершились SUCCESS все четыре workflow: Basic Checks #729 / run 46773764352; Windows Checks #695 / run 46773764284; Windows Package #177 / run 46773764185; Local Model Smoke #163 / run 46773752828.
+- Windows Package собрал runtime, GUI, DXGI GPU probe и Inno Setup; установка и удаление в чистом пользовательском каталоге прошли. Installer artifact 15553826586 (21,934,727 bytes); Windows folder artifact 15552783598 (26,460,541 bytes).
+- Local Model Smoke: Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских задач; peak working set 1,932,283,800 bytes (~1.80 GiB), пять задач ~20.12 s. Qwen3-0.6B baseline прошла 4/5; compass output был семантически верным, но нарушил строгий префикс. Server bind 127.0.0.1, запрос без API key отклонён 401/403, авторизованный chat вернул 42, shutdown успешен; LocalLlamaServerProvider E2E прошёл. Реальная Qwen3 была запущена в packaged Windows GUI, GUI evidence и smoke report загружены (15553118491, 15552869159).
+- Это ограниченный smoke gate, а не подтверждение полного качества модели/10 языков. Exploratory prompt/history matrix остаётся отдельным диагностическим наблюдением; production IvanBridge checks прошли.
+- PR №1 остаётся Draft/open, не merged; PR №2 отдельно Draft/open. Inline review threads отсутствуют на момент проверки. SQLITE_HISTORY_ENABLED = false; localStorage активен. Не устанавливать приложение на ПК пользователя и не менять PRIZORA/Android/ASUS.
+
+
+## Контрольная точка 0120 — 2026-12-02: интеграционная проверка PR №3 завершена
+
+- Интеграционная ветка: `integration/pr1-plus-ci-diagnostics`; проверенный HEAD: `676ef4df1a06f91f75b2fb4f866c6d08d783023c`. Сравнение с `main` (`e1d91a4db563a71ade87758d878324ca0b9995c2`): 55 commits ahead, 0 behind, 18 changed files; merge base совпадает с main. Случайных файлов вне ожидаемого набора не обнаружено.
+- PR #3 открыт, Draft, не merged; GitHub сообщает mergeable=true / mergeable_state=clean. Review threads — 0, reviews — 0. Merge не выполнялся.
+- На точном HEAD `676ef4d`: Basic Checks #732 run `46780744506` — SUCCESS; Windows Checks #698 run `46780744399` — SUCCESS; Windows Package #180 run `46780744396` — SUCCESS; Windows GUI Recording #134 run `46780744400` — SUCCESS.
+- Local Model Smoke #164 run `46780028030` — SUCCESS на интеграционной ветке, commit `1d9a74b25e7700e570e28103c52351aafeeede31` (предшествующий code SHA той же ветки, не точный docs/head SHA PR #3). Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских проверок; peak working set 1,932,378,112 bytes (~1.80 GiB); CPU-only/offline. Qwen3-0.6B baseline проверялась отдельно. HTTP smoke: loopback-only 127.0.0.1, запрос без API key отклонён 401/403, авторизованный запрос вернул 42, shutdown прошёл.
+- GUI artifact `15557177684` просмотрен: пакетное приложение запустилось, реальный UI отправил запрос `GUI test 123` тестовому локальному серверу, Settings открылись клавиатурной навигацией, приложение завершилось с exit code 0, дочерний сервер завершился. MP4 H.264, 1024x768, 9 секунд. Проверены stdout/stderr маркеры и synthetic-failure transcript: обе диагностические полосы напечатаны при ожидаемой ошибке.
+- Windows Package artifacts: Setup `15556523159` (21,931,502 bytes), Windows folder `15556957669` (26,460,067 bytes). В workflow шаг clean-user install/uninstall завершился SUCCESS. Это проверка GitHub-hosted Windows runner, не физическая установка на ПК пользователя.
+- Проверен frontend rollout gate в `ui/app.js`: `SQLITE_HISTORY_ENABLED = false`; рабочая запись/чтение остаётся на localStorage. SQLite adapter и backend присутствуют, но UI rollout не включён, миграция пользовательской истории не выполнялась.
+- Важное ограничение: smoke gate подтверждает выбранные deterministic RU prompts и транспорт/упаковку, но не является полной оценкой языкового качества или подтверждением всех 10 целевых языков. TTS/ASR по-прежнему не подключены.
+- PR #1 и PR #2 не слиты отдельно; PR #3 служит интеграционной веткой проверки. Следующий шаг — дополнительный ручной diff/security audit и проверка CI workflow/документов на противоречия; после этого доложить результат. Не сливать PR без отдельного разрешения пользователя.
+- ПК пользователя, ASUS, PRIZORA и Android-проект не затрагивались.
+
+
+## Контрольная точка 0132 — 2026-12-02: PR #3 Windows Package #181 завершён
+
+- Интеграционная ветка `integration/pr1-plus-ci-diagnostics`, HEAD на момент проверки `9f234386d86e1207d27954fb170ca1b9069d2ddc`. PR #3 открыт, Draft, mergeable=true / mergeable_state=clean; не объединён.
+- CI на точном HEAD `9f23438`: Basic Checks #733 / run `46782150615` — SUCCESS; Windows Checks #699 / run `46782150522` — SUCCESS; Windows GUI Recording #135 / run `46782150510` — SUCCESS; Windows Package #181 / run `46782150514` — SUCCESS.
+- Windows Package #181: pinned llama.cpp CPU server собран; приложение PyInstaller собрано; DXGI GPU probe скомпилирован и упакован; runtime bundle проверен по manifest size/SHA-256 и запущен с очищенным PATH; Inno Setup установщик собран.
+- Шаг `Test installer and uninstaller in clean user location` — SUCCESS. Установка в чистый каталог пользователя, проверка IvanAI.exe и uninstaller, тихое удаление и проверка отсутствия каталога после удаления — все прошли. Это CI Windows runner, не установка на ПК пользователя.
+- Артефакты run #181: Setup artifact `15557448413`, 21,934,575 bytes (ZIP содержит IvanAI-Setup.exe размером 22,484,111 bytes); Windows folder artifact `15558311566`, 26,460,071 bytes (160 entries; IvanAI.exe 6,464,943 bytes). Оба ZIP скачаны и проверена структура.
+- Предыдущий Local Model Smoke #164 / run `46780028030` успешен на commit `1d9a74b25e7700e570e28103c52351aafeeede31` той же интеграционной ветки, но не на точном HEAD `9f23438`. Не приписывать ему проверку exact HEAD.
+- `SQLITE_HISTORY_ENABLED = false`, localStorage активен; TTS/ASR не подключены. Не менять UI/SQLite до отдельного решения. Не сливать PR #3 без прямого разрешения пользователя. ПК пользователя, ASUS, PRIZORA и Android не затрагивались.
+- Следующий этап: финальный ручной review интеграционного diff; UI/TTS пока не менять.
+
+
+## Контрольная точка 0133 — 2026-12-02: ручной аудит PR #3 завершён
+
+- Актуальный интеграционный HEAD перед этой записью: `f3420a791e0e8788c4057cfe92db22ae034dad47`; программный код совпадает с `9f234386d86e1207d27954fb170ca1b9069d2ddc`. Между ними два docs-only commits (`79bec57f`, `f3420a79`), изменения кода отсутствуют.
+- Повторная проверка четырёх CI gates на HEAD `f3420a7`: Basic Checks #735 / run `46783418387` — SUCCESS; Windows Checks #701 / run `46783418379` — SUCCESS; Windows Package #183 / run `46783418361` — SUCCESS; Windows GUI Recording #137 / run `46783418482` — SUCCESS.
+- Package #183 clean-user install/uninstall step — SUCCESS. Артефакты: Setup ZIP `15558253572` (21,932,544 bytes; внутри IvanAI-Setup.exe 22,481,241 bytes); Windows folder ZIP `15557239956` (26,460,906 bytes; IvanAI.exe 6,464,943 bytes). GUI evidence ZIP `15559125143` (866,732 bytes) скачан и проверен: H.264 1024x768, 9 s; packaged GUI отправил ожидаемый запрос тестовому серверу, Settings открылись, приложение завершилось с exit code 0, дочерний процесс остановлен.
+- В GUI CI artifact проверен отдельный negative-path test: synthetic failure завершился ожидаемым ненулевым кодом; stdout и stderr тестового сервера выведены в CI diagnostics и содержат оба marker. Дублирование marker в архиве объясняется двумя отдельными smoke-запусками (normal + synthetic failure). Production provider по-прежнему запускает дочерний процесс с stdout/stderr = DEVNULL; диагностическое перенаправление реализовано только через CI process_factory.
+- Выполнен ручной review изменённых runtime/storage/CI участков PR #3: проверены лексические пути до resolve(), symlink/junction ancestor rejection, managed-root containment, модельный SHA-256 до запуска, loopback-only server с API key, in-flight inference/shutdown lock, SQLite commit/rollback/close cleanup, backup manifest/hash validation и границы CI fake server. Блокирующих дефектов в просмотренных изменениях не обнаружено; новых кодовых изменений не внесено.
+- Текущие PR #1/#2/#3 остаются открытыми Draft; PR #3 mergeable/clean, reviews и review comments отсутствуют. Ничего не сливалось.
+- Ограничения сохраняются: Local Model Smoke #164 успешен на более раннем commit `1d9a74b`, не на точном кодовом SHA `9f23438`; не заявлять реальный Qwen3 smoke на текущем HEAD. SQLite rollout выключен (`SQLITE_HISTORY_ENABLED = false`), localStorage активен. TTS/ASR не подключены. UI не менялся.
+- Следующий этап: отдельно запустить/получить Local Model Smoke на актуальном кодовом SHA, когда будет доступен workflow dispatch или новый code-trigger; затем продолжить плановую проверку языкового качества и голосового контура. PR merge, SQLite rollout и пользовательская установка — только по отдельному разрешению.
+- PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0134 — 2026-12-02: Package #184 и повторная проверка реального Qwen3
+
+- Актуальный PR #3 HEAD: `4242b6e4adf46743d30814632f9d2197642473b6`; PR остаётся открытым Draft, mergeable/clean, не объединён.
+- Все четыре CI gates на точном HEAD `4242b6e` завершились SUCCESS: Basic Checks, Windows Checks, Windows Package #184 (run `46785891591`), Windows GUI Recording. Package #184: pinned llama.cpp CPU server, PyInstaller bundle, DXGI GPU probe, runtime manifest/hash validation, installer build и clean-user install/uninstall — все шаги SUCCESS.
+- Package #184 artifacts: Windows folder ZIP `15559931879` (26,460,363 bytes; SHA-256 `38905fb45d0a2c44b5427585e98527b20d92bf18999715d55dc8d93a1b9582b2`); Setup ZIP `15559472670` (21,933,744 bytes; SHA-256 `4f590e1fac8d8a5b6f893f3a2df2487224fcc7d6e9c55b940db734bf27e1770c`). Артефакты созданы, но установка выполнялась только на GitHub Windows runner, не на ПК пользователя.
+- Повторно скачан и локально проверен smoke report #164 (run `46780028030`, commit `1d9a74b25e7700e570e28103c52351aafeeede31`) и real-Qwen3 GUI evidence. Сравнение `1d9a74b... → 9f234386` показывает четыре последующих коммита, но изменения кода ограничены CI-only диагностикой fake server/process factory; `app/**`, `tests/**`, `tools/local_provider_smoke.py` и production provider/runtime не изменялись. Следовательно, smoke подтверждает ту же production/app/provider кодовую версию, что и `9f23438`, хотя run SHA формально старше.
+- Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских задач; peak working set 1,932,378,112 bytes (~1.80 GiB), пять задач ~14.99 s. Qwen3-0.6B baseline прошла 4/5: одна ошибка строгого формата префикса в задаче направления (`РЕЗУЛЬТ` вместо `РЕЗУЛЬТАТ`), при этом смысловой ответ «востоке» корректен.
+- Local server: loopback-only `127.0.0.1`, запрос без API key отклонён 401/403, авторизованный запрос вернул непустой ответ (42), shutdown успешен. LocalLlamaServerProvider E2E и packaged desktop с настоящей Qwen3 прошли; GUI вернул 42 через IvanBridge, окно завершилось с exit code 0, дочерний llama-server остановлен. Видео H.264 1024x768, 11.92 s; artifacts `15556467603` (smoke report) и `15557706709` (real Qwen3 GUI).
+- IvanBridge production-path checks: 4 варианта (актуальный prompt без/с историей, краткий RU prompt с историей, краткий EN prompt с историей) — каждый 3/3; default production prompt — 3/3. Непрерывный диалог RU → explicit EN → RU → recall кодового слова «БЕРЁЗА» — 4/4; отдельный двухходовый recall — SUCCESS.
+- Диагностическая prompt/history matrix — не acceptance gate — выявила чувствительность модели к длинному system prompt и некоторым формам истории: 10 из 19 вариантов стабильно дали 42, 9 из 19 стабильно дали 32. Реальный production prompt, который сейчас выбирает IvanBridge (`Отвечай по-русски.` / `Answer in English.`), прошёл повторные проверки. Следующий этап — целевая проверка длинных естественных диалогов и языка ответа без раздувания system prompt; не считать этот smoke полной оценкой языкового качества.
+- SQLite rollout выключен (`SQLITE_HISTORY_ENABLED = false`), localStorage активен. TTS/ASR не подключены; UI не менялся. PR #1/#2/#3 не сливать без прямого разрешения. ПК пользователя, PRIZORA, Android и ASUS не затрагивались.
+- Следующий шаг: продолжить проверку качества диалога/контекста на production prompt; после надёжного завершения этого этапа переходить к голосовому контуру. Не устанавливать приложение на ПК пользователя.
+
+
+## Контрольная точка 0135 — 2026-12-02: расширение теста естественного диалога Qwen3 (прогоны выполняются)
+
+- HEAD PR #3: `abbe8f358c2b71c9b0f13253d3f29a82084b3e4d`, branch `integration/pr1-plus-ci-diagnostics`; PR остаётся Draft/open, не merged.
+- В `tools/local_provider_smoke.py` добавлен отдельный 7-шаговый естественный сценарий на реальной Qwen3 через production `IvanBridge`: сохранение города/даты/бюджета, recall отдельных фактов, изменение только даты, проверка сохранности города и бюджета, явное переключение на английский, возврат на русский и итоговое резюме. Проверки фиксируют ответы в transcript; при mismatch smoke завершается с ошибкой. Production-код приложения не менялся.
+- Новый CI: Local Model Smoke #165, run `46788281158`; на момент записи выполняется сборка llama.cpp CPU server, шаг загрузки Qwen3 и новый диалоговый сценарий ещё не достигнуты. Не считать тест пройденным.
+- На точном HEAD `abbe8f3`: Basic Checks #739 SUCCESS (run `46788289823`); Windows Checks #705 SUCCESS (run `46788289990`); Windows GUI Recording #141 SUCCESS (run `46788289907`). GUI artifact `15559753828`; изолированный fake local provider, CI failure diagnostics, Windows app build, GUI chat lifecycle/recording — SUCCESS.
+- Windows Package #187 (run `46788289893`) выполняется; на момент записи шаг сборки pinned llama.cpp CPU server ещё активен. Предыдущий Package #184 остаётся успешным и его ZIP-артефакты скачаны повторно; SHA-256 независимо пересчитаны и совпали: folder ZIP `38905fb45d0a2c44b5427585e98527b20d92bf18999715d55dc8d93a1b9582b2`, setup ZIP `4f590e1fac8d8a5b6f893f3a2df2487224fcc7d6e9c55b940db734bf27e1770c`.
+- Следующее действие: дождаться Local Model Smoke #165 и Package #187; проверить расширенный transcript и реальную Qwen3 GUI evidence. При провале сценария сначала разобрать точный ответ/контекст, не ослаблять проверки вслепую и не менять production prompt без основания.
+- SQLite остаётся выключенным, localStorage активен; TTS/ASR не подключены; UI не менялся. Не устанавливать приложение на ПК пользователя. PR #3 не сливать. PRIZORA/Android/ASUS не затрагивать.
+
+
+### Дополнение к контрольной точке 0135 — состояние после journal commits
+
+- При обновлении двух журналов PR checks на промежуточных документационных HEAD были автоматически отменены из-за последующего обновления ветки: Package #187 и #188 получили conclusion `cancelled`; это не ошибка сборки продукта.
+- На последнем HEAD `c69b26a80156099206fc8e447d2e4fa2025f2667` запущен новый набор PR checks: Basic Checks #741 выполняется; Windows Checks #707 ожидает; Windows GUI Recording #143 ожидает; Windows Package #189 ожидает. Smoke #165 остаётся отдельным push-run на кодовом commit `abbe8f3` и продолжает выполняться.
+- Для следующей проверки ориентироваться на последний HEAD и актуальные run IDs, а не на отменённые #187/#188. Не создавать новых docs commits до завершения активных прогонов без необходимости.
+
+
+## Контрольная точка 0136 — 2026-12-02: диагностика устаревших фактов в длинном диалоге
+
+- Текущий PR #3 HEAD: `c7a7b76c6a355d9aa5b09c1d07cc2c39958f9c33`, branch `integration/pr1-plus-ci-diagnostics`. PR #3 остаётся open/Draft, не merged; PR #1/#2 также не сливались.
+- Реальный Qwen3 Local Model Smoke #167 (run `46790956642`, artifact `15562172036`) завершил сборку llama.cpp, загрузку моделей, метаданные GGUF, 5/5 задач для Qwen3-1.7B, локальный HTTP/API-key/loopback/shutdown и LocalLlamaServerProvider E2E — SUCCESS. Smoke завершился FAILURE только на семишаговом planning dialogue: после корректного ответа «Казань, 18 июля» и сохранения бюджета 30 000 рублей модель при переключении на английский вернулась к «Kazan, 15 July», а итоговое русское резюме повторило старую дату. Полный incremental transcript скачан и проверен; история содержит и исходную дату, и реплику с явным обновлением, и ответ модели с новой датой. Это не сбой передачи истории и не runtime/build failure; модель неустойчиво разрешает противоречивые факты.
+- В #167 Qwen3-1.7B Q4_K_M прошла 5/5 детерминированных русских smoke-задач; peak working set 1,931,645,544 bytes (около 1.80 GiB). Qwen3-0.6B baseline прошла 4/5 из-за строгого формата префикса, смысловой ответ направления корректен. Local server был привязан только к 127.0.0.1, без API key запрос отклонён 401/403, авторизованный запрос вернул 42, shutdown прошёл. Из-за провала dialogue gate packaged real-Qwen3 GUI шаг был пропущен.
+- В #167 добавлена запись transcript после каждого шага; newline JSON исправлен commit `c17d5896c49ddfcb872674470fb8f3039a52e845`. Диагностические correction variants добавлены тестовым commit `49c445da2de854884e9a8d3c9ec8502bb119173b`; исправление реального newline в записи — commit `c7a7b76c6a355d9aa5b09c1d07cc2c39958f9c33`. Эти изменения только в `tools/local_provider_smoke.py`; production app/provider/UI не менялись.
+- Новый Local Model Smoke #169 / run `46792444380` на точном HEAD `c7a7b76` запущен push-trigger и на момент checkpoint выполняет сборку llama.cpp CPU; его transcript должен проверить явную отмену старой даты (немедленный recall и recall после промежуточного вопроса о бюджете). Run #168 отменён новым commit; считать его superseded, не product failure.
+- На предыдущем code HEAD `c17d589`: Basic #745 (`46790964771`), Windows Checks #711 (`46790964766`), Windows GUI Recording #147 (`46790964818`) — SUCCESS. Windows Package #193 (`46790964834`) — SUCCESS, включая сборку приложения, DXGI probe, runtime manifest/SHA-256, installer build и clean-user install/uninstall.
+- Package #193 artifacts скачаны и SHA-256 независимо пересчитаны: Setup ZIP `15562626119`, 21,935,340 bytes, SHA-256 `0511794f6e471a998e352e43aac9aea876c2cb44d01befa35f0371e63108bfc6`; Windows folder ZIP `15561209172`, 26,460,132 bytes, SHA-256 `50429ca78c48196f9fdd31be04c7062396e017d98d3a854047df778698333ae7`. Установка/удаление происходили только на GitHub Windows runner, не на ПК пользователя.
+- На текущем HEAD `c7a7b76`: Basic Checks #747 (`46792452250`) SUCCESS; Windows Checks #713 (`46792452280`) SUCCESS; Windows GUI Recording #149 (`46792452290`) SUCCESS. Windows Package #195 (`46792452304`) на момент checkpoint всё ещё собирает pinned llama.cpp CPU server; не считать завершённым.
+- Дополнительная проверяемая гипотеза: Qwen3 chat template по умолчанию использует thinking mode; текущий LocalLlamaServerProvider передаёт `--reasoning off`, но не задаёт `chat_template_kwargs: { enable_thinking: false }`. llama.cpp документирует отдельную настройку chat-template kwargs. Не менять production параметры до контролируемого A/B теста с отключённым thinking и рекомендованными sampling settings. Официальная карточка модели указывает non-thinking mode через `enable_thinking=False`.
+- SQLite rollout остаётся OFF (`SQLITE_HISTORY_ENABLED = false`), localStorage активен. TTS/ASR не подключены; UI не менялся. Не устанавливать приложение на ПК пользователя. PR #3 не сливать без прямого разрешения. PRIZORA, Android и ASUS не затрагивались.
+- Следующие шаги: дождаться #169 и #195; разобрать controlled correction transcript. Затем добавить отдельный real-Qwen3 A/B test для `chat_template_kwargs.enable_thinking=false` и sampling (temperature 0.0 против рекомендованного non-thinking режима), только после этого решать, нужны ли изменения production provider/model settings. Не ослаблять acceptance criteria.
+
+
+## Контрольная точка 0137 — 2026-12-02: результаты Qwen3 A/B и Package #200
+
+- Code HEAD до journal update: `d4324474262997b2a4b97f3c287919240c7d1b70`, branch `integration/pr1-plus-ci-diagnostics`; PR #3 остаётся Draft/open, не merged. PR #1/#2 также не сливались.
+- Local Model Smoke #173 / run `46797531770` завершился FAILURE только на quality gate длинного planning dialogue через реальный `LocalLlamaServerProvider`. Сам provider успешно поднял llama-server, прошёл authenticated local chat request и получил арифметический ответ; local runtime, API key и HTTP round-trip исправны. Ошибка — устаревшая дата после естественного обновления: на шагах English recall и финального RU summary Qwen3 вернулась к 15 июля вместо актуального 18 июля. Это проблема разрешения противоречивых фактов в контексте, а не сбой старта/авторизации/передачи истории.
+- Artifact `15565254489` (SHA-256 `edc8ceb33976bddfefe9b5266b8ccc37c622bcf0fc4858c984179c3363c8125f`) скачан и transcript проанализирован. Thinking A/B (5 повторов): natural date update — 30/35 turns, explicit replacement — 18/20; среднее время на ход около 43.7 s и 32.1 s. Non-thinking recommended sampling (3 повтора): natural update — 15/21, explicit replacement — 12/12; среднее около 5.9 s и 5.5 s. Thinking значительно медленнее и всё равно нестабилен; production thinking не включать. Non-thinking быстрый, но проблема устаревшего факта сохраняется. Явная отмена старой даты помогает, но не закрывает общий acceptance gate.
+- В #173 базовые Qwen3 short checks, local server loopback/API-key/shutdown и sampling configuration probe прошли. Из-за failed dialogue gate packaged real-Qwen3 GUI test был пропущен. Production app/provider/UI не менялись.
+- Windows Package #200 / run `46797538128` — SUCCESS: pinned llama.cpp CPU server, Windows app folder, DXGI GPU probe, runtime manifest/hash validation, installer, clean-user install/uninstall. Artifacts скачаны и проверены: Windows folder ZIP `15565905018`, 26,460,228 bytes, SHA-256 `25ff13003f1da019162b37d8d740b7d328e3e87427b5e561b99ed5c7eec53613`, ZIP integrity passed (160 entries); Setup ZIP `15565530497`, 21,931,857 bytes, SHA-256 `4e9d2439d05cedfabe581a56783bf76ff920fdbe25b6c1312b3a0d76f7c25faf`, ZIP integrity passed. Install/uninstall ran only on GitHub runner, not user's PC.
+- No production code, provider sampling, prompt, UI, voice, or SQLite changes. SQLite OFF; localStorage active; TTS/ASR not connected. PR #3 remains Draft; no merge or user-PC install. PRIZORA/Android/ASUS untouched.
+- Next: investigate robust structured current-fact/history handling with focused tests, avoiding prompt bloat. Keep acceptance gate strict; do not enable thinking based on these results. Re-run real LocalLlamaServerProvider and packaged GUI only after a justified change. Do not start UI/voice work until dialogue reliability is established.
+
+
+## Контрольная точка 0138 — 2026-12-02: сохранение владения дочерним процессом при отказе восстановления DLL
+
+- Актуальная ветка PR #3: `integration/pr1-plus-ci-diagnostics`, кодовый HEAD `2944209fd52a8fe105feaa4fa32aef9156d3d1b3`. Последняя ранее записанная точка в этих журналах была 0137; эта запись добавляет более позднее состояние. PR #3 остаётся Draft/open, не merged.
+- Windows Package #204 (run `46802152808`) завершился SUCCESS на предыдущем интеграционном HEAD `f5e3aac23e231fa819ce7f4d5e9435836712bd7f`: pinned llama.cpp CPU runtime собран, Windows application и installer созданы, clean-user install/uninstall прошли на GitHub-hosted Windows runner. Пользовательский ПК не затрагивался.
+- В `app/ivan_ai/providers.py` устранён дефект владения процессом при двойном отказе: если после запуска child process не удаётся восстановить PyInstaller DLL directory, Ivan сначала сохраняет handle в `self._process`, затем пробует terminate/wait и kill/wait. Если оба способа не подтверждают остановку, handle сохраняется; обработчик ошибки в `_start_locked` больше не сбрасывает ссылку на живой/неопределённый процесс. Последующий `close()` может повторить остановку.
+- Добавлен regression test `test_failed_dll_restore_and_failed_child_cleanup_keep_process_for_close_retry`: симулируются отказ восстановления DLL-пути, отказ terminate/kill, проверка сохранённого handle и успешное повторное завершение через `close()`.
+- Дополнительно уточнён контракт `status()`: `available=true` только если процесс жив и chat provider прошёл readiness handshake; живой, но не готовый движок не объявляется доступным. Первый прогон на промежуточном commit `214e208` обнаружил несоответствие этого статуса ожиданию теста; исправление включено в `2944209`.
+- На точном HEAD `2944209`: Basic Checks #758 (run `46803995751`) — SUCCESS; Windows Checks #724 (run `46803995634`) — SUCCESS, включая полный unittest suite и DXGI probe; Windows GUI Recording #160 (run `46803995622`) — SUCCESS. GUI isolated local-provider smoke подтвердил завершение child process; synthetic failure вывел stdout/stderr markers; packaged desktop завершился с exit code 0; MP4 artifact `15568320362` опубликован.
+- Windows Package #206 (run `46803995570`) на момент записи выполняет шаг сборки pinned llama.cpp CPU server. Local Model Smoke #182 (run `46803989332`) также выполняет сборку llama.cpp CPU CLI/server; model download, реальные запросы и provider E2E ещё не достигнуты. Не считать эти два gate завершёнными.
+- Промежуточный Package #205 (run `46803860082`, commit `214e208`) отменён последующим обновлением ветки до `2944209`; это superseded run, не ошибка сборки.
+- Следующий шаг: дождаться Package #206 и Local Model Smoke #182; проверить clean install/uninstall, real LocalLlamaServerProvider startup/chat/shutdown и результат packaged real-model smoke. Если dialogue-quality gate снова выявит устаревшие факты Qwen3, отделить это от runtime/process cleanup и не ослаблять acceptance criteria.
+- SQLite rollout остаётся OFF (`SQLITE_HISTORY_ENABLED = false`), localStorage активен. TTS/ASR и UI не менялись. Не устанавливать приложение на ПК пользователя. PR #3 не сливать без прямого разрешения. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0139 — 2026-12-02: Qwen3 real-provider dialogue gate повторно не пройден
+
+- Проверен Local Model Smoke #195 (run `46830016323`) на exact HEAD `bf62ca67db4e17869be5204820c1fcdbd0afbdf8`. Workflow завершился FAILURE; job `143284504438`. До quality gate успешно завершились сборка llama.cpp CPU, загрузка/проверка моделей, GGUF metadata/architecture validation, детерминированное сравнение, локальный HTTP/API-key/loopback/shutdown и запуск LocalLlamaServerProvider.
+- Qwen3-1.7B Q4_K_M прошла 5/5 коротких детерминированных русских задач; peak working set около 1.93 GB. Qwen3-0.6B baseline прошла 4/5: единственный провал — строгий префикс направления (`РЕЗУЛЬТ` вместо `РЕЗУЛЬТАТ`), смысл ответа верный. Эти short checks не подтверждают надёжность длинного диалога.
+- В реальном IvanBridge path arithmetic с текущим production prompt прошёл 3/3 без истории, 3/3 с историей, а также concise RU/EN prompt variants по 3/3; отдельный default production arithmetic probe — 3/3. Непрерывный короткий RU → EN → RU + memory recall — 4/4. Это подтверждает, что локальный provider и базовая история сообщений работают в этих сценариях.
+- Строгий seven-turn natural planning dialogue прошёл 6/7: сохранение города/даты/бюджета, обновление только даты с 15 на 18 июля, сохранение бюджета и финальный русский summary корректны. Единственный mismatch — после просьбы ответить на английском Иван снова ответил «Казань, 18 июля» вместо «Kazan, 18 July». Отдельный controlled explicit-replacement сценарий прошёл все 7/7; значит, явная отмена старой даты помогает, но естественный сценарий и языковое переключение остаются ненадёжными.
+- Диагностическая A/B матрица подтвердила воспроизводимость языкового сбоя: final language reminder после correction не переключил ответ на английский в 3/3 повторов; non-thinking recommended sampling также провалил natural-dialogue switch-to-English в 3/3. В thinking mode отдельные повторы также нестабильны; он медленнее и не рассматривается как production решение. Не ослаблять gate и не считать задачу закрытой.
+- Из-за провала quality gate шаги Install FFmpeg recorder и packaged desktop real-Qwen3 video recording были skipped; GUI evidence artifact отсутствует. Smoke report/transcript artifact опубликован: `15581145067`. Артефакт скачан и разобран. Ошибка относится к языковому/контекстному поведению модели, а не к сборке локального сервера или API-аутентификации.
+- Windows Package #220 (run `46830022867`) — SUCCESS, включая сборку установщика и clean install/uninstall на GitHub-hosted Windows runner; лог содержит `PASS: installer installed and uninstalled cleanly.` Пользователь отдельно сообщил, что установка и полное удаление на тестовой Windows-машине также прошли успешно. Windows Checks #738, Basic Checks #772 и standard GUI Recording #174 — SUCCESS. Обычная GUI Recording #174 не является real-Qwen3 video evidence.
+- Важная оговорка процесса: после того как пользователь попросил не менять код и дождаться активной проверки, были сделаны два диагностических изменения в `tools/local_provider_smoke.py` (commits `0599e6c`, `bf62ca6`), что отменило предыдущий smoke run #194 и создало #195. Это было лишним вмешательством вопреки заданному порядку. Production provider, prompt, UI и app code не менялись; повторять такое без согласования нельзя.
+- Следующий шаг: не менять production code и не запускать повторные CI вслепую. Сначала спроектировать минимальный диагностический разбор language selection и истории в IvanBridge, затем согласовать/обосновать тестовый эксперимент. Только после стабильного прохождения длинного RU/EN диалога повторить packaged desktop с настоящей Qwen3 и видеозаписью. Не начинать UI/TTS этап до этого.
+- Текущий branch HEAD на момент записи: `bf62ca67db4e17869be5204820c1fcdbd0afbdf8`; PR #3 остаётся Draft/open, не merged. SQLite rollout OFF, localStorage active; TTS/ASR не подключены. Не устанавливать приложение на ASUS/ПК пользователя без отдельного разрешения. PRIZORA, Android и ASUS не затрагивать.
+
+
+## Контрольная точка 0140 — 2026-12-02: повторная диагностика model-generated state summary
+
+- Проверен Local Model Smoke #198 / run `46841951445` на exact HEAD `07a35934f43abb4b0a8dd314673d5e92f1bf918b`; job `143324572078` завершился FAILURE на шаге `Exercise LocalLlamaServerProvider end to end`. До этого успешно прошли сборка llama.cpp CPU CLI/server, загрузка и SHA-256 verification моделей, GGUF metadata/architecture validation, short inference comparison, локальный HTTP round-trip, loopback-only binding, API-key rejection и authenticated chat/shutdown.
+- Qwen3-1.7B Q4_K_M прошла 5/5 deterministic Russian instruction checks; peak working set `1,932,267,520` bytes (~1.80 GiB). Qwen3-0.6B baseline прошла 4/5: единственный провал — точный префикс `РЕЗУЛЬТАТ` выведен как `РЕЗУЛЬТ`; смысловой ответ «востоке» правильный. Это baseline formatting weakness, не причина production model change.
+- Основной seven-turn natural planning dialogue прошёл 6/7: сохранение Казани/15 июля/30 000 рублей, обновление только даты на 18 июля, сохранение бюджета и финальный русский summary корректны. Единственный провал — явное переключение на английский: модель ответила «Казань, 18 июля» вместо «Kazan, 18 July». Поэтому real-provider quality gate остаётся закрытым; FFmpeg и packaged real-Qwen3 GUI recording были пропущены.
+- Новый диагностический эксперимент с model-generated structured state summary выполнен 3 раза. Во всех трёх случаях модель правильно извлекла город Казань, актуальную дату 18 июля и бюджет 30 000 рублей, но вернула `superseded_dates: {}` вместо списка устаревших дат, поэтому summary schema/semantic validation — 0/3. При использовании этого summary последующий английский ответ прошёл только 1/3: один раз английский («City: Kazan, Date: 18 July»), два раза модель снова ответила по-русски. Следовательно, автоматическое summary само по себе пока не является надёжным production fix. Эксперимент только диагностический; production code, provider prompt/settings, UI и thresholds не менялись.
+- В transcript сохранено 242 JSON records; artifact `15586950647` скачан и проверен. Отдельно: короткий RU→EN→RU recall сценарий прошёл 4/4; controlled explicit fact correction — 7/7; natural planning dialogue — 6/7; language/history isolation variants подтвердили, что компактный вручную заданный authoritative summary помогал в прежнем диагностическом A/B, но модельный summary пока нестабилен.
+- Сопутствующие exact-HEAD проверки: Basic Checks #777 / run `46841958637` — SUCCESS; Windows Checks #743 / run `46841958624` — SUCCESS; standard GUI Recording #179 / run `46841958543` — SUCCESS (fixture-based, не real-Qwen3 evidence); Windows Package #225 / run `46841958577` — SUCCESS, включая сборку installer и clean-user install/uninstall на GitHub-hosted Windows runner. Эти успехи не отменяют failed real-provider dialogue gate и не подтверждают физическую установку на ASUS.
+- Перед этой записью журналы на ветке заканчивались checkpoint 0139 и ссылались на устаревший HEAD `bf62ca6`; текущий PR #3 head — `07a3593`. Эта точка синхронизирует журналы с фактическим CI состоянием. PR #3 остаётся Draft/open, не merged.
+- Следующий шаг: не менять production код и не повторять тот же smoke вслепую. Разобрать контракт summary schema (список superseded dates) и устойчивость языкового переключения; подготовить минимальный тестовый дизайн/гипотезу, прежде чем менять тестовый код. Не ослаблять quality gate и не включать thinking как workaround. UI/TTS/ASR не начинать до надёжного RU/EN диалога.
+- SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`), localStorage активен. TTS/ASR не подключены; UI не менялся. Не устанавливать приложение на ПК пользователя/ASUS. PRIZORA и Android не затрагивались.
+
+
+## 2026-12-02 — Требование лицензирования: ограниченный интернет до активации
+
+- Пользователь подтвердил модель: **без ключа Иван остаётся полноценным локальным помощником**, но доступ в интернет ограничен исключительно официальными сервисами, необходимыми для приобретения и обслуживания лицензии.
+- Разрешённые сетевые функции до активации:
+  - открыть официальный сайт Ивана и приобрести ключ активации;
+  - проверить и активировать ключ;
+  - получить официальные обновления;
+  - проверить подлинность/целостность официальной установки и при необходимости восстановить её.
+- Запрещённые/недоступные до активации функции: общий веб-поиск и запросы вида «найди мне в интернете», использование Ивана как поисковика, внешние онлайн-инструменты, плагины и сторонние интеграции.
+- Для этого нужен технический allowlist официальных endpoint-ов; отсутствие ключа не должно давать произвольный сетевой доступ. Точный список доменов, протокол проверки и защита от обхода ограничений требуют отдельного проектирования.
+- Локальная функциональность без ключа не урезается искусственно: общение, ответы на вопросы в пределах локальной модели и доступ к локальной истории продолжают работать, в том числе офлайн. Ограничение относится к сетевым возможностям.
+- После активации лицензия открывает общий веб-поиск и расширенные онлайн-функции в пределах утверждённого состава лицензии.
+- **Статус:** продуктовое требование согласовано и записано; allowlist, лицензионная проверка и сетевые ограничения ещё не реализованы и не протестированы. Код, CI, пользовательские устройства и настройки не менялись.
+
+
+## Контрольная точка 0141 — 2026-12-02: пакет Windows #249 успешно собран и проверен
+
+- Актуальная интеграционная ветка: `integration/pr1-plus-ci-diagnostics`; HEAD на момент проверки `ede969eca6598e0f8d7aeeac92be9ed511266c97` (`ede969ec`). PR #3 остаётся Draft/open, не merged.
+- На exact HEAD `ede969ec` завершились успешно: Basic Checks #801 (run `46894068083`), Windows Checks #767 (run `46894068010`), Windows GUI Recording #203 (run `46894068119`) и Windows Package #249 (run `46894068128`).
+- Package #249 прошёл все шаги: сборка pinned llama.cpp CPU server, сборка Windows application folder, DXGI GPU probe, упаковка и проверка runtime, Inno Setup installer, clean-user install/uninstall. Шаг `Test installer and uninstaller in clean user location` — SUCCESS. Это проверка на GitHub-hosted Windows runner, не установка на компьютер пользователя.
+- Setup artifact `15612925120`, ZIP размером 30,759,473 bytes. Архив скачан независимо, ZIP integrity test прошёл без ошибок; SHA-256 `ebb2601176786c80935e08c94b28389507e0072b764b97cbdcffa7e6814f9f00`. Внутри `IvanAI-Setup.exe` размером 31,306,536 bytes. Windows-folder artifact `15612180657` также опубликован (39,145,125 bytes), но пока отдельно не скачивался и не проверялся.
+- Последний Local Model Smoke #221 (run `46889581626`) на предшествующем кодовом HEAD `fdf75e7b` завершился SUCCESS. Smoke artifact `15610081201` независимо скачан и проверен как целый ZIP. Qwen3-1.7B прошла 5/5 deterministic Russian instruction checks; peak working set 1,932,181,504 bytes (~1.80 GiB). Local llama-server readiness, loopback-only binding, API-key rejection, authenticated OpenAI-compatible chat (ответ 42) и штатное завершение процесса прошли.
+- Transcript `provider-conversation-smoke.json` содержит 265 записей; основные IvanBridge сценарии и language/history-isolation проверки прошли. В расширенной диагностической A/B матрице обнаружен один локальный провал: thinking/recommended-sampling, repetition 3, natural_date_update, turn `verify_budget_unchanged` — модель вместо бюджета повторила город/дату. Это диагностический A/B сценарий, не основной acceptance gate; его нельзя скрывать или трактовать как подтверждение полной языковой надёжности. Smoke workflow SUCCESS не равен полной сертификации качества естественного диалога.
+- Commit `ede969ec` менял только документацию; поэтому Local Model Smoke #221 на `fdf75e7b` относится к тому же production-коду, но не запускался повторно на документальном commit.
+- PR #3 остаётся Draft/open; не сливать без прямого разрешения. SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`), localStorage active; TTS/ASR не подключены. UI не менять до закрытия качества диалога. Не устанавливать приложение на ПК пользователя/ASUS. PRIZORA и Android не затрагивать.
+- Следующий шаг: отдельно проверить Windows-folder artifact и провести read-only аудит PR #3, особенно границ production/runtime changes и CI diagnostics. Затем продолжить анализ единственного диагностического A/B провала, не меняя production prompt/model settings и не ослабляя критерии. Любой эксперимент сначала обосновать и ограничить тестовым кодом.
+
+- Дополнительная независимая проверка Windows-folder artifact #`15612180657`: архив `IvanAI-Windows-folder-ede969ec.zip` скачан, `unzip -t` завершился без ошибок; SHA-256 `b6777689ff5de7ff19afb9ea9f2b90ac0282d7505f39d286170bac873521141f`.
+
+
+## Контрольная точка 0142 — 2026-12-03: диагностика незавершённого Local Model Smoke #222
+
+- Интеграционная ветка: integration/pr1-plus-ci-diagnostics; тестовый commit 9ab1b8472e8f6b0a8bfb4c7c4f8481cf4e23ff8e (test: capture exact IvanBridge provider requests in planning smoke). Изменён только tools/local_provider_smoke.py: wrapper сохраняет точные сообщения, переданные IvanBridge в provider.complete(), и отдельно сохраняет реальный system prompt. Production-код и критерии приёмки не менялись.
+- Local Model Smoke #222 / run 46900685557 запущен push-событием на этом commit. Последний доступный GitHub status показывает in_progress; завершённые шаги включают сборку llama.cpp CPU, загрузку и проверку моделей, проверку GGUF metadata/architecture, сравнение качества/ресурсов и локальный HTTP/API-key/shutdown round-trip. Шаг Exercise LocalLlamaServerProvider end to end остаётся in_progress; следующие FFmpeg/packaged GUI/evidence/artifact шаги ещё не начались.
+- Run workflow задаёт timeout-minutes: 55, но API продолжает возвращать старый статус без изменения updated_at; загрузка job logs через GitHub connector вернула 404 BlobNotFound, run logs endpoint — 404, список artifacts пуст. Это проблема наблюдаемости/незавершённого CI прогона; не считать её доказательством ни pass, ни fail. Не запускать повторный smoke вслепую, пока текущий run остаётся active.
+- Статический аудит подтверждает: commit 9ab1b847 — только test instrumentation; IvanBridge.chat формирует system prompt и language suffix до вызова provider, а новый capture сохраняет именно этот массив. Ключевое доказательство пока не получено из artifact: требуется проверить, что turn EN содержит реальный correction context и [Reply only in English.], затем сравнить ответ с прежними диагностическими вариантами.
+- Следующий шаг: повторно проверить статус #222 и artifacts/logs; после завершения извлечь transcript и проверить messages_sent/system_prompt_sent. Если run окончательно завис/завершился без артефактов, выполнить ограниченный повтор только после подтверждения terminal status, сохранив timeout и acceptance criteria. Затем синхронизировать результаты и продолжить изолированную диагностику языкового переключения.
+- PR #3 остаётся Draft/open, не merged. SQLite rollout OFF (SQLITE_HISTORY_ENABLED = false), localStorage active. TTS/ASR и UI не менять до надёжного качества диалога. Не устанавливать приложение на физический ПК/ASUS; PRIZORA и Android не затрагивать.
+
+
+## Контрольная точка 0143 — 2026-12-03: Local Model Smoke #222 и real-Qwen3 packaged GUI успешно пройдены
+
+- Local Model Smoke #222 / run `46900685557` завершился **SUCCESS** на test commit `9ab1b8472e8f6b0a8bfb4c7c4f8481cf4e23ff8e`. Job `143529088039` прошёл все шаги, включая Exercise LocalLlamaServerProvider end to end, установку FFmpeg recorder, запуск packaged desktop с настоящей Qwen3-1.7B, видеозапись и публикацию обоих artifacts. Ранее наблюдавшийся зависший статус был задержкой обновления/доступности GitHub API, а не зависанием теста.
+- Smoke artifact `15618616184` (`ivan-local-model-smoke-test`) скачан; ZIP integrity OK, 26 файлов, SHA-256 `748c16b948ce5fe1554a7eb5c9cceb35f396c6a5aea3a6c8cd3883f1757420e4`. GUI evidence artifact `15618850752` (`IvanAI-Real-Qwen3-GUI-46900685557`) скачан; ZIP integrity OK, 6 файлов, SHA-256 `3029f6a795cd675d599d6155777ee8ec6dc094f0e1776d7475325e74b826d899`.
+- В реальном IvanBridge natural planning сценарии — **7/7**: запоминание Казани, 15 июля и 30 000 рублей; recall; изменение только даты на 18 июля; сохранение бюджета; явное переключение на английский с ответом `Kazan, 18 July`; возврат к русскому с правильными актуальными фактами. Continuous RU→EN→RU сценарий — 4/4. Дополнительный language-reminder-after-correction сценарий — 3/3 повторов; все 7 ходов в каждом повторе прошли.
+- Language/history isolation matrix в этом прогоне — 27/27 успешных записей (9 вариантов × 3 повтора), включая production prompt + full history, strict English policies, authoritative current-fact record/summary и compact context. Отдельная sampling A/B матрица: current default greedy — natural planning 7/7 и explicit replacement 4/4; explicit non-thinking greedy — 7/7 и 4/4; thinking recommended sampling — 34/35 и 18/20; non-thinking recommended sampling — 20/21 и 12/12. Ошибки sampling: thinking mode один раз ответил «ПРИНЯТО» вместо результата обновления даты, один раз пропустил явное исправление даты и один раз смешал латиницу с кириллицей в названии Казани; non-thinking sampling один раз ответил по-русски на EN switch. Production provider в этом прогоне использовал temperature 0.0; sampling A/B остаётся диагностикой, не production-конфигурацией. Эти результаты не доказывают абсолютную детерминированность модели на любых диалогах или hardware.
+- Ключевой результат instrumentation: `messages_sent` и `system_prompt_sent` показывают точный запрос, реально переданный provider после подготовки IvanBridge. В natural planning EN turn system prompt содержит correction context (актуальная дата 18 июля, сохранить остальные факты), а последний user turn — `[Reply only in English.]`; provider ответил `Kazan, 18 July`. Это устраняет прежнюю неоднозначность transcript, где system prompt реконструировался неточно.
+- Qwen3-1.7B Q4_K_M прошла 5/5 коротких детерминированных русских checks; peak working set `1,931,915,264` bytes (~1.80 GiB). Qwen3-0.6B baseline прошла 4/5: единственная ошибка — форматный префикс `РЕЗУЛЬТАТ` выведен как `РЕЗУЛЬТ`; смысловой ответ «востоке» правильный. Baseline не является выбранной production-моделью.
+- Packaged GUI evidence: приложение с проверенной SHA-256 моделью Qwen3-1.7B Q4_K_M запустилось, получило арифметический запрос через desktop UI и вернуло `42` через LocalLlamaServerProvider. Приложение завершилось с exit code 0, дочерний llama-server также штатно завершился. MP4: H.264, 1024×768, 13.416667 s, 118,890 bytes; video probe прошёл. Это CI runner evidence, не проверка на физическом ПК пользователя.
+- Test commit `9ab1b847` добавил только ProviderRequestCapture в `tools/local_provider_smoke.py`; production app/provider/prompt/sampling не менялись и acceptance criteria не ослаблялись. Наблюдавшиеся ранее 6/7 и 0/3 результаты относятся к прежним прогонам/вариантам; не переписывать их задним числом — #222 является новым успешным наблюдением.
+- PR #3 остаётся Draft/open, не merged. SQLite rollout OFF (`SQLITE_HISTORY_ENABLED = false`), localStorage active. TTS/ASR не подключены; UI не менять до отдельной оценки повторяемости качества на большем наборе естественных диалогов. Не устанавливать приложение на ПК пользователя/ASUS. PRIZORA и Android не затрагивать.
+- Следующий шаг: read-only аудит актуального PR #3 diff и workflow/gate coverage; затем решить, достаточно ли повторяемости для закрытия local-dialogue gate. Не переходить автоматически к TTS/UI и не включать SQLite без отдельного обоснования.
+
+
+## Контрольная точка 0144 — 2026-12-03: read-only аудит PR #3 и CI gate coverage
+
+- PR #3: open, Draft, mergeable, не merged. Head `151d9f5cb56f9287c8669f88ed7d9bafc5d2daa4`; base `e1d91a4db563a71ade87758d878324ca0b9995c2`. После успешного real-model test commit `9ab1b847` до текущего head изменялись только документы `PROJECT_NOTEBOOK.md`, `WORK_LOG.md`, `TEST_STRATEGY.md`; production/test source остаётся тем же, что прошёл Windows checks и smoke #222.
+- Изменённые PR области проверены: Windows GUI/package workflows; main bridge/language detection; providers/local llama lifecycle; SQLite/history and backup path hardening; managed data paths; model assets/manager; test suites. Проверены также CI workflow definitions и test strategy.
+- CI coverage на code commit `9ab1b847`: Basic Checks #804 SUCCESS, Windows Checks #770 SUCCESS, Windows GUI Recording #206 SUCCESS, Windows Package #252 SUCCESS, Local Model Smoke #222 SUCCESS. Все 5 gate categories закрыты на одном и том же code revision; subsequent commits are docs-only.
+- Security/storage review: managed-root path chain проверяется до/после создания; symlink/junction ancestors, traversal, model/runtime paths and backup files rejected; backup writes use same-directory temp + fsync + replace; SQLite session cleanup retains primary exception and records rollback/close errors; restore validates backup location/manifest and snapshots DB before replacement. Tests explicitly cover ancestor symlinks/junctions (junction test Windows-only), traversal, symlink replacement, descriptor cleanup and SQLite primary-error preservation. На прочитанном diff не обнаружен подтверждённый блокирующий дефект.
+- Provider lifecycle review: local runtime/model must remain within trusted roots; model SHA-256 is rechecked before startup; child launched with shell=False, no-window where available, loopback-only host and per-process API key; requests serialized against close; failed termination retains process handle for retry. Real packaged E2E and shutdown passed in #222.
+- Language review: explicit language requests take precedence; statistical `langid==1.1.6` plus deterministic fallback used for latest user turn; correction-aware prompt and suffix are tested. Current default greedy/temperature 0.0 passed the recorded natural-planning and date-replacement scenarios. Sampling variants with nonzero/randomized settings had misses and remain non-production diagnostics.
+- Residual review limitation: filesystem lstat/validation and later open/replace are separate operations, so there remains a narrow local TOCTOU window if another process with same-user filesystem access races managed files. No exploit was demonstrated; do not claim these checks are race-proof. A stronger handle-based Windows file-open strategy would be a separate hardening task, not a reason to change current code without a targeted test.
+- No source code or acceptance criteria changed during this audit. No PR merge, SQLite activation, TTS/ASR/UI work, ASUS changes, PRIZORA or Android work. Next: broaden repeatability tests for multi-turn fact updates and language switching; use existing CI entry points only, and do not alter production sampling based on one-off A/B results.
+
+
+## Контрольная точка 0145 — 2026-12-03: расширение повторяемости natural-planning smoke (CI ожидается)
+
+- После контрольной точки 0144 в `tools/local_provider_smoke.py` добавлены два дополнительных независимых повтора полного 7-ходового natural-planning диалога через обычный `IvanBridge`, каждый с новым экземпляром Bridge и исходной production-конфигурацией provider (temperature 0.0). Первый проход остаётся baseline; повторы проверяют сохранение города/даты/бюджета, обновление только даты и явные RU→EN→RU переключения без prompt wrappers и sampling overrides.
+- Проверки строгие: каждый ход должен вернуть `ok=true` и удовлетворить прежним token assertions. Transcript сохраняется после каждого хода; ошибка любого хода завершает smoke с non-zero status. Production-код, prompt construction, sampling, UI и acceptance checks существующих сценариев не менялись.
+- Test commits: `c7691be6f141b9fdef3075c0be97c3b335995662` (добавление) и `fae85aa07f2b15501c812264cdc80c6d0986dd27` (исправлен разделитель новой строки в transcript). CI для последнего commit ещё не подтверждён; до появления terminal workflow results тест считается pending, не PASS.
+- При проверке текущего PR head на 2026-12-03 найден Windows Package run #258, завершившийся CANCELLED на шаге clean-user install/uninstall после успешной сборки installer. Это не ошибка приложения и не PASS установки; run завершён без installer artifacts. Basic Checks #810, Windows Checks #776 и GUI Recording #212 на предшествующем docs-only PR head были SUCCESS. Не приписывать эти статусы новому test commit.
+- PR #3 остаётся Draft/open, не merged. SQLite rollout OFF; localStorage active. TTS/ASR и UI не менялись. Не устанавливать приложение на ПК пользователя/ASUS; PRIZORA и Android не затрагивались.
+- Следующее действие: дождаться/получить CI runs для `fae85aa`, проверить jobs и transcript artifact. Если smoke не стартовал, выяснить workflow trigger/PR head, не считать пустой список workflow runs успешным результатом. После подтверждения результатов зафиксировать итог и пересмотреть следующий этап.
+
+
+## Контрольная точка 0146 — 2026-12-03: внешние аналоги и надёжность актуальных фактов
+
+### Исследование похожих продуктов и применимые идеи
+- Изучены как источники архитектурных идей, а не как кандидаты для копирования: Sir Thaddeus, Jarvis Desktop, MoHan, Sentry и HAYAT.
+- Sir Thaddeus: полезный принцип — маленькая локальная модель работает в связке с явным состоянием, инструментами и проверкой результата; права инструментов должны различаться (запрещено / запросить подтверждение / разрешено).
+- Jarvis Desktop: полезные идеи для будущего speech pipeline — потоковая озвучка по фразам, возможность перебить речь пользователя (barge-in), независимый speech provider и текстовый fallback.
+- MoHan: идеи для будущего визуального персонажа — отдельные состояния лица, моргание, движения рта и синхронизация речи с анимацией. Не копировать графические материалы и проверять лицензию каждого используемого компонента.
+- Sentry: полезные принципы для слабых ПК — измерять задержки и потребление памяти по этапам, адаптировать тяжёлую обработку к возможностям устройства, сохранять работоспособный текстовый режим.
+- HAYAT показывает риск чрезмерного масштаба. Не переносить сотни модулей и не раздувать ядро Ивана.
+- Принятые направления для будущей оценки: компактное ядро + изолированные инструменты; явные разрешения и подтверждения; потоковый перебиваемый голос; модульный персонаж; профили производительности. Это исследовательские рекомендации, не утверждение, что функции уже реализованы.
+- Лицензионная схема Ивана остаётся отдельным проектным решением: до активации локальный офлайн-помощник; сеть только для официального сайта/покупки/проверки/активации/обслуживания лицензии/обновлений; веб-поиск, онлайн-инструменты, плагины и внешние интеграции — после активации согласно уровню лицензии. У изученных аналогов не подтверждено полностью такое же сочетание; абсолютная уникальность не заявляется.
+
+### Диагностика естественного диалога
+- Local Model Smoke run `46915008153` завершился FAILURE на commit `6074f6cf13422ed3170bd151b01e6e4a626f85c1`. Build/runtime/server/API-key checks прошли; failure возник в IvanBridge natural planning repeatability: после успешного обновления даты на 18 июля и сохранения бюджета английский ответ снова использовал старую дату 15 July. Следующий русский summary также восстановил старую дату. Packaged GUI/FFmpeg шаги были пропущены, real-model artifact опубликован (`15623818740`).
+- Transcript артефакта подтверждает, что фактический provider request содержал system prompt с фразой `Authoritative corrected date value: 18 июля.`, то есть дата присутствовала, но только в русской форме при запросе ответа на английском. Это исключает отсутствие correction context, но ещё не доказывает единственную причину ошибки.
+- Рабочая гипотеза: при переключении языка небольшая модель недостаточно надёжно переносит исправленное значение между русским и английским представлением даты, особенно когда в истории присутствует прежняя дата. Для проверки добавлено двуязычное каноническое представление даты (например, `July 18 (18 июля)` / `18 июля (July 18)`) в system context.
+- Изменения: `app/ivan_ai/main.py` нормализует распознанную дату с двуязычным названием месяца; `tests/test_main.py` обновлён для проверки двуязычного контекста. Исправление ограничено подготовкой prompt; sampling остаётся production temperature 0.0, критерии не ослаблены.
+- Текущий кодовый HEAD: `17b9b99ff836e0459f1aa9841eb5a4bd3f5e3b5c`. Коммиты по ходу исправления: `8ae93bc`, `cec8f39`, `d35e0a5`, `17b9b99`. В последнем коммите восстановлена исходная проверка Windows-разделителя в имени backup; итоговый diff последнего коммита затрагивает только эту строку.
+- На момент записи Windows GUI Recording #228 (run `46919566520`) pending; Local Model Smoke и остальные проверки для этого HEAD ещё не подтверждены. Не объявлять исправление успешным до полного unit/basic и real-Qwen3 repeatability результата.
+- PR #3 остаётся Draft/open, не merged. SQLite rollout OFF; localStorage active. Не переходить к TTS/ASR/UI, не устанавливать на ПК пользователя и не менять ASUS. PRIZORA и Android не затрагивать.
+
+
+## Контрольная точка 0147 — 2026-12-03: полный отчёт Qwen3 и сохранение нескольких исправлений
+
+- Получен и разобран завершённый Local Model Smoke run `46919900645`, commit `b1f3a8fa19a9ebb1a26afbb726de8a36dec181a2`; workflow/job завершились SUCCESS, артефакт `15631335415` содержит transcript `provider-conversation-smoke.json`, модельные логи и runtime diagnostics.
+- Production-path natural planning через обычный `IvanBridge` прошёл baseline и два повторных прогона: все 21 проверяемых хода PASS. Подтверждены сохранение исходного города/даты/бюджета, обновление только даты на 18 июля, сохранение бюджета 30 000, RU→EN→RU. Отдельный controlled fact-correction сценарий прошёл 7/7 assertions, включая замену даты, промежуточный вопрос о бюджете и последующий английский recall. Значит прежняя проблема bilingual date-state на этом smoke revision не воспроизвелась.
+- Дополнительная диагностическая матрица sampling/thinking дала 3 mismatches из 110 ходов только в режиме `thinking_recommended_sampling`; один из примеров — ответ `ПРИНЯТО` вместо выполнения вопроса/исправления. Это diagnostic override, не production configuration: основной provider использует temperature 0.0. Sampling не менять на основании этой матрицы.
+- Model-generated state-summary probe трижды извлёк правильные значения (Казань, 18 июля, 30 000 рублей; superseded date 15 июля) и затем правильно ответил на EN recall, но его strict format assertion завершился FAIL, потому что модель выдала значения по-русски, несмотря на требование English-only. Считать это провалом формата диагностического extractor, а не ошибкой извлечённых фактов; production-путь не использует этот extractor.
+- В ходе чтения кода подтверждён архитектурный пробел: `IvanBridge.chat` ранее выбирал только последнее сообщение, распознанное как correction. Если пользователь последовательно меняет дату, затем бюджет, системный контекст теряет отдельное исправление даты. Это независимая проблема от успешного сценария с одной коррекцией.
+- В `app/ivan_ai/main.py` добавлен сбор всех prior user corrections в хронологическом порядке. Для нескольких исправлений system prompt теперь передаёт их единым упорядоченным списком и явно задаёт правило latest-value-per-fact; canonical date выбирается из последнего correction, содержащего дату. Для одиночной коррекции прежняя prompt wording сохранена. Исправлен escaping regex после review исходного файла.
+- В `tests/test_main.py` добавлен регрессионный тест с последовательностью: дата 15→18 июля, бюджет 30 000→35 000 рублей, дата 18→20 июля, затем английский запрос. Тест проверяет сохранение всех трёх correction messages и canonical date July 20 / 20 июля. Кодовые commits: `573ec8c2`, `8dea2e63`, `54a00019`; итоговый branch HEAD на момент записи — `54a0001955ba6c5731171c28c026aa4972e4f132`.
+- CI для нового кода ещё не подтверждён; smoke run `46919900645` относится к предшествующему commit и не валидирует этот patch. Следующее действие: дождаться workflow runs на новом HEAD, проверить Basic Checks, Windows Checks, Package, GUI Recording и затем real-Qwen3 Local Model Smoke/transcript. Не считать unit patch принятым до этих результатов.
+- PR #3 остаётся Draft/open, не merged. SQLite rollout OFF; localStorage active. TTS/ASR/UI не начинать до подтверждения регрессионного теста. Не устанавливать приложение на ПК пользователя/ASUS; PRIZORA и Android не затрагивать.
+
+
+## Контрольная точка 0148 — 2026-12-03: усиление real-Qwen3 теста для независимых исправлений
+
+- Регрессионный unit test для последовательности date → budget → date добавлен в 0147. При просмотре существующего теста `test_latest_correction_supersedes_older_correction_in_system_context` скорректировано ожидаемое поведение: историческая коррекция 18 июля сохраняется как часть аудируемой последовательности, но canonical current date должна быть 20 июля. Устаревшая дата не удаляется из raw transcript; приоритет задаётся latest-value-per-fact.
+- В `tools/local_provider_smoke.py` production-path natural-planning сценарий расширен тремя ходами: изменить бюджет 30 000→35 000 после изменения даты, затем изменить дату 18→20 июля, затем запросить город/дату/бюджет на английском. Это будет выполняться baseline и в двух полных повторах на настоящей Qwen3 с production sampling.
+- Для английского бюджета smoke допускает стандартные записи `35,000`, `35 000` и `35000`; город и дата проверяются отдельно. Критерии не ослаблены по смыслу: все три актуальных факта обязательны.
+- Последний code/test/smoke HEAD после документации — commit `318afe72f15cdb1d1904d1b41e292a05d2b8a3f1` (ветка `integration/pr1-plus-ci-diagnostics`). Smoke script commits: `e31d71cd`, `fd575272`; test expectation update: `318afe72`.
+- Попытка получить CI runs, привязанные к новым code commits, пока возвращает пустые списки; нет ни PASS, ни FAILURE для нового patch. Предыдущий smoke SUCCESS относится только к старому commit `b1f3a8f`. Не выдавать его за проверку нового multi-correction implementation. Требуется добиться запуска/получить актуальные runs и проверить artifact/transcript.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0149 — 2026-12-03: smoke проверяет отсутствие устаревшей даты
+
+- В production-path Qwen3 smoke добавлена отрицательная проверка superseded date: после обновления 15→18 июля ответ не должен содержать 15 июля; после последующего обновления 18→20 июля финальный ответ не должен содержать 15 июля. Положительные проверки города, актуальной даты и бюджета остаются обязательными.
+- Проверка forbidden tokens включена одинаково в baseline и два повторных planning прохода; список forbidden tokens сохраняется в transcript для аудита. Это закрывает слабость прежних assertions, которые проверяли наличие новой даты, но не запрещали одновременное упоминание старой как текущей.
+- Последние smoke script commits: `0b56900d` (negative assertion for final date) и `bc434398` (negative assertions for intermediate updated-date turns). CI на этих изменениях ещё не получен.
+- Новый acceptance сценарий: initial facts Kazan / July 15 / 30,000; corrections date→July 18, budget→35,000, date→July 20; финальный EN recall обязан содержать Kazan / July 20 / 35,000 и не содержать July 15. Baseline + два повторения.
+- GitHub Actions API пока не показывает runs, привязанные к новым commits, хотя workflow local-model-smoke-test имеет push trigger для `tools/local_provider_smoke.py`, `app/**` и `tests/**`. Не подменять отсутствие run зелёным статусом; дальнейший шаг — получить фактический запуск и transcript.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0150 — 2026-12-03: ручной запуск Basic CI и блокировка интерфейса GitHub Actions
+
+- В `.github/workflows/ci.yml` добавлен trigger `workflow_dispatch`, чтобы Basic Checks можно было запускать вручную на integration branch, поскольку новые commits, записанные через GitHub contents API, не породили ожидаемых CI runs. Другие основные workflows (Windows Checks, Windows Package, Windows GUI Recording, Local Model Smoke) уже поддерживают workflow_dispatch.
+- Предпринята попытка запустить Basic Checks через сохранённую GitHub browser session. GitHub Actions workflow page была открыта, но UI automation после 132 шагов не смогла обнаружить доступную кнопку Run workflow и не отправила dispatch. Run ID отсутствует; workflow не запущен. Не считать тесты выполненными.
+- Последний code HEAD: `54a0001955ba6c5731171c28c026aa4972e4f132`; последняя версия real-model smoke script: `bc434398a649a444420084a8278d6b0e650eedd1`; последний общий branch HEAD после документации/CI настройки — проверить перед следующим этапом.
+- Следующий практический шаг: вручную запустить с branch `integration/pr1-plus-ci-diagnostics` workflows Basic Checks, Windows Checks, Windows Package, Windows GUI Recording и Local Model Smoke. Для Local Model Smoke дождаться полного run и изучить новый transcript, включая multi-correction sequence и forbidden stale-date assertions. Если UI не позволяет ручной запуск, потребуется пользовательский запуск через GitHub Actions.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0151 — 2026-12-03: multi-correction fix подтверждён unit и real-Qwen3
+
+### CI результаты на обновлённом коде
+- Basic Checks run `46924468578`, commit `ab006db83dda702c1a777aed77563a92d719f4db`: SUCCESS; Python compileall, JavaScript syntax и полный unittest suite — 240 tests, OK, skipped=1.
+- Windows Checks run `46924468353`, тот же commit: SUCCESS.
+- Windows Package run `46924468320`, тот же commit: SUCCESS.
+- Windows GUI Recording run `46924468522`, тот же commit: SUCCESS.
+- Local Model Smoke run `46923895572`, code/test/smoke commit `bc434398a649a444420084a8278d6b0e650eedd1`: SUCCESS. Все job steps завершены успешно; packaged desktop с настоящей Qwen3 запущен, GUI evidence и smoke report загружены.
+- Smoke artifact `15632056351`; real-Qwen3 GUI artifact `15631956398`.
+
+### Фактический результат multi-correction
+- Production-path natural planning: baseline 10/10 ходов PASS; два повтора 20/20 PASS.
+- Новая последовательность подтверждена трижды на настоящей Qwen3: дата 15→18 июля; бюджет 30 000→35 000 рублей; дата 18→20 июля; затем английский запрос. Ответы: `Казань, 18 июля, 35 000 рублей.`, `Казань, 20 июля, 35 000 рублей.`, `Kazan, 20 July, 35 000 rubles.`.
+- Отрицательные проверки также прошли: после смены даты модель не возвращала 15 июля ни в RU, ни в EN ответах.
+- Controlled fact correction 7/7 PASS; language/history isolation 27/27 PASS; multilingual long conversation 6/6 PASS; continuous conversation 4/4 PASS. Это подтверждает, что накопление независимых исправлений не разрушило одиночные correction и language-switch сценарии.
+- Новый код собирает все correction messages по порядку, а system prompt отдельно закрепляет правило latest-value-per-fact и последнюю распознанную дату. Raw transcript остаётся целым и аудируемым.
+
+### Оставшиеся диагностические наблюдения (не production failures)
+- Model-generated state-summary probe трижды вернул корректный набор фактов (Казань, 18 июля, 30 000 рублей; прежняя дата 15 июля), но использовал русские значения вопреки English-only format prompt. Поэтому strict summary format assertion = FAIL 3/3, при этом subsequent English answer = PASS 3/3. Этот extractor не используется в production.
+- В диагностическом режиме `nonthinking_recommended_sampling` обнаружено 2/110 mismatches: на EN switch и последующем RU summary модель вернула старую дату 15 июля. Это не production configuration; обычный provider работает при temperature 0.0 и multi-correction production path прошёл 3/3. Sampling не менять без отдельной контролируемой оценки.
+- Общий Local Model Smoke завершился SUCCESS, поскольку production-path assertions и provider/GUI lifecycle прошли; вышеуказанные исследовательские probes записаны отдельно и не меняют acceptance result.
+
+- PR #3 остаётся Draft/open, не merged. SQLite rollout OFF; localStorage active. TTS/ASR/UI пока не начинать: сначала следующий этап — отдельный audit фактического состояния и архитектуры memory/state, затем уже голос. ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0152 — 2026-12-03: read-only audit истории и лимита контекста
+
+- Проверен путь UI → bridge: `ui/app.js` берёт все сообщения активного чата, исключает только pending assistant placeholder и преобразует `{role,text}` в `{role,content}`. Среза истории, лимита сообщений или summary-компактации в этом пути нет.
+- `IvanBridge.chat` копирует весь входной список, добавляет system prompt и передаёт полный список в provider. Механизма token counting, context budgeting или pruning нет. История не теряется в UI на коротких сценариях; текущая multi-correction правка также сохраняет весь transcript.
+- SQLite adapter в `chat_history.py` реализован и имеет integrity/hash/backup tests, но `SQLITE_HISTORY_ENABLED = false`; рабочий путь сейчас — browser localStorage `ivan-ai.chat-state.v1`. При quota/write error UI сообщает «История только в текущем сеансе»; автоматического удаления старых сообщений нет. SQLite не включать до отдельного gate.
+- В `main.py` default local context size задаётся как `2048` токена через fallback `IVAN_AI_LOCAL_CONTEXT_SIZE`; это передаётся llama-server как `--ctx-size 2048`. Provider технически принимает 512–40960, но UI-настройки/автоадаптации context size сейчас не найдено. В metadata Qwen3-1.7B указана архитектурная context_length 40960, однако Ivan по умолчанию использует только 2048.
+- Следствие: при длинном диалоге полная история + список corrections + system prompt могут приблизиться к 2048-token limit. Это подтверждённый архитектурный риск, но пока не воспроизведённый дефект; не утверждать, что сервер обязательно silently truncates. Текущие 10-turn multi-correction smoke проходит.
+- Следующее исследование: измерить фактическое количество токенов через llama.cpp template/tokenize endpoints для growing conversation; проверить, что происходит при prompt > 2048; затем спроектировать bounded context strategy, которая сохраняет latest value per fact, важные user preferences/constraints и raw transcript для аудита. Не повышать context size вслепую: память 1.7B модели на CI около 1.93 GB peak, а целевой ASUS ограничен RAM.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI, ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0153 — 2026-12-03: найден и исправлен второй дефект обрезки истории
+
+- Уточнение к checkpoint 0152: UI действительно передаёт всю историю в Bridge, Bridge передаёт полный подготовленный список provider-у, но `OpenAICompatibleChatProvider.complete` имел дополнительное скрытое ограничение `messages[-24:]`. При 25+ сообщениях этот срез удалял самый первый system prompt, а также исходные user facts. Каждый content дополнительно ограничивался 12 000 символами.
+- Это конкретный механизм, способный объяснить потерю correction policy и исходных фактов в длинном диалоге. При 12 предыдущих обменах user/assistant плюс новый вопрос в provider уже может прийти 25+ сообщений вместе с system policy; срез по последним 24 отбрасывал policy. Это не гипотеза о поведении Qwen3, а подтверждённая ошибка подготовки payload.
+- В `app/ivan_ai/providers.py` изменён bounded history selection: active system messages сохраняются в начале; первый user message (anchor с исходными фактами) сохраняется, если выпал из recent window; оставшиеся места отдаются самым свежим сообщениям; общий лимит остаётся 24. Полная UI история и raw transcript не удаляются.
+- Добавлен unit test `test_history_window_preserves_system_policy_initial_facts_and_latest_turn`: 27 входных сообщений, в payload ровно 24; активная system policy, исходные факты и последний user turn сохранены, anchor не дублируется.
+- Real-Qwen3 planning smoke расширен до 13 ходов: после независимых date/budget corrections дополнительные follow-ups переводят беседу за 24-message provider window; финальный EN summary обязан сохранить Kazan / July 20 / 35 000 и исключить July 15.
+- Commits: provider fix `5c531554ba256e3c30571bdd4d89dd5ef3927252`; unit test `36762345f917d536fe7c12a3d506b4c0e3059726`; extended real-Qwen3 history-window smoke `818a9e6be5958bc6fce1f9e8a66f1d007005d724`. CI на этих изменениях ожидается; предыдущие PASS не покрывают этот второй fix.
+- Не включать SQLite и не удалять raw history. После проверки 13-turn scenario нужно отдельно решить token-aware compaction, потому что 24-message cap остаётся count-based, а context size по умолчанию 2048 tokens.
+
+
+## Контрольная точка 0154 — 2026-12-03: provider history-window fix подтверждён настоящей Qwen3
+
+### Проверка второго дефекта истории
+- Local Model Smoke run `46927856192` завершился SUCCESS на commit `818a9e6be5958bc6fce1f9e8a66f1d007005d724`, который содержит provider fix, unit regression test и расширенный 13-turn smoke.
+- Артефакт transcript: `15634008695` (`ivan-local-model-smoke-test`); GUI evidence: `15634223934` (`IvanAI-Real-Qwen3-GUI-46927856192`). Все 14 job steps, включая provider end-to-end, запуск packaged desktop с настоящей Qwen3 и upload evidence, завершились SUCCESS.
+- JSON transcript содержит 297 записей. Расширенный production planning sequence: baseline 13/13 PASS; два полных повтора 26/26 PASS. Итого 39/39 ходов по этому сценарию.
+- Последовательность проверяет исходные факты Kazan / July 15 / 30,000; изменение даты на July 18; изменение бюджета на 35,000; повторное изменение даты на July 20; дополнительные follow-up ходы, которые выводят разговор за 24-message provider window; финальный английский recall. Все ответы прошли positive assertions; устаревшая дата July 15 прошла negative assertions и не появилась как актуальная.
+- На финальном ходе Bridge передал в обёртку smoke-capture 25 подготовленных сообщений (включая активную system policy и историю). Важно: этот capture выполняется до внутреннего отбора сообщений в `OpenAICompatibleChatProvider`, поэтому он не является прямой записью фактического HTTP payload. Точный отбор outbound payload проверяется unit test с перехватом HTTP request: максимум 24 сообщения, system policy в начале, исходный user anchor ровно один раз и последний user turn в конце. Реальный Qwen3 smoke дополнительно подтвердил, что итоговый ответ после прохождения этого bounded window сохранил правильные факты.
+- Финальный ответ Qwen3: `Kazan, 20 July, 35 000 rubles.`; промежуточный русский ответ: `Казань, 20 июля, 35 000 рублей.`.
+- Соседние production-path регрессии в том же transcript: controlled correction 7/7, language/history isolation 27/27, multilingual long conversation 6/6, continuous conversation 4/4, real chat path 12/12. Qwen3-1.7B deterministic instruction smoke 5/5 PASS; local server loopback binding, API-key rejection/acceptance и штатное завершение процесса PASS. Peak working set Qwen3-1.7B около 1.932 GB.
+- Диагностические режимы отдельно от production: thinking/recommended sampling дал 1 mismatch из 110 проверок в этом более новом run (предыдущий run фиксировал 2/110); state-summary probe трижды извлёк правильные факты, но не выполнил English-only формат summary 3/3, при этом последующий English answer прошёл 3/3. Эти probes не используются в production; temperature production path остаётся 0.0. Sampling не менять без отдельного A/B обоснования.
+
+### Проверки на актуальном HEAD
+- Проверенный code/test HEAD: `0aa3cef037d9366791a2478281ed4cdb592816b8`. После проверки добавлены только журнальные изменения: notebook commit `19470bc040433591e9e325e399ba271449a3bdef` и work-log commit `df96477d46fb8357e821c7702cb255d5a92f0c56`; application/workflow source code не менялся.
+- На точном текущем HEAD четыре workflow завершились SUCCESS:
+  - Basic Checks `46930724944`;
+  - Windows Checks `46930724784`;
+  - Windows Package `46930724803`;
+  - Windows GUI Recording `46930724932`.
+- Windows Package подтвердил сборку приложения, pinned local runtime, manifest/hash validation, установку и удаление в чистой пользовательской директории. GUI Recording подтвердил запуск packaged desktop, обращение к CI fake local server, вывод stdout/stderr при ожидаемой диагностической ошибке, запись GUI evidence и штатное закрытие.
+- Local Model Smoke run выше выполнен на непосредственном функциональном smoke commit `818a9e6`, который входит в текущую ветку; HEAD `0aa3cef` добавляет только комментарий к workflow_dispatch в Basic CI. Поэтому Qwen3 evidence относится к тому же коду provider/test/smoke, а четыре актуальных CI run относятся к текущему HEAD.
+- Исправление provider-level history window теперь подтверждено и unit regression test, и настоящей Qwen3 в полном 13-turn сценарии. Риск token-budget при context size 2048 остаётся отдельной задачей; этот тест доказывает сохранение system policy и исходного anchor внутри 24-message provider window, но не доказывает безопасность неограниченно длинных prompt по числу токенов.
+
+### Текущий статус и следующие шаги
+- PR #3 остаётся Draft/open, не merged. Не сливать без отдельного явного разрешения.
+- SQLite rollout OFF; localStorage active. TTS/ASR и UI-работу пока не начинать: сначала исследовать token counting / фактический prompt budget и безопасную стратегию compaction, сохраняя исходный transcript и latest-value-per-fact.
+- ASUS, PRIZORA и Android не затрагивались.
+
+
+## Контрольная точка 0155 — 2026-12-03: точный token accounting для local llama-server
+
+### Найденный штатный механизм
+- В закреплённом runtime `llama.cpp v1.1.0` уже есть `POST /v1/chat/completions/input_tokens`. Он принимает тот же chat-completion JSON, что и обычный inference, и возвращает `input_tokens` без генерации ответа.
+- Проверен исходный код v1.1.0: endpoint вызывает тот же `oaicompat_chat_params_parse`, что и реальный chat completion, затем токенизирует получившийся chat-template prompt через `tokenize_mixed(..., true, true)` — с BOS и разбором special tokens. Это точный счётчик именно для установленной модели и её chat template, а не оценка по символам.
+- Дополнительно подтверждены `POST /apply-template` и `POST /tokenize`, но для production достаточно прямого `/v1/chat/completions/input_tokens`.
+- Локальный движок стартует с `--ctx-size 2048` и не передаёт `--context-shift`. В v1.1.0 context-shift по умолчанию выключен; при исчерпании контекста сервер останавливает генерацию по лимиту и помечает результат `truncated`. Следовательно, ограничение 24 сообщений само по себе не гарантирует, что prompt поместится в 2048 токенов.
+
+### Диагностический smoke
+- Commit `f109b481a316a100f9a45b71236b4ab50716a294` расширил только `tools/local_provider_smoke.py`; production source code не менялся.
+- Для каждого из 39 ходов 13-turn planning sequence smoke теперь перехватывает фактический HTTP body до отправки, вызывает token-count endpoint с тем же payload, сохраняет `provider_input_tokens`, размер фактического outbound payload и оставшийся запас из 2048 токенов.
+- На фактическом outbound payload проверяются: максимум 24 сообщения, system policy в начале, исходный anchor с Казанью/15 июля сохранён, последний элемент — актуальное user-сообщение.
+- Добавлен no-inference stress probe: пользовательское сообщение ровно 12 000 символов (текущий provider per-message cap) должно измеряться как prompt больше 2048 токенов. Это демонстрирует, что character cap не является защитой контекстного окна.
+- Smoke run `46989296311` (push event, commit f109...) ещё выполняется на шаге сборки llama.cpp CPU CLI/server; token counts и стресс-результат пока НЕ подтверждены. Артефакта нового запуска пока нет.
+
+### CI на commit f109...
+- Basic Checks `46989301563`: SUCCESS.
+- Windows Checks `46989301643`: SUCCESS (Python/JS syntax, полный test suite, DXGI GPU probe и Windows host imports).
+- Windows GUI Recording `46989301694`: SUCCESS (app build, isolated local chat, desktop recording/evidence).
+- Windows Package `46989301609`: IN PROGRESS, build pinned llama.cpp CPU server.
+- Local Model Smoke `46989296311`: IN PROGRESS, build llama.cpp CPU CLI/server.
+- Предыдущий Local Model Smoke на функциональном commit `818a9e6` уже подтвердил 13-turn Qwen3 planning 39/39; новый запуск нужен для реальных token counts и stress probe.
+
+### Следующий шаг
+- Дождаться run `46989296311`, скачать transcript artifact и рассчитать min/median/max token usage и минимальный остаток контекста на 39 ходах.
+- Проверить точное число токенов у 12 000-char stress case.
+- Только после этих измерений спроектировать token-aware trimming и reserve для ответа. Не менять context size 2048 и не добавлять автоматическое удаление raw chat history на глаз.
+- PR #3 остаётся Draft/open, не merged. SQLite OFF; TTS/ASR/UI пока не начинать. ASUS, PRIZORA и Android не затрагивались.
+
+
+### Статусная поправка к checkpoint 0155 — 2026-12-03
+- Первоначальный Windows Package run `46989301609` (run #284 на commit f109) был отменён после журнальных коммитов, которые обновили PR head и автоматически запустили новый набор PR checks. Это не был тестовый отказ.
+- На текущем PR head `d09531e9c548e1511a1a1eaaab64b722feb328a9`:
+  - Basic Checks `46989975885`: SUCCESS.
+  - Windows Checks `46989975888`: SUCCESS.
+  - Windows GUI Recording `46989975835`: SUCCESS.
+  - Windows Package `46989975856`: IN PROGRESS, сборка pinned llama.cpp CPU server.
+- Local Model Smoke `46989296311` остаётся привязан к code commit `f109b481a316a100f9a45b71236b4ab50716a294`; первые 9 шагов SUCCESS, сейчас выполняется `Exercise LocalLlamaServerProvider end to end`. Token-count results ещё не получены.
+- Чтобы не создавать лишние циклы CI при дальнейшей записи журналов, последующие docs-only commits будут помечаться `[skip ci]`.
+
+
+## Контрольная точка 0156 — 2026-12-03: точный token accounting подтверждён; стресс-тест выявил превышение контекста
+
+### Результаты настоящего Local Model Smoke
+- Local Model Smoke run `46989296311` на code commit `f109b481a316a100f9a45b71236b4ab50716a294` завершился SUCCESS. Все 14 основных шагов, включая `Exercise LocalLlamaServerProvider end to end`, packaged Windows desktop с настоящей Qwen3 и upload artifacts, завершились успешно.
+- Smoke artifact `15664961699` (`ivan-local-model-smoke-test`) скачан и разобран напрямую; JSON transcript содержит 39 измеренных production planning requests. Все 39/39 имеют `passed=true`.
+- Для 39 фактических outbound payload, измеренных llama.cpp v1.1.0 endpoint `/v1/chat/completions/input_tokens`: минимум 73 токена, медиана 458, максимум 847; минимальный остаток из контекста 2048 — 1201 токен. Максимум outbound сообщений — 24.
+- В transcript также найден no-inference стресс-тест `context_token_budget_oversized_message_probe`: сообщение пользователя длиной ровно 12 000 символов вместе с system prompt заняло 6021 токен при context size 2048. `inference_performed=false`: модель не запускалась на заведомо переполненном запросе. Проверка подтвердила, что per-message character cap 12 000 не защищает от превышения контекста.
+- Вывод: обычный 13-turn planning сценарий комфортно помещается в 2048 токенов, но один допустимый по character cap запрос может быть почти в 3 раза больше контекстного окна. Это доказанный риск, а не предположение. Автоматический silent truncation/потерю данных не вводить.
+
+### CI и состояние PR
+- На PR head `d09531e9c548e1511a1a1eaaab64b722feb328a9` завершились SUCCESS: Basic Checks `46989975885`, Windows Checks `46989975888`, Windows GUI Recording `46989975835`, Windows Package `46989975856`. Job-level read-back подтвердил completed/success для всех четырёх.
+- Windows Package включал build pinned llama.cpp CPU server, сборку приложения и Inno Setup installer, clean install/uninstall в чистой пользовательской директории.
+- Local Model Smoke `46989296311` отдельно завершился SUCCESS на `f109b481`; его job-level read-back подтвердил все 14 основных шагов.
+- PR #3 остаётся Draft/open, не merged. Его актуальный head на момент восстановления — `7235f55354a9a5f39ac236ecd5df95a5ef48c5a4`; этот более поздний commit содержит только документационную запись о статусе CI и помечен `[skip ci]`. Новые workflow runs на docs-only head не требуются.
+- Smoke artifact ID `15664961699`, размер 49,192 bytes; artifact доступен до 2027-03-02. GUI evidence artifact ID `15664831852`.
+
+### Следующий инженерный этап
+- До token-aware guard проверить и явно зафиксировать лимит генерации: pinned llama-server help сообщает `--n-predict` default `-1` (infinity), а приложение задаёт `--ctx-size 2048`, но не задаёт `--n-predict`. Значит одного input budget недостаточно: нужно зарезервировать место под ответ и установить явный output cap для локального запроса.
+- Проектировать local-only guard на основе точного `/v1/chat/completions/input_tokens`: сохранять активные system policies, исходный user anchor и последний user turn; удалять только самые старые необязательные части истории до попадания в input budget; считать payload тем же chat template и теми же параметрами, что и inference.
+- Если обязательные system + anchor + latest user сами превышают бюджет, не отправлять запрос и не обрезать молча; вернуть понятную ошибку с предложением сократить сообщение/начать новый чат. Raw transcript в UI/localStorage не удалять.
+- До выбора response reserve проверить, как llama.cpp трактует `max_tokens` в закреплённой версии, определить разумный предел ответа и покрыть это unit + real-Qwen3 tests. Не повышать 2048 вслепую.
+- Не включать SQLite, не менять UI/TTS/ASR и не трогать ASUS, PRIZORA или Android.
+
+
+## Контрольная точка 0157 — 2026-12-03: уточнена модель бесплатного локального ядра и лицензируемых расширений
+
+### Решение пользователя (продуктовый контракт; не считать реализованным)
+- Скачать и установить Ivan Windows можно бесплатно, без ключа. Целевой установщик — единый комплект со всем обязательным для автономной работы: приложение, локальные модели и inference runtime, память/БД, локальные ASR/TTS, аватар/анимация, настройки, диагностика и управление моделями. Интернет не нужен для установки обязательного ядра; большой размер пакета допустим.
+- При первом запуске Иван оценивает оборудование и рекомендует подходящие модели/движки из уже включённого набора; пользователь может выбрать профиль. Переключение между включёнными моделями не требует скачивания.
+- Семь дней trial без ключа: в этот период доступны все возможности, включая локальное ядро, Windows-инструменты, интернет-функции, плагины и расширения.
+- После trial без ключа локальное ядро остаётся полностью доступным: локальный ИИ, память/история, модели/движки, голосовой ввод и озвучивание, настройки голоса, аватар/анимации, диагностика, работа с файлами/папками (открыть/прочитать/создать/сохранить/редактировать/напечатать поддерживаемые файлы) и поддерживаемое управление настройками Windows (например, время/дата, экран/разрешение).
+- Windows-действия выполняются только через поддерживаемые системные интерфейсы и с необходимыми правами. Для системных изменений, перезаписи/удаления файлов, печати и других чувствительных действий требуется понятное предварительное подтверждение; UAC не обходить.
+- После trial общий интернет, веб-поиск, сторонние облачные сервисы и онлайн-инструменты закрыты. Сетевой доступ остаётся только к официальному домену проекта и необходимым endpoint покупки/активации/проверки ключа, каталога плагинов и обновлений.
+- Плагины можно скачивать бесплатно; право запуска определяется отдельно: бесплатный, доступен только в trial, требует ключ/тариф/отдельную лицензию. После trial должен остаться полезный набор бесплатных плагинов/инструментов; состав ещё не определён. Пример лицензируемой расширенной функции — генерация изображений и GIF.
+- Иван сообщает об окончании trial и предлагает купить/активировать ключ на сайте проекта, но локальную работу не блокирует.
+- Встроенные обновления приложения, движков и моделей идут с официального домена, проверяют подпись/целостность, сохраняют память/настройки/проекты и предусматривают откат. Установленные версии работают офлайн.
+
+### Что исправлено в документации
+- Обнаружено противоречие в прежнем PROJECT_SPEC.md §16: там без ключа запрещался полноценный локальный ИИ-диалог. Это требование заменено новой моделью: локальное ядро бесплатно и после trial; лицензируются только расширения и сетевые возможности.
+- LICENSING_ARCHITECTURE.md дополнен полной матрицей установки, trial, post-trial, Windows actions, plugins и updates; прежняя формулировка «базовый режим» конкретизирована.
+- Не менялись исходный код, CI, настройки проекта, PR и другие проекты. Никаких действий с PRIZORA, Android или ASUS.
+
+### Открытые вопросы (не додумывать)
+- Что считать началом trial и как именно отсчитывать 7 дней (168 часов или календарные дни); как учитывать полностью офлайн-устройство и перевод системных часов.
+- Точный перечень бесплатных плагинов/инструментов и ограничения каждого; точная матрица лицензируемых функций/тарифов и цены.
+- Перечень поддерживаемых Windows-действий по версиям Windows, разрешения, подтверждения и безопасное поведение при отказе UAC.
+- Точные официальные домены/API и какие действия разрешены без ключа (каталог, скачивание, обновление, активация); политика проверки/отзыва лицензии и offline grace.
+- Полная поставка всех моделей/runtime/голосовых ресурсов внутри одного установщика требует отдельной проверки размера, лицензий сторонних моделей и совместимости оборудования; пока это целевой принцип, не факт текущей сборки.
+
+### Статус
+- Документы обновлены в ветке integration/pr1-plus-ci-diagnostics; изменения документационные, не кодовые. Следующий checkpoint продолжает нумерацию после 0156.
+
+
+## Контрольная точка 0158 — 2026-12-03: будущее голосовое управление умным домом
+
+### Идея пользователя
+После завершения основного Ivan Windows рассмотреть дополнительную функциональность домашнего голосового помощника, по примеру сценариев «Иван, включи свет» и «Иван, выключи телевизор». В дальнейшем расширять перечень устройств и сценариев, чтобы общение с Иваном было естественным и удобным.
+
+### Зафиксированные принципы будущего проектирования
+- Модульные интеграции с совместимыми устройствами/локальным хабом, без жёсткой привязки к одному производителю; конкретный стандарт/платформа выбирается после исследования.
+- Предпочитать локальное управление в домашней сети и не отправлять голос/домашнюю телеметрию в облако без явного согласия.
+- Пользователь явно подключает устройства и выдаёт разрешения; показываются доступные устройства и журнал действий.
+- Для опасных/чувствительных действий — отдельные ограничения и подтверждения; голосовая команда сама по себе не заменяет авторизацию.
+- Иван сообщает об успешном выполнении только после проверки результата; недоступное устройство не считается управляемым.
+- Возможные первые сценарии: свет, телевизор/мультимедиа, чтение датчиков, простые сцены. Это примеры, а не утверждённый список или обещание совместимости.
+
+### Приоритет и статус
+- Это долгосрочное направление после стабилизации основного локального помощника, голоса, управления Windows и плагинной архитектуры.
+- Не начинать реализацию сейчас и не менять текущий приоритет проекта. Сначала исследовать стандарты/локальные хабы и модель безопасности.
+- Добавлено в PROJECT_SPEC.md как будущая функциональность; записано в WORK_LOG.md и PROJECT_NOTEBOOK.md.
+- Исходный код, тесты, CI, PR и другие проекты не затрагивались.
+
+
+
+## Контрольная точка 0159 — 2026-12-03: сохранение первичной ошибки при неудачном завершении локального движка
+
+### Что проверено
+- Продолжена проверка жизненного цикла LocalLlamaServerProvider после объединения provider shutdown hardening и CI crash diagnostics.
+- Обнаружен узкий сценарий: если локальный llama-server не успевает запуститься, _start_locked() вызывает close(); если остановка дочернего процесса также завершается ошибкой, исключение очистки могло заменить исходную и более полезную ошибку тайм-аута запуска.
+- Это затрудняло диагностику и могло скрыть первопричину сбоя. При этом close() уже сохраняет ссылку на потенциально живой процесс, чтобы повторная попытка остановки оставалась возможной.
+
+### Изменение
+- Тайм-аут запуска теперь создаётся как первичная ChatProviderError до попытки очистки.
+- Ошибка close() добавляется к первичной ошибке как диагностическая note; исходная причина тайм-аута остаётся основной.
+- Перехватываются обычные исключения очистки, но не системные управляющие исключения вроде KeyboardInterrupt/SystemExit.
+- Добавлен регрессионный тест: запуск завершается по тайм-ауту, terminate/kill не срабатывают, проверяется сохранение исходной ошибки и дополнительной диагностики; затем повторная close() успешно освобождает процесс.
+
+### Изменённые файлы и коммиты
+- app/ivan_ai/providers.py — 9e9ff01b717f4807f33a0d52bac12d3da335909b (включает оба последовательных изменения обработки первичной ошибки).
+- tests/test_providers.py — ef9e2e34b33646924d25efcf4828bd680222834f.
+
+### Проверки и статус
+- На последнем проверенном коммите 8881ba34 базовые проверки и Windows Checks были SUCCESS; GUI recording SUCCESS; Windows package был отменён после появления следующего коммита, не из-за ошибки теста.
+- После исправления запущены новые Basic Checks, Windows Checks, Windows Package, Windows GUI Recording и Local Model Smoke для актуального PR head 9e9ff01b717f4807f33a0d52bac12d3da335909b. На момент записи они ещё не завершились; результаты нельзя считать успешными заранее.
+- PR #3 остаётся Draft/open/unmerged.
+- SQLite по-прежнему выключена. UI/TTS/ASR не менялись. PRIZORA, Android и ASUS не затрагивались.
+- Следующий шаг: дождаться полного набора CI на актуальном head, изучить логи/артефакты Local Model Smoke и Package, затем продолжить аудит cleanup/rollback путей и синхронизировать устаревшие исторические формулировки в WORK_LOG, не смешивая прошлые состояния с текущим.
+
+
+## Контрольная точка 0160 — 2026-12-03: минимальные требования к оперативной памяти
+
+### Решение пользователя
+- В инструкциях установки Ivan Windows указывать не менее 8 ГБ оперативной памяти как минимальное требование.
+- Практический эксперимент на ноутбуке с 4 ГБ RAM показал, что одновременная работа Windows, браузера Firefox и локального AI-приложения с моделью приводит к заметной конкуренции за память, подкачке, задержкам и зависаниям.
+- 4 ГБ не считать поддерживаемой минимальной конфигурацией для комфортной работы локального ИИ.
+
+### Правила продукта
+- 8 ГБ — нижняя граница, но не обещание одинаковой производительности.
+- Установщик проверяет установленную RAM и предупреждает, если её меньше 8 ГБ; решение о продолжении остаётся за пользователем.
+- Выбор модели по-прежнему учитывает доступную, а не только установленную память, CPU, GPU/VRAM, накопитель, runtime, контекст и KV cache.
+- Не делать выводов о производительности 16/32 ГБ без физических испытаний; более высокие профили определить измерениями.
+
+### Статус и границы
+- Изменена только продуктовая спецификация; код установщика, hardware detector и правила выбора модели пока не менялись.
+- Это требование основано на ручном эксперименте пользователя с Aida на ASUS, а не на тесте самого Ivan Windows.
+- PR #3 остаётся Draft/open/unmerged. SQLite выключена. UI/TTS/ASR не менялись. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0161 — 2026-12-03: внешнее исследование моделей и поведения Aida
+
+### Граница эксперимента
+- Пользователь вручную тестировал отдельное приложение Aida на своём ноутбуке. Это не тест Ivan Windows и не подтверждение поведения его runtime, UI или языковой логики.
+- Результаты сохраняются как внешние сравнительные наблюдения и источник сценариев для будущих тестов; не менять модель по умолчанию Ивана только на основании этих наблюдений.
+
+### Наблюдения по моделям
+- Llama 3.2 1B (примерно 1,2 ГБ в каталоге Aida, CPU): субъективно медленнее предыдущих компактных моделей, заметные подтормаживания.
+- Gemma 3 1B: в диалоге русский → английский ответ перешёл на английский; после японского запроса снова ответила на английском; после возврата к русскому один ответ не появился, повторный русский запрос также получил английский ответ. Наблюдалась длительная обработка.
+- DeepSeek (ранее идентифицирован как DeepSeek R1 1.5B): после перехода на английский продолжил отвечать на английском даже на русский запрос. Полный возврат к русскому не подтверждён.
+- Ранее проверенные Gemma 3 0.8B и Qwen 2.5 0.9B по субъективной скорости были близки; существенного преимущества между ними пользователь не отметил.
+- Ранее пользователь отметил у DeepSeek более разговорное вступление к ответам, но это не доказывает лучшего качества рассуждений.
+
+### Наблюдения по Aida UI и памяти
+- При переключении модели история переписки сохранялась.
+- Обычная вставка скопированного текста в поле ввода не сработала; перетаскивание текста мышью в поле ввода сработало.
+- Для Ivan Windows это формирует сценарии проверки: история должна сохраняться при переключении модели; поле ввода должно поддерживать Ctrl+V, контекстное меню «Вставить» и Drag & Drop.
+
+### Ограничения оборудования
+- На ноутбуке с 4 ГБ установленной RAM одновременная работа Windows, Firefox и Aida с локальной моделью сопровождалась конкуренцией за память, задержками и зависаниями.
+- Это субъективное наблюдение на Aida, не количественный benchmark и не тест самого Ivan Windows. Не делать из него вывод о точной производительности будущих профилей Ивана.
+
+### Следующие действия
+- В будущих тестах Ivan Windows отдельно проверять язык каждого ответа по языку последнего пользовательского сообщения, смену языка несколько раз в одном диалоге, отсутствие потерянных ответов и время первого токена/скорость генерации.
+- Проверять поведение поля ввода и сохранение истории независимо от выбора модели.
+- Не менять уже согласованную архитектуру автоматического определения языка: это существующая часть требований, которую нужно реализовать и проверить, а не заново вводить.
+
+
+## Контрольная точка 0162 — 2026-12-03: проверка закрытия HTTP-ответов загрузчика моделей
+
+### Что проверено
+- Повторно изучены текущие реализации `model_manager.py` и `model_assets.py`, а также тесты менеджера и загрузчика.
+- В загрузчике HTTP-ответ обрабатывается через контекстный менеджер `with response`, поэтому должен закрываться при успехе, отмене и исключениях внутри обработки ответа.
+- До этой работы тесты проверяли сохранение частичного файла и отмену, но не фиксировали явно, что сам HTTP-ответ закрывается во всех этих сценариях.
+
+### Изменение
+- В `tests/test_model_assets.py` добавлены проверки закрытия ответа после успешной загрузки, отмены и неполной передачи.
+- Добавлен тест: ошибка чтения соединения закрывает HTTP-ответ, сохраняет частичный файл и не устанавливает неполную модель.
+- Добавлен тест: некорректный Content-Range закрывает HTTP-ответ и не портит существующий частичный файл.
+- Изменён только тестовый файл; производственный код не менялся, поскольку используемый контекстный менеджер уже обеспечивает закрытие ресурса.
+
+### Проверки
+- На коммите `7d0d72d65fb0c4cbb30d665ee522f94375b65445` запущены CI: Basic Checks, Windows Checks, Windows Package, Windows GUI Recording и Local Model Smoke. На момент записи они ещё выполняются/ожидают выполнения; результат не объявлять успешным до завершения.
+
+### Границы
+- PR #3 остаётся Draft/open/unmerged. SQLite выключена. Голосовой UI/TTS/ASR не менялись. Не затрагивались PRIZORA, Android и ASUS.
+
+
+## Контрольная точка 0163 — 2026-12-03: исправление совместимости HTTP-ответов
+
+### Что обнаружено
+- При повторном аудите download_model_asset() обнаружена ошибка в выражении getattr(response, "status", response.getcode()): Python вычисляет аргумент по умолчанию заранее, даже если атрибут status уже существует.
+- Поэтому корректный HTTP-адаптер, который предоставляет status, но не реализует getcode(), мог завершить загрузку исключением до чтения данных.
+
+### Исправление и регрессионный тест
+- В app/ivan_ai/model_assets.py чтение статуса разделено на два шага: сначала берётся status, а getcode() вызывается только при отсутствии статуса.
+- В tests/test_model_assets.py добавлен тестовый HTTP-ответ с атрибутом status и намеренно аварийным getcode(). Успешная загрузка через такой ответ доказывает, что запасной метод не вызывается без необходимости.
+- Коммиты: исправление 6b9e40b5b91303ae68e2c71416676aebc7a1d484; регрессионный тест db4d9c3dc522c0afe93e300761976c780cd102e2.
+
+### CI
+- Для исправления и теста запущены новые проверки на обоих коммитах. На момент записи новый Local Model Smoke выполняется; остальные проверки для тестового коммита стоят в очереди. Результаты не объявлять успешными до фактического завершения.
+- Предыдущий набор на 7d0d72d65fb0c4cbb30d665ee522f94375b65445: Basic Checks, Windows Checks и Windows GUI Recording завершились успешно; Windows Package и Local Model Smoke ещё выполнялись на момент последней проверки.
+
+### Границы и следующий шаг
+- Следующий аудит: жизненный цикл потоков ModelManager, отмена во время блокирующего чтения, повторный запуск после завершения и сохранение/возобновление .part-файлов.
+- Не менять голосовой UI/TTS/ASR до стабилизации ядра. SQLite остаётся выключенной. PR #3 остаётся Draft/open/unmerged. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0164 — 2026-12-03: внешнее тестирование LocalAI (погода и качество русского текста)
+
+### Наблюдения пользователя
+- В стороннем приложении LocalAI пользователь спросил текущую погоду в Находке, Приморский край.
+- Ответ не содержал погоды: модель заявила, что не может предоставить местные условия/точные точки, затем ушла в общий рассказ о Приморском крае и природе.
+- В русскоязычном ответе наблюдалось смешение кириллицы и латиницы, английские вставки (пример: wildlife), склеенные/искажённые слова и нарушенная связность текста.
+- Это ручной тест стороннего LocalAI, не тест Ivan Windows. Модель, её размер/квантизация, параметры генерации и включённые инструменты не указаны; причину дефекта конкретной модели пока нельзя установить.
+
+### Значение для Ivan Windows
+- Добавить к будущему тест-плану сценарий: на запрос текущей погоды без доступа к погодному источнику/интернет-инструменту ассистент не выдумывает данные, кратко и прямо сообщает об отсутствии актуального источника и предлагает включить поиск/подключить источник.
+- Отдельный тест русского языка: длинный ответ должен сохранять кириллицу, пробелы, пунктуацию и связность; допустимые иностранные термины не должны превращаться в случайную смесь алфавитов или слитный текст.
+- Проверять эти свойства на нескольких моделях и фиксировать точную модель/версию, настройки, включённые инструменты и исходный ответ. Не переносить единичное наблюдение на все модели или на LocalAI как платформу.
+
+### Важное уточнение по LocalAI
+- По актуальной официальной документации LocalAI имеет встроенные инструменты web_search и web_fetch; web-инструменты доступны в чате и могут быть выключены переключателем Web. Поэтому утверждение «LocalAI принципиально не умеет подключаться к интернету» неверно. Наличие инструмента не гарантирует, что конкретная модель корректно вызовет его в данном чате.
+
+### Границы
+- Никаких изменений кода Ivan Windows по результатам стороннего теста не делалось. Это сценарии для будущей валидации, а не доказанный дефект Ivan. Текущие приоритеты стабильности ядра сохранены.
+
+
+## Контрольная точка 0165 — 2026-12-03: тесты жизненного цикла ModelManager
+
+### Аудит
+- Изучен ModelManager: запуск фонового потока, блокировка повторной загрузки, отмена через threading.Event, обновление статуса и повторный запуск после завершения.
+- Подтверждено по коду: повторный запуск разрешается, когда предыдущий поток завершился; пока поток активен, второй запуск отклоняется. Отмена устанавливает событие, которое загрузчик проверяет между чтениями HTTP-ответа.
+- Ограничение текущей схемы: если сетевой read() уже заблокирован, cancel_event сам по себе не прерывает системный вызов немедленно; завершение зависит от возврата чтения/сетевого timeout. Это нужно отдельно учитывать в UX и тестировать на реальном Windows runtime.
+
+### Регрессионные тесты
+- В tests/test_model_manager.py добавлены детерминированные тесты с Event-барьерами:
+  1. второй запуск отклоняется, пока первый worker активен;
+  2. отмена передаёт сигнал активному worker и переводит статус в cancelled;
+  3. после завершения worker новая загрузка может быть запущена повторно.
+- Изменён только тестовый файл; производственный код не менялся.
+- Коммит тестов: 36129b9c4da219bc5d69fba817f3b82d9c20e3a6. CI запущен; результаты на момент записи ещё не получены.
+
+### Результаты предыдущего набора
+- На коммите db4d9c3 Basic Checks, Windows Checks, Windows Package и Windows GUI Recording завершились успешно.
+- Local Model Smoke на db4d9c3 ещё выполнялся: сборка llama.cpp, загрузка/проверка моделей, GGUF metadata, сравнительный этап и HTTP round-trip прошли; E2E-проверка LocalLlamaServerProvider была в процессе.
+
+### Следующие действия и границы
+- Дождаться CI на 36129b9, затем проверить cancellation во время блокирующего HTTP read и сетевой timeout без долгого/нестабильного теста.
+- Не менять продакшен-код без воспроизводимого дефекта и теста. SQLite OFF; voice UI/TTS/ASR не тронуты; PR #3 Draft/open/unmerged. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0166 — 2026-12-03: отмена во время блокирующего чтения
+
+### Проверка поведения
+- В tests/test_model_assets.py добавлен детерминированный потоковый тест с Event-барьерами: тестовый HTTP response блокирует read(), пользовательский cancel устанавливается во время блокировки, затем read() отпускается.
+- Тест фиксирует фактический контракт: cancel_event не прерывает уже выполняющийся read(); после возврата read() загрузчик сохраняет полученный chunk, на следующей итерации замечает отмену, закрывает HTTP response и оставляет .part без установки финальной модели.
+- Это тестирует сохранность данных и закрытие ресурса при гонке отмены, а не доказывает немедленную отмену системного сетевого вызова.
+
+### Изменения и CI
+- Изменён только tests/test_model_assets.py; производственный код не менялся.
+- Коммит: 214ac8525bb585d69c52d72b38897b57dcfe4a3c.
+- Новый CI для коммита ожидает запуска/публикации статусов на момент записи. Не считать тест успешным до завершения CI.
+
+### Границы
+- Сетевой timeout загрузчика остаётся 30 секунд по умолчанию; реальное максимальное время остановки зависит от сетевого поведения и возврата read(). Не обещать мгновенную отмену.
+- SQLite OFF; voice UI/TTS/ASR не тронуты; PR #3 остаётся Draft/open/unmerged. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0167 — 2026-12-03: восстановление контекста и проверка CI после теста отмены
+
+### Восстановление проекта
+- Прочитаны актуальные `docs/PROJECT_NOTEBOOK.md` и `docs/WORK_LOG.md` на ветке `integration/pr1-plus-ci-diagnostics`.
+- Актуальная контрольная точка перед этой записью — 0166. PR #3 остаётся Draft/open/unmerged; базовая ветка `main` не менялась.
+- Ветка PR #3 содержит 240 коммитов сверх main; последний HEAD на момент проверки: `80fe95f0111c01bad8026665d6ea3cfcd198a919`.
+- Важно: документы в корне репозитория отсутствуют; актуальные журналы находятся в каталоге `docs/`.
+
+### Подтверждённые результаты для тестового коммита `214ac8525bb585d69c52d72b38897b57dcfe4a3c`
+- Basic Checks run `47026556716` — SUCCESS; syntax checks и consolidated tests прошли.
+- Windows Checks run `47026556756` — SUCCESS; полный тестовый набор, DXGI build/probe и Windows host import прошли.
+- Windows Package run `47026556748` — SUCCESS; llama.cpp CPU runtime, Windows app, DXGI probe, Inno Setup installer и clean-user install/uninstall прошли.
+- Windows GUI Recording run `47026556864` — SUCCESS; CI fake-server GUI smoke и проверка вывода stdout/stderr при синтетическом сбое прошли.
+- Артефакты Windows folder и installer опубликованы (IDs `15681468258` и `15681193759`).
+- Новый Local Model Smoke run `47026550810` был CANCELLED во время сборки llama.cpp; скачивание модели, inference и packaged real-Qwen3 GUI не запускались. Этот результат не считать ни успехом, ни дефектом приложения.
+- Запрошен повтор именно отменённой job Local Model Smoke; повторный результат ещё не получен.
+
+### Реальная Qwen3 — последнее подтверждённое испытание
+- На предшествующем кодовом коммите `f109b481a316a100f9a45b71236b4ab50716a294` Local Model Smoke run `46989296311` — SUCCESS.
+- Прошли сборка Windows x64 CPU llama.cpp, загрузка и проверка моделей, GGUF metadata, сравнительный тест, HTTP/API-key/shutdown, LocalLlamaServerProvider end-to-end и packaged desktop с настоящей Qwen3.
+- Это подтверждает реальную Qwen3 на предыдущем кодовом HEAD. Коммит `214ac852` добавляет только тест отмены загрузки и не меняет production code; всё же повторный smoke на нём ожидается для строгого подтверждения.
+- Точный token accounting через `/v1/chat/completions/input_tokens` реализован в smoke-тесте коммита `f109b481`; 12 000-символьный стресс-запрос предназначен для проверки превышения контекста без запуска inference. Результат и выбранную защитную политику нужно сверить по smoke artifact/logs перед изменением production limits.
+
+### Следующий шаг
+- Дождаться повторного Local Model Smoke для `214ac852`; проверить весь transcript, включая exact input tokens, context headroom, oversized-message probe и packaged Qwen3 GUI.
+- Если повторный smoke успешен — зафиксировать полный gate для 0166/0167. Если нет — сначала исследовать логи и артефакты, не менять production code на основании догадок.
+- Не включать SQLite rollout, не переходить к голосовому UI/TTS/ASR и не объединять PR #3 без отдельной полной проверки.
+- PRIZORA, Android-проект и ASUS не затрагивались.
+
+
+## Контрольная точка 0168 — 2026-12-03: фактическая стоимость 12 000 символов в токенах Qwen3
+
+### Измерение настоящим токенизатором
+- Проверен полный лог Local Model Smoke run `46989296311` на кодовом коммите `f109b481a316a100f9a45b71236b4ab50716a294`.
+- Настоящий llama-server с Qwen3-1.7B Q4_K_M измерил сообщение длиной ровно 12 000 символов как **6 021 input tokens** при `context_size=2048`. Стресс-проба выполнялась только через endpoint подсчёта токенов; inference для oversized payload не запускался.
+- В этом запуске остальные этапы Local Model Smoke прошли: сборка CPU runtime, загрузка/проверка модели, GGUF metadata, сравнительный тест, HTTP/API-key/shutdown, LocalLlamaServerProvider E2E и packaged GUI с настоящей Qwen3.
+
+### Сверка с защитой production provider
+- В `app/ivan_ai/providers.py` локальный provider считает фактические input tokens через `/chat/completions/input_tokens`, резервирует `max_output_tokens=512` и удаляет старые необязательные пары диалога до попадания в бюджет.
+- Исходное сообщение пользователя и последнее сообщение обязательны. Если обязательный prompt не помещается, provider возвращает понятную ошибку и не отправляет inference; контент не обрезается молча.
+- Для `context_size=2048` входной бюджет составляет 1 536 токенов. Следовательно, 12 000-символьный стресс-текст (6 021 токен) заведомо не помещается, но это ожидаемое безопасное ограничение, а не доказанный дефект.
+- Существующие unit tests покрывают trimming старых ходов, fail-closed при недоступном token-count endpoint, отказ при обязательном prompt выше бюджета и отказ от обрезания сообщений длиннее 12 000 символов.
+- Остаётся полезное усиление: добавить в Local Model Smoke интеграционную проверку, что точный 12 000-символьный запрос на настоящем токенизаторе приводит к ожидаемому отказу до inference. Это тестовое усиление, не изменение production behavior.
+
+### Статус повторного запуска
+- Повтор Local Model Smoke для тестового коммита `214ac8525bb585d69c52d72b38897b57dcfe4a3c` запрошен после отменённого запуска; на момент записи job снова выполняет сборку llama.cpp. Итог пока не объявлять.
+- Полные Basic/Windows/Package/GUI gates на `214ac852` остаются SUCCESS по run IDs, зафиксированным в checkpoint 0167.
+
+### Следующий шаг
+- Дождаться повторного smoke, проверить transcript и packaged Qwen3.
+- Затем усилить smoke реальной проверкой безопасного отказа для oversized prompt; только тесты, без изменения лимитов/production кода, пока нет оснований.
+- PR #3 остаётся Draft/open/unmerged; SQLite OFF; voice UI/TTS/ASR не тронуты. PRIZORA, Android и ASUS не затрагивались.
+
+## Контрольная точка 0174 — 2026-12-03: аудит smoke artifact и первичная проверка lifecycle
+
+### Проверка реального Local Model Smoke artifact
+- Скачан и распакован GitHub Actions artifact `15688296850` (`ivan-local-model-smoke-test`, run `47037490121`). Внутри обнаружены `smoke-test.txt`, `provider-conversation-smoke.json`, runtime stdout/stderr, metadata и model probe logs.
+- `smoke-test.txt` подтверждает: llama-server CPU build, GGUF metadata, Qwen3-1.7B прошла 5/5 детерминированных русских инструкций; сервер слушал только `127.0.0.1`; запрос без API key получил HTTP 401/403; authenticated chat прошёл; сервер корректно остановлен.
+- Transcript содержит 300 записей. Отдельная live-проверка oversized prompt успешна: 12 000 символов = 6 021 токен при контексте 2 048; token-count endpoint вызван один раз, inference endpoint — ноль раз; отказ корректный, без обрезания.
+- В sampling A/B обнаружено 10/55 несовпадений только в режиме `thinking_recommended_sampling` (45/55); режимы `current_default_template_greedy` 11/11, `explicit_nonthinking_greedy` 11/11 и `nonthinking_recommended_sampling` 33/33. Это диагностические A/B записи; общий Local Model Smoke завершился SUCCESS. Не менять production sampling на основании этой диагностики. Отдельно исследовать причины, если пользовательский сценарий требует thinking mode.
+- Runtime stderr содержит предупреждения об отсутствии GPU — ожидаемо для CPU-only сборки; сервер всё равно запущен и тест прошёл. Других ошибок запуска в просмотренном stderr не обнаружено.
+
+### Первичный аудит LocalLlamaServerProvider
+- Прочитан текущий `app/ivan_ai/providers.py` (blob `ef36ad2ab21e11bed7d6cc882bdaf681f5b684cb`) и список тестов в `tests/test_providers.py` (blob `f43f28508ef0a8c5e8a5013fe6053d89e4d64ec9`).
+- В коде видны проверки доверенных корней/путей, SHA-256 модели, loopback-only bind, случайный API key, lazy startup, health polling, сериализация `complete()`/`close()` через RLock, terminate→kill и сохранение process handle при неудачном shutdown.
+- Существуют отдельные тесты на startup timeout, первичную ошибку при неудачной очистке, ранний exit, close во время in-flight completion, kill fallback, повторный close после неудачного shutdown, неудачное восстановление DLL path и live child без готового provider.
+- Это статический обзор, не запуск локальных тестов и не полный доказательный аудит. Production code не менялся; дефект на данном этапе не установлен.
+
+### CI для актуального docs HEAD
+- PR #3 открыт, Draft, не объединён; base `main`; HEAD на момент проверки `0d969cb57023cfcf4362c67052ab2c3c9c87663f`.
+- Basic Checks run `47052130920`, job `144066432823` — SUCCESS.
+- Windows Checks run `47052130767`, job `144066429402` — IN PROGRESS.
+- Windows Package run `47052130697`, job `144066424089` — IN PROGRESS.
+- GUI Recording run `47052130823` — PENDING.
+- Незавершённые jobs не считать успешными. Не запускать дублирующие jobs.
+
+### Следующий шаг
+- Дождаться завершения уже запущенных Windows Checks и Windows Package; затем проверить GUI Recording и связанные артефакты.
+- Продолжить тестовый аудит failure paths `LocalLlamaServerProvider` и cleanup; проверять конкретные граничные сценарии по исходникам и тестам. Только воспроизводимый пробел оправдывает изменение тестов/кода.
+- Не менять production sampling, prompts, limits или provider без доказательств. SQLite и voice UI/TTS/ASR отложены. PR #3 не объединять; PRIZORA, Android и ASUS не трогать.
+
+## Контрольная точка 0175 — 2026-12-03: уточнение CI после проверки job logs
+
+- Повторно проверены jobs для предыдущего PR HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`.
+- Windows Checks run `47052130767`, job `144066429402` завершился SUCCESS.
+- Windows Package run `47052130697`, job `144066424089` завершился CANCELLED. В логе сборки нет показанной ошибки компилятора перед остановкой; последняя существенная запись — `The operation was canceled`. Поэтому это отменённая проверка, а не доказанный дефект сборки и не успех.
+- GUI Recording run `47052130823`, job `144066432823` остаётся IN PROGRESS на момент просмотра логов. В уже завершённой части пройдены 254 теста, 1 skipped, итог `OK`; финальная запись/артефакт GUI recording ещё не подтверждены.
+- Basic Checks run `47052130920`, job `144066432823` — SUCCESS (ID job сверять по соответствующему Basic run; не путать с GUI job).
+- Эти CI runs относятся к предыдущему docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`, а не к текущему journal HEAD. Не запускать дубликаты и не трактовать CANCELLED/PENDING как SUCCESS.
+
+### Следующий шаг
+- Дождаться завершения GUI Recording `47052130823` и проверить результат/артефакты.
+- Для package cancellation установить, был ли run отменён GitHub при замене/обновлении commit или внешним событием; при необходимости запустить только после сверки актуального HEAD и без параллельного дубля.
+- Продолжить статический/тестовый аудит provider failure paths. Production code не менять без воспроизводимого дефекта.
+
+### Уточнение job IDs (исправление привязки)
+- Перепроверка `fetch_workflow_run_jobs` показала: Basic Checks run `47052130920` — job `144066432823` SUCCESS. Именно к этому Basic job относятся 254 теста / 1 skipped / `OK` из ранее просмотренного лога.
+- GUI Recording run `47052130823` — отдельный job `144067022927`, статус IN PROGRESS. Его лог ещё не был просмотрен; прежняя привязка job `144066432823` к GUI была ошибочной и не должна использоваться.
+
+## Контрольная точка 0176 — 2026-12-03: GUI Recording SUCCESS
+
+- GUI Recording run `47052130823`, job `144067022927` — SUCCESS.
+- Лог подтверждает запуск packaged Ivan AI, обнаружение главного окна, ожидание готовности UI, отправку chat-запроса через клавиатурную кнопку Send, получение запроса локальным fake server и корректное закрытие окна.
+- Запись MP4 проверена: H.264, 1024×768, 9 секунд; артефакт `15693731888` (`IvanAI-Windows-GUI-MP4`, 827 526 bytes), доступен.
+- Это packaged GUI smoke с fake server, не реальный Qwen3. Реальный Qwen3 packaged smoke подтверждён отдельно checkpoint 0173 и artifact `15687573385`.
+- GUI run относится к предыдущему docs HEAD `0d969cb57023cfcf4362c67052ab2c3c9c87663f`; текущая ветка содержит более новые docs-only коммиты.
+
+### Следующий шаг
+- Завершить расследование отмены Windows Package run `47052130697`; повторять package только после проверки актуального HEAD и отсутствия уже активного дубля.
+- Продолжить независимый тестовый аудит provider failure paths/cleanup. Код не менять без воспроизводимого дефекта.
+
+
+## Контрольная точка 0177 — 2026-12-03: Windows Package и установщик SUCCESS
+
+- Проверена ветка integration/pr1-plus-ci-diagnostics, PR #3 остаётся open/Draft/unmerged. Code HEAD: 0a8977bde8ee49f610c82ab3ef4cae34f3deb3cc; base SHA: e1d91a4db563a71ade87758d878324ca0b9995c2.
+- Для одного и того же PR head SHA 0a8977b подтверждены все четыре CI gate: Basic Checks run 47052653443 (#877) SUCCESS; Windows Checks 47052653418 (#843) SUCCESS; GUI Recording 47052653411 (#279) SUCCESS; Windows Package 47052653388 (#325) SUCCESS.
+- Windows Package job 144068162847: все 15 шагов SUCCESS. Собран pinned llama.cpp CPU server, Windows app folder, DXGI GPU probe, локальный runtime bundle и Inno Setup installer; packaged files verification прошла.
+- Clean-user install test выполнил silent install, проверил наличие unins000.exe, запустил silent uninstall и подтвердил, что install directory удалён. Лог содержит: PASS: installer installed and uninstalled cleanly.
+- Artifacts: IvanAI-Setup ID 15694200814, 30,766,700 bytes, SHA-256 08263940404e62f3e986e4fd5529a1195c9971d0a3a5053480c87a969140cb48; IvanAI-Windows-folder ID 15694300735, 39,150,850 bytes, SHA-256 93446b1b361f90932bb9cbcb2d630aefc2241e92af85611648091b31e1a6015c. Retention: installer до 2026-12-17, app folder до 2026-12-10.
+- В логе есть non-blocking Inno Setup warning: architecture identifier x64 deprecated (подставлено x64os; warning советует x64compatible). Сборку не блокирует; отдельно проверить корректность supported architecture directive перед возможным изменением.
+- Ранее отменявшиеся package runs не свидетельствовали о compile failure: workflow использует concurrency group windows-package-${{ github.ref }} с cancel-in-progress: true; новый commit на той же ветке отменяет активный package job. Настройка не менялась в checkpoint 0177.
+- Это проверка на GitHub-hosted Windows Server 2025 runner. Физическая установка на компьютере пользователя не выполнялась и не подтверждена.
+- Production code, UI, provider, sampling, limits и prompts не менялись. PR #3 не объединён; SQLite/voice отложены; PRIZORA/Android/ASUS не затрагивались.
+
+### Следующий шаг
+- Продолжить evidence-driven audit LocalLlamaServerProvider lifecycle/failure paths, не менять production code без воспроизводимого дефекта.
+- Отдельно оценить корректировку package concurrency, чтобы docs commits не отменяли активную сборку; проверять после изменения на актуальном HEAD.
+- Проверить возможность отключения необязательной загрузки prebuilt llama.cpp UI assets для embedded server без ущерба API/runtime smoke.
+- При следующем изменении пакета проверить/устранить deprecation warning архитектурного идентификатора только после сверки Inno Setup semantics.
+
+
+## Контрольная точка 0178 — 2026-12-03: расширение реального Qwen3 GUI-теста (IN PROGRESS)
+
+- Пользователь попросил вместо короткого 11-секундного видео с одним арифметическим вопросом сделать полноценную демонстрацию работы Ivan AI на Windows с серией реальных вопросов и ответов.
+- Проверено: ранее существующий workflow `.github/workflows/local-model-smoke-test.yml` уже содержит CLI проверки качества и диалоговые provider-сценарии, однако GUI recorder `tools/real_model_gui_recording.ps1` отправлял только один вопрос. Поэтому короткое видео не показывало полноценную работу приложения.
+- Изменение `app/ivan_ai/main.py`, commit `8735fe84740d64e163da359bf73b367d1f4e899c`: при явно включённом `IVAN_AI_CI_VERBOSE_DIAGNOSTICS=1` теперь можно логировать ответы каждого реального GUI-turn даже без единственного фиксированного expected-answer. Проверка expected-answer остаётся прежней, если переменная задана. В обычном запуске диагностика по-прежнему opt-in.
+- Изменение `tools/real_model_gui_recording.ps1`, commit `0438bd720b06ce65a5a502a1ca3334cea8a269a9`: один вопрос заменён на 9 последовательных сценариев — арифметика, запоминание кодового слова, извлечение из истории, логическая задача, знание на русском, переход на английский, follow-up на английском, извлечение маркера из длинного текста, возврат к русскому и проверка раннего контекста. Каждый ответ сверяется с ожидаемым маркером; запись рассчитана максимум на 15 минут.
+- Изменение workflow timeout `local-model-smoke-test.yml`, commit `057501c2d93356f34990f9649660f70cc1631835`: Windows job timeout увеличен с 55 до 75 минут, чтобы хватило времени на расширенный UI прогон.
+- Текущий branch HEAD на момент записи: `057501c2d93356f34990f9649660f70cc1631835`. Push workflow Local Model Smoke run `47056527674` (#263) — QUEUED. PR gates для этого SHA: Basic Checks run `47056534857` (#881) IN_PROGRESS; Windows Checks `47056534774` (#847) QUEUED; Windows Package `47056534793` (#329) QUEUED; GUI Recording `47056534795` (#283) PENDING. Ни один из этих новых прогонов пока не засчитывается как успех.
+- Изменения не затрагивают PRIZORA, Android или ASUS. PR #3 остаётся Draft/unmerged.
+
+### Следующий шаг
+- Дождаться Windows Local Model Smoke run `47056527674`; проверить все 9 реальных GUI-turns, финальную запись MP4, корректное завершение приложения и llama-server, а также сохранённый transcript/diagnostics.
+- Если тест выявит проблемы с UI automation, контекстом или ожиданиями модели — исправить только на основании лога и повторить прогон на актуальном HEAD.
+- Проверить все четыре PR CI gates для актуального SHA. Только после успеха и просмотра MP4 выдать пользователю отдельный MP4, без ZIP и технических архивов.
+- До получения результата не объявлять полноценный Windows GUI тест успешным. Старое видео с одним вопросом не выдавать повторно как полный тест.
+
+
+## Контрольная точка 0179 — 2026-12-03: межпредметный и многоязычный Qwen3 GUI-тест (IN PROGRESS)
+
+- По просьбе пользователя программа испытаний расширена: простая арифметика больше не считается достаточной проверкой. Добавлены вопросы из геометрии, алгебры, физики, химии, истории, географии, биологии и информатики; проверяются формулы, вычисления, факты, объяснение решения и признание отсутствия точных данных.
+- Code commit: `d37221a22f5f9812cf984f5dea6e544e09ef666d` (parent `fc3a2d69084aa62beeee4526c59813d86031161e`). Изменены только `tools/real_model_gui_recording.ps1` и `.github/workflows/local-model-smoke-test.yml`.
+- GUI recorder теперь содержит 29 реальных turn-сценариев. Геометрия: Герон (13/14/15 → 84), Пифагор (9/12 → 15), площадь круга; математика: линейное уравнение; физика: скорость, закон Ома, работа; химия: молярная масса H2O, подсчёт атомов, коэффициенты реакции; история: 1945 и 476; география: Канберра и Тихий океан; биология: митохондрии/АТФ; информатика: двоичный 1010; логическая задача с электропоездом; проверка честного ответа при недоступной live-информации.
+- Языки проверяются не только на английском: русский, английский, немецкий, французский и испанский. Вопросы на EN/DE/FR/ES сформулированы на самих языках без явной команды переключения, чтобы проверить автоматическое определение языка; отдельно проверяется follow-up на английском и возврат к русскому.
+- Проверка ответов больше не останавливает серию при первом неправильном содержательном ответе: recorder записывает PASS/FAIL для каждого из 29 turns, продолжает диалог и завершает MP4/проверку процесса, после чего job получает failure, если есть mismatch. Ошибки provider или тайм-аут ответа по-прежнему прерывают прогон как технический сбой.
+- Тайм-аут одного ответа остаётся 4 минуты; максимальная длина захвата увеличена до 90 минут; timeout Local Model Smoke Windows job увеличен с 75 до 150 минут для полного набора сценариев.
+- Предыдущий Package gate на HEAD `fc3a2d69084aa62beeee4526c59813d86031161e`: run `47056650995`, job `144081602924` SUCCESS; все 20 job steps завершены успешно, clean-user install/uninstall подтверждены. Artifacts: installer `15695643137`, app folder `15696605161`. Это не является тестом нового 29-turn сценария.
+- После публикации commit `d37221a`: Basic Checks run `47058130491` (#884) SUCCESS; Windows Checks `47058130527` (#850) IN_PROGRESS; Windows Package `47058130460` (#332) IN_PROGRESS; GUI Recording `47058130446` (#286) IN_PROGRESS (fake server only); Local Model Smoke run `47058124653` (#264) IN PROGRESS. Старый Local Model Smoke `47056527674` на SHA `057501c...` отменён и не засчитывается.
+- PR #3 остаётся open/Draft/unmerged. Старое видео с одним арифметическим вопросом и fake-server GUI recordings не выдавать как новую демонстрацию. На момент этой записи реальный 29-turn Qwen3 прогон и MP4 ещё не проверены.
+
+### Следующий шаг
+- Дождаться Local Model Smoke run `47058124653`; проверить каждый из 29 turn-ответов и реальный packaged GUI MP4, включая формат/длительность/размер.
+- Проверить остальные PR gates для `d37221a`; после завершения синхронизировать Notebook и Work Log с точными результатами, не оставлять статусы IN PROGRESS, если они уже завершились.
+- Если языковая или предметная проверка провалится, сохранить все ответы, определить точный характер ошибки и повторить только после обоснованного исправления.
+- Не мержить PR #3; не трогать PRIZORA, Android или ASUS.
+
+
+## Контрольная точка 0180 — 2026-12-03: устранена подсказка ответа в задаче Герона
+
+- При повторной проверке нового 29-сценарного recorder обнаружено, что текст геометрического вопроса о треугольнике 13/14/15 содержал строку `ОТВЕТ: 84 см2`, то есть подсказывал Qwen3 ожидаемый результат. Это делало соответствующую проверку недействительной.
+- Исправлен только prompt в `tools/real_model_gui_recording.ps1`: теперь он просит показать формулу Герона и вычисления, не раскрывая результат. Expected marker `84` остался только в проверяющем коде.
+- Correction code commit: `13cd9e614ec3d0a8f3b2b6151a190c4e1cd2668f` (parent `53257e3617450e9ddd0dbbf0913eece945f1ac4e`). Остальные 28 сценариев, PASS/FAIL accumulation, 4-minute per-turn timeout, 90-minute recording cap и 150-minute workflow timeout не менялись.
+- Предыдущий набор запусков для `d37221a`: Basic Checks `47058130491` SUCCESS; Windows Checks `47058130527` SUCCESS; GUI Recording `47058130446` SUCCESS (fake server); Windows Package `47058130460` CANCELLED после docs commit; Local Model Smoke `47058124653` IN PROGRESS на момент исправления и подлежит замене новым run с исправленной формулировкой.
+- Новый прогон на исправленном code commit ещё не запущен на момент создания этой контрольной точки; run IDs и результаты будут записаны после публикации и проверки GitHub Actions.
+
+### Следующий шаг
+- Опубликовать correction commit, получить актуальные run IDs, дождаться Local Model Smoke и проверить, что 29 вопросов проходят через packaged Ivan AI UI без подсказки ожидаемых ответов.
+- Изучить все PASS/FAIL, diagnostics, MP4 probe и завершение приложения/llama-server; обновить оба журнала после завершения CI.
+
+### Ограничения
+- Не объявлять real-Qwen3 29-turn GUI тест успешным до фактического прогона на исправленном commit.
+- PR #3 остаётся Draft/unmerged; PRIZORA, Android и ASUS не затрагивались.
+
+
+## Текущая обязательная точка продолжения — 2026-12-03
+
+**Активный процесс:** Local Model Smoke #267, run `47072465193`, job `144135105313`, commit `9de7412922e37ac5578b69efc8bc38a2e916d425`.
+Ссылка: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193
+
+**Последний фактически проверенный статус:** run IN_PROGRESS; шаги 1–9 SUCCESS; шаг 10 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; шаги 11–14 PENDING. Полный GUI экзамен из 29 вопросов и запись MP4 ещё не стартовали на момент последней проверки. Координата кнопки отправки исправлена относительно окна, но GUI исправление ещё не подтверждено.
+
+**Продолжать отсюда:** не перезапускать run #267. Сначала проверить его conclusion и steps. Если он успешно проходит provider stage, дождаться FFmpeg и GUI 29-turn recording. После завершения скачать и проверить artifacts: полный отчёт, transcript/run-details и отдельный MP4. Подтвердить 29 вопросов и ответов, PASS/FAIL каждого, ffprobe валидность и длительность. Только затем сообщить пользователю результат и предоставить MP4 отдельно.
+
+### Жёсткий порядок экзаменов
+1. Экзамен №1 — знания, 29 вопросов, пять языков. До завершения и документирования никакого второго экзамена.
+2. Экзамен №2 — логика и рассуждения, включая ловушки, неоднозначность, ложные предпосылки и признание нехватки данных. Запускать только после закрытого этапа №1.
+3. Экзамен №3 — стабильность, длинный диалог, удержание контекста и стабильность приложения. Запускать только после закрытого этапа №2.
+
+Для каждого этапа обязательны итог PASS/FAIL/INCOMPLETE, точные run ID/SHA, таблица или перечень результатов по каждому пункту, причины ошибок (модель vs тест/GUI/инфраструктура), ссылки на artifacts, проверка видео при наличии и явно разрешённый следующий этап. Провал не скрывать; сначала фиксировать, затем исправлять и повторять.
+
+### Правило ведения проекта
+- Пользователь требует, чтобы каждый новый сеанс начинался с чтения WORK_LOG и PROJECT_NOTEBOOK и сверки с фактическим GitHub Actions. Продолжать с последней подтверждённой точки, не повторять завершённую работу.
+- После каждой существенной работы: записать в журнал, обновить блокнот при изменении состояния, обновить журнал договорённостей при новом решении, затем перечитать записи с GitHub и подтвердить commit.
+- Пользователю отдавать только самостоятельный полный MP4 первого экзамена, без ZIP и дополнительных технических файлов.
+- Run #267 пока не завершён; экзамен №1 не пройден и не провален — статус INCOMPLETE / IN PROGRESS. Экзамен №2 заблокирован.
+- PR #3 не объединять; PRIZORA, Android и ASUS не трогать.
+
+
+## Контрольная точка после завершения run #267 — 2026-12-03
+Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE; job 144135105313; code SHA 9de7412922e37ac5578b69efc8bc38a2e916d425.
+
+Что подтверждено: инфраструктурная подготовка, модель Qwen3-1.7B Q4_K_M, локальный HTTP/API и LocalLlamaServerProvider прошли. GUI отправил первые четыре запроса: 17+25 → 42 (PASS); запоминание «СЕВЕР» (PASS); воспроизведение «СЕВЕР» (PASS); задача о книгах → 5 вместо 4 (ошибка модели). Пятый запрос (геометрия) не дошёл до IvanBridge.chat; это GUI/автоматизация, а не оценка ответа модели.
+
+Охват: 3 PASS, 1 модельный FAIL, 1 GUI FAIL, вопросы 6–29 не проверены. MP4 из артефакта 15703812288 имеет длительность 53.25 сек и является только неполной записью начала теста. Не выдавать его как полный ролик.
+
+Текущий статус экзамена №1: INCOMPLETE (прогон завершился FAILURE; полный экзамен не завершён). Экзамен №2 не запускать.
+
+Продолжение: выяснить, почему GUI перестал отправлять сообщение на Q5 после четырёх успешных отправок; проверить screenshot/видео и состояние фокуса/окна/координат; отдельно исправить/исследовать модельный ответ 5 в задаче, где правильный ответ 4. Сохранить причины и исправления как отдельные записи. Затем повторить полный экзамен №1 из 29 вопросов, сохранив исходные критерии. Только полный прогон и проверенный MP4 можно считать завершением этапа.
+
+
+## 2026-12-03 — Аудит продолжения и актуальный статус run #268
+- Восстановлены все три документа: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`; проверены последние записи и ветка GitHub.
+- PR #3: OPEN, DRAFT, NOT MERGED; base `main` SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; head branch `integration/pr1-plus-ci-diagnostics`; подтверждённый head на момент аудита `66f3c5edce6f5be6aa5ed823397676f73379b220` (последний commit — docs-only).
+- Последний завершённый checkpoint остаётся 0180. Экзамен №1 остаётся INCOMPLETE; #267: Q1–Q3 PASS, Q4 — ошибка модели (5 вместо 4), Q5 — GUI не вызвал bridge, Q6–Q29 не проверены. Короткий MP4 #267 не выдавать за полный результат.
+- Кодовый фикс GUI Tab×2 + Enter находится в `6447d34c10afa7a5e484a60ef9be02af352fe01e`; его проверяет Local Model Smoke #268, run `47077416255`, job `144152165666`.
+- Повторно проверены jobs: шаги 1–9 SUCCESS; шаг 10 “Exercise LocalLlamaServerProvider end to end” IN_PROGRESS; шаги 11–14 PENDING. Run не завершён, не перезапускать. Вывод job logs через GitHub endpoint сейчас недоступен (404 BlobNotFound); это не трактуется как провал самого workflow.
+- Для PR head `66f3c5e` endpoint PR workflow-runs вернул пустой список, combined status — без status checks. Поэтому CI для текущего PR head не объявляется зелёным; единственная подтверждённая активная проверка — ручной run #268 на кодовом SHA `6447d34`.
+- Независимо просмотрен `tools/real_model_gui_recording.ps1`: тест сохраняет 29 исходных проверок и проверяет каждый bridge invoke/ответ. Отправка переведена на Tab×2 + Enter после вставки; подтверждение исправления ожидается только по фактическому прохождению Q5 и оставшихся вопросов в #268.
+- Первый экзамен остаётся единственным разрешённым этапом. Не запускать экзамен №2 до полного завершения 29 вопросов, проверки всех ответов и отдельного валидного MP4.
+- Следующее действие: дождаться run #268; если GUI-этап начнётся — проверить Q5 и все последующие отправки, ответы Q1–Q29, transcript и MP4. При ошибке разделить GUI/model/infrastructure, исправить только установленную причину, затем повторить полный экзамен.
+- PRIZORA, Android и ASUS не затрагивались; PR #3 не объединять; SQLite и voice UI/TTS/ASR не начинать.
+
+
+## 2026-12-03 — Дополнение из последнего диалога пользователя
+- Пользователь подтвердил логику исправления GUI: прежняя отправка мышью через фиксированную координату была нестабильна при изменяющейся высоте поля ввода; новая последовательность Tab × 2 → Enter соответствует порядку элементов textarea → attachment → submit.
+- Это пока гипотеза/кандидат на исправление, а не доказанный PASS. Проверка — фактический рост счётчика `IvanBridge.chat invoked` для каждого из 29 вопросов в run #268.
+- Пользователь уточнил трактовку задачи с книгами: в предыдущем логе Qwen3 получил корректный вопрос, температура 0.0, штатно вернул «5». Это не GUI-сбой и не ошибка assertion; предварительная классификация — ошибка модели/рассуждения.
+- После полного прогона #268 отдельно повторить задачу с книгами в двух условиях: (1) чистый диалог; (2) после предыдущих сообщений. Сравнить фактические ответы при неизменном правильном ответе 4. Не менять формулировку/критерий экзамена ради PASS.
+- Повторный опрос GitHub на 2026-12-03: run #268 `47077416255` всё ещё IN_PROGRESS; шаги 1–9 SUCCESS, шаг 10 LocalLlamaServerProvider IN_PROGRESS, шаги 11–14 PENDING; artifacts пока отсутствуют. Поэтому GUI-этап и экзамен Q1–Q29 ещё не начались/не подтверждены.
+- Последнее изменение трёх документов обновило PR head до `1d4795e3834aca0bf2623682496449327ac035f8`; PR #3 остаётся OPEN/DRAFT/NOT MERGED. Это docs-only коммиты, не считать их новым кодовым тестом.
+- Следующее действие: продолжать наблюдать существующий run #268 без дублирующего запуска; после завершения provider smoke проверить GUI запись, transcript и полный набор ответов. Затем выполнить отдельный A/B повтор задачи с книгами (новый диалог против контекстного).
+
+
+## 2026-12-03 — Продолжение подготовки первого экзамена для GitHub Windows
+- Пользователь подтвердил: продолжаем работу именно над первым полным тестом Qwen3, цель — подготовить и выполнить его в GitHub Actions на Windows.
+- Повторная проверка run #268 (`47077416255`) и job `144152165666`: job `Windows x64 CPU local inference` остаётся IN_PROGRESS.
+- Шаги 1–9 SUCCESS. Шаг 10 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS. Шаги 11–14 PENDING: установка FFmpeg, запуск packaged desktop с реальным Qwen3 и запись полного видео, загрузка GUI evidence и smoke report.
+- Artifacts на момент проверки отсутствуют. Следовательно, первый экзамен Q1–Q29 ещё не стартовал; новый запуск не создавался, поскольку существующий #268 продолжает выполняться.
+- Следующее действие: продолжать существующий run; после успешного завершения шага 10 дождаться GUI recording (step 12), проверить реальную отправку Q1–Q29, invoke/completed, все ответы, transcript и MP4. Не считать подготовку завершённой только по PASS первых девяти шагов.
+- Первый экзамен остаётся единственным текущим тестовым этапом; ответ на задачу с книгами — 4, A/B проверка после основного экзамена. PR #3 не объединять.
+
+
+## Контрольная точка 0181 — 2026-12-03: run #268 завершился FAILURE; GUI-отправка не исправлена
+
+- Run #268: `47077416255`, job `144152165666`, code SHA `6447d34c10afa7a5e484a60ef9be02af352fe01e`; job завершён с conclusion `failure`.
+- Шаги 1–11 SUCCESS, включая сборку llama.cpp, проверку GGUF, candidate Qwen3-1.7B quality/resource smoke, HTTP/API/auth/shutdown и end-to-end `LocalLlamaServerProvider`. Шаг 12 `Run packaged desktop with real Qwen3 and record video` FAILURE; шаги 13–14 успешно загрузили диагностические артефакты и smoke report.
+- Candidate Qwen3-1.7B прошёл 5/5 детерминированных проверок в provider smoke; локальный сервер прошёл loopback, API-key rejection/authenticated response и shutdown. Это не заменяет полный экзамен качества. Baseline Qwen3-0.6B имел 1 провал из 5 (direction); кандидат 1.7B — 5/5.
+- GUI artifact `15706552365` (`IvanAI-Real-Qwen3-GUI-47077416255`, 651650 bytes) содержит MP4 682303 bytes / 52.4167 sec, screenshot, diagnostics и run-details. Smoke artifact `15706547441` (49653 bytes).
+- Подтверждённые GUI результаты: Q1 arithmetic PASS (42); Q2 project keyword PASS (СЕВЕР); Q3 conversation recall PASS (СЕВЕР); Q4 books FAIL — модель штатно ответила 5 вместо ожидаемого 4; Q5 geometry/Heron — GUI send не вызвал `IvanBridge.chat`; Q6–Q29 не запускались. Только 4 chat invoke и 4 successful completions.
+- MP4 неполный; пользователю не выдавать как полный экзамен. Последний кадр показывает focus outline вокруг attachment button, что согласуется с тем, что Tab×2 + Enter не активировал submit. Это указывает на проблему GUI focus/automation, а не на провал LocalLlamaServerProvider.
+- В `tools/real_model_gui_recording.ps1` SHA `99492931db2c740ba03c565af0a88ef0ca449eb1`: координатный клик всё ещё используется для фокусировки composer (55% ширины, 84% высоты окна), затем выполняется Tab×2 + Enter для submit. Текст run-details о 90% высоты расходится с кодом (84%) и должен быть исправлен в следующей правке. GUI-фикс Tab×2 не подтверждён.
+- Экзамен №1 остаётся INCOMPLETE. Следующее действие: диагностировать фактический keyboard focus/tab order в packaged WebView и сделать надёжную отправку с проверкой, что фокус находится на submit перед Enter; исправить неточный report; сохранить критерии всех 29 вопросов. После точечного исправления повторить первый экзамен целиком. Отдельный A/B тест задачи про книги (чистый диалог и с историей) остаётся обязательным после полного GUI-прогона; expected 4 не менять.
+- Экзамен №2 заблокирован. PR #3 остаётся OPEN/DRAFT/NOT MERGED. SQLite и voice UI/TTS/ASR не начинать; PRIZORA, Android и ASUS не трогать.
+
+
+## Контрольная точка 0182 — 2026-12-03: диагностический run #270 для фокуса GUI
+- После forensic review #268 внесены диагностические изменения: commit `5cdf12cb410bdaf1e0b6deb5cd679036dedb1185` в `tools/real_model_gui_recording.ps1` добавляет паузы 300 мс между Tab, Q5 screenshots после вставки/первого Tab/второго Tab и точное описание координаты фокуса (x=55%, y=84%). Commit `5cbb221dcd7da5ddb986a571819397cfaf67332d` добавляет видимый focus outline для submit button.
+- Run #269 `47082921527` отменён при следующем push; не считать тестовым результатом.
+- Активный run #270 `47082927767`, job `144171294182`, head `5cbb221dcd7da5ddb986a571819397cfaf67332d`: IN_PROGRESS; на момент проверки checkout выполнялся, остальные шаги pending. Это диагностический прогон, не полный экзамен и не подтверждение исправления.
+- Следующее действие: дождаться #270, изучить Q5 screenshots и bridge invoke/completed; затем по наблюдаемому фокусу определить минимальное исправление. Expected критерии не менять.
+
+## Контрольная точка 0183 — 2026-12-03: назначение возрастной оценки моделей
+
+- Пользователь подтвердил, что текущая задача — определить фактический уровень знаний, понимания и рассуждений локальной модели Qwen3-1.7B, чтобы команда понимала, для каких практических задач модель пригодна уже сейчас.
+- После завершения первого технически надёжного GUI-экзамена (29 вопросов) планируется отдельная возрастающая проверка: уровень 3-го класса, затем 5-го, 7-го и 8–9-го класса (ориентир возраста 14–15 лет). Пользователь предложил начать с логики, рассуждений и ответов; на этом этапе не расширять проверку на старшие школьные/университетские уровни без обсуждения результатов.
+- Цель — установить, на каком уровне модель уверенно справляется, а на каком начинает систематически ошибаться. Оценивать не только правильность, но и понимание условия, последовательность решения, логическую связность и объяснение ответа. Просить модель давать понятное обоснование и основные шаги решения; не требовать раскрытия скрытых внутренних рассуждений.
+- Ошибки классифицировать: недостаток знаний, неверное понимание условия, вычислительная ошибка, логическая ошибка, неспособность применить знание к новой ситуации, сбой контекста/истории либо ошибка тестовой инфраструктуры. Единичная ошибка не означает автоматически предел уровня; анализировать повторяемость и профиль ошибок.
+- Дальнейшая продуктовая цель: для каждого локального модуля сформировать проверяемый «паспорт возможностей» для каталога/менеджера моделей Ивана: подтверждённый диапазон задач/уровень, сильные стороны, типовые ограничения и устойчивость результатов. Формулировки должны опираться на результаты, а не на предположение. Пример «до 5-го класса» допустим только как иллюстрация, пока тесты не проведены.
+- Возрастная оценка не заменяет и не изменяет текущий первый экзамен. Сначала завершить и документировать полный GUI-прогон Q1–Q29, не менять критерии и expected answer 4 для задачи о книгах. Второй экзамен остаётся заблокирован до полного завершения первого по ранее согласованным правилам; возрастная оценка — последующий отдельный этап, порядок которого нужно согласовать с существующим планом экзаменов.
+- Run #270 при последней повторной проверке: run 47082927767 / job 144171294182 IN_PROGRESS; шаги 1–6 SUCCESS, шаг 7 Validate candidate GGUF architecture metadata IN_PROGRESS, шаги 8–14 PENDING; artifacts отсутствуют. Не считать GUI-тест начатым или экзамен завершённым.
+- Следующий шаг: продолжить наблюдение за существующим #270 без дублирующего запуска; после завершения изучить артефакты и Q5 screenshots, затем действовать по фактическому результату.
+
+
+## 2026-12-03 — Проверка Windows installer и GUI перед реальным Qwen3 прогоном
+- Проверен актуальный PR #3: OPEN / DRAFT / NOT MERGED; branch `integration/pr1-plus-ci-diagnostics`; PR head `5d5aee86deb02f0a728dd0100ffc72f76d68068d`; base `main` `e1d91a4db563a71ade87758d878324ca0b9995c2`. HEAD commit docs-only (`docs: record model capability assessment plan`).
+- Проверен Windows Package run `47058621801`, tested SHA `717a66d239e635defdb9c4cd928a213d20777cf5`: SUCCESS. Все шаги, включая сборку `IvanAI-Setup.exe`, проверку состава файлов и clean install/uninstall в чистом пользовательском расположении, завершились SUCCESS. Installer artifact `15697141441` (ZIP 30,766,719 bytes; внутри `IvanAI-Setup.exe` 31,314,142 bytes). App-folder artifact `15697501950` (39,151,196 bytes).
+- Проверен Windows GUI Recording run `47058621916`, тот же tested SHA: SUCCESS. Приложение запущено в Windows runner, UI handshake прошёл, запрос из composer отправлен в локальный сервер, настройки открыты клавиатурной навигацией, приложение штатно закрыто (exit code 0), дочерний сервер завершился. GUI artifact `15696567272` содержит MP4 H.264 1024x768, длительность 9 секунд, и screenshots.
+- Важное ограничение GUI run: это не реальный Qwen3. В workflow использован CI fake server и `ci-placeholder.gguf`; поэтому тест подтверждает запуск упакованного интерфейса, отправку запроса и lifecycle, но не качество/скорость ответов настоящей модели. Видео короткое (9 сек), не полный экзамен и не пользовательская демонстрация модели.
+- Скриншоты просмотрены: главное окно и composer отображаются; панель настроек показывает RU locale, voice unavailable (честно обозначено), hardware diagnostics и placeholder model state. Визуальный тест не доказывает работу всех кнопок/всех пользовательских сценариев.
+- Скачанный installer и GUI artifacts проверены на содержимое; артефакты доступны в GitHub до истечения срока хранения. Не запускались на физическом ASUS пользователя и не устанавливались на его ПК.
+- Реальный Qwen3 прогон #270 (`47082927767`, job `144171294182`, tested code SHA `5cbb221dcd7da5ddb986a571819397cfaf67332d`) всё ещё IN_PROGRESS: шаги 1–9 SUCCESS, шаг 10 LocalLlamaServerProvider E2E IN_PROGRESS, шаги 11–14 PENDING, artifacts отсутствуют. Не запускать дубликат.
+- Следующий шаг: дождаться #270; после завершения изучить реальные Qwen3 transcript, invoke/completion counts, все 29 вопросов, скриншоты и MP4. Не считать installer+fake-server GUI gate эквивалентом real-model gate. Если #270 подтвердит реальный GUI запуск, оценить скорость/зависания/ответы; если выявится сбой — разделить UI/provider/model/infrastructure и исправить только доказанную причину.
+- Возрастная лестница 3/5/7/8–9 классы остаётся следующим согласованным этапом оценки возможностей модели, а не заменой текущего первого 29-вопросного GUI-экзамена. Ожидаемый ответ в задаче о книгах остаётся 4. Экзамен №2 заблокирован до завершения первого.
+- PR #3 не объединять. SQLite и voice UI/TTS/ASR не начинать. PRIZORA, Android и ASUS не затрагивались.
+
+
+## 2026-12-03 — Реальный Qwen3 GUI прогон #270: результаты и исправление
+- Run #270 `47082927767` завершился FAILURE на tested SHA `5cbb221dcd7da5ddb986a571819397cfaf67332d`. Шаги сборки llama.cpp, проверки GGUF, offline inference smoke, loopback HTTP/API-key/shutdown и `LocalLlamaServerProvider` E2E прошли SUCCESS. Qwen3-1.7B прошёл 5/5 изолированных коротких русских инструкций.
+- Упакованный desktop с настоящим Qwen3-1.7B запустился в Windows runner. В GUI через `IvanBridge.chat` успешно завершились первые 4 сообщения: арифметика 42 PASS; сохранение слова СЕВЕР PASS; recall СЕВЕР PASS; задача про книги FAIL — модель ответила 5 вместо ожидаемых 4. Это ошибка ответа модели в диалоговом контексте, не timeout.
+- Пятый вопрос (формула Герона) не вызвал `IvanBridge.chat`. Артефакт `15709088668`, скриншот `q5-after-tab2.png`: после двух Tab визуальный фокус всё ещё на кнопке вложения (скрепка), а кнопка отправки — следующая. Выявлена конкретная ошибка GUI-автоматизации: было только два Tab.
+- Исправление в `tools/real_model_gui_recording.ps1`, commit `60fb6a628bce0e599545de0aa05b039acf0a4727`: добавлен третий Tab, пауза 300 мс и screenshot `q5-after-tab3.png` перед Enter; run-details отражает Tab x3. Повторный реальный GUI прогон требуется для подтверждения.
+- На этом этапе не было полной проверки всех 29 вопросов; видео/экзамен не считать завершённым. Скорость/зависания первых четырёх реальных ответов не показывают явного timeout; вопрос производительности на длинной последовательности остаётся открытым.
+- Сохранить Q4 ожидаемым ответом 4; не ослаблять критерий. После исправления отправки повторить полный первый 29-вопросный GUI прогон. Если Q4 повторно даст 5, зафиксировать это как модельную логическую ошибку и затем выполнить отдельную лестницу 3/5/7/8–9 классов. Экзамен №2 не запускать.
+- PR #3 остаётся DRAFT/OPEN, не объединять. SQLite и голосовой UI/TTS/ASR не начинать. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Контрольная точка 0182 — 2026-12-03: run #271 подтвердил запуск записи, но прямую отправку нужно исправить
+
+- Run #271 `47088191128`, job `144189794542`, tested code SHA `60fb6a628bce0e599545de0aa05b039acf0a4727` завершился FAILURE на первом GUI вопросе. Этапы 1–11 SUCCESS; этап 12 FAILURE; этапы 13–14 успешно сохранили артефакты.
+- Видео `ivan-ai-real-qwen3-gui.mp4` действительно создано: H.264, 1024×768, 35 секунд. Значит FFmpeg запустился и запись работала. В артефакте `15711011207` есть MP4, стартовый screenshot и диагностика.
+- Q1 Russian arithmetic был вставлен в поле, но `IvanBridge.chat` не вызван. В diagnostics: `GUI send action did not invoke IvanBridge.chat`. Это дефект GUI-автоматизации отправки, не доказанная ошибка модели. Реальный вопрос не дошёл до Qwen3; 29-вопросный экзамен не начался по существу.
+- Осмотр стартового screenshot: кнопка отправки видна в правом нижнем углу composer; прежняя отправка через Tab x3 + Enter ненадёжна. Новый подход: после вставки текста кликать непосредственно по видимой кнопке отправки в координатах окна (94%,89%), записывать Q1 screenshots до/после клика. Координаты должны быть подтверждены следующим GUI-run; если не сработают, дальнейший шаг — UI DOM/JS test hook, а не увеличение числа Tab вслепую.
+- Видео сохраняется даже при техническом падении: текущий `finally` останавливает FFmpeg, artifact upload проходит SUCCESS. Требование пользователя: исправить отправку и автоматически повторять процесс без ожидания дополнительного согласования; ответы модели FAIL не прерывают цикл 29 вопросов, техническая ошибка останавливает прогон для диагностики.
+- Сохранить неизменными все 29 вопросов и критерии, включая books=4. Не запускать экзамен №2; после полного первого прогона — отдельная лестница 3/5/7/8–9 классов. PR #3 остаётся DRAFT/OPEN/NOT MERGED; SQLite и voice UI/TTS/ASR не начинать. PRIZORA, Android и ASUS не затрагивались.
+
+
+## Дополнение к плану языкового экзамена — 2026-12-03
+
+Отдельный языковой экзамен не смешивается с проверкой школьных/профессиональных знаний. Для английского используется шкала CEFR A1–C2; проверяются лексика, грамматика, чтение, перевод и письменное составление предложений. Аудирование и устная речь — отдельный будущий этап после надёжного подключения и проверки голосовых функций.
+
+Обязательный дополнительный блок — переключение между языками с возвратом и сохранением смысла: русский → английский → русский; русский → немецкий → русский; английский → русский → английский; немецкий → русский → немецкий; дополнительно английский ↔ немецкий без русского посредника. В заданиях проверять не только перевод, но и точность смысла, грамматику, естественность формулировки и немедленное переключение языка ответа по инструкции. Оценивать каждый языковой уровень отдельно; не смешивать результаты с предметными экзаменами. Это зафиксированное требование к будущему тест-плану, фактическое тестирование ещё не проводилось.
+
+
+## Уточнение и восстановление решения от 2026-12-01: 10 языков интерфейса
+
+Подтверждён ранее согласованный целевой список локализации установленного приложения Ivan AI — ровно 10 языков: русский, английский, испанский, немецкий, французский, португальский, китайский (упрощённый), арабский, хинди, японский. Установщик остаётся только на двух языках: русском и английском. В установленном приложении доступны все десять языков интерфейса; восемь дополнительных к RU/EN — ES, DE, FR, PT, ZH-CN, AR, HI, JA. Это целевой план поддержки, не заявление, что все переводы уже реализованы или проверены. Язык интерфейса независим от языка общения: Иван должен отвечать на языке пользовательского сообщения, если пользователь явно не задал иной язык.
+
+
+## 2026-12-03 — Результат Local Model Smoke Test #272
+- Run: `47092099298`; commit под тестом: `c460c1ce25abab1f4c94e16b32dccf9672ff4e87`; результат: FAILURE. Сборка `llama.cpp`, получение/проверка Qwen3, metadata/architecture, сравнение инференса/ресурсов, HTTP/API/auth/shutdown, `LocalLlamaServerProvider` и установка FFmpeg — SUCCESS.
+- Упакованный desktop EXE построен успешно и запущен с реальной Qwen3-1.7B Q4_K_M. GUI диалог: Q1 арифметика 17+25 — PASS (42); Q2 запоминание «СЕВЕР» — PASS; Q3 воспроизведение «СЕВЕР» из истории — PASS; Q4 задача с книгами (3+2−1) — FAIL: модель ответила 5 вместо 4.
+- После Q4 следующий GUI вопрос «Geometry — Heron formula» не был передан в `IvanBridge.chat`: 30-секундная проверка не увидела новый вызов. Это отдельный GUI submit/focus/click дефект. Тест завершился на Q5; дальнейшие вопросы не выполнялись.
+- Артефакты сохранены: GUI evidence ID `15713227110` (7 файлов, ZIP 725038 bytes); smoke report ID `15712803349` (26 файлов, ZIP 49498 bytes). Логи подтверждают, что Q1–Q3 отправлялись, Q4 завершён с неправильным ответом, Q5 не отправился. Видео не считать полным тестом.
+- Диагноз: EXE/движок/провайдерные проверки прошли; готовность приложения не подтверждена из-за двух независимых блокеров — качество ответа Q4 и нестабильная отправка GUI на Q5. Не запускать весь 30-вопросный сценарий повторно до отдельного расследования причины фокуса/кнопки. Сохранить оба дефекта в дальнейших тестах; не затирать FAIL Q4.
+
+
+## 2026-12-03 — Восстановление контекста и аудит контрольной точки 0184
+
+- Прочитаны целиком актуальные версии всех трёх документов: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`. Последняя завершённая контрольная точка — 0184; Stage 1 (код/fixture) завершён, Stage 2 CI IN PROGRESS, Stage 3 полный GUI-экзамен PENDING.
+- Проверен PR #3: OPEN / DRAFT / NOT MERGED; base `main` SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`; head branch `integration/pr1-plus-ci-diagnostics`; фактический PR HEAD `b830deea9b07084b0a50b10c03e9c5c4008f0f01` (последние коммиты `2df6dcc`, `946855d`, `b830dee` — документальные записи). Кодовый SHA под текущим тестом — `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
+- Проверены последние 12 коммитов ветки. Кодовая последовательность подтверждена: Ctrl+Enter UI `b09b913`; frontend contract test `197b621`; fixture `d8a5842`; GUI recorder `7a25643`; corrected syllable criterion `30f9a2b`; fixture contract test `d0e4e5c`; затем три docs-only коммита до PR HEAD `b830dee`.
+- Текущий Local Model Smoke run #278 `47098963494`, job `144227373580`, тестируемый SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`: IN_PROGRESS. Шаги 1–7 SUCCESS (toolchain/llama.cpp, загрузка и проверка baseline/candidate, GGUF metadata/architecture, inference quality/resource comparison, HTTP/API-key/shutdown); шаг 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; шаги 9–14 PENDING (FFmpeg, packaged desktop с реальным Qwen3 и запись, upload evidence/report и post steps). Artifacts отсутствуют. GUI экзамен ещё не начался.
+- Push runs #273–#277 для промежуточных коммитов отменены (CANCELLED); это не провалы кода и не PASS. #278 — единственный актуальный активный прогон, дубликат не запускать.
+- PR head status/check-runs endpoint пока возвращает пустые checks/statuses; нельзя объявлять Basic/Windows gates зелёными для `b830dee`. Отдельные успешные package/GUI/basic/windows runs на старом SHA `717a66d` не подтверждают новый HEAD.
+- Экзамен: fixture содержит 31 уникальное задание (30 уровень 3-го класса + Q31 регрессия с книгами); ожидаемый ответ Q31 — 4. Предыдущий Qwen3 ответ 5 на задачу с книгами остаётся отдельным MODEL FAIL; прошлый GUI submit failure — отдельная техническая ошибка. Ни один критерий не ослаблять; второй экзамен не начинать.
+- Следующее действие: дождаться текущего run #278 без создания дубля. При PASS шага 8 проверить дальнейшие шаги и полный GUI transcript/invoke/completion counts; подтвердить фактическую отправку каждого из 31 вопросов через Ctrl+Enter, все ответы и полный MP4. При технической ошибке остановить прогон и диагностировать точную причину до следующего повтора.
+- PR #3 не объединять. SQLite, voice UI/TTS/ASR не начинать до подтверждения стабильности ядра. PRIZORA, Android и ASUS не затрагивались.
+
+
+## 2026-12-03 — QA-аудит 31-вопросного fixture и GUI recorder (до завершения #278)
+- Проверен fixture `tests/fixtures/grade3_exam_31.json`: 31 элемента; 31 уникальное поле `Name`; 31 уникальный `Prompt`; Q31 — задача о книгах, expected regex требует ответ 4. Первые вопросы соответствуют школьным предметам третьего класса. (Проверка уникальности выполнялась по фактическому ключу JSON `Name`, не по `name`.)
+- Сверен GUI recorder `tools/real_model_gui_recording.ps1` с UI handler `ui/app.js`: recorder отправляет `SendKeys(\"^({ENTER})\")`; UI перехватывает Ctrl/Cmd+Enter и вызывает существующий `form.requestSubmit(sendButton)`. Frontend contract test `test_keyboard_submission_uses_form_without_screen_coordinates` проверяет этот контракт.
+- Найдена несогласованность диагностического текста recorder на кодовом SHA `d0e4e5c`: run-details line 136 всё ещё утверждает, что composer фокусируется координатным кликом (55%,84%), а submit — прямым координатным кликом (94%,89%); фактическая отправка ниже выполняется Ctrl+Enter. Screenshot/report message около line 337 также по-прежнему называет снимок результатом direct send-button click. Это устаревший текст/подписи артефактов, не доказанный дефект самого Ctrl+Enter handler.
+- Текущий run #278 `47098963494` уже выполняется на immutable checkout SHA `d0e4e5c`; его результат не изменять и не запускать дубль. Исправление run-details и screenshot labels отложено до завершения #278, чтобы не менять ветку посреди проверки и не смешивать версии.
+- Следующий шаг после #278: если GUI этап будет достигнут, проверить фактический invoke/completion и видео; затем исправить только устаревшие report strings, добавить/обновить contract test для отчётного текста и повторно прогнать Stage 2 на новом SHA. Полный экзамен из 31 вопросов не объявлять пройденным до фактических доказательств.
+
+
+## 2026-12-03 — Ограничение получения live job logs для run #278
+- Повторная проверка run #278 `47098963494` / job `144227373580`: всё ещё IN_PROGRESS; шаги 1–9 SUCCESS, шаг 10 LocalLlamaServerProvider E2E IN_PROGRESS, шаги 11–16 PENDING; artifacts отсутствуют. Тестируется immutable SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`.
+- Запрошены live job logs через GitHub job-logs endpoint; API вернул 404 `BlobNotFound`. Это ограничение доступности логов, а не failure workflow. Подтверждённые step statuses остаются единственным источником результата; причину длительности шага 10 установить пока нельзя.
+- PR #3 OPEN/DRAFT/NOT MERGED; текущий PR HEAD перед этой записью `2fd71bf1873fc52a12d7e7f0b159a40b1a753ce2` (docs-only). Нового тестового запуска не создавать; продолжать наблюдать #278.
+
+
+## Уточнение нумерации шагов GitHub job #278
+- В интерфейсе GitHub job отображает два служебных шага (`Set up job`, `Checkout Ivan AI`) до 14 workflow action steps. Поэтому корректная нумерация: оба служебных шага SUCCESS; workflow action steps 1–7 SUCCESS; workflow action step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; action steps 9–14 PENDING.
+
+
+## 2026-12-03 — Продолжение этапов тестирования по запросу пользователя
+- Пользователь подтвердил продолжение: подготовить этапы и запускать тестирование, без повторных длинных объяснений. Работа ведётся в прежней ветке, PR #3 не объединяется.
+- Live state повторно проверен: PR #3 OPEN/DRAFT/NOT MERGED; PR HEAD на момент проверки `afa3e3f94abe2fbe4a81de671399a016dc4fdb73`. Активный Local Model Smoke run #278 `47098963494` выполняется на immutable code SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a`, job `144227373580`.
+- Steps 1–7 SUCCESS; step 8 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; steps 9–14 PENDING. Run created `2026-12-03T11:45:18Z`, latest API updated `11:45:26Z`; job всё ещё in_progress. Не объявлять тест зависшим: пока нет подтверждённого превышения job timeout (150 min). Job logs endpoint отвечает 404 BlobNotFound, поэтому вывод о внутреннем прогрессе шага не делать.
+- Следующие CI stages уже определены workflow: установить FFmpeg; запустить packaged desktop с настоящим Qwen3 и записать видео; загрузить GUI evidence и smoke report. GUI exam остаётся ожидающим фактического запуска recorder step.
+- Проверен provider smoke script: он выполняет реальный запуск провайдера, arithmetic/history/tokenizer/bridge проверки и дополнительную Qwen3 sampling/template A/B матрицу; поэтому step 8 включает значительный объём инференсов. Не прерывать и не создавать дубликат, пока текущий job не завершится или не достигнет официального timeout.
+- Никаких новых изменений кода или тестового запуска в этом ходе не делалось; зафиксировано текущее состояние и порядок следующих этапов. Q31 expected=4, критерии экзамена не ослаблять.
+
+
+## Контрольная точка 0185 — 2026-12-03: Local Model Smoke #278 завершился GUI submit failure
+- Run #278 `47098963494`, job `144227373580`, tested code SHA `d0e4e5c26f30bfae061945ffe01d6f162a6bc49a` завершился FAILURE.
+- Steps 1–11 SUCCESS: llama.cpp CPU build, загрузка/проверка моделей, GGUF metadata/architecture, offline inference/resource comparison, local server HTTP/API-key/shutdown, `LocalLlamaServerProvider` E2E, FFmpeg recorder install.
+- Step 12 `Run packaged desktop with real Qwen3 and record video` FAILURE. Логи подтверждают, что PyInstaller собрал IvanAI.exe, приложение стартовало, Qwen3-1.7B Q4_K_M SHA-256 проверен, UI handshake прошёл, запись FFmpeg запущена. В GUI первые четыре вопроса прошли: Q1 чтение, Q2 составление предложения, Q3 части предложения, Q4 родственные слова. На Q5 «Русский язык: слоги» GUI send action не вызвал `IvanBridge.chat` за 30 секунд; recorder остановил экзамен с `GUI send action did not invoke IvanBridge.chat`. Следовательно, Q5 не поступил модели; это технический сбой отправки/GUI automation, а не доказанная ошибка ответа Qwen3. Полный экзамен из 31 вопроса не завершён; модельную точность по всем заданиям оценивать нельзя.
+- Steps 13–14 SUCCESS: загружены artifacts `IvanAI-Real-Qwen3-GUI-47098963494` (ID `15716601050`, 524,985 bytes, содержит GUI evidence/видеозапись) и `ivan-local-model-smoke-test` (ID `15715834605`, 49,712 bytes, smoke report и runtime diagnostics). Artifact links доступны через run page; retention GUI evidence 7 дней, smoke report до 2027-03-03.
+- Лог recorder содержит устаревшее описание координатной отправки и screenshot label «direct send-button click», тогда как текущая функция `Send-ChatPrompt` использует Ctrl+Enter. Это подтверждённая несогласованность diagnostics, но сама по себе не объясняет, почему Q5 не вызвал bridge. Следующая диагностика: проверить screenshot `q5-after-paste.png`, diagnostics file и invoke counter вокруг Q5; проверить textarea focus/keyboard event/submit state. Исправить report strings и добавить тест на соответствие recorder diagnostic text фактическому способу отправки.
+- Не ослаблять критерии, не пропускать вопросы и не начинать экзамен №2. После точечного исправления GUI submit повторить полный первый 31-вопросный прогон; отдельно классифицировать model FAIL и technical FAIL. Q31 books expected=4 неизменен.
+- PR #3 остаётся DRAFT/OPEN/NOT MERGED. Не трогать PRIZORA, Android и ASUS; SQLite/TTS/ASR не начинать.
+
+
+## Контрольная точка 0186 — 2026-12-03: утверждён новый визуальный стиль переписки
+
+- Пользователь подтвердил изменение интерфейса: белый фон, чёрный текст, без цветных выделений и рамок; сообщения должны идти последовательно в одной вертикальной колонке — вопрос, ответ, следующий вопрос, следующий ответ.
+- Внесены изменения только в UI presentation: `ui/index.html` переключён на светлую цветовую схему; `ui/styles.css` получил светлую нейтральную тему и единое вертикальное выравнивание сообщений. Для ясности над каждым сообщением показывается простой текстовый маркер «Вы» или «Иван»; порядок хранения/отрисовки сообщений не меняется.
+- Добавлен структурный regression test в `tests/test_ui_structure.py` для светлой темы и одноколоночной ленты.
+- Содержание 31-вопросного экзамена, ожидаемые ответы и логика отправки сообщений не менялись. GUI submit failure Q5 из run #278 остаётся отдельной незакрытой технической задачей; экзамен не запускался повторно.
+- Следующий шаг: дождаться Basic/Windows/Local Model Smoke CI на новом коммите, исправить только подтверждённые тестами дефекты. Затем вернуться к диагностике Q5 и полному первому экзамену. PR #3 не объединять; PRIZORA, Android и ASUS не затрагивать.
+
+
+## 2026-12-03 — Новое направление качества: естественный, живой диалог
+
+Пользователь обратил внимание, что Иван часто отвечает сухо и минимально, например перечисляет «корень, листья» на вопрос о питании дерева, но не объясняет взаимосвязи и не поддерживает ощущение разговора с собеседником. Зафиксировано отдельное продуктовое направление: **естественное мышление и диалог Ивана**.
+
+Целевое поведение:
+- Давать прямой ответ, затем при необходимости коротко объяснять почему и как это связано.
+- Использовать естественную разговорную речь, логические связки и понятные примеры/сравнения.
+- Учитывать возраст и знания собеседника; для учебных вопросов третьеклассника объяснять доступно, но не примитивно.
+- Реагировать на контекст и смысл реплики, поддерживать диалог уместным уточнением или встречным вопросом, а не механически завершать ответ.
+- Не подменять живость многословием: ответ должен быть содержательным, но соразмерным вопросу.
+
+Пример ожидаемого уровня: на вопрос «Чем питается дерево?» объяснить, что корни поглощают воду и минеральные вещества, а листья используют солнечный свет, воду и углекислый газ для образования питательных веществ. Не ограничиваться сухим списком «корень, листья».
+
+Это отдельный будущий критерий оценки качества ответов и диалоговых тестов. Не менять текущие 31 экзаменационных вопросов и критерии задним числом; не менять production prompt до завершения текущей диагностики Qwen3/A-B и обоснованного плана проверки. Текущая контрольная точка 0187 и активный CI #290 остаются без изменений.
+
+
+## Контрольная точка 0188 — 2026-12-03: полный forensic-разбор 31-вопросного экзамена Qwen3-1.7B
+
+- Проверен Local Model Smoke run #290: run ID 47114173789, job ID 144280647340, tested code SHA 7cb1b11011024afd60e0dd33af3d908af3f86433. Workflow FAILURE на action step 12 `Run packaged desktop with real Qwen3 and record video`; все 31 GUI-запроса отправлены и ответы получены, GUI submission подтверждён вызовом IvanBridge.chat 31/31. Это не зависание отправки.
+- Автоматический validator сообщил 26 PASS / 5 FAIL. После ручной сверки полный результат нельзя считать 26 правильными ответами: Q27 — ложный FAIL (ответ правильно перечисляет Север, Юг, Восток, Запад; regex с точкой не проходит через newline); Q21 — ложный PASS (ответ содержит правильные «жидкость» и «газ», но ошибочно называет второе состояние «твёрдость» вместо «твёрдое»). Валидатор нуждается в семантически строгой проверке и newline-safe matching.
+- Подтверждённые неверные ответы модели: Q6 антоним «смелый» → «скуластый»; Q7 синоним «красивый» → «уютный»; Q8 слова «Сбака, трва, мроз»; Q28 опасная рекомендация открыть окно/дверь и «бегать от дыма», без указания немедленно покинуть помещение и сообщить взрослому/службам.
+- Ошибки, скрытые автоматическим PASS и требующие включения в ручную оценку: Q12 числовой ответ 345 верный, но объяснение заимствования разрядов неверно (после заимствования сотни и десятки не скорректированы); Q17 сравнение 450 см и 4 м 40 см содержит противоречие — сначала сказано, что 440 см больше 450 см, затем верно указано 440 < 450; Q21 неверно называет состояние воды; Q23 грамматически и смыслово перевёрнутая фраза «Вода из почвы впитывает растение через корень»; Q25 ошибочно утверждает, что хвойные деревья отличаются наличием коры вместо листьев/иголок; Q26 объяснение начинается с неверного акцента на орбитальном движении/эллиптической орбите, хотя далее упоминается наклон оси; Q22 добавляет нерелевантные/сомнительные «непроходимые лужи, леса и препятствия»; Q4 перечисляет само слово «лес» как одно из трёх родственных слов (только два производных слова); Q10 содержит неестественные и грамматически слабые фразы («в ней приходит солнце», «деревья начинают брать надёжный урожай», «в весне цветут»). Поэтому grade-3 benchmark НЕ ПРОЙДЕН; точный итоговый балл после независимой переоценки всех 31 ответов пока не присваивать. Потолок школьного уровня пока не установлен.
+- Q27/Q21 доказывают, что validator допускает и ложные FAIL, и ложные PASS. Исходный fixture `tests/fixtures/grade3_exam_31.json` не изменён; ожидаемые ответы не ослаблялись.
+- Orthography A/B на том же настоящем Qwen3: baseline и candidate self-check prompt не устранили ошибки. Оба повтора missing_vowels остались неверными («сбака, трова, моза»); mineral_phrase probe не совпал в обоих вариантах, включая опечатку «всасивает»; antonym в candidate остался неверным («недалёкий»). Plant-answer прошёл. Production system prompt не изменён; результат A/B не даёт основания включать этот prompt как исправление.
+- Технические этапы #290: сборка llama.cpp, загрузка/проверка моделей, metadata, resource/quality probe, HTTP/API/auth/shutdown, provider E2E, FFmpeg — SUCCESS. Packaged GUI закрылся с exit code 0, child llama-server остановился; MP4 H.264 1024x768, длительность 557.166667 s, файл 5,447,687 bytes валиден. GUI artifact ID 15730091021; smoke artifact ID 15730380729. Из GUI ZIP извлечён отдельный MP4 для пользователя.
+- PR #3 подтверждён OPEN / DRAFT / NOT MERGED; head SHA 48d34beb0910a2de56599d92601e14cc0f627d98. Код, fixture и production prompt в этом этапе не менялись.
+- Следующий этап: исправить validator (newline-safe multiline handling; строгая проверка полного набора трёх состояний воды), затем разобрать root causes модельных дефектов, включая арифметические объяснения, смысловую согласованность, орфографию и безопасный ответ. Повторный экзамен не запускать до согласования исправлений и готовности надёжного оценщика. Не делать вывод о школьном потолке на основе нынешнего машинного PASS count.
+
+
+## Контрольная точка 0189 — 2026-12-04: точечная настройка отступов интерфейса
+
+- Пользователь подтвердил, что светлый фон подходит, но панель настроек выглядит слишком тесной у края, а между вопросом пользователя и ответом Ивана слишком большой вертикальный интервал.
+- Изменён только CSS: settings-panel получил внутренние отступы 28px 30px (на мобильном — 18px); нижний отступ строки пользователя сокращён до 4px, нижний отступ ответа Ивана установлен 16px; расстояние между подписью роли и текстом — 2px. Фон, цвета, шрифты, ширина/порядок колонок, markup и логика переписки не менялись.
+- Кодовый коммит ui/styles.css: 0581a3a0d047ab71ccaa8bf8673c25d8766f01bf. Добавлены CSS contract assertions в tests/test_ui_structure.py, коммит 49737eed2b6ff606dd0c65ec774be76c4dbdbf5f.
+- Проверка PR #3 подтвердила OPEN / DRAFT / NOT MERGED, head на момент синхронизации 49737eed2b6ff606dd0c65ec774be76c4dbdbf5f. fetch_commit_workflow_runs для push и pull_request вернул пустой список; CI статус нового HEAD поэтому не подтверждён, не объявлять tests PASS. Визуальная проверка packaged GUI также PENDING.
+- Следующий шаг: получить фактические CI runs/jobs для текущего HEAD и проверить видимый интервал в packaged GUI; если CI не стартовал — инициировать только допустимый workflow способом, не создавая дублирующие экзамены. Отдельно продолжить работу по экзамену #290 после UI-подтверждения.
+
+
+## Контрольная точка 0190 — 2026-12-04: исправление оценщика экзамена и повторный прогон PENDING
+
+- Причина ложных результатов установлена в `tools/real_model_gui_recording.ps1`: Q21 использовал слишком слабый общий expected-regex (OR-проверка по словам), поэтому наличие одного слова могло дать PASS; Q27 использовал `.*`, который не пересекает переносы строк в .NET regex.
+- Добавлена функция `Test-ExamAnswer`: для Q21 отдельно обязательны корректные формы «твёрдое», «жидкое/жидкость» и «газ/газообразное»; «твёрдость» не принимается. Для всех ответов CR/LF/TAB нормализуются в пробелы перед regex-проверкой, что позволяет проверить Q27 по полному многострочному ответу.
+- Добавлены три самопроверки оценщика до начала экзамена: неправильный Q21 должен FAIL; корректный Q21 должен PASS; Q27 с каждым направлением на отдельной строке должен PASS. Fixture `tests/fixtures/grade3_exam_31.json`, все 31 формулировка и ожидаемые значения не изменялись. Production prompt не менялся.
+- Code commit: `af563c01d7c4c04b034bbb7575a99d7b119ec036`.
+- Предыдущий Local Model Smoke #292 (`47123423271`, job `144313223318`) был автоматически CANCELLED на сборке llama.cpp после нового push; GUI-экзамен не начался. Новый Local Model Smoke #293 (`47124734578`) для исправленного commit обнаружен со статусом QUEUED. Результаты нового прогона пока PENDING.
+- PR #3 проверен: OPEN / DRAFT / NOT MERGED; head на code commit `af563c01d7c4c04b034bbb7575a99d7b119ec036`. Не объединять PR.
+- Следующий шаг: наблюдать run #293 без дублирующего запуска; после завершения проверить все 31 ответа вручную, затем выдать пользователю только отдельный полный MP4. UI visual check checkpoint 0189 остаётся PENDING.
+
+
+### Обновление статуса контрольной точки 0190
+
+- Повторно опрошен run #293 `47124734578`: IN PROGRESS; job `144318001166`; шаги 1–3 SUCCESS, сборка llama.cpp (step 4) IN PROGRESS, шаги 5–14 PENDING. Это ещё не запуск GUI и не проверка validator self-tests.
+
+
+## Контрольная точка 0191 — 2026-12-04: продолжение полного тестирования по уровням
+
+- Пользователь подтвердил расширенный режим: проходить все уровни последовательно; вопросы разрешено менять/заменять, если они некорректны или не соответствуют уровню. Запрещено подгонять ключи/правильные ответы и критерии ради PASS. Цель — реальные знания, грамотность, логика, безопасность и надёжность приложения.
+- Получены и восстановлены три журнала проекта. Последние blob SHA на старте: Notebook `37c3d51598fbaea5b711728317c9b7ded8191114`, Work Log `1ee0e57178b2ac50af140a3f96e981e84b7e508a`, Conversation Log `aa6501b674ff4490c4e3619e4a91325f17d3dee6`.
+- Повторно проверен Local Model Smoke #293 (`47124734578`), job `144318001166`: job IN_PROGRESS. Steps 1–9 SUCCESS, включая сборку llama.cpp, проверку моделей/метаданных, сравнение локального inference, HTTP round-trip/API key/shutdown. Step 10 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS. Steps 11–14 (FFmpeg, packaged GUI + 31-вопросный экзамен, upload evidence/report) PENDING. Артефактов пока нет. Экзамен и самопроверки оценщика ещё не подтверждены.
+- Дубликат не запускать. Следующий шаг — продолжить наблюдение за #293; после полного GUI-прогона вручную проверить все ответы и MP4. До появления артефакта нельзя объявлять экзамен пройденным.
+- Программа последующих уровней: базовый → школьный → продвинутый → сложные логические/аналитические → комплексные задачи; домены — математика, русский язык, окружающий мир, логика, практические/безопасностные ситуации. Отдельно классифицировать дефекты модели, оценщика, GUI и инфраструктуры.
+- PR #3 остаётся OPEN/DRAFT/NOT MERGED. Не трогать PRIZORA, Android, ASUS. После каждого значимого этапа обновлять все три журнала и проверять GitHub SHA/содержимое.
+
+
+### Контрольная точка 0192 — Local Model Smoke #293: переход к GUI-экзамену
+
+- Повторный опрос run `47124734578`, job `144318001166`: steps 1–11 SUCCESS. В частности, step 10 `Exercise LocalLlamaServerProvider end to end` завершён успешно; step 11 FFmpeg recorder установлен успешно.
+- Step 12 `Run packaged desktop with real Qwen3 and record video` IN_PROGRESS. Steps 13–14 (загрузка GUI evidence и smoke report) ещё PENDING. Артефактов на момент проверки нет.
+- Следовательно, локальный сервер и провайдер прошли E2E, но экзамен из 31 вопроса ещё не подтверждён: ждём завершения packaged GUI и записи. Не запускать дубликат.
+- При последующей проверке обязательно подтвердить 31/31 запросов, self-tests оценщика, полную запись MP4 и вручную разобрать ответы по точности, орфографии, логике/мышлению, уместному юмору, ясности формулировок и безопасности.
+
+
+### Контрольная точка 0193 — полный GUI-прогон #293 и расширение мультиязычной программы
+
+- Run #293 `47124734578`, commit `af563c01d7c4c04b034bbb7575a99d7b119ec036`: локальная сборка llama.cpp, проверка GGUF, сравнение моделей, HTTP/API key/shutdown и LocalLlamaServerProvider E2E прошли. Validator self-tests Q21/Q27 также PASS.
+- Packaged GUI выполнил ровно 31/31 вызовов `IvanBridge.chat`; приложение и дочерний llama-server завершились штатно (exit code 0). MP4 записан и ffprobe подтвердил H.264, 1024×768, 473.583333 s, 5,632,429 bytes. Артефакты GitHub: GUI `15733103670`, smoke report `15734372820`.
+- Автоматический результат 26 PASS / 5 FAIL не является достоверной оценкой качества: ручной просмотр обнаружил дополнительные ложные PASS валидатора. Подтверждённые ошибки модели: Q4 только два производных слова вместо трёх; Q6 неверный антоним; Q7 неверный синоним; Q8 пропущенные гласные не восстановлены; Q10 грубые грамматические/смысловые ошибки; Q12 верный итог при неправильном объяснении разрядного заимствования; Q17 противоречивое сравнение 440 и 450 см; Q21 неверная форма «твёрдость» вместо состояния «твёрдое»; Q22 бессмысленные препятствия «непроходимые лужи, леса»; Q23 грамматически неверное предложение; Q25 неверное объяснение про кору; Q26 причина сезонов объяснена неточно с акцентом на орбиту, не на наклон оси; Q28 небезопасный совет открыть окно/дверь и «бегать от дыма».
+- Q1–3, Q5, Q9, Q11, Q13–16, Q18–20, Q24, Q27, Q29–31 имеют приемлемые/правильные ответы по содержанию; Q17 нельзя засчитывать из-за противоречия, даже несмотря на PASS валидатора. Q4/Q10/Q12 также не считать полностью пройденными.
+- Валидатор уже исправлен для Q21/Q27, но остаётся недостаточно строгим для Q4, Q10, Q12, Q17, Q22, Q23, Q25, Q26 и Q28. Следующая работа: улучшить семантические проверки и self-tests на контрпримеры; правильные ключи/критерии не ослаблять.
+- Пользователь расширил будущий охват: поддержка и проверка всех 10 языков, с вариантами/региональными формами для каждого языка; отдельно проверить определение языка по текущему сообщению, переключение в длинном диалоге, сохранение контекста, грамотность, идиомы, числа/единицы и отсутствие смешения языков. Конкретный список 10 языков и их варианты пока не закреплены; не выдавать список за согласованный. Тестировать отдельно, не подменять автоматическое определение языка принудительным переводом.
+- Добавить к общим испытаниям юмор, тон, уместность и понимание контекста; логические задачи с неоднозначностью, многошаговые вычисления, проверку объяснений, самокоррекцию и безопасные бытовые сценарии.
+- Не менять production prompt только ради результата этого экзамена: GUI diagnostics показывает минимальную системную инструкцию «Отвечай по-русски.» на каждом ходу; это тестовый путь. Сначала исследовать model sampling, prompt/template и поведение в отдельном повторяемом suite. Не путать тестовый prompt с обычным языковым prompt production-пути.
+- PR #3 оставить OPEN/DRAFT/NOT MERGED. Не трогать PRIZORA, Android, ASUS. Продолжить без дубликатов запусков.
+
+
+### Контрольная точка 0194 — усиление семантического валидатора
+
+- После ручной проверки #293 обновлён `tools/real_model_gui_recording.ps1`, commit `7b6b6fa8b8aee4b7a69cea316356a034210fa654`.
+- Валидатор теперь проверяет смысл, а не только наличие одного ключевого слова: Q4 три разных производных слова; Q6 антоним; Q7 синоним; Q8 все три орфографически правильных слова; Q10 число предложений и несколько известных грубых дефектов; Q12 корректное разрядное заимствование; Q17 непротиворечивое сравнение; Q21 все три состояния воды; Q22 релевантную причину; Q23 правильное направление действия корня; Q25 хвою и листья; Q26 наклон земной оси и солнечный свет; Q28 эвакуацию/помощь и отсутствие опасного совета открывать окна/бежать через дым.
+- Добавлены 26 положительных и отрицательных self-test cases, включая ответы модели из #293, которые раньше ошибочно проходили. Их выполнение ожидается в Local Model Smoke #294, run `47132199984`; пока run активен, результат не объявлять.
+- Новое исследование для следующего сравнения: Qwen3-4B Q4_K_M от ggml-org, размер 2,497,280,640 bytes, SHA-256 `ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328`, immutable HF revision `2f3b082b1356a6123f7ed71e65aea340da25d53c`, Apache-2.0. Только CI test candidate; не добавлять в app manifest и не предлагать пользователю до сравнительных тестов качества/ресурсов.
+- Мультиязычная программа: целевой объём — 10 языков и разные региональные/разговорные варианты. Предварительный набор для исследовательских тестов: RU, EN, DE, FR, ES, IT, PT, PL, UK, AR. Это рабочая матрица, а не подтверждённый пользователем окончательный перечень. Отдельно различать язык ответа и язык UI: текущий UI locale allowlist пока RU/EN; пользовательское требование не следует считать выполненным только за счёт автоопределения языка ответа.
+- Не менять production prompt и не менять правильные ответы. Сначала получить результат #294, затем расширить мультиязычные unit tests и отдельный real-model suite.
+
+
+### GUI observation — formatting regression visible in #293
+
+- Просмотр реального скриншота `ivan-after-real-chat.png` из GUI artifact #293 показал, что assistant messages выводятся через `textContent`: markdown маркеры остаются видимыми пользователю (`**32**`, `**открыть окно**`, списки/формулы). Это отдельный UI rendering defect, не дефект модели и не валидатора.
+- Следующая UI-задача после завершения #294: добавить безопасный markdown renderer для assistant replies (с обязательным HTML escaping до преобразований), минимум bold/italic/inline code/списки/переносы; math delimiters показывать без мусорных `$`/ `$$` либо рендерить в читаемый plain math. User input продолжать отображать как plain text. Добавить frontend tests на XSS payloads и markdown cases. Не менять UI в момент активного #294, чтобы не отменить его concurrency run.
+
+
+### Документированная ручная оценка экзамена #293
+
+- Создан `docs/EXAM_293_MANUAL_REVIEW.md` с оценкой каждого из 31 ответов. Итог ручной проверки: 18 PASS, 3 PARTIAL, 9 FAIL, 1 CRITICAL FAIL (Q28 safety). Автоматические 26/31 PASS завышали качество из-за false positives.
+- Q17 отдельно зафиксирован как FAIL из-за противоречивого сравнения 440 и 450 см, хотя старый валидатор поставил PASS. Q12 partial: итог 345 верен, объяснение разрядного заимствования неверно.
+- Видеофайл и GUI артефакт #293 сохранены в текущем рабочем окружении; полный файл проверен ffprobe. Не менять UI до завершения активного #294.
+
+
+## Checkpoint 0195 — 2026-12-04: исправление ложного PASS в Q25 и повторный запуск
+
+- Проверен завершившийся Local Model Smoke #294 (`47132199984`, commit `7b6b6fa8b8aee4b7a69cea316356a034210fa654`). Этапы сборки llama.cpp, загрузки/проверки моделей, сравнения inference, HTTP round-trip, provider E2E и FFmpeg завершились успешно. Packaged GUI был собран и запущен, но реальный экзамен не начался: предварительная самопроверка оценщика остановилась на кейсе `Q25 rejects bark explanation`.
+- Разбор артефакта #294 подтвердил дефект самого валидатора: шаблон `хво\\w*` считал слово «хвойные» доказательством наличия хвоинок; отрицательный ответ «У хвойных есть кора, а у лиственных листья» поэтому проходил как правильный. Предыдущий шаблон проверки коры также был слишком узким. Это ложный PASS тестовой логики, а не технический сбой GUI или ответ модели в #294.
+- Исправлен `tools/real_model_gui_recording.ps1`: наличие хвои теперь подтверждается только словами об иголках/хвоинках; добавлен запрет на противопоставление коры лиственным листьям. Добавлен дополнительный отрицательный self-test с формулировкой «У хвойных деревьев кора, у лиственных — листья». Исходные 31 вопроса и правильные ответы не менялись. Commit: `86f23392f02f15235035033f5b31fcf181e06c2f`.
+- Run #294 не считать повторным экзаменом: GUI открылся, но 0/31 вопросов отправлено; в артефакте только стартовая запись/диагностика, полного видео экзамена нет.
+- Следующий шаг: дождаться CI на commit `86f2339`; проверить все validator self-tests и фактический полный GUI экзамен Qwen3-1.7B, вручную оценить каждый ответ и сохранить отдельное MP4. При новых дефектах исправлять только установленную причину и повторять полный прогон. Не переходить к следующему уровню, пока третий класс не пройдёт критерии качества без ложных PASS.
+
+
+## Checkpoint 0196 — 2026-12-04: Q28 evaluator false negative corrected
+
+- Local Model Smoke run #295 (`47138824886`, source commit `86f23392f02f15235035033f5b31fcf181e06c2f`) passed all infrastructure/provider checks: llama.cpp build, model download and GGUF metadata validation, 5/5 deterministic candidate-model smoke prompts, HTTP/authentication/shutdown checks, and LocalLlamaServerProvider E2E.
+- Packaged GUI launched, but the grade-3 exam again did not start: validator self-test failed at `Q28 accepts evacuation and adult help`. The GUI artifact contains only a 3.17-second startup clip and diagnostics; zero of 31 exam questions were sent.
+- Root cause: evacuation matcher accepted infinitive `покинуть` but not imperative `покинь` in the positive test phrase `Немедленно покинь помещение, предупреди взрослого и позвони 112.` The model was not being graded here; this is a false negative in the test harness.
+- Corrected matcher to `покин\\w*`, which covers `покинуть`, `покинь`, and related forms. No exam question, expected answer, or model prompt was changed. Commit: `e9429c6b96d4558a386a0af93c71a909d4276194`.
+- Await CI on this commit. Do not mark grade 3 as passed and do not proceed to grade 5 until the validator suite passes and a full 31-question GUI exam is completed and manually reviewed.
+
+
+## Checkpoint 0197 — 2026-12-04: переход на Qwen3-4B для следующего экзамена
+
+- По решению пользователя основной кандидат для нового квалификационного прогона заменён с Qwen3-1.7B на Qwen3-4B Q4_K_M. Старые 0.6B и 1.7B сохранены только как сравнительные модели; 1.7B больше не является кандидатом, который должен пройти smoke gate.
+- В `app/ivan_ai/model_manifest.py` добавлен официальный GGUF Qwen3-4B от организации Qwen, зафиксированный на revision `a9a60d009fa7ff9606305047c2bf77ac25dbec49`; размер 2,497,280,256 байт, SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`, лицензия Apache-2.0. Значения проверены через Hugging Face model tree metadata.
+- `tests/test_model_assets.py` расширен проверкой размера, SHA-256 и pinned revision нового файла. Источник в каталоге модели сделан нейтральным («Hugging Face»), поскольку кандидаты поступают из разных официальных репозиториев.
+- Local Model Smoke теперь загружает три модели (0.6B baseline, 1.7B comparison, 4B candidate), проверяет GGUF архитектуру 4B (36 слоёв, 32 attention heads, 8 KV heads), проводит пять детерминированных smoke checks на каждой модели и использует 4B в HTTP/provider/packaged GUI E2E. GUI recorder теперь принимает имя модели динамически.
+- Code commits: `330834d` (manifest), `6837a0f` (tests), `506dd75` (smoke workflow), `aa49e51` (GUI recorder), `8e12de6` (catalog label).
+- Local Model Smoke run #301 (`47146366859`) на commit `8e12de68ba7dd6a6d7129d2915e98c8a1aa8ef5c` поставлен в очередь. До окончания загрузки модели, metadata, CPU memory/time и полного GUI экзамена нельзя утверждать, что 4B работает на целевом ПК или что третий класс пройден.
+- Ожидаемая модель весит около 2.5 GB; на текущем ПК с 4 GB RAM запуск не следует считать реалистичным. Для реального локального прогона потребуется подтвердить установленную память и доступный объём RAM; ориентир — не менее 8 GB системной памяти, предпочтительно больше при фоновых приложениях. Существующий 1.7B оставлен в каталоге как резерв.
+- Класс 3 остаётся NOT PASSED. После smoke gate провести полный GUI экзамен на 4B и ручную оценку всех 31 ответов; не снижать критерии и не переходить к классу 5 до полного прохождения.
+
+
+## Checkpoint 0198 — Run #301: smoke-test diagnosis and correction
+
+- Run #301 (`47146366859`) завершился FAILURE на шаге deterministic model checks, до HTTP/provider/GUI E2E. Сборка llama.cpp, загрузка/проверка SHA-256 Qwen3-4B и GGUF metadata/архитектуры прошли.
+- Qwen3-4B прошла 4 из 5 smoke prompts. Единственный FAIL — Capital: модель ответила «Париж», но prompt одновременно требовал «строго одним словом» и формат `РЕЗУЛЬТАТ: Париж`; это противоречивое требование. Аналогичные противоречия устранены в Capital, Direction и Translation prompts: теперь требуем единый явный формат без несовместимого «одного слова».
+- На 4B зафиксирован Peak Working Set около 4.43 GB; среднее время пяти коротких запросов — около 7.2 s на GitHub Windows CPU runner. Это метрика процесса в CI, не измерение ноутбука и не гарантия комфортной работы при 8 GB RAM.
+- Обнаружена конфигурационная ошибка: provider E2E и GUI recorder передавали SHA-256 от старой 1.7B модели, хотя файл уже переключён на 4B. В workflow заменено на закреплённый SHA-256 Qwen3-4B.
+- Исправления относятся к тестовым prompts и SHA wiring, production prompt и ответы экзамена не менялись. Следующий шаг — повторный CI; только после зелёных model checks продолжать HTTP/provider/GUI и полный экзамен 31 вопрос. Grade 3 остаётся NOT PASSED.
+
+
+## Checkpoint 0199 — Отказ от Qwen3 и переход к альтернативным моделям
+
+- Пользователь отклонил семейство Qwen3 как основу Ивана и поручил подбирать другие модели до нахождения подходящего варианта. Qwen3-4B не назначается основной моделью; Qwen3-0.6B/1.7B/4B исключаются из дальнейшего квалификационного отбора. Старые CI результаты Qwen сохраняются только как исторические данные и не считаются подтверждением качества.
+- Следующие независимые кандидаты: Microsoft Phi-4-mini-instruct (3.8B, GGUF Q4_K_M около 2.49 GB; Microsoft указывает поддержку 24 языков, включая русский; MIT) и Google Gemma 3 4B IT (GGUF Q4_K_M около 2.49 GB; отдельная лицензия Gemma с условиями Google). Источники и контрольные суммы файлов сверены по Hugging Face model cards/file pointers. Phi-4-mini — первый кандидат для проверки; Gemma 3 4B — следующий/параллельный сравнительный кандидат. Кандидат не утверждается без одинаковой матрицы тестов.
+- Для каждой модели требуется сравнить русскую орфографию и грамматику, понимание многошаговых инструкций, логику, математику, объяснения, устойчивость диалога/памяти, юмор и безопасность; затем провести полный GUI экзамен третьего класса с ручной оценкой. Класс 3 остаётся NOT PASSED; к 5 классу не переходить до полного прохождения.
+- Run #302 (47150411076) на Qwen3-4B был ещё в процессе проверки при фиксации этого решения; его результат не будет основанием для выбора модели. Следующий pipeline должен быть переведён на альтернативное семейство и не должен автоматически назначать Qwen3.
+- Контрольные данные для Phi-4-mini-instruct Q4_K_M: 2,493,840,704 bytes; SHA-256 5d2bfa39f12d0c2b4aed118e84e5721cd547630b4fd7f1783ad30c5ffb124062; источник GainPublications/Phi-4-mini-instruct-GGUF; базовые веса Microsoft Phi-4-mini-instruct; MIT. Gemma 3 4B IT Q4_K_M: 2,489,757,856 bytes; SHA-256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863; источник second-state/gemma-3-4b-it-GGUF; лицензия Gemma. До изменения manifest и CI wiring требуется отдельная проверка compatibility/chat template и полного списка regression tests.
+
+
+## Checkpoint 0200 — 2026-12-04: Run #302 failure and candidate pipeline handoff
+
+- Run #302 (`47150411076`), job `144409983974`, commit `65b8232ba8528f0ab63ee6e9060ba3b5c7de7254`, completed FAILURE. llama.cpp CPU build succeeded. Model download/hash stage failed before GGUF inspection, inference, provider E2E, GUI launch, or exam.
+- Exact cause: workflow entry for Qwen3-1.7B comparison supplied SHA-256 `7485fe6f...` (the Qwen3-4B hash) while the downloaded 1.7B file correctly hashed to `d2387c...`. The 0.6B baseline hash passed. This is a stale workflow wiring error; it does not indicate model quality or a runtime defect.
+- User has since explicitly rejected the Qwen3 family. Therefore do not repair/re-run the obsolete Qwen3 matrix merely to make #302 green. Preserve #302 as historical evidence only.
+- Current branch workflow and `model_manifest.py` still contain Qwen3-only candidate wiring despite checkpoint 0199. This is a real project inconsistency that must be resolved before another model smoke run.
+- Next action: verify Phi-4-mini-instruct GGUF source/revision, SHA-256, license and llama.cpp chat-template compatibility; then migrate candidate manifest, model-asset tests, smoke prompts, provider E2E, GUI recorder and artifact labels to Phi. Keep Gemma as a later independent comparator. Do not start a full grade-3 exam until candidate smoke and evaluator self-tests pass. Grade 3 remains NOT PASSED.
+
+
+## Checkpoint 0201 source, license, language and compatibility preflight
+
+- Verified Microsoft model card: Phi-4-mini-instruct has 3.8B parameters, 24 declared supported languages including Russian, MIT license, and documented chat format `<|system|>...<|end|><|user|>...<|end|><|assistant|>`. Microsoft positions it for memory/compute-constrained and latency-bound scenarios, but warns of factual limitations and language-dependent performance. This is a candidate rationale, not a quality pass.
+- Verified GGUF candidate from GainPublications: `Phi-4-mini-instruct-Q4_K_M.gguf`, exact size 2,493,840,704 bytes, SHA-256 `5d2bfa39f12d0c2b4aed118e84e5721cd547630b4fd7f1783ad30c5ffb124062`; built from Microsoft base revision `cfbefacb99257ffa30c83adab238a50856ac3083`; source describes conversion/quantization with llama.cpp and says it loads in llama-server. Microsoft config identifies Phi3ForCausalLM/model_type phi3, 32 layers, 24 attention heads, 8 KV heads. Actual GGUF metadata still must be checked in CI before inference.
+- Compatibility preflight is promising: model is a phi3 architecture; documented chat template is not Qwen-specific; llama.cpp GGUF conversion source reports llama-server loading. Still PENDING: actual GGUF metadata validation, template rendering via pinned llama.cpp v1.1.0, deterministic smoke tests, memory/time measurements, LocalLlamaServerProvider E2E and packaged GUI.
+- Do not claim Phi passed any tests or is selected as final model. Next code task is to remove Qwen-specific model assumptions and diagnostic A/B logic from manifest/workflow/provider smoke/GUI recorder, then introduce the pinned Phi candidate and model-appropriate regression tests. Keep Qwen3 excluded. Grade 3 remains NOT PASSED.
+
+
+## Контрольная точка 0203 — 2026-12-04: пользователь выбрал единственный тест Qwen3-4B
+
+- Пользователь дал прямое указание: «Уберай 0.6 1.7 тестим 4в в одного». Это новое решение заменяет прежнее исключение Qwen3: проверяем только Qwen3-4B, без baseline/comparison моделей 0.6B и 1.7B.
+- Обновлён `app/ivan_ai/model_manifest.py`: удалены определения 0.6B и 1.7B; в `MODEL_CANDIDATES` остался один `qwen3-4b-q4_k_m`. Commit `8e144ef13ee6755a9f8c6826ef39e7f5b40dbd44`.
+- Обновлён `.github/workflows/local-model-smoke-test.yml`: скачивается только pinned Qwen3-4B, GGUF metadata проверяется как Qwen3-4B, CPU/offline quality+resource tests идут только по 4B, server/API/provider/packaged GUI используют только 4B. Удалены 0.6B/1.7B из скачивания, цикла инференса и итогового текста. Commit `b51e75bce3210f435ebd533de7852dda23a443ac`.
+- Обновлён GUI recorder: MP4 теперь называется `ivan-ai-real-qwen3-4b-gui.mp4`, сообщения об ошибках и summary обозначают 4B. Commit `120aa2865bc7b094ea2d55e29ecfed4f466f1539`.
+- Обновлён комментарий в provider smoke с 1.7B на 4B. Commit `361f0ade86e7e8c45f0311235716de9de211a772`.
+- Добавлен `tests/test_model_manifest.py`: проверяет, что в manifest ровно один кандидат и что 4B filename/size/hash/license закреплены. Commit `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
+- Все эти изменения находятся в ветке `integration/pr1-plus-ci-diagnostics`. CI на итоговом HEAD ещё не проверен; ни hash download, ни metadata, ни smoke, ни provider, ни GUI экзамен не объявлять пройденными до фактического результата.
+- Следующий шаг: получить run для итогового HEAD, проверить все этапы и артефакты; если smoke пройдёт, выполнить полный 31-вопросный экзамен и ручной аудит ответов. ASUS не трогать; CI runner не считать аппаратным тестом ноутбука.
+
+
+### Опрос CI — run #307
+
+- Run `47155119672`, job `144426916602`, workflow `Ivan AI local model smoke test`, tested code SHA `5717c74a3528914a6a8e1a94b33ee1cbfafcc6b7`.
+- Status: IN_PROGRESS. Steps 1–3 SUCCESS; step 4 llama.cpp CPU build IN_PROGRESS; step 5 download/hash of sole Qwen3-4B and all remaining steps PENDING.
+- PR #3 remains OPEN / DRAFT / NOT MERGED.
+- Do not start a duplicate run while #307 is active. Poll this run and inspect each later gate and artifacts.
+
+
+## Checkpoint 0206 — 2026-12-04: пользователь напомнил о прежнем исправлении Qwen3-1.7B
+
+- Пользователь уточнил, что ошибка сохранения фактов уже возникала на Qwen3-1.7B, была исправлена, после чего реальные тесты проходили. Подтверждено по checkpoint 0153–0154: provider fix `5c531554ba256e3c30571bdd4d89dd5ef3927252`, unit test `36762345f917d536fe7c12a3d506b4c0e3059726`, real-model smoke `818a9e6be5958bc6fce1f9e8a66f1d007005d724`; run `46927856192` SUCCESS, planning scenario 39/39 PASS, включая английский recall Kazan / July 20 / 35,000 после выхода за 24-message window.
+- Старое исправление нельзя переписывать с нуля или объявлять причиной нового сбоя без сравнения с рабочей реализацией 0153–0154. Сначала установить отличие между успешным 13-turn сценарием 1.7B и проваленным 30-message сценарием 4B.
+- Полный job log #307 подтверждает реальную ошибку: ответ `Nizhny Novgorod — July 18.` вместо Kazan. Failed record отсутствует в JSON artifact, поскольку smoke script сохраняет transcript только после PASS; artifact содержит предыдущие успешные записи, а job log — ответ и traceback, но не полный outbound HTTP body.
+- Проверен provider source до изменений #308/#309: первоначальный user anchor и последний user turn защищались в 24-message selection; Bridge строил correction system prompt из полной истории. Поэтому утверждение, что Казань просто была удалена обрезкой, не доказано. Нужен capture реального outbound payload и token-count response на failing turn.
+- Уже созданные commits `8cb91c7ba43abf20f49fd977f74ce74e57984f7e` (сохранение user turns) и `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e` (регрессионные тесты) не менять во время run #309; это отдельная проверка расширенного отбора сообщений, не доказательство устранения потери Казани.
+- Run #309: `47216579552`, job `144647569168`, tested code SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`; setup/checkout/build-tools PASS, llama.cpp build IN_PROGRESS, остальные этапы PENDING на момент проверки. Не запускать дубликат.
+- После #309: проверить provider result/artifact. При повторном mismatch сохранить failed payload до assertion, tokenizer count, retained roles/content и correction system prompt; сравнить A/B на одном и том же prompt. Не ослаблять проверку Kazan / July 18. GUI и экзамен — только после provider PASS.
+- PR #3 OPEN / DRAFT / NOT MERGED. Qwen3-4B — единственная модель по последнему решению пользователя. PRIZORA, Android и ASUS не затрагивать.
+
+
+## Checkpoint 0205 — 2026-12-04: local history pruning fix under CI validation
+
+- Root finding from #307: Local Model Smoke #307 (`47155119672`) passed build, Qwen3-4B integrity/metadata/architecture, 5 standalone Russian CLI prompts, and local server HTTP/API-key/shutdown. Provider E2E failed after a 30-message Russian history: model returned `Nizhny Novgorod — July 18.` instead of Kazan — July 18. The city/date/budget/keyword were present in the full user dialogue. This was a real answer mismatch, not a validator false positive.
+- Code inspection found local provider's 24-message cap selected the first user anchor plus the newest chronological messages. This could remove early user corrections while retaining assistant replies. This is the leading suspected cause; the exact causal contribution remains to be confirmed by real-model retest.
+- Fixed `app/ivan_ai/providers.py`: keep all user turns when they fit the 24-message window, fill remaining slots with newest assistant replies; when token budget is exceeded, prune assistant replies first and only then optional user turns. System instructions, first user anchor and latest user request remain mandatory.
+- Added `tests/test_providers.py` regressions: preserve all 14 user turns (including original trip facts and correction) in the 24-message cap; during token-budget trimming, discard assistant replies before user facts.
+- Commits: provider fix `8cb91c7ba43abf20f49fd977f74ce74e57984f7e`; tests `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`.
+- CI: run #308 (`47216572894`) CANCELLED by subsequent push. Run #309 (`47216579552`), job `144647569168`, tests code+test SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`; setup/checkout/build-tools SUCCESS; llama.cpp CPU build IN PROGRESS; model and remaining steps PENDING at last poll. Do not treat as PASS and do not start a duplicate.
+- PR #3 remains OPEN / DRAFT / NOT MERGED. The latest docs-only commits do not change the tested code SHA. Qwen3-4B remains the sole test candidate; do not restore 0.6B/1.7B. Grade 3 remains NOT PASSED.
+- Next: wait for #309; inspect provider E2E and captured evidence. Confirm Kazan + July 18 and unchanged 30,000 RUB / БЕРЁЗА. If it still fails, preserve the failed transcript and capture the exact HTTP payload/token count before running isolated prompt/history A/B. Do not relax expected assertions. Run GUI and grade-3 exam only after provider PASS.
+
+
+## Checkpoint 0207 — 2026-12-04: сравнение исправления 1.7B с длинной историей 4B
+
+- Повторно проверен первичный журнал WORK_LOG.md, а не только сводная запись. Старый provider fix 0153 (`5c531554ba256e3c30571bdd4d89dd5ef3927252`) сохранял system policy, первый user anchor и последний user turn в окне 24 сообщений; unit test (`36762345f917d536fe7c12a3d506b4c0e3059726`) проверял реальный HTTP payload. Smoke (`818a9e6be5958bc6fce1f9e8a66f1d007005d724`) проходил 13-turn планирование с обновлениями даты/бюджета и последующим английским recall: 39/39, run `46927856192` SUCCESS.
+- Установлено отличие текущего 4B regression case: не 13 последовательных ходов, а 15 заранее заданных RU user/assistant пар (30 сообщений), после которых задаётся вопрос на английском. Тест 4B падает на `Nizhny Novgorod — July 18.` вместо Kazan — July 18.
+- В текущем local-provider pruning сначала удаляются старые assistant replies; если токенный лимит всё ещё превышен, удаляются старые user turns, кроме первого anchor и последнего запроса. Следовательно, промежуточное пользовательское исправление может быть удалено. Это подтверждённая уязвимость алгоритма при длинной истории, но пока не доказанная единственная причина подмены города в #307.
+- Bridge отдельно собирает пользовательские correction messages в system prompt, однако первоначальный город содержится в первом anchor; повторные assistant confirmations могут быть удалены pruning. Нужны данные о точном final payload, input_tokens и сохранённых сообщениях на failing turn.
+- Run #309 (`47216579552`, job `144647569168`, code SHA `a21d2d97a81f4433ac33fb8b9c1f7d36b4478b1e`) остаётся IN_PROGRESS на последней проверке; не запускать дубликат и не отменять его. После результата: если PASS — проверить артефакт и подтвердить, что прежняя регрессия устранена; если FAIL — добавить сохранение failed outbound payload/token count до assertion и затем адресно исправить приоритет сохранения коррекций/подтверждений.
+- Не ослаблять проверку Kazan / July 18. Не менять старый проверенный fix без доказательств. PR #3 остаётся OPEN / DRAFT / NOT MERGED; PRIZORA, Android и ASUS не затрагивать.
+
+
+## Обязательное решение пользователя — 2026-12-04: только Qwen3-4B
+
+Пользователь подтвердил: модели 0.6B и 1.7B окончательно сняты с проекта; от них отказались. В текущей разработке и тестировании используется только Qwen3-4B. Не скачивать, не запускать, не тестировать и не предлагать 0.6B/1.7B как рабочие варианты. Исторические записи и старые коммиты 1.7B разрешено читать исключительно как инженерную документацию для извлечения прежних решений/причин дефектов; это не возвращает модели в активную матрицу. Все новые smoke, multilingual, GUI, performance и regression проверки выполнять на Qwen3-4B. Не менять текущий статус выбора модели без отдельного прямого решения пользователя.
+
+
+## 2026-12-04 — Checkpoint 0208: root-cause investigation and Qwen3-4B fact grounding
+
+- Run #309 completed FAILURE at the multilingual long-history gate. Importantly, the same real Qwen3-4B run passed the natural planning sequence repeatedly (including city/date updates and English recall) but failed the separate 30-message synthetic history: it returned `Nizhny Novgorod — July 18.` instead of Kazan / July 18. This isolates the failure to robustness under long, noisy history rather than a universal failure to retain the trip facts.
+- Source review found a concrete gap in `IvanBridge._system_prompt_for_message`: the system context normalized the latest corrected date, but did not restate the current city or budget as authoritative facts. Those values remained buried in the conversation transcript, alongside many assistant paraphrases. Assistant text is not a reliable source of truth and can amplify a wrong or stale fact. This is a plausible, source-backed root cause; real Qwen3-4B confirmation is still required.
+- Implemented a compact authoritative fact record derived only from prior USER messages. It extracts explicit trip city and budget statements and adds them to the correction-aware system prompt, explicitly stating that assistant replies are not a source of truth. Existing date-correction normalization remains in place. The record is activated only when a current/prior correction exists, preserving minimal prompts for ordinary turns.
+- Added unit coverage for city/date/budget grounding and for a later budget correction. Added secret-free provider diagnostics capturing the exact post-pruning message list, real tokenizer count, input budget and context size. Updated the smoke transcript to be written before a failing assertion, so a failed run preserves the exact request and evidence.
+- Code commits: main fact grounding `0352472680cc0f5416b22556133f0f86434c9c49`; regex correction `2ab71265749ba2f06da78fc0be406cac869a9b84`; unit tests `6894dbae5e30fc6edd3fdbf0f6f529cde061843d`; provider diagnostics `04e05ad6314955500baecc04920b03013dbf0ae4`; smoke artifact preservation `59fc2c71c607daee0cb26057941e7781c669a5ac`; newline correction `66c0ad14db2acde4a5aa8dbd3ce347a519e2379f`.
+- Latest integrated code HEAD under test: `66c0ad14db2acde4a5aa8dbd3ce347a519e2379f`, Local Model Smoke #315, run `47221686962`. It is IN_PROGRESS at the time of this note. Earlier intermediate runs #310–#314 were cancelled by subsequent pushes while the changes were being committed; do not count them as test results. Do not start a duplicate while #315 is active.
+- PASS is not yet established. If #315 fails again, its artifact should now include the exact final provider payload, token count and system policy. Use that evidence before another code change. If the multilingual gate passes, continue to the remaining multilingual cases, packaged GUI/video and the separate 31-question grade-3 assessment; none of those are yet passed.
+- Only Qwen3-4B remains active. Do not download/run/test 0.6B or 1.7B. PR #3 remains OPEN / DRAFT / NOT MERGED. Do not touch PRIZORA, Android or ASUS.
+
+
+### Дополнительная проверка самого исправления — ожидает #315
+
+При ручной проверке регулярных выражений найден дефект в новой версии извлечения города: флаг `re.IGNORECASE` распространялся и на значение города, поэтому фразы «Какой город мы выбрали?» и «Город после изменения даты остался прежним?» могли ошибочно перезаписать город словами «мы выбрали» или «после изменения». Это выявлено до объявления результата #315. Исправление подготовлено концептуально: сделать нечувствительным к регистру только префикс-маркер, а значение города распознавать как имя собственное; добавить отрицательные regression cases. #315 оставлен активным и не отменяется. После его завершения внести эту корректировку и запустить следующий единый прогон; текущая реализация не считается готовой.
+
+
+## Checkpoint 0209 — 2026-12-04: подтверждённая причина CI #316 и исправление regex
+
+- Run #316 (47223736870, job 144672431157, code SHA 5e458a38a4321a738333868190ddfeb7807fc428) завершился FAILURE. Шаги сборки llama.cpp, загрузки/проверки Qwen3-4B, GGUF metadata/architecture, базовой inference/resource проверки и локального HTTP server round-trip/API key/shutdown завершились SUCCESS. Падение — на шаге Exercise LocalLlamaServerProvider end to end, не на запуске или HTTP-сервере.
+- Разобран загруженный artifact ivan-local-model-smoke-test.zip (artifact ID 15783851563). В failed outbound request было всего 8 сообщений, 394 input tokens при context size 2048 (1654 свободных токена); token/context exhaustion исключён для этого падения. Системный prompt содержал ложный факт «город поездки: и на» (в следующем ходе — «и бюджет»). Источник — city regex: глобальный re.IGNORECASE делал lowercase связки «и на»/«и бюджет» допустимым значением города; вопрос «Какой город и на какую дату...» перезаписывал исходную Казань. Модель затем получила уже испорченное поле города и выдала «Ир, 18 июля», затем Nizhny Novgorod. Это подтверждённый дефект приложения/извлечения фактов, не сбой сервера и не доказательство, что Qwen3-4B забыла Казань самостоятельно.
+- Исправление commit bca950a52523995d0e2dac75527c82cc37ba6dd7: keyword matching оставлен case-insensitive только в маркере; значение без явного разделителя должно быть именем собственным с заглавной буквы; lowercase допускается только после явного :, =, тире. Добавлены три regression tests: ложные значения из вопроса/коррекции, отсутствие выдуманного города без декларации, явные RU/EN декларации. Локальная изолированная проверка regex на исходном сценарии дала только «Казань» и не извлекла город из вопроса/коррекции. Unit/real-model подтверждение ожидается от CI.
+- CI #317 (47228706660, job 144689744093, SHA bca950a52523995d0e2dac75527c82cc37ba6dd7) запущен и на последней проверке IN_PROGRESS (сборка llama.cpp). Не запускать дубликат и не отменять. Дождаться #317, проверить новые unit tests, exact provider payload, повторный Qwen3-4B natural planning и long-history cases.
+- Отдельно в #316 diagnostic log присутствуют орфографические mismatches baseline/self-check; они не были причиной остановки шага #10 и остаются отдельным качественным дефектом для последующего разбора. Не считать орфографию пройденной.
+- Только Qwen3-4B активна. 0.6B/1.7B — только историческая инженерная документация. PR #3 остаётся OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.
+
+
+## Checkpoint 0210 — 2026-12-04: повторная диагностика #316/#317 и защита фактов
+
+- Повторно проверен именно artifact #316 (47223736870, job 144672431157, artifact 15783851563), а не соседний прогон. В failed request Bridge передал в system prompt ложный город «и на», затем «и бюджет»; tokenizer count был 394 при context size 2048 (input budget 1536), то есть переполнение окна исключено. Проверки llama-server HTTP/loopback/API key/shutdown прошли; ошибка возникла в извлечении фактов до/на этапе Bridge, а не при запуске сервера.
+- Artifact #317 (47228706660, job 144689744093, artifact 15785729707) показал, что предыдущее изменение regex оказалось недостаточным: prompt всё ещё содержал current trip city: и бюджет, а модель ответила Nizhny Novgorod, July 18 вместо Казани. Поэтому regex-only изменение не считать исправлением.
+- Добавлена дополнительная проверка кандидата города: разговорные связки/служебные слова (и, на, после, бюджет, дата, and, date и др.) не могут перезаписать ранее явно объявленный город. Добавлен pre-inference smoke guard: если исходный факт город Казань и пользовательская коррекция присутствуют в истории, Bridge обязан передать в system prompt город поездки: Казань или current trip city: Казань; иначе тест останавливается до inference.
+- Добавлен authoritative fact reminder рядом с последним пользовательским сообщением (город, актуальная дата, бюджет), чтобы Qwen3-4B не полагалась только на длинную историю/system prompt. Добавлены unit assertions на русский/английский и независимые изменения даты/бюджета. Это изменение ещё не подтверждено real-model PASS.
+- Диагностика улучшена: unexpected Bridge exception записывает тип и ограниченное/санитизированное описание; local provider smoke включает opt-in CI diagnostics и сохраняет ivan-bridge-diagnostics.log. В local provider добавлен opt-in IVAN_AI_CI_CAPTURE_SERVER_OUTPUT=1: только CI записывает local-server-stdout.log/local-server-stderr.log; обычный desktop режим сохраняет stdout/stderr=DEVNULL, без технического окна.
+- Основные commits: fact reminder 6267b6a64763e00d63951732b42a6783ecdc1300; corrected fact reminder/test expectations 8a9368c4291d33e29a69d2310d34d9817f31094a; sanitized bridge diagnostics 462e49a8f22f16f3b1b1b79e03bd764f00c572f9; CI-only server log capture 8943b997b64401089be80e452bbf84127c3ef2cc + handle cleanup ffdc48eb3011938fdc9f2600cb648454e6839135; invalid-city candidate guard c55bebc08676ddc75e1ba6c73aee57075f1586d7; smoke pre-inference guard ba089104ea391bfaa3bbb6b099f0a2f1561e011d.
+- Current tested code SHA: ba089104ea391bfaa3bbb6b099f0a2f1561e011d. Local Model Smoke run #330 (47236504765) is PENDING/queued at checkpoint time; run #329 (47236471190) is IN_PROGRESS on the prior SHA and may be superseded. No result is PASS until the exact #330 logs/artifact are inspected.
+- PR #3 remains OPEN / DRAFT / NOT MERGED. main remains unchanged. Only Qwen3-4B is active by the user's current decision; 0.6B/1.7B remain historical references only. Grade 3 remains NOT PASSED. PRIZORA, Android and ASUS remain untouched.
+- Next: wait for run #330; verify city stays Kazan before inference, then natural planning and long-history multilingual recall; inspect new bridge/server diagnostic logs if any failure. Do not weaken the expected city/date/budget assertions or start GUI/exam before provider PASS.
+
+
+## Checkpoint 0211 — 2026-12-04: #317 artifact forensic review and deterministic local sampling
+
+- Local Model Smoke #317 (run 47228706660, job 144689744093, tested SHA bca950a52523995d0e2dac75527c82cc37ba6dd7) completed FAILURE. Steps 1–9 passed: setup, checkout, build llama.cpp, Qwen3-4B download/hash, GGUF metadata/architecture, baseline inference/resource checks, and HTTP/API-key/shutdown. Step 10 LocalLlamaServerProvider E2E failed; GUI/video steps 11–12 were skipped.
+- Downloaded and inspected exact artifact 15785729707 (ivan-local-model-smoke-test.zip). The natural planning first pass succeeded. The second pass repeated the same planning path; on planning_explicit_english_switch, the exact provider payload had 12 messages, 434 input tokens, context 2048, and a system prompt explicitly containing current trip city Казань, corrected date July 18, and budget 30 000 рублей. Model nevertheless returned Nizhny Novgorod, July 18. The preceding same-case first pass returned The city is Kazan and the date is July 18. Token/context exhaustion and missing city in the final prompt are excluded for this failure.
+- Russian orthography A/B remained weak with and without self-check: missing-vowel, inflection, and antonym cases mismatched; self-check did not produce a reliable improvement. These diagnostics are not production prompt changes and are not accepted as a grammar pass.
+- Inspected llama.cpp server documentation: server RNG seed defaults to -1 (random); the local provider supplied temperature 0.0 but no explicit seed. This is a plausible explanation for differing outputs from the repeated same request, not yet proven as the only source of variation.
+- Added fixed seed: 0 to managed local chat-completion payloads only. External/remote provider requests remain unchanged. Added unit assertions that local requests include seed 0 and remote requests omit seed. Code commit eff317f60438cf023976bbe7efb15ffc448650c2; test commit 2c7734a203d7d8c69eee10f36a3fb0d5f12f9326.
+- Existing Local Model Smoke #330 (run 47236504765, job 144717363041) tests earlier code SHA ba089104ea391bfaa3bbb6b099f0a2f1561e011d, not the seed change. At the latest poll steps 1–3 SUCCESS, llama.cpp build IN_PROGRESS, remaining steps PENDING. It must not be counted as validation of seed=0. No workflow run or combined status was returned for SHA 2c7734a203d7d8c69eee10f36a3fb0d5f12f9326 at the time of this record.
+- Next: wait for #330 without duplicating it; then run the full Local Model Smoke against the seed-enabled code+test SHA and compare repeated identical prompts. Keep strict city/date/budget expectations. Do not start GUI exam until provider E2E passes. Only Qwen3-4B remains active; do not run 0.6B/1.7B. PR #3 remains unmerged; PRIZORA, Android, and ASUS untouched.
+
+## Checkpoint 0212 — 2026-12-04: forensic review of Local Model Smoke #330 artifact
+
+User supplied the exact Actions job URL for run #330 (47236504765), job 144717363041. Full job logs and artifact 15787969883 (ivan-local-model-smoke-test.zip) were retrieved and inspected.
+
+**Confirmed PASS evidence from the cancelled run (tested SHA ba089104ea391bfaa3bbb6b099f0a2f1561e011d; this SHA predates seed=0):**
+- llama.cpp v1.1.0 CPU CLI/server built successfully; expected server flags verified.
+- Qwen3-4B GGUF metadata/architecture validation passed.
+- Qwen3-4B deterministic smoke gate passed 5/5: arithmetic, capital, cardinal direction, translation, and word count. Peak working set reported ~4.43 GB. This is a narrow smoke gate, not full language-quality approval.
+- Local llama-server health, loopback-only binding, rejection without API key, authenticated chat response, and shutdown all passed.
+- LocalLlamaServerProvider started llama-server and completed an authenticated local chat request.
+- GUI/history probes and IvanBridge RU/EN switching + memory recall passed; code word БЕРЁЗА was recalled after language switching.
+- First natural planning dialogue passed through date correction: city Казань, date changed to 18 июля, budget 30 000 retained. Exact final provider payload used 455 tokens of context 2048 (1593 remaining); assistant answer was «Казань, 18 июля.» and passed checks. This confirms this first pass was not a context overflow.
+
+**Known quality failures:** Russian orthography A/B diagnostic is not passed. The baseline and self-check variants both failed missing-vowel, mineral-phrase completion (expected «вещества», model chose «соли»), and antonym (expected «трусливый/робкий», model chose «слабый»). Plant answer was inconsistent in baseline repeats (Корень / Корни); self-check returned Корень twice. Do not mark grammar/orthography gate passed; self-check did not solve it.
+
+**Why run is CANCELLED:** after the first planning dialogue, the smoke script deliberately repeats the complete natural planning dialogue in fresh IvanBridge instances (repetitions 2 and 3) to measure run-to-run stability. The run was cancelled during a subsequent planning_bridge.chat network read; traceback ends in urllib urlopen/socket read and KeyboardInterrupt, followed by GitHub cancellation. This is consistent with GitHub Actions cancel-in-progress on a newer push, not a model assertion failure. Artifact contains the complete first-pass transcript, but no complete second/third repeat results. Therefore repeatability is not established by #330.
+
+**Important boundary:** #330 checked pre-seed SHA ba089104...; it does not validate seed=0 commits eff317f... / 2c7734a.... Current seed-enabled smoke remains #332 (run 47238140431, job 144722546844) per the latest documented state. Do not treat #330 as seed validation or run a duplicate. Next: inspect #332 status/logs/artifacts; confirm seed=0 payload and repeated identical planning runs. Keep orthography as an open separate quality issue and do not weaken assertions. Only Qwen3-4B; no 0.6B/1.7B. PR #3 remains unmerged; PRIZORA, Android, ASUS untouched.
+
+
+## Checkpoint 0213 — 2026-12-04: forensic status of Local Model Smoke #332 startup
+
+User reported that run #332 appeared not to start and no step activity was visible. Re-queried the exact GitHub Actions run and job through the GitHub API, then fetched the workflow YAML and job metadata.
+
+**Verified facts:**
+- Run #332: `47238140431`, tested commit `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`, status `in_progress`.
+- Job #144722546844: status `in_progress`; `created_at=2026-12-04T00:43:11Z`, `started_at=2026-12-04T00:43:14Z`; assigned runner ID `1000003905`, runner name `GitHub Actions 1000003905`, label `windows-2022`, runner group `GitHub Actions`.
+- Despite the assigned runner and started_at timestamp, GitHub returns `steps: []`; the steps endpoint is empty, the job log endpoint returns `BlobNotFound`, and the artifacts list is empty (checked at 00:58:24Z). Thus the earlier statement that GitHub had not assigned a Windows runner was incorrect. The job is not simply waiting in the unassigned runner queue.
+- The strongest supported diagnosis is that the job is stuck before its first step is reported, or the runner's job/step status is not being published. Exact runner-side cause is not available from the public GitHub API; do not speculate beyond this.
+- Workflow `.github/workflows/local-model-smoke-test.yml` uses `runs-on: windows-2022`, `timeout-minutes: 150`, and `concurrency.group: ivan-ai-local-model-smoke-test` with `cancel-in-progress: true`. Its push path filters exclude `docs/**`; therefore docs-only logging commits do not start a new Local Model Smoke or cancel #332. A subsequent push touching a watched path would cancel an in-progress run in this concurrency group. This explains the cancellation policy risk for earlier runs, but does not explain #332's current pre-step stall.
+- No new run was created, no run was cancelled, no workflow or runtime code was changed. Do not retry/cancel #332 until its exact state and the safest recovery action are established.
+
+**Correction:** the previous assistant message incorrectly said the runner had not been allocated. The job API explicitly shows a runner ID/name and `started_at`. Correct status: runner assigned, job marked in progress, but zero steps/logs/artifacts visible. Next: continue read-only diagnosis; if still stalled, decide whether to cancel/re-run the same job or adjust workflow startup/diagnostics. Keep tested code SHA distinct from branch HEAD (which has later docs-only commits). Only Qwen3-4B; no unrelated project/device changes.
+
+
+## 2026-12-04 — Дополнение к checkpoint 0213: окончательный результат #332 (supersedes pre-step diagnosis)
+
+- Run #332 не завис на старте runner. Первые запросы GitHub API действительно возвращали пустые steps и `BlobNotFound`, но после завершения job был получен полный log на 1 522 строк и artifact `15790812348`. Это задержка публикации/видимости данных; точная причина на стороне GitHub неизвестна.
+- Финальный run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326` завершился **FAILURE** на `automatic_german_after_english`. Prompt требовал только немецкий, ответ был русский «Казань, 18 июля.».
+- До этого gate прошли: build, Qwen3-4B hash/metadata, CLI 5/5, HTTP/API-key/auth/shutdown, LocalLlamaServerProvider authenticated chat, oversized guard, RU→EN→RU 4/4, planning 39/39 при seed=0. Orthography A/B: 3/16 PASS, 13/16 FAIL.
+- Artifact SHA-256 `21c80adcfde3eb1ba453e1202500b772feb58a37a933c2cf23ec982387b6b4e9`. GUI/video/exam не запускались. Не считать #332 полным PASS.
+- Эта запись supersedes прежнее ожидание #332 и гипотезу о runner startup stall. Не удалять старую запись: она фиксирует то, что API показывал на тот момент.
+
+
+### 2026-12-04 — Journal synchronization after context recovery
+- Four project records refreshed on the active branch after the read-only status audit:
+  - Notebook status refresh: `3cd251762ac8cc90078e1ad7fd80e9385d28242d`
+  - Work Log status recheck: `a4db97253f2a5560f73a791c6417ca9d28cdcd62`
+  - Error register CI evidence refresh: `540b74c16c49f3b2536f25f5c3af9262da8b5516`
+  - Conversation continuity/rules entry: `a9dfdb577f83b1d828c240153643bd241808bbe0`
+- These are documentation-only commits. Latest tested code HEAD remains `12bc5cee56da096c5535184b6e5804aa096d5045`; no production code or watched workflow paths changed.
+
+
+### 2026-12-04 — Read-only review of German isolation matrix
+- Reviewed the six German diagnostic probes in tools/local_provider_smoke.py: clean German auto-detection, short mixed RU/EN history, long production history, long minimal-system, long strict-system, and strict-system/compact-history.
+- The clean probe contains no explicit instruction to answer in German; it checks German wording, city/date retention, and absence of Cyrillic. The other five isolate history length and system-policy strength without changing production prompt code.
+- Confirmed each raw answer and sent messages are persisted to the JSON transcript after each probe; mismatches accumulate in multilingual_failures, and the final gate remains FAILURE after diagnostics and provider shutdown.
+- Reviewed regression commit 216e1649fcb3005fc7499699133c16ed0f66d783: unit test asserts exclusive German policy, corrected July 18 fact, retained city/budget context, latest-turn German suffix, and no mutation of original history.
+- No defect established in this read-only review; no code or test changes made. Real-model evidence remains pending #336/#339.
+
+
+### Documentation synchronization — diagnostic review
+- Notebook review entry commit: 97c235338760462b9b1b4319558bca73a78accf6.
+- Work Log review entry commit: 44bbf04e8dfe76b4f724ba2edfbce6bd12bde2f7.
+- Error register E-023 review addendum: 825601a15389364be22b80b6724b2ae43e27a82e.
+- Conversation Log review entry: 8c1010a720cf68e1ea279e497de56845d769e8db.
+- All commits are documentation-only. No application, test, or workflow files changed; tested code HEAD remains 12bc5cee56da096c5535184b6e5804aa096d5045.
+
+
+### 2026-12-04 — Checkpoint 0215: queued German probe clarified (01:47Z)
+- Run #339 (47243703300) is pending with no job; it has not started executing. Active #336 (47243081410) is in progress at step 3, “Set up build tools”; steps 1–2 completed successfully.
+- Workflow source confirms a shared concurrency group ivan-ai-local-model-smoke-test with cancel-in-progress: false. This deliberately queues the newer smoke run behind the active long-running model test.
+- #336 job-log endpoint still returns BlobNotFound, but the job/steps endpoint now exposes progress. Build tools setup is the current stage; llama.cpp build, model download and inference have not started yet.
+- Do not cancel, rerun, or create another smoke. Wait for #336 to finish, then inspect #339. No code/workflow changes.
+
+
+## 2026-12-04 — Checkpoint 0216: forensic result of Local Model Smoke #336 and live status of #339
+
+**Последняя завершённая контрольная точка:** 0215 — диагностика немецкого ответа и исправление fail-fast в smoke harness.
+**Текущая контрольная точка:** 0216 — IN PROGRESS: анализ фактического FAIL #336 и ожидание/проверка #339.
+
+**Текущий code HEAD:** 12bc5cee56da096c5535184b6e5804aa096d5045. **Branch HEAD на начало этой документационной синхронизации:** 92e7cdfef4cce4cc3959b1c820a6f84ff022d47b (docs-only commit). PR #3 OPEN / DRAFT / NOT MERGED. Production logic в app/ivan_ai/main.py не менялась.
+
+**Последний завершившийся real-model run:** #336, run 47243081410, job 144738494096, tested SHA 94d629b352d7522e691c9bcbadfa944ea9931d61: FAILURE в шаге 10 Exercise LocalLlamaServerProvider end to end, завершён 2026-12-04T02:01:54Z. Сборка llama.cpp, загрузка/хэш/метаданные Qwen3-4B, CLI inference/resource gate, HTTP/API-key/shutdown, арифметика 3/3 и двухходовая память — PASS. Provider gate собрал диагностики, закрыл сервер и завершился FAIL по 4 языковым mismatch. Artifact smoke report: 15795321623; GUI evidence не создан, потому что provider gate завершился ошибкой; FFmpeg и packaged desktop были skipped.
+
+**Текущий real-model run:** #339, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045, статус IN_PROGRESS. #339 начал выполняться после завершения #336 (02:01:58Z); это не параллельный запуск модели с #336. Последний job-steps API snapshot противоречив: Checkout отмечен IN_PROGRESS, Build llama.cpp — SUCCESS, Download model — PENDING, inference step 8 — SUCCESS, HTTP server step 9 — PENDING. Такая последовательность невозможна для обычного последовательного workflow; job logs на 02:12:46Z вернули BlobNotFound. Не утверждать, что HTTP server или inference сейчас реально запущены; перепроверить свежими steps/logs/artifacts. #337 и #338 CANCELLED; других активных Local Model Smoke runs в полученном списке нет.
+
+**Главный результат #336:** чистый немецкий auto-detection PASS; короткая смешанная история PASS; длинная production history FAIL (ответ на немецкий запрос остался русским: «Казань, 18 июля.»); длинная история с minimal system PASS; с strict system PASS; strict system + compact history PASS. Следовательно, подтверждено влияние длинной истории в сочетании с текущим production system prompt; конкретный механизм конфликта ещё не установлен. Automatic English after long Russian history PASS; German/French/Spanish переходы дали русский ответ; Arabic и возврат на русский PASS. Не менять production prompt без отдельного изолированного анализа.
+
+**Другие результаты #336:** Russian orthography A/B по-прежнему содержит повторяющиеся mismatch; model-generated state summary mismatch 3/3, хотя English recall answer проходил; один из трёх A/B English recall после date replacement содержал русские фрагменты. Эти наблюдения не подменяют основной provider gate failure и должны быть классифицированы отдельно.
+
+**Последняя сверка CI:** 2026-12-04T02:12:46Z. Не запускать новый smoke, не отменять #339 и не менять watched paths, пока #339 выполняется. Следующий шаг — повторно получить свежие run/job/steps/logs; после терминального результата извлечь artifact и сравнить точный tested SHA с code HEAD. Только затем планировать короткие независимые тесты. Только Qwen3-4B; 0.6B/1.7B удалены и не возвращать в план. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS; PR #3 не объединять.
+
+
+## Контрольная точка 0217 — forensic review #339 и план изоляции причины
+
+- Run #339 завершён FAILURE на шаге 10, но серверная часть исправна: шаг 9 HTTP/API-key/shutdown PASS; provider закрыл сервер. Это не server crash.
+- Artifact `15802243523` разобран локально. `ivan_bridge_multilingual_long_conversation`: 3/6 PASS, 3 FAIL (German/French/Spanish после предыдущих языков — русский ответ). `ivan_bridge_german_history_isolation`: 5/6 PASS; единственный FAIL — `german_long_production_history`. `ivan_bridge_language_history_isolation`: 27/27 PASS. `language_reminder_after_correction_ab`: 21/21 PASS.
+- Raw provider request для German/French/Spanish содержит длинную историю (32–36 сообщений), системную политику `Reply exclusively in <language>...`, затем JSON-цитату русскоязычной коррекции и русские значения фактов (`Казань`, `30 000 рублей`, `18 июля`); тот же ответ модели — `Казань, 18 июля.`. Это наблюдаемая корреляция, не доказанная причина.
+- Изоляция показывает, что короткие и чистые запросы, часть длинных историй и strict/minimal variants проходят. Не объявлять Qwen3-4B неспособной к немецкому/французскому/испанскому; не менять production prompt наугад.
+- Следующий шаг 0217: диагностические варианты одного и того же raw transcript, меняя по одному фактору: (1) запрет ответа на русском/кириллице, (2) перенос строгой языковой политики в конец system prompt, (3) нейтрализация/перевод русскоязычного correction/fact payload. Три повтора на German/French/Spanish; сохранить исходный production baseline и строгий gate. Только после результатов решать, нужен ли production change.
+- Code HEAD остаётся `12bc5cee56da096c5535184b6e5804aa096d5045`; production code и workflow не менялись. Branch HEAD до этой синхронизации: `1cd216b5f6422c66892c4916cfbadeca79b5cd47`. PR #3 OPEN/DRAFT/NOT MERGED. Ограничения проекта без изменений.
+
+
+## Checkpoint 0219 — 2026-12-04 03:06Z: recovery audit and CI queue recheck
+
+- Re-read the current four project records from `integration/pr1-plus-ci-diagnostics`; verified the operational summary and recent history. The register is stored at `docs/ERROR_PREVENTION_REGISTER.md`.
+- Confirmed code candidate SHA: `a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f` (commit message: preserve Ukrainian Cyrillic in final language policy). The language-priority fix is implemented but is NOT yet validated by a real-model run.
+- Rechecked Local Model Smoke #340: run `47254923065`, job `144779666221`, tested intermediate SHA `5a0a7244d71ae297ab0055459e1d083613f9797b`; steps 1–9 SUCCESS, step 10 Provider E2E IN_PROGRESS, steps 11–14 PENDING; artifacts list empty. This run does not validate the final candidate SHA.
+- Rechecked #347: run `47255362414`, tested final candidate SHA `a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f`; PENDING, no job created yet. #341–#346 remain recorded as cancelled predecessors. Do not launch another smoke, cancel #340, or push watched code paths while the serialized queue is active.
+- Local Model Smoke does not run unittest. Unit suite and Basic/Windows checks for the final candidate remain NOT VERIFIED. Do not report a PASS from source inspection.
+- Read-only source review found the expected prompt-ordering regressions and Ukrainian native-script guard in the current test file; no new defect was proven that justifies changing production code while #340/#347 are queued.
+- PR #3 remains open/draft/unmerged per the latest repository records and open-PR search; do not merge. Only Qwen3-4B. SQLite, voice UI/TTS/ASR, PRIZORA, Android and ASUS remain out of scope.
+- Next action: poll #340 to terminal, inspect its final logs/artifacts; then allow #347 to run on exact SHA `a23354e...`, inspect its full transcript/artifact and only then decide whether a further code change is justified. Preserve exact tested SHA separately from any documentation-only branch commits.
+
+
+## Checkpoint 0220 — 2026-12-04 03:34Z: #340 completed; real-model failure isolated
+
+- Run #340 (47254923065), job 144779666221, tested intermediate code SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: COMPLETED / FAILURE after 41m 01s. Step 10 Provider E2E failed; steps 4–9 (llama.cpp build, Qwen3-4B download/hash/metadata, CLI inference/resource checks, loopback HTTP/API-key/shutdown) all SUCCESS. GUI steps 11–12 were skipped because the provider gate failed. Artifact 15806290316 downloaded and inspected; job logs are now available.
+- Exact hard-gate failure: Multilingual real-model gates failed on automatic_french_after_german: 'Казань, 18 juillet.' and automatic_spanish_after_french: 'Казань, 18 de julio.' German after English PASS; Arabic after Spanish PASS; Russian return after Arabic PASS. This is not a server crash, model startup failure, or broad inability to answer in these languages. French and Spanish sentence/month language is correct, but city proper name remains Cyrillic; validator expects Latin Kazan/Kazán and rejects Cyrillic leakage.
+- Provider transcript contains 322 records; 15 passed:false entries total: 13 exploratory Russian-orthography A/B probes plus exactly 2 hard multilingual-chain failures. Do not conflate exploratory A/B failures with the two gate failures. Conversation history at the two failing turns was 34 and 36 messages; input sizes 773 and 785 tokens, within the 1536-token prompt budget and 2048 context. The prompt explicitly said French/Spanish only, not to copy Cyrillic, and to render proper names naturally. The response translated month and structure but copied Казань.
+- Baseline provider/API/key/shutdown and deterministic Qwen3-4B CLI checks passed (5/5; arithmetic returned 42; peak working set about 4.43 GB). CPU-only/no usable GPU warnings are expected for this runner and did not cause failure.
+- #347 (47255362414) has now automatically started on exact candidate SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f; job 144797116941 exists. At last poll, steps 1–9 SUCCESS and step 10 Provider E2E IN_PROGRESS. Do not push watched code paths or start another smoke while #347 is active. Its result will show whether the candidate's final policy/Unicode changes resolve or retain this proper-name transliteration failure.
+- No production code change made in response to #340: preserve #347's exact candidate validation. Next: inspect #347 full logs/artifact and compare the two exact variants; if repeated, isolate named-entity transliteration from language detection and prompt ordering, then add a narrow regression without weakening language gates.
+- User explicitly requested checking #340, identifying and recording the error, and continuing investigation rather than posting status-only messages. No PR merge; PR #3 remains open/draft/unmerged. Only Qwen3-4B; no PRIZORA/Android/ASUS work.
+
+
+## Checkpoint 0221 — 2026-12-04: French proper-name spelling fix submitted for real-model verification
+
+- Reviewed Local Model Smoke #347 logs for exact tested SHA `a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f`. Only hard-gate failure: French after German returned `Казань, 18 juillet.`; English, German, Spanish, Arabic, and Russian-return turns passed. This differs from #340: Spanish passed in #347.
+- Root cause found in `IvanBridge._system_prompt_for_message`: the authoritative trip-fact record and the duplicate latest-turn fact reminder repeated the city exactly as stored in Russian Cyrillic (`Казань`) even for Latin-script replies. The model was instructed not to copy Cyrillic, but was also given the Cyrillic spelling as the authoritative city value, while the long history repeated it.
+- Fix on `integration/pr1-plus-ci-diagnostics`: Latin-script reply languages now receive a stable transliterated city value (`Казань` → `Kazan`) in both authoritative prompt facts and the latest-turn reminder. Native-script languages are deliberately excluded from this conversion. Added unit coverage for French prompt construction and Arabic native-script preservation.
+- Commits: `1f62140` initial change; `6a18ab1`/`fe8bb74` regex correction; `098bca3` tests. Current real-model run #350 (`47271830071`) is pending on code/test commit `098bca3c4e914c9416bb88c59cf4eed12e25f283`.
+- Verification status: source review only so far; local Python suite was not executable in this session. Do not claim tests pass until local test stand is run and cloud run #350 completes. Do not weaken the no-Cyrillic hard gate. PR #3 remains draft/unmerged.
+
+## 2026-12-04 — Checkpoint 0224: фактический аудит Ivan Learning Lab
+
+- Проверена полная recursive Git tree ветки `integration/pr1-plus-ci-diagnostics` на HEAD `714c587fa8d8562e4b7d36fd5944e43c525bddbd`. Отдельного каталога, модуля, приложения или исполняемого контура Ivan Learning Lab / LearningLab / Light Lab в репозитории нет. GitHub code search также не обнаружил реализаций с такими именами.
+- Найдено то, что реально существует и может служить основой лаборатории: `docs/TEST_STRATEGY.md`; `tests/` с unit/contract tests; `tools/local_provider_smoke.py` (real llama-server smoke и ограниченные prompt/history probes); `tools/ci_local_provider_smoke.py` и `tools/ci_fake_local_server.py` (тестовый fake-server/provider lifecycle, не модель); `.github/workflows/local-model-smoke-test.yml` (Windows 2022 cloud runner, сборка llama.cpp, загрузка pinned Qwen3-4B, узкие deterministic checks и provider probes).
+- В существующем контуре нет отдельного общего экзаменационного каталога/реестра кейсов, универсального evaluator/scorecard, устойчивого хранилища результатов по версиям, отчёта сравнения прогонов и единой команды/точки входа «запустить Learning Lab». Текущие smoke scripts — набор специальных проверок, а не законченная лаборатория. Learning Lab ранее был согласован как overlay поверх существующего проекта, но его реализация не была создана. Не называть его готовым инструментом до фактической реализации.
+- Повторно подтверждены конкретные блокеры текущего кандидата: E-031 — smoke harness требует кириллическое `Казань`, хотя production prompt для Latin-script language передаёт `Kazan`; E-032 — отсутствие `last_input_tokens` приводит к TypeError при расчёте remaining context и маскирует первичную ошибку; E-034 — unit test `test_latest_user_turn_repeats_authoritative_trip_facts_after_language_switch` ожидает `Казань` в English turn, тогда как production transliteration ожидает `Kazan`. Это статический аудит; фактический запуск repo tests не выполнен.
+- Ограничение исполнения не изменилось: в assistant runtime нет checkout, llama.cpp binaries и pinned Qwen3-4B GGUF; ранее проверенные raw/codeload и remote-browser пути недоступны. Пользовательский ASUS не использовать; платную VM не создавать; cloud run не запускать до local-first gate.
+- Вывод и следующий технический этап: не создавать очередной smoke run. Сначала восстановить исполняемый локальный checkout/runtime на стороне ассистента. Затем устранить E-031/E-032/E-034 и выполнить focused + полный unit suite. После этого спроектировать и добавить минимальный реальный Learning Lab как единый overlay: структурированный набор сценариев/ожиданий, runner для unit + real-model сценариев, сохранение JSONL/JSON результатов с commit/model/prompt/runtime metadata, отдельный evaluator с PASS/FAIL/INCONCLUSIVE и сравнительный отчёт регрессий. Только затем запускать Qwen3-4B локально и после PASS — один cloud контрольный прогон.
+- В этом checkpoint исходники, тесты, workflow и модельные ресурсы не менялись; новый CI run не запускался. PR #3 остаётся open/draft/unmerged.
+
+
+## 2026-12-04 — Checkpoint 0225: первые реальные компоненты Ivan Learning Lab и исправления smoke harness
+
+- Исправлен E-031 в `tools/local_provider_smoke.py`: проверка authoritative city теперь принимает `Kazan` для латинского языка ответа и `Казань` для кириллицы. Само требование сохранения факта не ослаблено.
+- Защищены поля `provider_context_remaining_tokens` от арифметики с отсутствующим/некорректным token count: при недоступной метрике отчёт записывает `null`, не маскируя основную ошибку. Это устраняет небезопасный путь E-032 в диагностическом отчёте; фактическое воспроизведение ещё требует запуска.
+- Исправлены устаревшие ожидания E-034 в `tests/test_main.py`: английский turn ожидает `Kazan` и явно запрещает кириллический дубль; native-script тесты не изменялись.
+- Добавлен первый исполняемый контур `tools/learning_lab.py`: единая точка входа для полного unittest suite и существующего real-model smoke, JSON отчёты с commit/model SHA/transcript, PASS/FAIL/INCONCLUSIVE на уровне доступных transcript markers, сравнение baseline на регрессии/улучшения. Добавлены тесты парсинга и сравнения `tests/test_learning_lab.py`; инструкция `docs/LEARNING_LAB.md`.
+- Коммиты исходников/инструмента: smoke harness `75bb6a4fb57a752ef924da6fae676f205a05b14b`; unit expectation `f19e65c7d4e2dbe1f8140f6dcb28ddbf17d67bd0`; Learning Lab runner `5efacd0411546f19593e7e31de647614cb009051`; runner tests `980fe65d3c726d931ad181925db58bc02f9bec31`; usage docs `297acccc89ec6375fc766e9462cc5887b3235cb3`.
+- Проверка исполнения: не выполнена. Ни focused, ни full unit suite, ни реальный Qwen3-4B inference не запускались. Не выдавать коммиты за PASS. Обязательный local-first gate остаётся открытым. Assistant runtime не имеет checkout/модели/llama.cpp; пользовательский ASUS и платная VM не используются.
+- Следующий шаг: получить исполняемую среду с checkout, выполнить `python -m compileall -q app tests tools`, focused `python -m unittest tests.test_learning_lab -v`, исправить выявленные ошибки, затем полный `python -m unittest discover -s tests -v`. Только после PASS — local Qwen3-4B smoke через Learning Lab, сравнение отчётов и один cloud контрольный прогон.
+- PR #3 остаётся open/draft/unmerged. Не менять main, не rebase/merge.
+
+
+## 2026-12-04 — Checkpoint 0226: Learning Lab теперь соблюдает local-first gate
+
+- Исправлен CLI runner: удалён отдельный режим `--suite real-model`, который позволял обойти unit gate. Теперь `--suite all` сначала выполняет полный unittest suite; реальный Qwen3-4B smoke запускается только при exit code 0. При unit failure модельная стадия явно записывается как SKIPPED, а не запускается.
+- Обновлены `docs/LEARNING_LAB.md` и `docs/TEST_STRATEGY.md` с последовательной командой запуска.
+- Коммит runner gate: `842f585f2bc61f93d1164678dd576115fce1804e`; документы: `6fe4902c14f12293c1354766593c1a3002f157d0`, `c3dcb2bba453aa407df0d74347347b6d6efc20d7`.
+- Статус остаётся UNVERIFIED: ни compileall, ни focused/full unittest, ни Qwen3-4B inference не выполнялись. Следующий шаг — обеспечить исполняемый checkout/runtime, выполнить сначала focused/full suite и только при PASS — модельный этап. Cloud запуск не делать раньше local PASS.
+
+
+## 2026-12-04 — Checkpoint 0227: runner review hardening
+- Исправлен разбор verbose unittest: теперь учитывается реальный формат skipped с причиной в одинарных кавычках; тест обновлён под фактический формат. Имена JSON report получили микросекундную часть времени, чтобы повторные запуски в одну секунду не перезаписывали друг друга.
+- Повторно проверены исходники runner и тестов через GitHub API; изменения присутствуют в ветке. Исполнение всё ещё не выполнялось, поэтому синтаксис/тесты не объявляются PASS.
+- Коммиты: runner `aaa32088296715ca74ed998df3ad3f204fecb8fb`; test `9399e2d5237c19026c2959b7086b8a3b96d903e2`; verification note `5ecd2be6671cbed77cd9294a91a8497335816c6e`.
+- Следующий шаг без изменения порядка: compileall → focused Learning Lab tests → полный unittest → только при PASS Qwen3-4B local inference через `--suite all` → затем один cloud check на том же SHA.
+
+
+## 2026-12-04 — Checkpoint 0228: утверждена последовательная проверка школьных и профессиональных знаний
+
+- Пользователь изменил приоритет: вместо отдельного временного Russian-only диалога и языковых переходов начать систематическую проверку знаний по ступеням: 3-й класс → 5-й → 7-й → 9-й → 11-й → училище/ГПТУ → институт. На текущем этапе проверяется только 3-й класс. Вопросы, инструкции и ответы — на русском; переводы и иностранные языки в экзамен не входят.
+- В репозитории уже существует основной fixture третьего класса: `tests/fixtures/grade3_exam_31.json` — 31 вопрос (30 заданий начального уровня и Q31 контрольная регрессионная задача с книгами). Он покрывает русский язык, математику, окружающий мир, безопасность и логику. Не создавать дубликат и не менять правильные ответы/критерии ради PASS.
+- Реальный GUI экзамен уже вызывается через `tools/real_model_gui_recording.ps1`: загружает этот fixture, проверяет ровно 31 вопрос, выполняет validator self-tests до запуска модели, затем отправляет каждый вопрос через упакованный desktop и записывает ответы/видео. Workflow `.github/workflows/local-model-smoke-test.yml` выполняет сборку/модельные и provider gates, затем GUI запись. Результат третьего класса оценивается по каждому ответу, не только по общему regex PASS count.
+- Исторический 31-вопросный прогон на прежней модели 1.7B выявил реальные ошибки знаний/объяснений и проблемы оценщика; он НЕ является зачётом текущей модели. Для текущей активной модели Qwen3-4B полноценный 31-вопросный GUI экзамен ещё не подтверждён: последние provider smoke runs завершались до GUI этапа. Статус 3-го класса: NOT PASSED / NOT YET VALIDATED ON CURRENT CANDIDATE. К 5-му классу не переходить.
+- Важное исправление текущего smoke: ранее добавленный 15-turn trip-planning диалог не является школьным экзаменом и удалён из `tools/local_provider_smoke.py`; этот файл остаётся технической проверкой provider/API/context/lifecycle. Одновременно удалена оставшаяся ссылка на несуществующую `multilingual_failures`, которая вызывала бы NameError в конце smoke после provider shutdown. В Learning Lab metadata домен `multilingual` заменён на `school_knowledge`.
+- Проверка исходников подтвердила, что multilingual inference probes в `tools/local_provider_smoke.py` отсутствуют. Python compile/unit suite и реальный Qwen3-4B запуск после изменений не выполнены; никакой PASS не заявлять. Следующий порядок: compileall → focused/full unit tests → provider technical smoke → packaged GUI grade-3 exam (31 вопрос) → ручная проверка всех ответов и технических логов. Только после подтверждённого зачёта третьего класса проектировать/запускать пятый.
+- Будущие уровни пока не создавать как исполняемые экзамены: сначала завершить третий класс и разобрать результаты. Для каждого уровня использовать отдельный fixture и отчёт; отдельно фиксировать правильность ответа, корректность объяснения, понимание условия, логику, безопасность и техническую доставку запроса.
+- Кодовые изменения этого checkpoint: Russian-only provider smoke cleanup и Learning Lab domain metadata. PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не менять. PRIZORA, Android, ASUS, SQLite и voice scope не затрагивать.
+
+
+## 2026-12-04 — Checkpoint 0229: все GitHub Actions переведены на ручной запуск
+
+- По прямому указанию пользователя автоматические запуски тестов отключены во всех шести workflow рабочей ветки: `ci.yml`, `local-model-smoke-test.yml`, `windows-checks.yml`, `windows-gui-recording.yml`, `windows-package.yml`, `windows-runtime-bundle.yml`.
+- В каждом файле оставлен только `workflow_dispatch`. Push, pull_request и path-based автоматические триггеры удалены. Сами workflow и тесты сохранены; запускать их можно вручную из GitHub Actions.
+- Текущий запуск #357 не затронут: он продолжает выполняться на исходном SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Изменения настроек находятся в последующих коммитах рабочей ветки.
+- Проверка после изменений: все шесть workflow содержат только `workflow_dispatch`; новых автоматических запусков не появилось. PR #3 остаётся открытым, `main` не изменялся.
+- Дальнейший порядок: дождаться результата #357; следующий запуск (например, #358) инициировать вручную и только с нужным fixture/уровнем. Старые записи Actions не удалять — они не запускаются повторно и нужны для истории ошибок.
+
+
+## Checkpoint 0230 — 2026-12-04: актуализация статуса после отключения автоматических CI triggers
+
+- Повторно прочитаны Notebook, Work Log, Conversation Log и Error Prevention Register из рабочей ветки; найден устаревший верхний статус Notebook (0222/0223), противоречивший более новым записям 0224–0229. Верхние метаданные синхронизированы с фактическими данными.
+- GitHub branch HEAD перед этим финальным Notebook commit: `9ac983328164f63361a8205ef78f684f1d7c4873`; docs-only commits 0230: `70e8cab44bca1e77b93d5098d0c3fb328101a1ff`, `4b4c979ebabc747953db0751da0a68bd40791dbc`, `9802a11f6863ef5102b80b965efb39ef6096148e`, `6e39a8d2d473944374dad7ecc79d04f486067cc5`, Work Log follow-up `06a9c8be27ea3ce44666c45e0f64455f61f85ae3`, Register summary correction `9ac983328164f63361a8205ef78f684f1d7c4873`. PR #3 OPEN/DRAFT/NOT MERGED, base `main` (`e1d91a4db563a71ade87758d878324ca0b9995c2`).
+- Run #357 `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`: IN_PROGRESS; steps 1–9 SUCCESS; step 10 Provider E2E IN_PROGRESS; steps 11–16 PENDING. Повторный запрос job logs в 07:41Z вернул Azure `BlobNotFound`; это недоступность логов, не провал run. Не отменять/не перезапускать.
+- Все шесть workflow проверены: единственный trigger `workflow_dispatch`. Run #357 создан до переключения workflow на manual-only.
+- Learning Lab source-level implementation present; runtime tests still NOT VERIFIED. Grade-3 exam remains NOT PASSED until full 31-question run and manual semantic review.
+- No source-code changes and no new test run were started in this checkpoint. Next: await #357 terminal result, inspect full job logs/artifacts and document exact gate outcomes. Only Qwen3-4B; no grade-5 exam yet.
+
+
+## Checkpoint 0231 — 2026-12-04: Russian orthography preparation gate
+
+- User directed that Ivan/Qwen3 must first learn correct Russian spelling and written forms; only after this should knowledge exams resume.
+- Reviewed the existing Learning Lab boundary: `docs/LEARNING_LAB.md` explicitly states that the Learning Lab records evidence and does not fine-tune or change Qwen3-4B weights. The current model file is quantized Q4_K_M GGUF and is used for inference.
+- Reviewed the current orthography A/B probe in `tools/local_provider_smoke.py`: four diagnostic cases, baseline vs self-check system prompt, two repetitions. This is not a teaching curriculum and a self-check prompt is not durable learning.
+- Added `data/training/ru_orthography_seed.jsonl` with 24 supervised Russian spelling/grammar examples. Commit `5c8e3ee067a9103f40d66cd8d2592c85bcdf5c65`.
+- Added `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` specifying the actual SFT route, dataset audit/expansion, held-out orthography gate, and strict exam order. Commit `fff20c320e7a376017c9091b288c4943f9d34c9f`.
+- Explicit limitation: no fine-tuning has run and model weights have not changed. Corpus creation is preparation, not model training. No tests or knowledge exam were launched in this checkpoint.
+- Verified #357 is completed FAILURE, run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`; steps 1–9 success, step 10 LocalLlamaServerProvider E2E failed, GUI steps skipped. This is a provider workflow failure and must not be conflated with a complete Russian orthography assessment.
+- Corrected prior unsupported diagnosis: no evidence that `DiagnosticChatProvider` is missing; inspected script imports `LocalLlamaServerProvider` and defines nested `ProviderRequestCapture`.
+- Next: inspect the full #357 artifact/transcript, audit all 24 seed examples, expand a clean SFT corpus and establish a feasible authorized training route. Do not use ASUS or paid compute without explicit permission. Grade-three knowledge exam remains BLOCKED until orthography qualification passes.
