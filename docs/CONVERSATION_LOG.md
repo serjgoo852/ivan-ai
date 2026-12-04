@@ -614,3 +614,5 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Последняя завершённая точка — 0222; текущая — 0223 IN PROGRESS. #350 остановился до реального Qwen3 multilingual inference из-за устаревшего city assertion; E-031/E-032 открыты. Дополнительно найден статический конфликт unit-test ожиданий E-034.
 - Локальный checkout/runtime пока недоступен. Не обходить local-first gate cloud запуском; не создавать платные VM/ресурсы и не инициировать оплату TinyFish.
 - PR #3 остаётся Draft/open/unmerged; PRIZORA, Android и ASUS не трогать без отдельного разрешения.
+
+- Итог синхронизации контрольной точки 0223: все четыре документа обновлены и повторно прочитаны из GitHub. После docs-only commits актуальный branch/PR head зафиксирован в Notebook и Work Log; исходники не менялись.
