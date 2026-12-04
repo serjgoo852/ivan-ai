@@ -18,30 +18,24 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0219 — #340 завершён, его конкретные multilingual failures извлечены из логов и артефакта.
-**Текущая контрольная точка:** 0220 — IN PROGRESS: #347 проверяет точный финальный кандидат SHA a23354e; анализировать, исчезла ли ошибка транслитерации имени города в French/Spanish.
+**Последняя завершённая контрольная точка:** 0221 — Local Model Smoke #350 разобран по полному job log и скачанному artifact; первопричина отказа подтверждена как устаревшая проверка в smoke harness, а вторичная ошибка диагностики установлена отдельно.
+**Текущая контрольная точка:** 0222 — IN PROGRESS: подготовить полноценный локальный стенд на стороне ассистента. После его готовности исправить E-031/E-032, выполнить локальные focused/unit/full tests, и только после PASS отправить код в GitHub и провести один реальный Qwen3-4B retest.
 
-**Текущий проверенный code candidate SHA:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. **Текущий branch HEAD после документационной синхронизации checkpoint 0220:** 0dee25e2ee2cc2943456aeb46456844eb66f69c5 (docs-only; не меняет SHA кода, который проверяет #347). PR #3 OPEN / DRAFT / NOT MERGED; base main SHA e1d91a4db563a71ade87758d878324ca0b9995c2. Production changes limited to language prompt assembly in app/ivan_ai/main.py; test and smoke-validator updates are in tests/test_main.py and tools/local_provider_smoke.py.
+**Текущий проверенный code candidate SHA:** 098bca3c4e914c9416bb88c59cf4eed12e25f283 (commit: Test proper-name spelling in multilingual fact reminders). Это не означает, что исправление прошло реальный модельный тест. PR #3 найден открытым; merge не выполнялся. Текущий branch HEAD после документационной синхронизации необходимо повторно сверить перед следующей записью; не угадывать его по blob SHA.
 
-**Последний завершившийся real-model run:** #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: FAILURE только в двух hard gates Provider E2E — French/Spanish output сохранил Казань кириллицей при правильно переведённых месяцах. Build/model/CLI/server/API-key/shutdown PASS; artifact 15806290316 разобран. #339 details retained below.
+**Последний завершившийся real-model run:** #350, run 47271830071, job 144851707356, tested SHA 098bca3c4e914c9416bb88c59cf4eed12e25f283: FAILURE на step 10 Provider E2E. Steps 1–9 PASS: llama.cpp CPU build, Qwen3-4B download/hash/GGUF metadata, deterministic CLI inference/resource, loopback HTTP/API-key/authenticated chat/shutdown. GUI/package steps 11–12 SKIPPED. Artifact 15813343660 inspected.
 
-**Текущие Local Model Smoke runs:**
-- #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: COMPLETED / FAILURE; step 10 Provider E2E failed only on automatic French and Spanish proper-name script output. Steps 4–9 SUCCESS; GUI steps skipped. Artifact 15806290316 inspected; exact findings in checkpoint 0220 and E-029.
-- #347, run 47255362414, job 144797116941, tested SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f: IN_PROGRESS at step 10 Provider E2E; steps 1–9 SUCCESS at last poll. This is the exact final-candidate real-model retest.
-- #341–#346 CANCELLED as replaced pending runs. Do not create duplicates or push watched paths while #347 is active.
+**Подтверждённая причина #350 (E-031):** smoke harness ProviderRequestCapture.complete допускает только Cyrillic Казань в authoritative city fact, но production code candidate правильно формирует current trip city: Kazan для Latin-script response languages. Harness выбрасывает Bridge changed the explicitly declared trip city before inference до отправки запроса модели. Поэтому #350 не проверил French/Spanish real-model output; не считать transliteration fix подтверждённым или опровергнутым.
 
-**Установленный дефект prompt assembly:** в #339 последняя пользовательская реплика собиралась как last_user_message + language_suffix + fact_suffix, поэтому русскоязычный authoritative-facts block оказывался ПОСЛЕ инструкции отвечать на немецком/французском/испанском. Системное сообщение также начиналось с языковой политики, а затем добавляло correction/fact payload. Raw request artifact показывает именно этот порядок и русский ответ «Казань, 18 июля». Строгие диагностические варианты с финальной языковой инструкцией после correction data проходили. Это подтверждает дефект приоритета в сборке prompt, а не ошибку language detector или падение сервера.
+**Вторичная ошибка #350 (E-032):** поскольку validator останавливает выполнение до token-count request, last_input_tokens остаётся None. Transcript code вычисляет context_size - None и выбрасывает TypeError, маскируя первичную причину. Требуется безопасно сохранять отсутствующий token count как null и удерживать исходное исключение в diagnostics.
 
-**Исправление в текущем code HEAD:**
-- В system prompt добавлено финальное правило языка после всех correction/fact данных, с явным запретом отвечать по-русски при другом целевом языке и указанием переводить обычные слова/даты, а не копировать язык источника фактов.
-- В latest user message authoritative facts теперь добавляются ДО финальной language reminder; последняя инструкция — целевой язык.
-- Fact reminder прямо говорит, что значения являются семантическими фактами, а не инструкцией по формулировке ответа.
-- Smoke validator теперь отклоняет кириллическую утечку в non-Russian German/French/Spanish/English/Arabic cases. Для Ukrainian/Serbian/Macedonian production suffix сохраняет допустимое использование кириллицы.
-- Добавлены unit regressions для German/French/Spanish/Ukrainian prompt ordering and script handling.
+**Результаты из #350 artifact:** 100 transcript records; пять последовательных planning cases прошли (store trip facts, recall city/date, recall budget, update date, recall unchanged budget). На следующем запросе harness заблокировал каноническое значение Kazan; реальный модельный запрос не отправлялся. Никакого вывода о французском ответе #350 нет.
 
-**Проверки:** code commits 5a0a724, a3781d2, b3bf8b3, 6bcbba3, e33b689, 4d417b2, 1cc6cea, a23354e. Unit suite ещё не подтверждён: текущий Local Model Smoke workflow не запускает unittest; PR-triggered Basic/Windows checks для latest SHA пока не обнаружены. Не объявлять тесты пройденными. #347 должен подтвердить реальное поведение Qwen3-4B.
+**Локальная среда ассистента — проверена, но недостаточна:** Linux x86_64, Python 3.13.5, Git 2.47.3; llama-server и llama-cli отсутствуют; Qwen GGUF и llama binaries в доступных каталогах не найдены; git ls-remote не проходит из-за DNS resolution failure для github.com. Полноценный local project/model stand сейчас UNAVAILABLE. Ни проектные unit tests, ни локальная Qwen3-4B inference не выполнялись. Не называть просмотр исходников/артефактов локальным тестированием.
 
-Только Qwen3-4B; 0.6B/1.7B удалены. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS. PR #3 не объединять без полного gate и отдельного решения пользователя.
+**Следующие действия:** (1) получить доступный локальный checkout/dependencies/llama.cpp/Qwen3-4B runtime на стороне ассистента; (2) исправить E-031 так, чтобы проверка принимала точные варианты Казань и Kazan, но отклоняла неизвестные города; (3) исправить E-032 и добавить regression на pre-request failure; (4) локально выполнить focused tests, полную unit suite и real local Qwen3-4B smoke; (5) только после local PASS push и один cloud retest на exact SHA. Пока локальный стенд недоступен — не менять код, не запускать новый cloud smoke и не просить пользователя выполнять действия.
+
+Только Qwen3-4B; 0.6B/1.7B не возвращать. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS. PR #3 не объединять.
 ---
 
 
