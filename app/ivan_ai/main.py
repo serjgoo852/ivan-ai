@@ -846,6 +846,15 @@ class IvanBridge:
                     fallback_instruction=prior_language_instruction,
                 )
                 current_is_correction = self._is_context_update_request(last_user_message)
+                system_prompt = self._system_prompt_for_message(
+                    last_user_message,
+                    prior_correction=prior_correction,
+                    prior_correction_message=prior_correction_message,
+                    prior_correction_messages=prior_correction_messages,
+                    prior_user_messages=prior_user_messages,
+                    fallback_language_instruction=prior_language_instruction,
+                )
+                fact_suffix = self._authoritative_fact_reminder(system_prompt)
                 # Keep the original transcript untouched, but place the active
                 # language requirement beside the latest user turn. In very long
                 # histories Qwen3 can underweight a system instruction at position 0.
@@ -867,15 +876,6 @@ class IvanBridge:
                     prepared_messages[last_user_index]["content"] = (
                         last_user_message + fact_suffix
                     )
-                system_prompt = self._system_prompt_for_message(
-                    last_user_message,
-                    prior_correction=prior_correction,
-                    prior_correction_message=prior_correction_message,
-                    prior_correction_messages=prior_correction_messages,
-                    prior_user_messages=prior_user_messages,
-                    fallback_language_instruction=prior_language_instruction,
-                )
-                fact_suffix = self._authoritative_fact_reminder(system_prompt)
                 prepared_messages.insert(0, {
                     "role": "system",
                     "content": system_prompt,
