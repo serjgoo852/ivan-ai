@@ -528,6 +528,12 @@ class IvanBridge:
         ]
         current_city = ""
         current_budget = ""
+        invalid_city_terms = {
+            "и", "на", "по", "после", "дата", "дату", "даты", "бюджет",
+            "город", "города", "мы", "выбрали", "какую", "какой", "не",
+            "меняй", "прежние", "прежним", "остался", "and", "date",
+            "budget", "we", "the", "city", "trip",
+        }
         # Extract a city only from an explicit declaration. Keep keyword matching
         # case-insensitive, but keep bare-value matching case-sensitive so questions
         # such as "Какой город и на какую дату..." cannot become a city named "и на".
@@ -564,8 +570,17 @@ class IvanBridge:
             for pattern in city_patterns:
                 city_match = pattern.search(fact_message)
                 if city_match:
-                    current_city = city_match.group(1).strip(" .,:;")
-                    break
+                    candidate_city = city_match.group(1).strip(" .,:;")
+                    candidate_words = {
+                        word.casefold()
+                        for word in re.findall(r"[А-ЯЁа-яёA-Za-z-]+", candidate_city)
+                    }
+                    # A correction often mentions "город и бюджет" or asks
+                    # "какой город и на какую дату". Never let those fragments
+                    # overwrite an earlier explicitly declared city.
+                    if candidate_words and not candidate_words.intersection(invalid_city_terms):
+                        current_city = candidate_city
+                        break
             budget_match = budget_pattern.search(fact_message)
             if budget_match:
                 current_budget = budget_match.group(1).strip(" .,:;")

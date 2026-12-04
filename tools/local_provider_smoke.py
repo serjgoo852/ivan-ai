@@ -530,6 +530,25 @@ def main() -> int:
                         self.last_http_messages = [
                             dict(item) for item in payload.get("messages", [])
                         ]
+                        user_texts = [
+                            str(item.get("content", ""))
+                            for item in self.last_http_messages
+                            if item.get("role") == "user"
+                        ]
+                        has_kazan_anchor = any("город Казань" in text for text in user_texts)
+                        has_trip_correction = any(
+                            re.search(r"(?i)\\b(?:измени|обнови|замени|update|change|replace)\\b", text)
+                            for text in user_texts
+                        )
+                        if has_kazan_anchor and has_trip_correction:
+                            system_text = str(self.last_http_messages[0].get("content", ""))
+                            if (
+                                "город поездки: Казань" not in system_text
+                                and "current trip city: Казань" not in system_text
+                            ):
+                                raise RuntimeError(
+                                    "Bridge changed the explicitly declared trip city before inference."
+                                )
                         count_url = (
                             request.full_url.rsplit("/chat/completions", 1)[0]
                             + "/chat/completions/input_tokens"
