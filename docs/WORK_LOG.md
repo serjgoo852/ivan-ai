@@ -16,6 +16,18 @@
 
 **Правило достоверности:** если факт не проверен, прямо пометить его «не проверено». Не угадывать дату, контрольную точку, HEAD, статус теста или объём выполненной работы. Журнал — обязательная точка восстановления, а не формальность.
 
+## Актуальное состояние — 2026-12-05
+
+- Текущая контрольная точка: 0237 — единая Ivan Learning Lab подготовлена в исходниках и тестовом контракте; GitHub end-to-end запуск ещё не выполнен.
+- Рабочая ветка: `integration/pr1-plus-ci-diagnostics`. Последний проверенный PR #3 head до этого Work Log sync: `6f0c44726134a80d31511d83bd39ca8be705edaa`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`. `main` не изменялся.
+- Ветка использует существующий `.github/workflows/windows-checks.yml` как родительский вход Lab, так как этот workflow path уже существует в default branch. В integration branch он отображается как Ivan AI Learning Lab и содержит только `workflow_dispatch`.
+- Родитель сохраняет JS/DXGI/pywebview preflight; `tools/learning_lab_dispatch.py` выполняет Python compileall + полный unittest discovery, затем dispatch/monitor трёх manual-only children: Windows Package, Windows GUI Recording и Local Model Smoke.
+- Отчёт включает parent SHA, child run IDs/URLs, branch/SHA verification, job conclusions/failed steps, artifact names/URLs, missing evidence, timeout/API failures. Защита от отмены активного package run: same-SHA reuse, other-SHA BLOCKED_ACTIVE_RUN.
+- Реальный Qwen3 GUI recorder по умолчанию использует только `technical-smoke`. Grade-three fixture не загружается; `grade3-exam` требует held-out orthography PASS и отдельное явное разрешение через два gate environment variables.
+- Локально выполнен изолированный тестовый harness: 24/24 теста PASS, Python compileall PASS, Ruby YAML parse родительского workflow PASS. Это не полный unittest suite репозитория и не Windows/PowerShell runtime verification: полного checkout в локальном контейнере нет.
+- GitHub Actions для текущего HEAD не запускались: подключённые GitHub tools не предоставляют новый `workflow_dispatch` action. Не rerun-ить старый SHA. Для первого полного цикла требуется один ручной запуск существующего workflow с выбором integration branch; после этого child workflows стартуют и отслеживаются автоматически.
+- Видео: `IvanAI-Windows-GUI-MP4` (fake server) и `IvanAI-Real-Qwen3-4B-GUI-*` (real Qwen3 technical smoke); installer и package folder также обязательные artifacts. Parent report retention 14 days; child retention — согласно их workflow.
+
 ## 2026-12-04 — Checkpoint 0218: prompt language-priority defect isolated and fixed; real-model retest queued
 
 - User explicitly requested a thorough source/transcript review, evidence-based fix, and another real Qwen3-4B test. Scope remains Ivan AI for Windows only.
@@ -4149,3 +4161,21 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Разрешение относится к ручным тестам проекта. Оно НЕ разрешает включать автоматические триггеры (push, pull_request, schedule и т. п.), менять их с manual-only, запускать платные сервисы/действия или оплачивать инструменты.
 - Перед запуском проверять, что workflow предназначен для ручного запуска, и что он тестирует актуальный HEAD. После запуска самостоятельно отслеживать завершение, изучать полный лог, исправлять подтверждённые ошибки, обновлять документацию и запускать следующий ручной тест без повторного согласования.
 - Если технический интерфейс не предоставляет dispatch-возможность, не подменять новый запуск rerun-ом старого SHA и не заявлять, что тест запущен. Продолжать искать доступный бесплатный способ запуска; сообщать пользователю только о реальном ограничении.
+
+
+## 2026-12-05 — Checkpoint 0237: единая Ivan Learning Lab подготовлена; runtime gate pending
+
+- По прямому разрешению пользователя подготовлена единая лаборатория, чтобы одним запуском выполнять сборку/проверки, видеть ошибки, получать артефакты и повторять цикл после исправления.
+- Прочитаны текущие Notebook/Work Log/Conversation Log/Error Prevention Register, PR #3 и файлы Learning Lab. Установлено, что `tools/learning_lab.py` уже существовал, но был только локальным unit/real-model runner и не управлял GitHub Actions.
+- GitHub dispatch ограничение: новый workflow-файл только в feature branch не может быть ручной точкой входа, поскольку `workflow_dispatch` требует существования workflow path в default branch. Поэтому без изменения `main` выбран существующий путь `.github/workflows/windows-checks.yml`; его integration-версия теперь называется Ivan AI Learning Lab и содержит только `workflow_dispatch`.
+- Добавлен `tools/learning_lab_dispatch.py`: стандартный Python HTTP client к GitHub Actions API; запускает compileall + unittest gate; затем dispatch-ит `windows-package.yml`, `windows-gui-recording.yml`, `local-model-smoke-test.yml` на том же ref; сверяет head SHA/branch; отслеживает завершение; собирает job failures и artifacts; пишет JSON + Markdown. GITHUB_TOKEN не выводится и не записывается.
+- Добавлена защита от дублей: активный run того же SHA переиспользуется; активный run другого SHA блокирует новый package dispatch, чтобы не сработал `cancel-in-progress: true`. Parent concurrency настроен `cancel-in-progress: false`.
+- Parent workflow сохраняет JS syntax, DXGI GPU probe и pywebview import checks; unit gate выполняется до дорогих Windows child workflows. Reports загружаются даже при ошибке через `if: always()`.
+- Найдены и исправлены два важных риска: новый Lab использует существующий dispatchable workflow path; routine real-model GUI recorder больше не запускает 31-вопросный grade-three exam. `tools/real_model_gui_recording.ps1` получил `Scenario` с default `technical-smoke`; child workflow передаёт этот режим явно. Grade-three exam требует одновременно orthography gate PASS и отдельное разрешение.
+- Добавлены `tests/test_learning_lab_dispatch.py` и `tests/test_learning_lab_workflow.py`; обновлены `docs/LEARNING_LAB.md`, `docs/LEARNING_LAB_DESIGN.md`, plan `docs/superpowers/plans/2026-12-05-ivan-learning-lab-orchestrator.md`; добавлены E-047–E-049 в Error Prevention Register.
+- Локальная изолированная проверка: `python -m compileall` PASS; `python -m unittest discover -s tests -v` — 24/24 PASS; Ruby Psych успешно разобрал `windows-checks.yml`. Тестовый sandbox содержал копии Learning Lab runner/нового orchestrator и тестов, а для PowerShell/YAML contract test — минимальные fixture snippets. Это не полный suite всего репозитория, не PowerShell parser/runtime и не реальная Windows сборка.
+- Проверены artifact names: package installer `IvanAI-Setup-*` (14 days), package folder `IvanAI-Windows-folder-*` (7 days), fake GUI MP4 `IvanAI-Windows-GUI-MP4` (7 days), real-Qwen3 MP4 `IvanAI-Real-Qwen3-4B-GUI-*` (7 days), local smoke report `ivan-local-model-smoke-test`; parent Lab report — 14 days.
+- Проверены parent и три child workflow triggers в рабочей ветке: только `workflow_dispatch`. Parent path и child paths существуют в default branch. GitHub docs confirm GITHUB_TOKEN-triggered `workflow_dispatch` can start child workflows; real repository permission/runtime confirmation is still pending.
+- Проверка runs для HEAD `6f0c44726134a80d31511d83bd39ca8be705edaa`: workflow_dispatch / pull_request / push run lists пусты. Ни одного нового run не создано; старый #357 не rerun-ился.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED; base `main`; main не изменялся. Никаких платных сервисов, TinyFish, ASUS, PRIZORA или Android не использовано.
+- **Следующий шаг:** выполнить один первый parent `workflow_dispatch` через существующий workflow path с выбором `integration/pr1-plus-ci-diagnostics`; проверить, что GITHUB_TOKEN запускает все три child workflows на точном SHA; дождаться статусов, job logs, installer и двух MP4; только после этого считать Lab operational. Прямой dispatch из текущего ChatGPT GitHub connector недоступен, поэтому пока нужен один клик пользователя в GitHub UI; остальные три запуска и мониторинг автоматические.
