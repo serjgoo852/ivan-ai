@@ -3544,3 +3544,11 @@ User reported that run #332 appeared not to start and no step activity was visib
   - Error register CI evidence refresh: `540b74c16c49f3b2536f25f5c3af9262da8b5516`
   - Conversation continuity/rules entry: `a9dfdb577f83b1d828c240153643bd241808bbe0`
 - These are documentation-only commits. Latest tested code HEAD remains `12bc5cee56da096c5535184b6e5804aa096d5045`; no production code or watched workflow paths changed.
+
+
+### 2026-12-04 — Read-only review of German isolation matrix
+- Reviewed the six German diagnostic probes in tools/local_provider_smoke.py: clean German auto-detection, short mixed RU/EN history, long production history, long minimal-system, long strict-system, and strict-system/compact-history.
+- The clean probe contains no explicit instruction to answer in German; it checks German wording, city/date retention, and absence of Cyrillic. The other five isolate history length and system-policy strength without changing production prompt code.
+- Confirmed each raw answer and sent messages are persisted to the JSON transcript after each probe; mismatches accumulate in multilingual_failures, and the final gate remains FAILURE after diagnostics and provider shutdown.
+- Reviewed regression commit 216e1649fcb3005fc7499699133c16ed0f66d783: unit test asserts exclusive German policy, corrected July 18 fact, retained city/budget context, latest-turn German suffix, and no mutation of original history.
+- No defect established in this read-only review; no code or test changes made. Real-model evidence remains pending #336/#339.
