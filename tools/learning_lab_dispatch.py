@@ -227,15 +227,28 @@ def _run_unit_gate(output_dir: Path) -> dict[str, Any]:
             "output_tail": "",
         }
 
-    compile_process = subprocess.run(
-        [sys.executable, "-m", "compileall", "-q", "app", "tests", "tools"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=300,
-    )
+    try:
+        compile_process = subprocess.run(
+            [sys.executable, "-m", "compileall", "-q", "app", "tests", "tools"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=300,
+        )
+    except subprocess.TimeoutExpired as exc:
+        stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        return {
+            "status": "FAIL",
+            "phase": "compileall",
+            "compile_exit_code": 124,
+            "exit_code": 124,
+            "report_path": None,
+            "error": "Python compileall exceeded 5-minute timeout",
+            "output_tail": (stdout + "\n" + stderr)[-12000:],
+        }
     compile_output = compile_process.stdout + "\n" + compile_process.stderr
     if compile_process.returncode != 0:
         return {
