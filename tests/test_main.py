@@ -502,7 +502,7 @@ class DesktopLifecycleTests(unittest.TestCase):
         prepared = provider.complete.call_args.args[0]
         self.assertEqual(
             prepared[-1]["content"],
-            "What city and date did we choose for the trip?\n\n[Reply only in English.]",
+            "What city and date did we choose for the trip?\n\n[Reply only in English.]\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. Use these exact values; do not replace them with guesses.]",
         )
         self.assertEqual(
             messages[-1]["content"],
