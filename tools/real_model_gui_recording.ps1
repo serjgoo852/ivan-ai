@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("technical-smoke", "grade3-exam")][string]$Scenario = "technical-smoke"
+  [ValidateSet("technical-smoke", "orthography-training", "grade3-exam")][string]$Scenario = "technical-smoke"
 )
 
 $ErrorActionPreference = "Stop"
@@ -301,6 +301,18 @@ public static class IvanRealModelWindow {
     $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
     if ($prompts.Count -ne 31) { throw "Expected exactly 31 grade-three exam questions; found $($prompts.Count)." }
     if ($prompts[30].Name -notmatch "книгами" -or $prompts[30].Expected -notmatch "4") { throw "The final books regression question must retain expected answer 4." }
+  }
+  elseif ($Scenario -eq "orthography-training") {
+    # This is a separate practice dialogue, not the held-out orthography gate
+    # and not the grade-three exam. It starts with an explicit memory request,
+    # runs 20 spelling exercises, then checks recall after the long dialogue.
+    $trainingFixture = Join-Path $root "tests/fixtures/russian_orthography_training_22.json"
+    if (!(Test-Path $trainingFixture -PathType Leaf)) { throw "Russian orthography training fixture is missing: $trainingFixture" }
+    $prompts = @(Get-Content -LiteralPath $trainingFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
+    if ($prompts.Count -ne 22) { throw "Expected exactly 22 Russian orthography training turns; found $($prompts.Count)." }
+    if ($prompts[0].Name -notmatch "Память" -or $prompts[0].Expected -notmatch "СЕВЕР") { throw "Orthography training must begin with the explicit memory anchor." }
+    if ($prompts[21].Name -notmatch "Память" -or $prompts[21].Expected -notmatch "СЕВЕР") { throw "Orthography training must finish by checking the remembered keyword." }
+    Write-Report "Russian orthography training selected: 20 spelling exercises bracketed by a memory save/recall regression. Grade-three exam fixture was not loaded."
   }
   else {
     Write-Report "Technical smoke selected; grade-three exam fixture was not loaded."
