@@ -691,7 +691,7 @@ class IvanBridge:
         # Latin spelling as the authoritative value; keep native-script languages
         # (Arabic, Ukrainian, Serbian, Macedonian, etc.) untouched.
         language_match = re.match(
-            r"Reply exclusively in (.+?) for this turn\\.", instruction
+            r"Reply exclusively in (.+?) for this turn\.", instruction
         )
         reply_language = language_match.group(1) if language_match else ""
         if current_city and reply_language in _LATIN_SCRIPT_LANGUAGES:
