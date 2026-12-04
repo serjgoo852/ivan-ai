@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-На актуальном branch HEAD `3ce39a399cd8877733ff0dee811d928e9d9c9262` выполняется Local Model Smoke / grade-3 sequence **#357**, run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Последняя проверка: steps 1–9 SUCCESS, step 10 Provider E2E IN_PROGRESS, steps 11–16 PENDING. Запуск не завершён; не объявлять PASS/FAIL и не перезапускать. GUI grade-3 exam из 31 вопроса пока не подтверждён как завершённый.
+В рабочей ветке выполняется Local Model Smoke / grade-3 sequence **#357**, run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Последняя проверка: steps 1–9 SUCCESS, step 10 Provider E2E IN_PROGRESS, steps 11–16 PENDING. Запуск не завершён; не объявлять PASS/FAIL и не перезапускать. GUI grade-3 exam из 31 вопроса пока не подтверждён как завершённый.
 
 Ветка `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN/DRAFT/NOT MERGED, base `main` at `e1d91a4db563a71ade87758d878324ca0b9995c2`. Все шесть workflow переведены на единственный trigger `workflow_dispatch`; #357 стартовал до переключения. Новые автоматические push/PR runs не должны создаваться.
 
