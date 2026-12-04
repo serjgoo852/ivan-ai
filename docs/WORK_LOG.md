@@ -3762,3 +3762,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Workflow YAML: `runs-on: windows-2022`, `timeout-minutes: 150`, concurrency group `ivan-ai-local-model-smoke-test`, `cancel-in-progress: true`. Push path filters не включают `docs/**`, поэтому docs-only коммиты не запускают новый smoke и не отменяют #332. Новый push по отслеживаемому пути отменит предыдущий run этой группы; это риск для активного теста, но не причина текущего pre-step stall.
 - Никаких новых запусков, отмен, изменений workflow или runtime-кода не делалось. Следующий шаг — read-only диагностика; не перезапускать и не отменять #332, пока не определена безопасная процедура восстановления.
 - Исправление предыдущего отчёта: runner уже назначен; проблема не в ожидании свободного runner. Не утверждать точную первопричину без runner logs.
+
+
+## 2026-12-04 — Дополнение к checkpoint 0213: окончательный результат #332 (supersedes pre-step diagnosis)
+
+- Run #332 не завис на старте runner. Первые запросы GitHub API действительно возвращали пустые steps и `BlobNotFound`, но после завершения job был получен полный log на 1 522 строк и artifact `15790812348`. Это задержка публикации/видимости данных; точная причина на стороне GitHub неизвестна.
+- Финальный run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326` завершился **FAILURE** на `automatic_german_after_english`. Prompt требовал только немецкий, ответ был русский «Казань, 18 июля.».
+- До этого gate прошли: build, Qwen3-4B hash/metadata, CLI 5/5, HTTP/API-key/auth/shutdown, LocalLlamaServerProvider authenticated chat, oversized guard, RU→EN→RU 4/4, planning 39/39 при seed=0. Orthography A/B: 3/16 PASS, 13/16 FAIL.
+- Artifact SHA-256 `21c80adcfde3eb1ba453e1202500b772feb58a37a933c2cf23ec982387b6b4e9`. GUI/video/exam не запускались. Не считать #332 полным PASS.
+- Эта запись supersedes прежнее ожидание #332 и гипотезу о runner startup stall. Не удалять старую запись: она фиксирует то, что API показывал на тот момент.
