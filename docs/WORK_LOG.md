@@ -3798,3 +3798,10 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Current Actions queue: #336 `47243081410` IN_PROGRESS on SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, runner `1000003908`, started `2026-12-04T01:23:40Z`, steps still empty/logs BlobNotFound at last poll; #338 `47243157812` PENDING on prior code SHA `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`; #339 `47243703300` QUEUED on latest code SHA `12bc5cee56da096c5535184b6e5804aa096d5045`.
 - Do not start or cancel runs. #339 is the definitive latest code diagnostic; #338 may still execute before it. Wait for #336/#338/#339 and capture each terminal outcome.
 
+### 2026-12-04 — Checkpoint 0215 addendum: final queue state after #339
+
+- #336 remains IN_PROGRESS on intermediate SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, job `144738494096`; runner `1000003908` was assigned, start time `2026-12-04T01:23:40Z`. At 01:29:25Z steps were still empty, logs returned BlobNotFound, no artifacts yet. Do not infer a failure.
+- #339 (`47243703300`) is now PENDING on latest code SHA `12bc5cee56da096c5535184b6e5804aa096d5045`.
+- #338 (`47243157812`) was CANCELLED when the newer #339 pending run replaced it. #336 remained IN_PROGRESS. This is observed behavior consistent with `cancel-in-progress: false` plus GitHub's single pending slot; latest pending wins.
+- No further watched-path pushes or smoke dispatches. Wait for #336 to finish, then #339; collect full logs and artifact for the German matrix.
+
