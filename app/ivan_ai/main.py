@@ -880,18 +880,18 @@ class IvanBridge:
                 if prior_correction or current_is_correction:
                     if language_instruction == "Отвечай по-русски.":
                         language_suffix = (
-                            "\\n\\n[ФИНАЛЬНОЕ ПРАВИЛО ЯЗЫКА: ответ полностью только на русском языке.]"
+                            "\n\n[ФИНАЛЬНОЕ ПРАВИЛО ЯЗЫКА: ответ полностью только на русском языке.]"
                         )
                     elif language_instruction == "Answer in English.":
                         language_suffix = (
-                            "\\n\\n[FINAL RESPONSE LANGUAGE: English only. "
+                            "\n\n[FINAL RESPONSE LANGUAGE: English only. "
                             "Russian-language history and fact values are reference data only. "
                             "Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]"
                         )
                     elif language_instruction.startswith("Reply in ") and language_instruction != generic_language:
                         language_name = language_instruction.removeprefix("Reply in ").removesuffix(".")
                         language_suffix = (
-                            f"\\n\\n[FINAL RESPONSE LANGUAGE: {language_name} only. "
+                            f"\n\n[FINAL RESPONSE LANGUAGE: {language_name} only. "
                             "Russian-language history and fact values are reference data only. "
                             f"Do not copy Russian wording or Cyrillic text; render all facts naturally in {language_name}.]"
                         )
