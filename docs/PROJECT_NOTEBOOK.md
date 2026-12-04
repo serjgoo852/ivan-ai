@@ -29,6 +29,8 @@
 
 **Вторичная ошибка #350 (E-032):** поскольку validator останавливает выполнение до token-count request, last_input_tokens остаётся None. Transcript code вычисляет context_size - None и выбрасывает TypeError, маскируя первичную причину. Требуется безопасно сохранять отсутствующий token count как null и удерживать исходное исключение в diagnostics.
 
+- **Отдельный аудит орфографического A/B:** сырой итог 3/16 PASS некорректен как метрика: оценщик ошибочно отклоняет допустимые варианты «минеральные соли» и «Корни». Реальные повторяющиеся ошибки в этом артефакте — «трёва» вместо «трава» и «слабый» как неверный антоним к «смелый»; self-check их не исправил. См. E-033.
+
 **Результаты из #350 artifact:** 100 transcript records; пять последовательных planning cases прошли (store trip facts, recall city/date, recall budget, update date, recall unchanged budget). На следующем запросе harness заблокировал каноническое значение Kazan; реальный модельный запрос не отправлялся. Никакого вывода о французском ответе #350 нет.
 
 **Локальная среда ассистента — проверена, но недостаточна:** Linux x86_64, Python 3.13.5, Git 2.47.3; llama-server и llama-cli отсутствуют; Qwen GGUF и llama binaries в доступных каталогах не найдены; git ls-remote не проходит из-за DNS resolution failure для github.com. Полноценный local project/model stand сейчас UNAVAILABLE. Ни проектные unit tests, ни локальная Qwen3-4B inference не выполнялись. Не называть просмотр исходников/артефактов локальным тестированием.
