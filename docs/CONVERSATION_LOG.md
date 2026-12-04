@@ -636,3 +636,10 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - При review runner выявлено, что отдельный `--suite real-model` позволял запускать модельный этап без успешного unit suite. Этот режим удалён.
 - Теперь только `--suite all` может перейти к Qwen3-4B: сначала полный unittest suite; при fail модельная стадия получает SKIPPED и не запускается.
 - Обновлены инструкции в LEARNING_LAB.md и TEST_STRATEGY.md. Runtime-проверка всё ещё не выполнена.
+
+
+## 2026-12-04 — Checkpoint 0227: runner review hardening
+- Исправлен разбор verbose unittest: теперь учитывается реальный формат skipped с причиной в одинарных кавычках; тест обновлён под фактический формат. Имена JSON report получили микросекундную часть времени, чтобы повторные запуски в одну секунду не перезаписывали друг друга.
+- Повторно проверены исходники runner и тестов через GitHub API; изменения присутствуют в ветке. Исполнение всё ещё не выполнялось, поэтому синтаксис/тесты не объявляются PASS.
+- Коммиты: runner `aaa32088296715ca74ed998df3ad3f204fecb8fb`; test `9399e2d5237c19026c2959b7086b8a3b96d903e2`; verification note `5ecd2be6671cbed77cd9294a91a8497335816c6e`.
+- Следующий шаг без изменения порядка: compileall → focused Learning Lab tests → полный unittest → только при PASS Qwen3-4B local inference через `--suite all` → затем один cloud check на том же SHA.
