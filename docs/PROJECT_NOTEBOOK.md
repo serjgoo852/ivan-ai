@@ -18,14 +18,14 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0229 — все шесть GitHub Actions workflow переведены на ручной запуск; старые run history сохранены.
-**Текущая контрольная точка:** 0230 — IN PROGRESS: восстановление актуального состояния после ручного переключения CI и ожидание уже активного grade-3/Qwen3-4B прогона #357. Не перезапускать и не отменять #357; не отправлять изменения в watched code paths во время его выполнения.
-**Актуальное состояние GitHub на 2026-12-04 07:34Z:** рабочая ветка `integration/pr1-plus-ci-diagnostics`, фактический HEAD перед финальной синхронизацией Notebook `40f63a3ca760a36ebb930ac41fc0e161f3e2f452` (после docs-only синхронизации контрольной точки 0230). PR #3 открыт, Draft, не объединён; PR head `3ce39a399cd8877733ff0dee811d928e9d9c9262`, base `main` at `e1d91a4db563a71ade87758d878324ca0b9995c2`. Не объединять и не синхронизировать ветки автоматически.
-**Активный grade-3/Qwen3-4B прогон:** #357 / run `47288130289` / job `144893673650` / tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Последняя проверка: run IN_PROGRESS; steps 1–9 SUCCESS; step 10 LocalLlamaServerProvider E2E IN_PROGRESS; steps 11–16 PENDING. Запуск создан до переключения workflow на manual-only; он не отменён и должен быть доведён до терминального состояния. GUI экзамен из 31 вопроса ещё не подтверждён как запущенный/завершённый. Grade 3 остаётся NOT PASSED / NOT YET VALIDATED.
-**Workflow policy:** все шесть workflow `ci.yml`, `local-model-smoke-test.yml`, `windows-checks.yml`, `windows-gui-recording.yml`, `windows-package.yml`, `windows-runtime-bundle.yml` проверены по содержимому: единственный trigger — `workflow_dispatch`. Run #357 — старый активный run, а не новый автоматический запуск после политики.
-**Learning Lab:** исходники `tools/learning_lab.py`, тесты `tests/test_learning_lab.py`, инструкция `docs/LEARNING_LAB.md` присутствуют; runner соблюдает unit-first gate. Но compileall, focused/full unittest и Qwen3-4B local inference в assistant runtime ещё не выполнены. Не заявлять runtime PASS. Assistant runtime ранее не имел полноценного checkout/llama.cpp/GGUF; пользовательский ASUS и платная VM запрещены.
-**Следующие действия:** (1) не трогать watched code paths, дождаться #357; (2) получить job log/artifacts и проверить provider E2E, затем GUI запись и все 31 ответа/видео, если workflow дойдёт до этих шагов; (3) точно классифицировать PASS/FAIL/INCOMPLETE и записать каждый вопрос; (4) только после результата определить следующий ручной запуск. Не переходить к 5 классу до полного подтверждённого зачёта 3 класса.
-Только Qwen3-4B; 0.6B/1.7B не возвращать. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS. PR #3 не объединять.
+**Последняя завершённая контрольная точка:** 0230 — manual-only CI policy established and documented.
+**Текущая контрольная точка:** 0231 — IN PROGRESS: Russian orthography preparation before any knowledge exam. A 24-example SFT seed corpus and training specification have been added; no model weights have been trained or changed.
+**GitHub / CI:** branch `integration/pr1-plus-ci-diagnostics`; PR #3 remains OPEN/DRAFT/NOT MERGED. Run #357 (`47288130289`), job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`, completed with conclusion FAILURE at 2026-12-04T07:41:25Z. Steps 1–9 SUCCESS; step 10 `LocalLlamaServerProvider end to end` FAILURE; GUI recording steps skipped. Do not describe #357 as still running.
+**Important classification:** #357 is a provider/smoke workflow failure. It does not by itself prove the whole model or Russian orthography gate failed. The smoke script contains a separate four-case Russian orthography A/B diagnostic (baseline vs self-check prompt, two repetitions each); the prior transcript reported weak spelling, but the complete raw transcript must be reviewed before assigning exact misspellings or causal conclusions. The earlier claim that `DiagnosticChatProvider` was missing is withdrawn: the inspected script uses `LocalLlamaServerProvider` and a nested `ProviderRequestCapture`; that earlier diagnosis was unsupported.
+**Orthography work added:** `data/training/ru_orthography_seed.jsonl` (24 supervised examples) and `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md`. This is a dataset seed/specification only, NOT fine-tuning and NOT a trained model. Current `Qwen3-4B-Q4_K_M.gguf` is an inference artifact; durable weight changes require matching trainable source weights and a real SFT/LoRA training run, followed by export/quantization and held-out evaluation.
+**Mandatory order:** audit/expand corpus → obtain approved training compute and compatible source weights → real fine-tuning → separate Russian orthography practice → held-out orthography qualification → only then the unchanged 31-question grade-three knowledge exam. Grade 3 knowledge exam is BLOCKED. No grade 5.
+**Restrictions:** no tests/exams are being started in this checkpoint; no paid infrastructure and no ASUS use without explicit approval. Keep six workflows manual-only. Do not touch PRIZORA, Android, SQLite, voice UI/TTS/ASR; do not merge PR #3.
+
 ---
 
 
@@ -3683,3 +3683,16 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Все шесть workflow проверены: единственный trigger `workflow_dispatch`. Run #357 создан до переключения workflow на manual-only.
 - Learning Lab source-level implementation present; runtime tests still NOT VERIFIED. Grade-3 exam remains NOT PASSED until full 31-question run and manual semantic review.
 - No source-code changes and no new test run were started in this checkpoint. Next: await #357 terminal result, inspect full job logs/artifacts and document exact gate outcomes. Only Qwen3-4B; no grade-5 exam yet.
+
+
+## Checkpoint 0231 — 2026-12-04: Russian orthography preparation gate
+
+- User directed that Ivan/Qwen3 must first learn correct Russian spelling and written forms; only after this should knowledge exams resume.
+- Reviewed the existing Learning Lab boundary: `docs/LEARNING_LAB.md` explicitly states that the Learning Lab records evidence and does not fine-tune or change Qwen3-4B weights. The current model file is quantized Q4_K_M GGUF and is used for inference.
+- Reviewed the current orthography A/B probe in `tools/local_provider_smoke.py`: four diagnostic cases, baseline vs self-check system prompt, two repetitions. This is not a teaching curriculum and a self-check prompt is not durable learning.
+- Added `data/training/ru_orthography_seed.jsonl` with 24 supervised Russian spelling/grammar examples. Commit `5c8e3ee067a9103f40d66cd8d2592c85bcdf5c65`.
+- Added `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` specifying the actual SFT route, dataset audit/expansion, held-out orthography gate, and strict exam order. Commit `fff20c320e7a376017c9091b288c4943f9d34c9f`.
+- Explicit limitation: no fine-tuning has run and model weights have not changed. Corpus creation is preparation, not model training. No tests or knowledge exam were launched in this checkpoint.
+- Verified #357 is completed FAILURE, run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`; steps 1–9 success, step 10 LocalLlamaServerProvider E2E failed, GUI steps skipped. This is a provider workflow failure and must not be conflated with a complete Russian orthography assessment.
+- Corrected prior unsupported diagnosis: no evidence that `DiagnosticChatProvider` is missing; inspected script imports `LocalLlamaServerProvider` and defines nested `ProviderRequestCapture`.
+- Next: inspect the full #357 artifact/transcript, audit all 24 seed examples, expand a clean SFT corpus and establish a feasible authorized training route. Do not use ASUS or paid compute without explicit permission. Grade-three knowledge exam remains BLOCKED until orthography qualification passes.
