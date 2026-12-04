@@ -662,6 +662,48 @@ class DesktopLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(messages[-1]["content"], "Answer in English: what are the current city, date, and budget?")
 
+    def test_russian_city_is_transliterated_for_latin_script_language_fact_reminders(self):
+        provider = Mock()
+        provider.complete.return_value = "Kazan, le 18 juillet."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Запомни план поездки: город Казань, дата 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "Запомнил."},
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Остальное оставь без изменений."},
+            {"role": "assistant", "content": "Дата изменена."},
+            {"role": "user", "content": "Rappelle-moi la ville et la date de notre voyage, s'il te plaît."},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        system_prompt = prepared[0]["content"]
+        latest_user_turn = prepared[-1]["content"]
+        self.assertIn("current trip city: Kazan", system_prompt)
+        self.assertNotIn("current trip city: Казань", system_prompt)
+        self.assertIn("city: Kazan", latest_user_turn)
+        self.assertNotIn("city: Казань", latest_user_turn)
+        self.assertIn("[FINAL RESPONSE LANGUAGE: French only.", latest_user_turn)
+        self.assertEqual(messages[-1]["content"], "Rappelle-moi la ville et la date de notre voyage, s'il te plaît.")
+
+    def test_native_script_language_keeps_native_cyrillic_city_value(self):
+        provider = Mock()
+        provider.complete.return_value = "كازان، 18 يوليو."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Запомни план поездки: город Казань, дата 15 июля."},
+            {"role": "assistant", "content": "Запомнил."},
+            {"role": "user", "content": "ما المدينة والتاريخ اللذان حددناهما للرحلة؟"},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        self.assertIn("current trip city: Казань", prepared[0]["content"])
+        self.assertIn("city: Казань", prepared[-1]["content"])
+
     def test_latest_user_turn_repeats_authoritative_trip_facts_after_language_switch(self):
         provider = Mock()
         provider.complete.return_value = "Kazan, July 18, 30,000 rubles."
