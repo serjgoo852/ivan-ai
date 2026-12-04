@@ -21,7 +21,7 @@
 **Последняя завершённая контрольная точка:** 0219 — #340 завершён, его конкретные multilingual failures извлечены из логов и артефакта.
 **Текущая контрольная точка:** 0220 — IN PROGRESS: #347 проверяет точный финальный кандидат SHA a23354e; анализировать, исчезла ли ошибка транслитерации имени города в French/Spanish.
 
-**Текущий code HEAD:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. **Branch HEAD на начало этой документационной синхронизации:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. PR #3 OPEN / DRAFT / NOT MERGED; base main SHA e1d91a4db563a71ade87758d878324ca0b9995c2. Production changes limited to language prompt assembly in app/ivan_ai/main.py; test and smoke-validator updates are in tests/test_main.py and tools/local_provider_smoke.py.
+**Текущий проверенный code candidate SHA:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. **Текущий branch HEAD после документационной синхронизации checkpoint 0220:** 0dee25e2ee2cc2943456aeb46456844eb66f69c5 (docs-only; не меняет SHA кода, который проверяет #347). PR #3 OPEN / DRAFT / NOT MERGED; base main SHA e1d91a4db563a71ade87758d878324ca0b9995c2. Production changes limited to language prompt assembly in app/ivan_ai/main.py; test and smoke-validator updates are in tests/test_main.py and tools/local_provider_smoke.py.
 
 **Последний завершившийся real-model run:** #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: FAILURE только в двух hard gates Provider E2E — French/Spanish output сохранил Казань кириллицей при правильно переведённых месяцах. Build/model/CLI/server/API-key/shutdown PASS; artifact 15806290316 разобран. #339 details retained below.
 
