@@ -46,7 +46,19 @@ Each JSONL record contains a user request and a canonical Russian response with 
 - Record every misspelling verbatim, corrected form, rule, recurrence count, and whether the same error reappears in a new context.
 - Store raw model text in UTF-8; terminal rendering (including black square glyphs) is a separate observability issue and must not be mistaken for the actual model output.
 
-## Current status — 2026-12-04
+## Russian language reference layer — 2026-12-05
+
+The orthography training corpus is now part of a broader Russian-language reference design:
+
+- `docs/RUSSIAN_LANGUAGE_REFERENCE.md` — baseline rules for spelling, morphology, syntax, punctuation, orthoepy, stress and pronunciation.
+- `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` — mandatory model-facing policy, explicitly marked as specification-only until safely wired into runtime.
+- `data/dictionaries/README.md` — schema, provenance, licensing and import contract for real dictionary datasets.
+- `data/dictionaries/ru_pronunciation_seed.jsonl` — a tiny manually authored stress seed; all entries are marked `seed_unverified` and must not be presented as an authoritative dictionary.
+- Existing `data/training/ru_orthography_seed.jsonl` remains a 24-example supervised seed. Existing `tests/fixtures/russian_orthography_training_22.json` remains the separate 22-turn memory-plus-orthography practice scenario.
+
+The practice scenario is useful for observing model behavior, but it does not itself query a dictionary, validate every generated sentence, or modify model weights. A future runtime implementation must provide deterministic dictionary lookup and a post-generation checker, then prove the behavior with unit tests and real-Qwen3 A/B runs.
+
+## Current status — 2026-12-05
 
 - Seed corpus created: 24 examples. **DATASET SEED ONLY; NOT MODEL-TRAINED.**
 - The existing smoke test's four-item orthography A/B probe is diagnostic only; it is not a teaching stage and its system-prompt self-check did not establish durable learning.
