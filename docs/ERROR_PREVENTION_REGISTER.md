@@ -168,10 +168,10 @@ Grade 3 NOT PASSED / BLOCKED до отдельного held-out orthography PASS
 
 ## E-048 — повторный package dispatch может отменить активный запуск
 
-- **Риск:** `windows-package.yml` использует concurrency с `cancel-in-progress: true`; повторный запуск на той же ветке способен отменить уже работающую сборку.
-- **Предотвращение:** перед dispatch получать активные workflow runs на целевой ветке. Если активен run на том же SHA — подключиться к нему и наблюдать; если активен run на другом SHA — не запускать дубликат и не отменять его. Зафиксировать BLOCKED_ACTIVE_RUN.
-- **Решение:** `tools/learning_lab_dispatch.py` реализует `find_active_run`, повторное использование того же SHA и блокировку другого SHA. Parent Lab использует concurrency `cancel-in-progress: false`.
-- **Статус:** UNIT-CONTRACT TESTS PASS LOCALLY / GITHUB RUNTIME VERIFICATION PENDING.
+- **Риск:** исходный `windows-package.yml` имел `cancel-in-progress: true`; повторный запуск на той же ветке мог отменить уже работающую сборку.
+- **Предотвращение:** parent и package workflow должны использовать `cancel-in-progress: false`. Перед dispatch получать активные runs на целевой ветке: тот же SHA переиспользовать, другой SHA блокировать как BLOCKED_ACTIVE_RUN.
+- **Решение:** в integration branch `windows-package.yml` изменён на `cancel-in-progress: false`; parent Lab также использует `cancel-in-progress: false`. `tools/learning_lab_dispatch.py` реализует `find_active_run`, повторное использование того же SHA и блокировку другого SHA.
+- **Статус:** SOURCE FIX + 25/25 ISOLATED TESTS PASS / GITHUB RUNTIME VERIFICATION PENDING.
 
 ## E-049 — обычный real-model GUI smoke не должен запускать grade-three exam
 
