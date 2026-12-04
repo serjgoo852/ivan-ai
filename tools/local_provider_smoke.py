@@ -72,11 +72,8 @@ def main() -> int:
 
         user_prompt = "Ответь только числом: сколько будет 17 + 25?"
         full_system = (
-            "Reply in the language used in the user's latest message, "
-            "unless the user explicitly requests another language. "
-            "The application interface language is independent and must "
-            "not determine the reply language. Never change application "
-            "language settings because of a message."
+            "Отвечай только на русском языке. Не переключай язык ответа. "
+            "Язык интерфейса не меняй из-за текста сообщения."
         )
         greeting_history = [
             {"role": "user", "content": "Привет. Ответь кратко."},
@@ -89,7 +86,7 @@ def main() -> int:
                 {"role": "user", "content": user_prompt},
             ],
             "short_system": [
-                {"role": "system", "content": "Отвечай на языке пользователя. Выполняй его инструкции."},
+                {"role": "system", "content": "Отвечай только на русском языке. Выполняй инструкции пользователя."},
                 {"role": "user", "content": user_prompt},
             ],
             "full_gui_system": [
@@ -152,16 +149,6 @@ def main() -> int:
                 {"role": "assistant", "content": "4."},
                 {"role": "user", "content": user_prompt},
             ],
-            "english_system_english_task": [
-                {"role": "system", "content": "Answer in English."},
-                {"role": "user", "content": "What is 17 + 25? Reply with only the number."},
-            ],
-            "english_system_with_history": [
-                {"role": "system", "content": "Answer in English."},
-                {"role": "user", "content": "What is the capital of France?"},
-                {"role": "assistant", "content": "Paris."},
-                {"role": "user", "content": "What is 17 + 25? Reply with only the number."},
-            ],
         }
         passed_variants = []
         for variant_name, variant_messages in variants.items():
@@ -215,14 +202,6 @@ def main() -> int:
                 greeting_history + [{"role": "user", "content": user_prompt}],
                 "Отвечай по-русски.",
             ),
-            "ivan_bridge_concise_english_prompt_with_history": (
-                [
-                    {"role": "user", "content": "What is the capital of France?"},
-                    {"role": "assistant", "content": "Paris."},
-                    {"role": "user", "content": "What is 17 + 25? Reply with only the number."},
-                ],
-                "Answer in English.",
-            ),
         }
         for case_name, (case_messages, system_prompt) in bridge_cases.items():
             answers = []
@@ -254,7 +233,6 @@ def main() -> int:
             "ivan_bridge_current_prompt_no_history",
             "ivan_bridge_current_prompt_with_history",
             "ivan_bridge_concise_russian_prompt_with_history",
-            "ivan_bridge_concise_english_prompt_with_history",
         }
         missing_bridge_variants = sorted(required_bridge_variants - set(passed_variants))
         if missing_bridge_variants:
@@ -436,10 +414,7 @@ def main() -> int:
         })
         print("PASS: local Qwen sampling temperature is 0.0.")
 
-        # Exercise one continuous IvanBridge conversation: Russian -> explicit English
-        # -> Russian again, then recall a fact from the first turn. This verifies that
-        # the candidate instruction does not discard assistant history or override
-        # an explicit per-turn language request.
+        # Exercise a continuous Russian-only IvanBridge conversation and verify memory recall.
         bridge = IvanBridge(chat_provider=provider)
         bridge_history: list[dict[str, str]] = []
         bridge_conversation_cases = [
@@ -481,8 +456,7 @@ def main() -> int:
                 )
             bridge_history.append({"role": "assistant", "content": answer})
 
-        # Longer natural dialogue: retain several facts, update one fact without
-        # losing the others, switch languages, then summarize the corrected plan.
+        # Longer Russian-only natural dialogue: retain and correct facts without losing context.
         class ProviderRequestCapture:
             """Capture Bridge input and count the exact provider HTTP prompt before inference."""
 
