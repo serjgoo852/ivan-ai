@@ -3694,3 +3694,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - CI #317 (47228706660, job 144689744093, SHA bca950a52523995d0e2dac75527c82cc37ba6dd7) запущен и на последней проверке IN_PROGRESS (сборка llama.cpp). Не запускать дубликат и не отменять. Дождаться #317, проверить новые unit tests, exact provider payload, повторный Qwen3-4B natural planning и long-history cases.
 - Отдельно в #316 diagnostic log присутствуют орфографические mismatches baseline/self-check; они не были причиной остановки шага #10 и остаются отдельным качественным дефектом для последующего разбора. Не считать орфографию пройденной.
 - Только Qwen3-4B активна. 0.6B/1.7B — только историческая инженерная документация. PR #3 остаётся OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.
+
+
+### 2026-12-04 — повторная диагностика server/Bridge failures #316–#317
+
+1. Re-opened the exact #316 artifact (15783851563): the local server HTTP/API-key/shutdown gates passed. The Bridge's outgoing system prompt had already corrupted the city field to «и на» and later «и бюджет»; prompt count was only 394/1536 tokens, so this was not context overflow or server startup.
+2. #317 (47228706660, artifact 15785729707) still failed after the scoped-regex change: the prompt contained «и бюджет», and Qwen3-4B returned Nizhny Novgorod, July 18. The earlier regex patch was therefore incomplete and is not accepted as a fix.
+3. Added candidate stopword rejection and a smoke pre-inference invariant that refuses to send a request if the original explicit Kazan fact has been replaced in Bridge context. Added latest-turn fact reminder for current city/date/budget.
+4. Added opt-in sanitized Bridge diagnostics and CI-only local server stdout/stderr capture. Normal desktop launch remains detached (DEVNULL); no production technical console is introduced.
+5. Validation state: code/test changes are on integration/pr1-plus-ci-diagnostics only. Current SHA ba089104ea391bfaa3bbb6b099f0a2f1561e011d; run #330 47236504765 pending/queued; prior #329 is not the final SHA. Do not claim fixed until #330's provider E2E and captured artifact pass. PR #3 remains draft/unmerged; main and unrelated projects unchanged.
