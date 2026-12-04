@@ -2,15 +2,6 @@ name: Ivan AI local model smoke test
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/local-model-smoke-test.yml"
-      - "app/**"
-      - "tests/**"
-      - "tools/real_model_gui_recording.ps1"
-      - "tools/local_provider_smoke.py"
-      - "ui/**"
-
 permissions:
   contents: read
 
