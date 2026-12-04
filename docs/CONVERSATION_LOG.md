@@ -461,3 +461,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Run #332 / 47238140431 остаётся IN_PROGRESS на code+test SHA 2c7734a203d7d8c69eee10f36a3fb0d5f12f9326.
 - Job 144722546844 существует, но steps=null/empty; logs endpoint отвечает BlobNotFound; artifacts пока нет. Следовательно, не делать выводов о ходе сборки и качестве модели, пока GitHub не опубликует steps/logs.
 - Договорённость: не создавать дубликат #332; дождаться доступных результатов и продолжить с фактического последнего шага.
+
+## 2026-12-04 — Пользователь прислал ссылку на job #330: результаты детального разбора
+
+- По прямой ссылке run 47236504765 / job 144717363041 изучены полные GitHub Actions logs и artifact 15787969883. Это важное дополнение к прежнему краткому статусу «отменён на сборке»: в полном логе видно, что сборка и несколько последующих тестовых этапов фактически успели пройти.
+- Подтверждено: llama.cpp CPU build/server flags PASS; Qwen3-4B metadata PASS; deterministic model smoke 5/5 PASS; local HTTP loopback/API key/chat/shutdown PASS; LocalLlamaServerProvider authenticated chat PASS; RU/EN/history recall PASS; first natural planning dialogue PASS с финальным ответом «Казань, 18 июля.» и сохранённым бюджетом 30 000.
+- #330 cancelled во время последующих повторов полного planning диалога на свежих IvanBridge, предназначенных для оценки стабильности повторных запусков. В traceback urllib socket read → KeyboardInterrupt → GitHub cancellation. Полных данных повторов 2 и 3 в artifact нет. Значит, первый проход успешен, а межзапусковая повторяемость этим run не доказана.
+- Orthography diagnostic остаётся FAILED: неправильные вставки/формы, «соли» вместо «вещества», «слабый» вместо «трусливый/робкий»; self-check не исправляет ошибки. Это нельзя скрывать за PASS остальных тестов.
+- Важно: SHA #330 старше seed=0. Он не подтверждает фикс seed. Следующая точка проверки — #332, не создавать дубликат.
