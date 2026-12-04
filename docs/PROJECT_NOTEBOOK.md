@@ -3756,3 +3756,13 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Repetition penalty 1.05–1.1 не является корректором орфографии. Он штрафует повторение токенов/последовательностей и может менять выбор морфем, окончаний и законных повторов. Не включать в production без отдельного изолированного A/B с тем же фиксированным набором запросов и оценкой semantic drift.
 - Предложение ужесточить русскоязычные инструкции можно проверить отдельным prompt-only экспериментом, не заменяя действующий prompt до оценки. Проверять нужно не только грамматику, но также factual accuracy, следование последней языковой инструкции и сохранение фактов диалога.
 - Никакой код, модель, параметры production и workflow в рамках этой проверки не менялись. Следующий шаг — дождаться ручного Local Model Smoke и не смешивать эффекты temperature, prompt и repetition penalty в одном эксперименте.
+
+
+## 2026-12-04 — Checkpoint 0235: smoke подготовлен, ручной dispatch заблокирован
+
+- Повторно проверены .github/workflows/local-model-smoke-test.yml и tools/local_provider_smoke.py на рабочей ветке.
+- Workflow активен и содержит только workflow_dispatch; он не запускается автоматически. В smoke harness присутствует DiagnosticChatProvider; орфографический A/B содержит 4 варианта (baseline/self-check × temperature 0.0/0.15), 4 тест-кейса и 2 повтора на комбинацию. Repetition penalty не добавлялся.
+- Текущий PR #3: OPEN / DRAFT / NOT MERGED; branch integration/pr1-plus-ci-diagnostics; HEAD на момент проверки 81a1cfb07ccddaeaeab2dd5152dc9e1c33d16d14.
+- Попытка выполнить один ручной dispatch через подключённую браузерную автоматизацию не стартовала: её сервисный баланс отрицательный (-$1.944). Это блокировка инструмента, а не GitHub Actions и не ошибка проекта. Новый workflow run не создан; повторных попыток не предпринималось.
+- Никаких платежей не выполнялось. Код, модель, production-параметры, main, PR merge state и другие workflows не менялись.
+- Следующий шаг: вручную открыть https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml, выбрать branch integration/pr1-plus-ci-diagnostics и нажать Run workflow ровно один раз. После появления run проверить SHA и дождаться результата; не запускать дубликат.
