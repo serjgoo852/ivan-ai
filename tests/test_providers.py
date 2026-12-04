@@ -206,6 +206,63 @@ class ChatProviderTests(unittest.TestCase):
         self.assertLessEqual(len(prepared), 24)
 
     @patch("urllib.request.urlopen")
+    def test_local_message_window_preserves_memory_ack_at_exact_user_turn_limit(self, urlopen):
+        def response(body):
+            item = io.BytesIO(json.dumps(body).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def route(request, timeout):
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                payload = json.loads(request.data.decode("utf-8"))
+                return response({"input_tokens": len(payload["messages"]) * 10})
+            return response({"choices": [{"message": {"content": "СЕВЕР"}}]})
+
+        urlopen.side_effect = route
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            temperature=0.0,
+            context_size=2048,
+            max_output_tokens=512,
+        )
+        messages = [{"role": "system", "content": "Отвечай по-русски."}]
+        messages.extend([
+            {"role": "user", "content": "Первый вопрос."},
+            {"role": "assistant", "content": "Ответ."},
+            {"role": "user", "content": "Запомни: кодовое слово — СЕВЕР."},
+            {"role": "assistant", "content": "Кодовое слово — СЕВЕР."},
+        ])
+        for index in range(18):
+            messages.extend([
+                {"role": "user", "content": f"Вопрос {index}."},
+                {"role": "assistant", "content": f"Ответ {index}."},
+            ])
+        messages.append({
+            "role": "user",
+            "content": "Какое кодовое слово я попросил запомнить?",
+        })
+
+        self.assertEqual(provider.complete(messages), "СЕВЕР")
+        inference = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions")
+        ]
+        prepared = json.loads(inference[0].data.decode("utf-8"))["messages"]
+        self.assertEqual(len([item for item in prepared if item["role"] == "user"]), 22)
+        self.assertIn(
+            "Кодовое слово — СЕВЕР.",
+            [item["content"] for item in prepared if item["role"] == "assistant"],
+        )
+        self.assertEqual(
+            [item["content"] for item in prepared if item["role"] == "user"][-1],
+            "Какое кодовое слово я попросил запомнить?",
+        )
+
+    @patch("urllib.request.urlopen")
     def test_local_token_pruning_preserves_explicit_remember_request(self, urlopen):
         def response(body):
             item = io.BytesIO(json.dumps(body).encode("utf-8"))
