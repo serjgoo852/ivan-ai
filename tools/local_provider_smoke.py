@@ -34,6 +34,7 @@ def main() -> int:
     diagnostics_path = args.transcript.with_name("ivan-bridge-diagnostics.log")
     os.environ["IVAN_AI_DIAGNOSTICS_FILE"] = str(diagnostics_path.resolve())
     os.environ["IVAN_AI_CI_VERBOSE_DIAGNOSTICS"] = "1"
+    os.environ["IVAN_AI_CI_CAPTURE_SERVER_OUTPUT"] = "1"
 
     provider = LocalLlamaServerProvider(
         runtime_exe=args.runtime,

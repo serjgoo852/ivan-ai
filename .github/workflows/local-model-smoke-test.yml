@@ -360,4 +360,6 @@ jobs:
             server-runtime-stderr.txt
             provider-conversation-smoke.json
             ivan-bridge-diagnostics.log
+            local-server-stdout.log
+            local-server-stderr.log
           if-no-files-found: warn
