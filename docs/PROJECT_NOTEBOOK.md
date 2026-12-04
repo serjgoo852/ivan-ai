@@ -20,19 +20,19 @@
 
 **Последняя завершённая контрольная точка:** 0237 — подготовлена единая Ivan Learning Lab, добавлен GitHub Actions orchestrator, контрактные тесты и безопасный technical-smoke режим; end-to-end GitHub runtime verification ещё PENDING.
 
-**Текущая контрольная точка:** 0237 — локальный изолированный harness прошёл 24/24 теста; Python compileall и YAML parse родительского workflow прошли. Это не полный suite репозитория и не Windows/PowerShell runtime PASS. Первый полный запуск Lab ещё не создан.
+**Текущая контрольная точка:** 0237 — локальный изолированный harness прошёл 25/25 теста; Python compileall и YAML parse родительского workflow прошли. Это не полный suite репозитория и не Windows/PowerShell runtime PASS. Первый полный запуск Lab ещё не создан.
 
-**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный PR #3 head до этой финальной Notebook-only sync: `6d24728da879c20644e56c648209b9eb7824e968`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`. `main` не менялся. Последующие commits после последнего изменения кода — только документационные.
+**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный PR #3 head до этой финальной Notebook-only sync: `c03683010e6916461b282749d40e8098f9e17d80`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`. `main` не менялся. Последующие commits после последнего изменения кода — только документационные.
 
 **Ivan Learning Lab:** существующий `.github/workflows/windows-checks.yml` используется как parent entry point, поскольку workflow path уже есть в default branch и доступен для `workflow_dispatch`. В integration branch workflow отображается как Ivan AI Learning Lab и содержит только `workflow_dispatch`. Пользователь должен выбрать integration branch; отдельный новый workflow file не добавлялся.
 
-**Состав Lab:** Windows preflight (JS syntax, DXGI GPU probe, pywebview import) → Python compileall + полный unittest discovery → dispatch/monitor трёх child workflows на точном ref/SHA: `windows-package.yml`, `windows-gui-recording.yml`, `local-model-smoke-test.yml`. Orchestrator `tools/learning_lab_dispatch.py` проверяет run IDs, branch/SHA, статусы, failed steps и artifacts; пишет JSON + Markdown report. Активный package run на другом SHA не отменяется; run того же SHA переиспользуется.
+**Состав Lab:** Windows preflight (JS syntax, DXGI GPU probe, pywebview import) → Python compileall + полный unittest discovery → dispatch/monitor трёх child workflows на точном ref/SHA: `windows-package.yml`, `windows-gui-recording.yml`, `local-model-smoke-test.yml`. Orchestrator `tools/learning_lab_dispatch.py` проверяет run IDs, branch/SHA, статусы, failed steps и artifacts; пишет JSON + Markdown report. Parent и `windows-package.yml` используют `cancel-in-progress: false`; активный package run на другом SHA блокирует новый dispatch, run того же SHA переиспользуется.
 
 **Видео и сборки:** отчёт ссылается на `IvanAI-Windows-GUI-MP4` (fake-server GUI, 7 дней) и `IvanAI-Real-Qwen3-4B-GUI-*` (real Qwen3 technical smoke, 7 дней), а также installer `IvanAI-Setup-*` (14 дней) и Windows folder `IvanAI-Windows-folder-*` (7 дней). Parent report artifact хранится 14 дней; MP4 находится внутри ZIP artifact.
 
 **Grade-three gate:** routine real-model GUI recorder по умолчанию использует `technical-smoke`, включает арифметику, память, рассуждения, математику, науки, географию, историю, языки и long-context extraction. Он не загружает `grade3_exam_31.json`. Сценарий `grade3-exam` требует held-out orthography PASS и отдельного явного разрешения через `IVAN_AI_ORTHOGRAPHY_GATE_PASSED=1` и `IVAN_AI_GRADE3_EXAM_APPROVED=1`. Не включать эти переменные до выполнения обоих условий.
 
-**Последние локальные проверки:** 24/24 новых/связанных Learning Lab тестов PASS в изолированном sandbox; compileall PASS; Ruby Psych YAML parse для `windows-checks.yml` PASS. Полный suite репозитория, Windows build, PowerShell runtime и реальные child workflows ещё не проверены.
+**Последние локальные проверки:** 25/25 новых/связанных Learning Lab тестов PASS в изолированном sandbox; compileall PASS; Ruby Psych YAML parse для `windows-checks.yml` PASS. Полный suite репозитория, Windows build, PowerShell runtime и реальные child workflows ещё не проверены.
 
 **GitHub Actions:** для текущего HEAD `6d24728da879c20644e56c648209b9eb7824e968` списки runs по `workflow_dispatch`, `pull_request`, `push` пусты. Ни одного нового run не создано. Подключённые GitHub tools позволяют читать runs/jobs/logs/artifacts, но не предоставляют новый workflow-dispatch action; поэтому первый parent run пока требует одного нажатия Run workflow в GitHub UI. После старта все три child workflow запускаются и отслеживаются автоматически. Не rerun-ить старый #357.
 
