@@ -720,3 +720,13 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Repetition penalty 1.05–1.1 — только гипотеза. Не исправляет орфографию напрямую; может повлиять на окончания, повторяющиеся морфемы и смысл. Не добавлять в production до отдельного A/B.
 - Русскоязычный system prompt можно проверить отдельно, не заменяя production prompt. Оценивать не только орфографию, но также смысл, factual accuracy, переключение языка и удержание контекста.
 - В рамках этого анализа код и параметры не менялись. Следующий этап прежний: ручной Local Model Smoke, затем анализ transcript.
+
+
+## 2026-12-04 — Попытка ручного запуска Local Model Smoke
+
+- Пользователь поручил подготовить файлы и снова запустить тест в GitHub.
+- Проверены актуальные файлы на integration/pr1-plus-ci-diagnostics: workflow local-model-smoke-test.yml активен, ручной (workflow_dispatch); DiagnosticChatProvider присутствует в tools/local_provider_smoke.py.
+- Подтверждено, что орфографический A/B уже содержит baseline/self-check × temperature 0.0/0.15, 4 задания и 2 повтора. Repetition penalty не добавлялся, чтобы сначала получить чистый результат текущего A/B.
+- PR #3 OPEN/DRAFT/NOT MERGED; HEAD 81a1cfb07ccddaeaeab2dd5152dc9e1c33d16d14.
+- Попытка dispatch через браузерный инструмент не началась из-за отрицательного баланса внешнего сервиса (-$1.944). Это не ошибка workflow. Новый run не создан, run ID отсутствует. Платёж не выполнялся, автоматизация повторно не запускалась.
+- Для запуска вручную: https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml; выбрать integration/pr1-plus-ci-diagnostics; нажать Run workflow один раз.
