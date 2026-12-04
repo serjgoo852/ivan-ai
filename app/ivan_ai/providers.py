@@ -223,6 +223,10 @@ class OpenAICompatibleChatProvider:
             }
             if self._context_size is not None:
                 body["max_tokens"] = self._max_output_tokens
+                # llama-server defaults to a random RNG seed (-1). Temperature
+                # zero alone does not pin the server RNG; use a fixed seed so
+                # identical local prompts are reproducible across repeated turns.
+                body["seed"] = 0
             return json.dumps(body).encode("utf-8")
 
         def count_local_prompt(payload_bytes):
