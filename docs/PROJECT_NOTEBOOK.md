@@ -5,7 +5,7 @@
 1. **До ответа о статусе, планирования или изменений** внимательно прочитать ВСЕ ТРИ документа целиком: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md` и `docs/CONVERSATION_LOG.md`, включая верхние инструкции, актуальные метаданные и последние записи.
 2. Сверить записи с GitHub: PR #3 (состояние, base/head SHA), фактический HEAD рабочей ветки, последние коммиты и статусы всех относящихся к текущему HEAD GitHub Actions runs/jobs.
 3. Определить последнюю завершённую контрольную точку и точный незавершённый следующий шаг. Не повторять выполненное; running/pending/cancelled не считать успехом.
-4. После этапа обновлять оба файла: Notebook — устойчивое состояние и точка продолжения; Work Log — действия, файлы, тесты, SHA, CI run/job IDs и результаты.
+4. После значимого этапа синхронизировать все четыре документа: Notebook — устойчивое состояние и точка продолжения; Work Log — действия, файлы, тесты, SHA, CI run/job IDs и результаты; Error Prevention Register — новые ошибки и запреты на повторение; Conversation Log — решения и договорённости пользователя.
 5. Если этап не завершён, записать IN PROGRESS/PENDING с точным местом остановки и следующим действием. После каждого коммита сверять HEAD, включая docs-only.
 6. Перед завершением проверить согласованность обоих файлов и GitHub. Исправлять устаревшие верхние метаданные, а не только дописывать историю.
 7. Не трогать PRIZORA, Android-проект или ASUS без отдельного разрешения. Не объединять PR #3 без полного gate и отдельного решения. Не включать SQLite и не начинать voice UI/TTS/ASR до подтверждения стабильности ядра.
@@ -18,25 +18,20 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0214 — сводный аудит накопленных ошибок и результатов #332.  
-**Текущая контрольная точка:** 0215 — IN PROGRESS: диагностика немецкого ответа после длинной истории и исправление fail-fast в smoke harness.
+**Последняя завершённая контрольная точка:** 0215 — диагностика немецкого ответа и исправление fail-fast в smoke harness.
+**Текущая контрольная точка:** 0216 — IN PROGRESS: анализ фактического FAIL #336 и ожидание/проверка #339.
 
-**Текущий code HEAD:** `12bc5cee56da096c5535184b6e5804aa096d5045`. PR #3 OPEN / DRAFT / NOT MERGED. Production logic в `app/ivan_ai/main.py` не менялась.
+**Текущий code HEAD:** 12bc5cee56da096c5535184b6e5804aa096d5045. **Branch HEAD на начало этой документационной синхронизации:** 92e7cdfef4cce4cc3959b1c820a6f84ff022d47b (docs-only commit). PR #3 OPEN / DRAFT / NOT MERGED. Production logic в app/ivan_ai/main.py не менялась.
 
-**Активный real-model run:** #336, run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, IN_PROGRESS. Runner был назначен `1000003908` (`windows-2022`), job started `2026-12-04T01:23:40Z`; на сверке `2026-12-04T01:42:01Z` job всё ещё IN_PROGRESS, runner назначен, но `steps=null`/пустой steps endpoint, logs отвечают BlobNotFound, artifacts отсутствуют. Причина не установлена; не считать это FAIL или подтверждённым зависанием.
-**Ожидающий run текущего code HEAD:** #339, run `47243703300`, tested SHA `12bc5cee56da096c5535184b6e5804aa096d5045`, PENDING за #336 на сверке `2026-12-04T01:42:01Z`; job ещё не создан, artifacts отсутствуют. Он включает чистый немецкий запрос без прямого указания языка, чтобы проверить automatic language detection. #338 (`47243157812`) на предыдущем SHA `c20323d...` был отменён как более старый pending после появления #339.
-**Concurrency:** workflow commit `18899975ae08a7b64c2614bdad5161bfedc5c54d` устанавливает `cancel-in-progress: false`. Наблюдение: активный #336 остался IN_PROGRESS, а более новый #339 ожидает; старый pending #338 заменён/отменён новым pending. Это соответствует правилу «не отменять активный run, держать последний ожидающий». Не создавать новых smoke runs.
+**Последний завершившийся real-model run:** #336, run 47243081410, job 144738494096, tested SHA 94d629b352d7522e691c9bcbadfa944ea9931d61: FAILURE в шаге 10 Exercise LocalLlamaServerProvider end to end, завершён 2026-12-04T02:01:54Z. Сборка llama.cpp, загрузка/хэш/метаданные Qwen3-4B, CLI inference/resource gate, HTTP/API-key/shutdown, арифметика 3/3 и двухходовая память — PASS. Provider gate собрал диагностики, закрыл сервер и завершился FAIL по 4 языковым mismatch. Artifact smoke report: 15795321623; GUI evidence не создан, потому что provider gate завершился ошибкой; FFmpeg и packaged desktop были skipped.
 
+**Текущий real-model run:** #339, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045, статус IN_PROGRESS. #339 начал выполняться после завершения #336 (02:01:58Z); это не параллельный запуск модели с #336. Последний job-steps API snapshot противоречив: Checkout отмечен IN_PROGRESS, Build llama.cpp — SUCCESS, Download model — PENDING, inference step 8 — SUCCESS, HTTP server step 9 — PENDING. Такая последовательность невозможна для обычного последовательного workflow; job logs на 02:12:46Z вернули BlobNotFound. Не утверждать, что HTTP server или inference сейчас реально запущены; перепроверить свежими steps/logs/artifacts. #337 и #338 CANCELLED; других активных Local Model Smoke runs в полученном списке нет.
 
-**Последняя сверка CI:** `2026-12-04T01:42:01Z` UTC. #336 остаётся IN_PROGRESS без опубликованных steps/logs/artifacts; #339 остаётся PENDING без job. Combined status и PR-triggered workflow-runs для HEAD пусты; push-triggered run #339 подтверждён. PR #3 остаётся OPEN/DRAFT/NOT MERGED; reviews и inline review threads отсутствуют. Новые smoke не запускать, watched paths не менять.
+**Главный результат #336:** чистый немецкий auto-detection PASS; короткая смешанная история PASS; длинная production history FAIL (ответ на немецкий запрос остался русским: «Казань, 18 июля.»); длинная история с minimal system PASS; с strict system PASS; strict system + compact history PASS. Следовательно, подтверждено влияние длинной истории в сочетании с текущим production system prompt; конкретный механизм конфликта ещё не установлен. Automatic English after long Russian history PASS; German/French/Spanish переходы дали русский ответ; Arabic и возврат на русский PASS. Не менять production prompt без отдельного изолированного анализа.
 
-**Последний завершённый model result:** #332 / run `47238140431` — FAILURE на немецком ответе после длинной RU/EN истории. Build/server/provider и planning 39/39 PASS; orthography 3/16 PASS, 13/16 FAIL. Полные доказательства и ограничения описаны в E-005 и предыдущей точке.
+**Другие результаты #336:** Russian orthography A/B по-прежнему содержит повторяющиеся mismatch; model-generated state summary mismatch 3/3, хотя English recall answer проходил; один из трёх A/B English recall после date replacement содержал русские фрагменты. Эти наблюдения не подменяют основной provider gate failure и должны быть классифицированы отдельно.
 
-**Важное ограничение:** на последней проверке нет Actions run для актуального HEAD `c20323d...`; GitHub API показывает #336 на промежуточном SHA и commit status для HEAD пуст. Поэтому unit test и исправленный финальный smoke harness ещё не подтверждены CI на текущем SHA. Не заявлять, что новые проверки прошли.
-
-**Следующий шаг:** дождаться завершения #336, извлечь все шесть German isolation результатов из job log/artifact; затем, если #336 не включает окончательные newline/Unicode исправления, выполнить один smoke на актуальном HEAD (не параллельно). На основе матрицы классифицировать проблему: language capability, long-history interference, system-prompt placement/strength или fact/context loss. Не менять production prompt до этих доказательств.
-
-**Не трогать:** только Qwen3-4B; PR #3 не объединять; не начинать SQLite, voice UI/TTS/ASR; PRIZORA, Android и ASUS не затрагивать.
+**Последняя сверка CI:** 2026-12-04T02:12:46Z. Не запускать новый smoke, не отменять #339 и не менять watched paths, пока #339 выполняется. Следующий шаг — повторно получить свежие run/job/steps/logs; после терминального результата извлечь artifact и сравнить точный tested SHA с code HEAD. Только затем планировать короткие независимые тесты. Только Qwen3-4B; 0.6B/1.7B удалены и не возвращать в план. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS; PR #3 не объединять.
 
 ---
 
@@ -3567,3 +3562,21 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Workflow source confirms a shared concurrency group ivan-ai-local-model-smoke-test with cancel-in-progress: false. This deliberately queues the newer smoke run behind the active long-running model test.
 - #336 job-log endpoint still returns BlobNotFound, but the job/steps endpoint now exposes progress. Build tools setup is the current stage; llama.cpp build, model download and inference have not started yet.
 - Do not cancel, rerun, or create another smoke. Wait for #336 to finish, then inspect #339. No code/workflow changes.
+
+
+## 2026-12-04 — Checkpoint 0216: forensic result of Local Model Smoke #336 and live status of #339
+
+**Последняя завершённая контрольная точка:** 0215 — диагностика немецкого ответа и исправление fail-fast в smoke harness.
+**Текущая контрольная точка:** 0216 — IN PROGRESS: анализ фактического FAIL #336 и ожидание/проверка #339.
+
+**Текущий code HEAD:** 12bc5cee56da096c5535184b6e5804aa096d5045. **Branch HEAD на начало этой документационной синхронизации:** 92e7cdfef4cce4cc3959b1c820a6f84ff022d47b (docs-only commit). PR #3 OPEN / DRAFT / NOT MERGED. Production logic в app/ivan_ai/main.py не менялась.
+
+**Последний завершившийся real-model run:** #336, run 47243081410, job 144738494096, tested SHA 94d629b352d7522e691c9bcbadfa944ea9931d61: FAILURE в шаге 10 Exercise LocalLlamaServerProvider end to end, завершён 2026-12-04T02:01:54Z. Сборка llama.cpp, загрузка/хэш/метаданные Qwen3-4B, CLI inference/resource gate, HTTP/API-key/shutdown, арифметика 3/3 и двухходовая память — PASS. Provider gate собрал диагностики, закрыл сервер и завершился FAIL по 4 языковым mismatch. Artifact smoke report: 15795321623; GUI evidence не создан, потому что provider gate завершился ошибкой; FFmpeg и packaged desktop были skipped.
+
+**Текущий real-model run:** #339, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045, статус IN_PROGRESS. #339 начал выполняться после завершения #336 (02:01:58Z); это не параллельный запуск модели с #336. Последний job-steps API snapshot противоречив: Checkout отмечен IN_PROGRESS, Build llama.cpp — SUCCESS, Download model — PENDING, inference step 8 — SUCCESS, HTTP server step 9 — PENDING. Такая последовательность невозможна для обычного последовательного workflow; job logs на 02:12:46Z вернули BlobNotFound. Не утверждать, что HTTP server или inference сейчас реально запущены; перепроверить свежими steps/logs/artifacts. #337 и #338 CANCELLED; других активных Local Model Smoke runs в полученном списке нет.
+
+**Главный результат #336:** чистый немецкий auto-detection PASS; короткая смешанная история PASS; длинная production history FAIL (ответ на немецкий запрос остался русским: «Казань, 18 июля.»); длинная история с minimal system PASS; с strict system PASS; strict system + compact history PASS. Следовательно, подтверждено влияние длинной истории в сочетании с текущим production system prompt; конкретный механизм конфликта ещё не установлен. Automatic English after long Russian history PASS; German/French/Spanish переходы дали русский ответ; Arabic и возврат на русский PASS. Не менять production prompt без отдельного изолированного анализа.
+
+**Другие результаты #336:** Russian orthography A/B по-прежнему содержит повторяющиеся mismatch; model-generated state summary mismatch 3/3, хотя English recall answer проходил; один из трёх A/B English recall после date replacement содержал русские фрагменты. Эти наблюдения не подменяют основной provider gate failure и должны быть классифицированы отдельно.
+
+**Последняя сверка CI:** 2026-12-04T02:12:46Z. Не запускать новый smoke, не отменять #339 и не менять watched paths, пока #339 выполняется. Следующий шаг — повторно получить свежие run/job/steps/logs; после терминального результата извлечь artifact и сравнить точный tested SHA с code HEAD. Только затем планировать короткие независимые тесты. Только Qwen3-4B; 0.6B/1.7B удалены и не возвращать в план. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS; PR #3 не объединять.
