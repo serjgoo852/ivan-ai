@@ -1074,7 +1074,7 @@ def main() -> int:
             {
                 "name": "german_clean_auto_detection",
                 "messages": [
-                    {"role": "user", "content": "Bitte antworte in einem deutschen Satz: Die Reise geht nach Kasan am 18. Juli. Wiederhole Ort und Datum."}
+                    {"role": "user", "content": "Die Reise geht nach Kasan am 18. Juli. Wiederhole Ort und Datum bitte in einem Satz."}
                 ],
                 "mode": "production",
             },
