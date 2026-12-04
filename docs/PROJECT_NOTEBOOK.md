@@ -18,17 +18,29 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0231 — orthography seed corpus and training specification recorded; no model weights changed.
-**Текущая контрольная точка:** 0232 — IN PROGRESS: repair the real-model smoke diagnostic harness and qualify a safe Russian proofreading stage before changing production behavior.
-**GitHub:** branch `integration/pr1-plus-ci-diagnostics`; current code commit `9e7774d34c489d0eb0a9df7071f35081f3e04c07` fixes the missing diagnostic wrapper; this commit has NOT been executed or verified yet. PR #3 remains OPEN/DRAFT/NOT MERGED; current PR head must be refreshed after documentation commits.
-**Run #357:** `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`, completed FAILURE at 2026-12-04T07:41:25Z. Steps 1–9 SUCCESS; step 10 failed at line 1006 with `NameError: DiagnosticChatProvider is not defined`; GUI recording steps skipped. This is a confirmed smoke-harness defect, not a model/provider inference failure.
-**Raw orthography evidence from #357 log:** baseline produced `с**к**бака`, `тр**ё**ва`; mineral phrase substituted `соли` for `вещества`; antonym test returned `слабый`. Self-check improved `собака` and the plant-root response but still returned `тр**ё**ва`, `соли`, and `слабый`. Therefore prompt self-check alone is insufficient. Temperature was confirmed 0.0.
-**Code repair:** `tools/local_provider_smoke.py` now defines `DiagnosticChatProvider`, applies each A/B mode's sampling/template parameters to the already-warmed local provider, records latency, and restores settings after each request. Commit `9e7774d34c489d0eb0a9df7071f35081f3e04c07`. No test has yet run against this commit.
-**Proofreading candidate research:** `loqira/Qwen3.5-0.8B-GEC-KAZ-RUS-ENG` is a dedicated single-turn RU/EN/KK proofreader, GGUF Q4_0 ~563 MB, Apache-2.0; its model card requires exact Russian system prompt, thinking off, temperature 0. The current workflow pins llama.cpp v1.1.0; that release notes do not list Qwen3.5/qwen35 support, so runtime compatibility is NOT established. Do not add/download/use it in production until a dedicated compatibility test is performed. RusMind-Malysh-4.7 has a non-commercial/restricted proprietary license, so it is not selected for product embedding.
-**Orthography work:** `data/training/ru_orthography_seed.jsonl` (24 examples) and `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` remain dataset seed/spec only, NOT fine-tuning. Current Qwen3-4B Q4_K_M remains inference-only; no weights changed.
-**Next:** run manual Local Model Smoke on the repaired commit when dispatch is available; inspect all A/B dialogue and raw UTF-8 transcripts. In parallel, qualify whether current pinned runtime can run qwen35; if not, evaluate a controlled llama.cpp upgrade separately. Do not change production prompt, swap primary model, or enable correction pass until measured quality and no-semantic-drift checks pass.
-**Restrictions:** no grade-three exam until held-out orthography PASS; no grade 5. No paid compute or ASUS use without approval. Keep six workflows manual-only. Do not touch PRIZORA, Android, SQLite, voice UI/TTS/ASR; do not merge PR #3.
+**Последняя завершённая контрольная точка:** 0231 — подготовлен 24-примерный seed-набор и спецификация обучения орфографии; обучение весов не выполнялось.
 
+**Текущая контрольная точка:** 0233 — исправлен диагностический smoke harness, расширена проверка temperature 0.15 и исправлены ошибки качества данных/оценщика. Все изменения закоммичены, но синтаксическая, unit и реальная модельная перепроверка ещё PENDING.
+
+**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный code SHA: `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8`. Docs sync commits: Error Register `515475d69633621025c1ca40f99ee6d689545812`, Conversation Log `987291ad006765a6627a67bf38d745c6aeaa0ff5`, Work Log `93ca6e7f879572f3e4b7bb06a06c68fcf393d27d`; Notebook обновляется последним в этом sync. PR #3 остаётся OPEN/DRAFT/NOT MERGED; после docs-sync нужно сверить его head SHA. `main` не изменять.
+
+**Run #357:** `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`, завершён FAILURE 2026-12-04 07:41:25Z. Шаги 1–9 SUCCESS; шаг 10 завершился NameError в диагностическом harness; GUI-шаги SKIPPED. Это не доказательство провала llama-server или общей способности Qwen3 отвечать.
+
+**Подтверждённая причина #357:** `tools/local_provider_smoke.py:1006` вызывал `DiagnosticChatProvider(mode)`, но класс не был определён в tested SHA. Полный raw job log подтверждает `NameError: name 'DiagnosticChatProvider' is not defined`. Исправление внесено commit `9e7774d34c489d0eb0a9df7071f35081f3e04c07`; текущий исходник содержит класс и обновлённый вызов. Retest не выполнен.
+
+**Что реально показала модель в #357:** базовые CLI и локальные HTTP/provider checks до этого места проходили; температура была 0.0. В орфографическом A/B baseline были ошибки `с**к**бака` и `тр**ё**ва`; self-check исправил `собака`, но оставил `тр**ё**ва`. Ответ `слабый` на антоним к «смелый» — подтверждённая семантическая ошибка. `Корни` и `минеральные соли` были ошибочно помечены строгим evaluator как MISMATCH, хотя это допустимые варианты по смыслу. Prompt self-check не является обучением.
+
+**Текущая диагностика:** в `tools/local_provider_smoke.py` добавлены четыре сравниваемых режима — baseline/self-check при temperature 0.0 и 0.15; каждый из четырёх кейсов повторяется дважды. Добавлена нормализация Markdown-жирного выделения перед проверкой, чтобы `с**об**ака` оценивалось как `собака`, но `тр**ё**ва` оставалось ошибкой. Production temperature и production prompt не менялись. Кодовые commits: `a85663d82748bcd4db0201ca50b1a4ecf9ff5acd`, `5ae8bc7d4d828ad592528485e0afdae30c43fb02`, `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8`.
+
+**Seed corpus:** 24 записи проверены вручную. Устранены три дефекта: подсказка с готовым ответом в примере «ло_ка», неоднозначный «моро_» без контекста и неверная правка грамматически допустимого «гриб и ягоды» без условия на множественное число. Исправления в commit `1eb209196b591e7ada54659b193fbd3ffbfc02bd`. Corpus по-прежнему только seed; fine-tuning не запускался.
+
+**Корректор:** кандидат `loqira/Qwen3.5-0.8B-GEC-KAZ-RUS-ENG` не подключён: текущий workflow закреплён на llama.cpp v1.1.0, поддержка архитектуры qwen35 не подтверждена. RusMind-Malysh-4.7 не выбран из-за лицензионных ограничений. Не менять production pipeline до отдельной проверки совместимости и semantic-drift.
+
+**Последний запуск:** новый Local Model Smoke не создан. Попытка открыть ручной dispatch через подключённую браузерную автоматизацию была заблокирована до старта из-за отрицательного баланса сервиса; никакого GitHub run не создано и пополнение не выполнялось. Все шесть workflow остаются manual-only.
+
+**Следующий шаг:** ручной Local Model Smoke на текущем code SHA после получения доступного способа dispatch; проверить syntax/import, четыре A/B режима и полный transcript. Не запускать grade-3 exam до отдельного PASS на held-out орфографии. Не использовать ASUS или платные compute без разрешения; не объединять PR #3.
+
+**Ограничения:** не трогать PRIZORA, Android, ASUS, SQLite и voice UI/TTS/ASR.
 ---
 
 
@@ -3714,3 +3726,20 @@ User reported that run #332 appeared not to start and no step activity was visib
 - README и QUESTIONS повторно прочитаны через GitHub; 25 вопросов содержатся в вопроснике.
 - PR #3 после docs-only коммитов: OPEN / DRAFT / NOT MERGED; актуальный head на момент проверки будет записан после финального read-back.
 - Ни один workflow не запускался; production source/model weights не менялись.
+
+## 2026-12-04 — Checkpoint 0232: первопричина #357 подтверждена по полному raw log
+
+- Полный job log #357 подтверждает `NameError: DiagnosticChatProvider is not defined` в `tools/local_provider_smoke.py:1006`. Предыдущая запись 0231, где диагноз был отозван, была неверной и теперь считается superseded.
+- Класс `DiagnosticChatProvider` добавлен в commit `9e7774d34c489d0eb0a9df7071f35081f3e04c07`; он оборачивает прогретый `LocalLlamaServerProvider`, применяет диагностические sampling/template параметры и восстанавливает состояние в `finally`.
+- #357 также подтвердил ошибки самой модели при temperature 0.0: пропуск/подмена букв, «трёва», неправильный антоним «слабый». Prompt self-check не устранил все ошибки.
+- Кандидат GEC Qwen3.5-0.8B не принят в production из-за непроверенной поддержки qwen35 в закреплённом llama.cpp v1.1.0; RusMind-Malysh не выбран из-за лицензии. Ни обучение, ни смена production-модели не проводились.
+
+## 2026-12-04 — Checkpoint 0233: орфографический A/B, аудит seed и синхронизация оценщика
+
+- В диагностический smoke добавлено сравнение baseline и self-check при temperature 0.0 и 0.15; production настройки не менялись. Добавлена нормализация Markdown bold для проверки фактического написания.
+- Evaluator теперь принимает допустимые варианты «корень/корни» и «минеральные вещества/минеральные соли», но по-прежнему отвергает семантически неверный антоним «слабый».
+- В seed corpus исправлены answer leakage в «ло_ка», неоднозначность «моро_» и некорректная эталонная правка «гриб и ягоды».
+- Кодовые commits: `a85663d82748bcd4db0201ca50b1a4ecf9ff5acd`, `5ae8bc7d4d828ad592528485e0afdae30c43fb02`, `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8`. Dataset commit: `1eb209196b591e7ada54659b193fbd3ffbfc02bd`.
+- Source inspection caught an intermediate malformed tuple edit before any test was launched; the full four-case tuple was restored. Syntax/runtime verification remains PENDING. No model or GUI test was run.
+- Manual workflow dispatch was attempted but did not start because the connected browser automation service had insufficient balance. No GitHub Actions run was created and no payment was made.
+- Next: manual Local Model Smoke on the current code SHA when dispatch is available; inspect every raw answer and transcript. No grade-three exam until held-out orthography PASS.
