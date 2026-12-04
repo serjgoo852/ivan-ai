@@ -22,6 +22,21 @@ jobs:
       - name: Set up build tools
         uses: microsoft/setup-msbuild@v2
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run context-memory and Russian orthography contract tests
+        shell: pwsh
+        run: |
+          python -m compileall -q app tools tests
+          if ($LASTEXITCODE -ne 0) { throw "Python compileall failed." }
+          python -m unittest discover -s tests -p "test_providers.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }
+          python -m unittest discover -s tests -p "test_learning_lab_workflow.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Orthography workflow contract tests failed." }
+
       - name: Build llama.cpp CPU CLI and server
         shell: pwsh
         run: |
@@ -56,11 +71,6 @@ jobs:
             if ($actual -ne $model.Sha256) { throw "$($model.Name) SHA256 mismatch: $actual" }
             "$($model.Name) SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt -Append
           }
-
-      - name: Inspect sole Qwen3-4B GGUF metadata
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
 
       - name: Validate sole Qwen3-4B architecture metadata
         shell: pwsh
