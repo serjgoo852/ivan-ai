@@ -3766,3 +3766,14 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Попытка выполнить один ручной dispatch через подключённую браузерную автоматизацию не стартовала: её сервисный баланс отрицательный (-$1.944). Это блокировка инструмента, а не GitHub Actions и не ошибка проекта. Новый workflow run не создан; повторных попыток не предпринималось.
 - Никаких платежей не выполнялось. Код, модель, production-параметры, main, PR merge state и другие workflows не менялись.
 - Следующий шаг: вручную открыть https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml, выбрать branch integration/pr1-plus-ci-diagnostics и нажать Run workflow ровно один раз. После появления run проверить SHA и дождаться результата; не запускать дубликат.
+
+
+## 2026-12-04 — Checkpoint 0236: точная причина провала run #357 и проверка актуальной ветки
+
+- Полный лог job #357, run ID `47288130289`, attempt 3, job ID `144986801776`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`, подтверждает падение на `tools/local_provider_smoke.py:1006`: `NameError: DiagnosticChatProvider is not defined`.
+- Это ошибка диагностического smoke harness, а не доказанный дефект LocalLlamaServerProvider, llama-server или Qwen3. До неё успешно прошли сборка llama.cpp, загрузка/проверка Qwen3-4B, metadata/architecture validation, inference/resource test и HTTP round-trip/auth/shutdown. End-to-end шаг завершился аварийно до A/B сценариев.
+- Важно сверять tested SHA: на SHA `e781c608...` класс отсутствовал, тогда как на текущем HEAD ветки `integration/pr1-plus-ci-diagnostics` (`f5a7dd35f28e50efcb9e6961ee445b221e26f427`) класс уже присутствует в `tools/local_provider_smoke.py` (module-level definition; вызов `DiagnosticChatProvider(provider, mode)`). Следовательно, исправление уже находится в текущей ветке, но #357 его не проверял.
+- Не вносить повторную копию класса и не менять production provider: актуальный исходник уже содержит диагностический wrapper. Требуется новый ручной Local Model Smoke на текущем HEAD и сверка SHA в run.
+- Доступный GitHub connector не предоставляет workflow_dispatch; browser automation ранее была заблокирована отрицательным балансом. Никакой новый run в рамках этого разбора не запускался; оплату не выполнять.
+- Следующий шаг: получить возможность выполнить ровно один ручной workflow_dispatch на текущем HEAD, затем проверить полный job log и transcript. Не rerun-ить старый job #357, так как он повторит старый tested SHA.
+
