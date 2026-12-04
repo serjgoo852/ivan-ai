@@ -439,6 +439,50 @@ class IvanBridge:
             normalized,
         ))
 
+    @staticmethod
+    def _authoritative_fact_reminder(system_prompt: str) -> str:
+        """Repeat verified user facts beside the latest turn for small local models."""
+        import re
+
+        facts = []
+        city_match = re.search(
+            r"(?:current trip city|город поездки):\\s*([^;.]+)",
+            system_prompt,
+            re.IGNORECASE,
+        )
+        date_match = re.search(
+            r"(?:Authoritative corrected date value|Актуальное исправленное значение даты):\\s*([^.]+)",
+            system_prompt,
+            re.IGNORECASE,
+        )
+        budget_match = re.search(
+            r"(?:current trip budget|бюджет поездки):\\s*([^;.]+)",
+            system_prompt,
+            re.IGNORECASE,
+        )
+        russian = system_prompt.startswith("Отвечай по-русски.")
+        if city_match:
+            facts.append(("город", city_match.group(1).strip()) if russian
+                         else ("city", city_match.group(1).strip()))
+        if date_match:
+            facts.append(("дата", date_match.group(1).strip()) if russian
+                         else ("date", date_match.group(1).strip()))
+        if budget_match:
+            facts.append(("бюджет", budget_match.group(1).strip()) if russian
+                         else ("budget", budget_match.group(1).strip()))
+        if not facts:
+            return ""
+        rendered = "; ".join(f"{label}: {value}" for label, value in facts)
+        if russian:
+            return (
+                "\\n\\n[Проверенные факты поездки: " + rendered
+                + ". Используй именно эти значения. Не заменяй их догадками.]"
+            )
+        return (
+            "\\n\\n[Authoritative trip facts: " + rendered
+            + ". Use these exact values; do not replace them with guesses.]"
+        )
+
     def _system_prompt_for_message(
         self,
         message: str,
@@ -815,20 +859,26 @@ class IvanBridge:
                         language_suffix = f"\n\n[Reply only in {language_name}.]"
                     else:
                         language_suffix = ""
-                    if language_suffix:
+                    if language_suffix or fact_suffix:
                         prepared_messages[last_user_index]["content"] = (
-                            last_user_message + language_suffix
+                            last_user_message + language_suffix + fact_suffix
                         )
+                elif fact_suffix:
+                    prepared_messages[last_user_index]["content"] = (
+                        last_user_message + fact_suffix
+                    )
+                system_prompt = self._system_prompt_for_message(
+                    last_user_message,
+                    prior_correction=prior_correction,
+                    prior_correction_message=prior_correction_message,
+                    prior_correction_messages=prior_correction_messages,
+                    prior_user_messages=prior_user_messages,
+                    fallback_language_instruction=prior_language_instruction,
+                )
+                fact_suffix = self._authoritative_fact_reminder(system_prompt)
                 prepared_messages.insert(0, {
                     "role": "system",
-                    "content": self._system_prompt_for_message(
-                        last_user_message,
-                        prior_correction=prior_correction,
-                        prior_correction_message=prior_correction_message,
-                        prior_correction_messages=prior_correction_messages,
-                        prior_user_messages=prior_user_messages,
-                        fallback_language_instruction=prior_language_instruction,
-                    ),
+                    "content": system_prompt,
                 })
             answer = self.chat_provider.complete(prepared_messages)
             expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()
