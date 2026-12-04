@@ -783,3 +783,13 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Логика уточнена: сначала защищаются первый/последний turn, все явные memory commands и их непосредственные assistant acknowledgements; оставшиеся места заполняются самыми новыми user turns. При невозможности сохранить все anchors — fail closed.
 - Добавлен третий regression test на ровно 22 user turns + memory acknowledgement. Статическая симуляция подтверждает 22 user messages и acknowledgement в пределах 23 conversation slots. Полный unittest/real Qwen3 retest пока не выполнен.
 - Новый последний code-bearing SHA: `0691cce52c341a89777b4f380c2c42155e70e569`. PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён. Следующий шаг прежний: после окончательной проверки — один ручной запуск Local Model Smoke с orthography-training.
+
+
+## 2026-12-05 — Продолжение проекта, аудит #360 и исправление первичной ошибки
+
+- Пользователь потребовал самостоятельно восстановить рабочий контекст из `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md` и `docs/CONVERSATION_LOG.md`; сверить текущую ветку, коммиты, CI и продолжить ровно с последнего незавершённого шага.
+- Подтверждено правило: после каждого значимого действия фиксировать в журналах фактические действия, ошибки, причины, тесты, SHA, CI run/job IDs и следующий шаг. Не создавать дубликаты и не считать pending/running/failure успешным результатом.
+- Исключения пользователя сохраняются: не трогать PRIZORA, Android-проект и ASUS без отдельного разрешения.
+- Найден новый Local Model Smoke #360: run `47438789873`, job `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`. Полный лог показал 7 ERROR среди 41 provider tests; первопричина во всех случаях — отсутствующий `import re` в `app/ivan_ai/providers.py`.
+- Исправление внесено в отдельный commit `735d065e4315d47e0980ad57c5a0a7c9f887044c`. Повторная проверка на новом SHA пока не выполнена. Старый #360 не rerun-ить, поскольку он повторит старый SHA.
+- PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён. Следующий этап — новый ручной Local Model Smoke на текущем HEAD после возможности dispatch; grade-three exam не запускать.
