@@ -14,7 +14,11 @@
 
 ## Текущая сводка
 
-Последний завершившийся Local Model Smoke — **#339**, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: **FAILURE** в Provider E2E по четырём multilingual mismatches. Сервер, HTTP, API-key и shutdown прошли; это не server crash. Artifact 15802243523 разобран. В code HEAD a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f исправлена подтверждённая инверсия приоритета prompt (E-028), добавлены регрессии языка и строгая проверка отсутствия Cyrillic leakage в non-Russian smoke cases. Реальный ретест ещё не завершён: #340 (run 47254923065, job 144779666221, intermediate SHA 5a0a7244...) IN_PROGRESS на step 10 Provider E2E после PASS шагов 4–9; logs BlobNotFound на 03:00:01Z, без вывода о провале; #347 (run 47255362414, latest SHA a23354e...) PENDING. #341–#346 CANCELLED как заменённые pending runs. Не считать исправление подтверждённым до #347. E-026 CLOSED / TRANSIENT. PR #3 OPEN/DRAFT/NOT MERGED.
+На актуальном branch HEAD `3ce39a399cd8877733ff0dee811d928e9d9c9262` выполняется Local Model Smoke / grade-3 sequence **#357**, run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Последняя проверка: steps 1–9 SUCCESS, step 10 Provider E2E IN_PROGRESS, steps 11–16 PENDING. Запуск не завершён; не объявлять PASS/FAIL и не перезапускать. GUI grade-3 exam из 31 вопроса пока не подтверждён как завершённый.
+
+Ветка `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN/DRAFT/NOT MERGED, base `main` at `e1d91a4db563a71ade87758d878324ca0b9995c2`. Все шесть workflow переведены на единственный trigger `workflow_dispatch`; #357 стартовал до переключения. Новые автоматические push/PR runs не должны создаваться.
+
+Learning Lab (`tools/learning_lab.py`, `tests/test_learning_lab.py`, `docs/LEARNING_LAB.md`) реализован на уровне исходников и содержит unit-first gate, но compileall, focused/full unittest и реальный Qwen3-4B inference ещё не подтверждены. E-031/E-032/E-034 имеют source-level fixes, но их runtime retest не закрыт. Grade 3 NOT PASSED / NOT YET VALIDATED; не переходить к 5 классу.
 
 Подтверждённые положительные результаты #332:
 - llama.cpp v1.1.0 CPU build и проверка server flags — PASS;
@@ -417,3 +421,10 @@
 - **Правило:** в рабочей ветке Ivan AI все GitHub Actions workflow должны запускаться только вручную через `workflow_dispatch`, если пользователь отдельно не разрешил автоматизацию.
 - **Контроль:** после изменения workflow проверить все файлы `.github/workflows/*.yml` и убедиться, что нет `push`, `pull_request`, `schedule`, `workflow_run` или других автоматических событий. Не удалять старую историю Actions как способ остановки: она не запускает jobs.
 - **Статус:** устранено для всех шести workflow в рабочей ветке; #357 оставлен работать.
+
+
+### Checkpoint 0230 — актуальное CI состояние и ручная политика (2026-12-04)
+- #357 (`47288130289`, job `144893673650`, SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`) остаётся IN_PROGRESS на Provider E2E; steps 1–9 SUCCESS, 11–16 PENDING. Не дублировать и не отменять.
+- Branch HEAD `3ce39a399cd8877733ff0dee811d928e9d9c9262`; PR #3 OPEN/DRAFT/NOT MERGED.
+- Все шесть workflow проверены на единственный trigger `workflow_dispatch`; старые Actions runs не удалять.
+- Learning Lab runtime verification остаётся OPEN; не считать реализацию исходников подтверждённой до выполнения тестов.
