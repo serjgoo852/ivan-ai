@@ -22,7 +22,7 @@
 
 **Текущая контрольная точка:** 0233 — исправлен диагностический smoke harness, расширена проверка temperature 0.15 и исправлены ошибки качества данных/оценщика. Все изменения закоммичены, но синтаксическая, unit и реальная модельная перепроверка ещё PENDING.
 
-**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный code SHA: `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8`. Docs sync commits: Error Register `515475d69633621025c1ca40f99ee6d689545812`, Conversation Log `987291ad006765a6627a67bf38d745c6aeaa0ff5`, Work Log `93ca6e7f879572f3e4b7bb06a06c68fcf393d27d`; Notebook обновляется последним в этом sync. PR #3 остаётся OPEN/DRAFT/NOT MERGED; после docs-sync нужно сверить его head SHA. `main` не изменять.
+**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный code SHA: `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8`. Docs sync commits: Error Register `515475d69633621025c1ca40f99ee6d689545812`, Conversation Log `987291ad006765a6627a67bf38d745c6aeaa0ff5`, Work Log `93ca6e7f879572f3e4b7bb06a06c68fcf393d27d`; Notebook обновляется последним в этом sync. PR #3 проверен после docs-sync: OPEN/DRAFT/NOT MERGED, base `main`; его head следует за текущим docs-only commit этой ветки. `main` не изменять.
 
 **Run #357:** `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`, завершён FAILURE 2026-12-04 07:41:25Z. Шаги 1–9 SUCCESS; шаг 10 завершился NameError в диагностическом harness; GUI-шаги SKIPPED. Это не доказательство провала llama-server или общей способности Qwen3 отвечать.
 
