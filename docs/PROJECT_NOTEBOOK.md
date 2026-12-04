@@ -3477,3 +3477,22 @@ Run: https://github.com/serjgoo852/ivan-ai/actions/runs/47072465193 — FAILURE;
 - Added fixed seed: 0 to managed local chat-completion payloads only. External/remote provider requests remain unchanged. Added unit assertions that local requests include seed 0 and remote requests omit seed. Code commit eff317f60438cf023976bbe7efb15ffc448650c2; test commit 2c7734a203d7d8c69eee10f36a3fb0d5f12f9326.
 - Existing Local Model Smoke #330 (run 47236504765, job 144717363041) tests earlier code SHA ba089104ea391bfaa3bbb6b099f0a2f1561e011d, not the seed change. At the latest poll steps 1–3 SUCCESS, llama.cpp build IN_PROGRESS, remaining steps PENDING. It must not be counted as validation of seed=0. No workflow run or combined status was returned for SHA 2c7734a203d7d8c69eee10f36a3fb0d5f12f9326 at the time of this record.
 - Next: wait for #330 without duplicating it; then run the full Local Model Smoke against the seed-enabled code+test SHA and compare repeated identical prompts. Keep strict city/date/budget expectations. Do not start GUI exam until provider E2E passes. Only Qwen3-4B remains active; do not run 0.6B/1.7B. PR #3 remains unmerged; PRIZORA, Android, and ASUS untouched.
+
+## Checkpoint 0212 — 2026-12-04: forensic review of Local Model Smoke #330 artifact
+
+User supplied the exact Actions job URL for run #330 (47236504765), job 144717363041. Full job logs and artifact 15787969883 (ivan-local-model-smoke-test.zip) were retrieved and inspected.
+
+**Confirmed PASS evidence from the cancelled run (tested SHA ba089104ea391bfaa3bbb6b099f0a2f1561e011d; this SHA predates seed=0):**
+- llama.cpp v1.1.0 CPU CLI/server built successfully; expected server flags verified.
+- Qwen3-4B GGUF metadata/architecture validation passed.
+- Qwen3-4B deterministic smoke gate passed 5/5: arithmetic, capital, cardinal direction, translation, and word count. Peak working set reported ~4.43 GB. This is a narrow smoke gate, not full language-quality approval.
+- Local llama-server health, loopback-only binding, rejection without API key, authenticated chat response, and shutdown all passed.
+- LocalLlamaServerProvider started llama-server and completed an authenticated local chat request.
+- GUI/history probes and IvanBridge RU/EN switching + memory recall passed; code word БЕРЁЗА was recalled after language switching.
+- First natural planning dialogue passed through date correction: city Казань, date changed to 18 июля, budget 30 000 retained. Exact final provider payload used 455 tokens of context 2048 (1593 remaining); assistant answer was «Казань, 18 июля.» and passed checks. This confirms this first pass was not a context overflow.
+
+**Known quality failures:** Russian orthography A/B diagnostic is not passed. The baseline and self-check variants both failed missing-vowel, mineral-phrase completion (expected «вещества», model chose «соли»), and antonym (expected «трусливый/робкий», model chose «слабый»). Plant answer was inconsistent in baseline repeats (Корень / Корни); self-check returned Корень twice. Do not mark grammar/orthography gate passed; self-check did not solve it.
+
+**Why run is CANCELLED:** after the first planning dialogue, the smoke script deliberately repeats the complete natural planning dialogue in fresh IvanBridge instances (repetitions 2 and 3) to measure run-to-run stability. The run was cancelled during a subsequent planning_bridge.chat network read; traceback ends in urllib urlopen/socket read and KeyboardInterrupt, followed by GitHub cancellation. This is consistent with GitHub Actions cancel-in-progress on a newer push, not a model assertion failure. Artifact contains the complete first-pass transcript, but no complete second/third repeat results. Therefore repeatability is not established by #330.
+
+**Important boundary:** #330 checked pre-seed SHA ba089104...; it does not validate seed=0 commits eff317f... / 2c7734a.... Current seed-enabled smoke remains #332 (run 47238140431, job 144722546844) per the latest documented state. Do not treat #330 as seed validation or run a duplicate. Next: inspect #332 status/logs/artifacts; confirm seed=0 payload and repeated identical planning runs. Keep orthography as an open separate quality issue and do not weaken assertions. Only Qwen3-4B; no 0.6B/1.7B. PR #3 remains unmerged; PRIZORA, Android, ASUS untouched.
