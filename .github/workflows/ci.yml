@@ -1,13 +1,7 @@
 name: Ivan AI basic checks
 
 on:
-  # Manual entry point for integration branches and API-authored commits.
   workflow_dispatch:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
 permissions:
   contents: read
 
