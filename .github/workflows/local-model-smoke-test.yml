@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: ivan-ai-local-model-smoke-test
-  cancel-in-progress: true
+  # Preserve an active long model run when a newer commit is pushed.\n  cancel-in-progress: false
 
 jobs:
   local-inference:
