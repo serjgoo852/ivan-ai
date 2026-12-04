@@ -451,3 +451,7 @@ Learning Lab (`tools/learning_lab.py`, `tests/test_learning_lab.py`, `docs/LEARN
 - **Риск:** аудитор может принять копию файла из audit folder за изменённый production source либо за live-версию после создания папки.
 - **Предотвращение:** явно указать дату/ветку снимка и хранить исходники только внутри `GIPSY_AUDIT_2026-12-04/`; production-файлы не редактировать. При анализе расхождений сверять точный SHA/blob и primary run artifacts.
 - **Статус:** пакет создан; проверка конечного каталога/HEAD ещё выполняется. Тесты не запускались.
+
+### E-040 status update — 2026-12-04
+- **Status:** AUDIT PACKAGE CREATED + DIRECTORY VERIFIED. GitHub listing confirms 16 files. No tests/workflows were run and no production code was changed.
+- When sharing the package, provide the folder URL at the exact branch; do not imply that Gipsy has already read or audited it.
