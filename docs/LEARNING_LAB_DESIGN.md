@@ -86,7 +86,7 @@ Each child workflow entry records: workflow file, dispatch outcome, run ID, run 
 - Parent workflow permissions: `contents: read`, `actions: write`; no repository secrets beyond the ephemeral built-in token.
 - Token is passed only through an environment variable and redacted from exception text/output.
 - No third-party action beyond already-used first-party GitHub actions; no paid services.
-- Existing child workflows are not edited for this implementation; their working-branch trigger remains exactly `workflow_dispatch`.
+- The child workflow triggers remain exactly `workflow_dispatch`. The Local Model Smoke workflow receives only an explicit `-Scenario technical-smoke` argument so the real-model video cannot accidentally start the blocked grade-three exam.
 
 ## Acceptance criteria
 
