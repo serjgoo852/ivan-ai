@@ -16,6 +16,19 @@
 
 **Правило достоверности:** если факт не проверен, прямо пометить его «не проверено». Не угадывать дату, контрольную точку, HEAD, статус теста или объём выполненной работы. Журнал — обязательная точка восстановления, а не формальность.
 
+## 2026-12-04 — Checkpoint 0214: consolidated error audit and final Local Model Smoke #332 result
+
+- Recovered and cross-checked the three project records: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/CONVERSATION_LOG.md`; reviewed historical checkpoints, the 31-question exam reports, prior provider failures, and current branch/PR state.
+- Created `docs/ERROR_PREVENTION_REGISTER.md` as a durable index of 22 recurring/known issue classes, each with symptom, evidence, cause or uncertainty, fix, retest status, and explicit "do not repeat" guidance. It distinguishes model output, application logic, validator, GUI automation, CI and artifact observability.
+- Polled and then retrieved the final job log/artifact for Local Model Smoke #332: run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`; conclusion **FAILURE**. Artifact `15790812348`, SHA-256 `21c80adcfde3eb1ba453e1202500b772feb58a37a933c2cf23ec982387b6b4e9`.
+- Correction to prior diagnosis: #332 was not proven stuck at runner initialization. Earlier API polling showed empty steps and BlobNotFound, but the complete job log later became available and showed normal runner startup, checkout, build, model download and inference. Treat this as delayed GitHub Actions status/log visibility; the exact platform-side cause is unknown.
+- Confirmed #332 PASS gates: llama.cpp v1.1.0 CPU build; pinned Qwen3-4B hash and GGUF architecture; deterministic CLI checks 5/5; local HTTP loopback/API-key rejection/authenticated chat/shutdown; LocalLlamaServerProvider authenticated chat; oversized prompt guard (12,000 chars = 6,021 tokens, context 2,048, no inference); continuous RU→EN→RU + recall 4/4; natural planning 13/13 plus repetitions 2 and 3 each 13/13 = 39/39.
+- Confirmed seed change: `app/ivan_ai/providers.py` at tested SHA includes `body["seed"] = 0` for managed local requests; `tests/test_providers.py` asserts local seed 0 and absence of seed in remote payload. #332's repeated planning suite passed 39/39. This supports the seed fix for this scenario; it is not blanket model approval.
+- Confirmed blocker: `automatic_german_after_english` failed in the long multilingual conversation. Input was German, Bridge emitted "Reply exclusively in German for this turn", but raw Qwen3-4B answer was Russian ("Казань, 18 июля."). Diagnostics: 640 input tokens, 1,536 budget, context 2,048. English-after-long-Russian-history passed. This is not a language-detector failure in this case because the emitted system instruction was already German. Exact model/history cause remains OPEN. GUI/video/exam stages were not run.
+- Orthography A/B artifact records 16 cases, 3 PASS / 13 FAIL; self-check prompt did not solve missing-vowel, mineral-phrase and antonym errors. Grade-3 exam remains NOT PASSED; #332 did not run it.
+- Reconciled current Notebook summary to checkpoint 0214 and linked the error register. Historical records are retained; stale status is superseded, not erased. Branch head and all docs must be verified after this sync.
+- Next: isolate German output in clean, short-history, and long RU→EN history conditions while preserving the 39/39 planning regression and strict orthography cases. Do not start a duplicate smoke while a relevant run is active. Only Qwen3-4B; do not touch PRIZORA, Android or ASUS.
+
 ## 2026-12-03 — Исправление клавиатурной отправки и GUI-рекордера (Stage 1)
 
 - Основание: предыдущая реализация отправляла только по Ctrl+Enter; PowerShell-рекордер продолжал кликать в координату composer, хотя submit уже был клавиатурным. Это оставляло зависимость от положения/размера окна и создавало ложные комментарии о клике кнопки.
