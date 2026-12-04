@@ -436,3 +436,12 @@ Learning Lab (`tools/learning_lab.py`, `tests/test_learning_lab.py`, `docs/LEARN
 - **Риск:** объявить модель обученной после добавления prompt/примеров или сразу перейти к экзамену знаний.
 - **Правило:** отдельный Russian orthography training gate: аудит и расширение SFT corpus → обучение на совместимых исходных весах → экспорт/квантование → practice → held-out orthography evaluation. Только PASS разрешает grade-three knowledge exam.
 - **Статус:** OPEN / TRAINING NOT STARTED. Добавлен seed corpus из 24 примеров и training specification; веса не изменялись. Не использовать ASUS или платный compute без разрешения.
+
+
+### E-039 — Local-model smoke harness referenced an undefined diagnostic provider
+- **Симптом:** Local Model Smoke #357 завершился сразу после Qwen3 template probe с NameError: DiagnosticChatProvider is not defined at tools/local_provider_smoke.py:1006.
+- **Причина:** A/B loop вызывал DiagnosticChatProvider(mode), но в актуальном файле был определён только ProviderRequestCapture; диагностический wrapper был потерян при последовательных правках.
+- **Классификация:** дефект тестового harness. Не является ошибкой llama-server startup или доказательством отказа LocalLlamaServerProvider.
+- **Исправление:** добавлен DiagnosticChatProvider, оборачивающий уже прогретый LocalLlamaServerProvider, применяющий параметры каждого A/B режима к реальному HTTP payload и восстанавливающий sampling/urlopen в finally. Commit 9e7774d34c489d0eb0a9df7071f35081f3e04c07.
+- **Статус:** FIX COMMITTED / RETEST PENDING. Не считать исправленным до ручного Local Model Smoke на этом или более новом code SHA.
+- **Не повторять:** перед real-model CI проверять, что все используемые в конце smoke script классы/функции действительно определены; не полагаться на предыдущие комментарии Notebook, если полный job log показывает обратное.
