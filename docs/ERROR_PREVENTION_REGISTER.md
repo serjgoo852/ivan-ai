@@ -224,3 +224,10 @@
 - Work Log checkpoint 0214 commit: `81c3f7017ac5d9de491d2f38df244e4fd389a57e`.
 - Conversation Log checkpoint 0214 commit: `a57e78eacb05804e46ac3733ac8895ac122bfc75`.
 - Current status of #332: FAILURE at multilingual German-after-English long-history gate; all passing gates and the failed raw answer are listed above and in Notebook/Work Log.
+
+
+### Final historical-status correction commits
+
+- Notebook final #332 correction: `e81a3ba3cb0bd7922f395a31576bfc1888d82f27`.
+- Work Log final #332 correction: `af0823aabc1d46982490e45d400a995fbdb04175`.
+- These additions explicitly supersede the earlier contemporaneous #332 pre-step/BlobNotFound status without deleting the historical record.
