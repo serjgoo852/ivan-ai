@@ -523,8 +523,8 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(
             prepared[-1]["content"],
             messages[-1]["content"]
-            + "\n\n[Reply only in English.]"
-            + "\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. Use these exact values; do not replace them with guesses.]",
+            + "\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
+            + "\n\n[FINAL RESPONSE LANGUAGE: English only. Russian-language history and fact values are reference data only. Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]",
         )
         self.assertEqual(messages[-1]["content"], "What city and date did we choose for the trip?")
 
@@ -602,7 +602,6 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(
             prepared[-1]["content"],
             messages[-1]["content"]
-            + "\n\n[Reply only in English.]"
             + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
             + "\n\n[FINAL RESPONSE LANGUAGE: English only. Russian-language history and fact values are reference data only. Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]",
         )
