@@ -91,7 +91,7 @@ Packaged desktop с SHA-256 verified Qwen3-1.7B успешно ответил 42
 
 ```powershell
 python tools/learning_lab.py run --suite unit
-python tools/learning_lab.py run --suite real-model --runtime <llama-server.exe> --model <Qwen3-4B.gguf> --managed-root <managed-data> --sha256 <verified-sha256>
+python tools/learning_lab.py run --suite all --runtime <llama-server.exe> --model <Qwen3-4B.gguf> --managed-root <managed-data> --sha256 <verified-sha256>
 python tools/learning_lab.py run --suite unit --baseline <previous-report.json>
 ```
 
