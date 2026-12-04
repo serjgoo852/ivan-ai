@@ -162,6 +162,104 @@ class ChatProviderTests(unittest.TestCase):
         self.assertNotIn("OLD ASSISTANT REPLY 0.", [item["content"] for item in prepared])
 
     @patch("urllib.request.urlopen")
+    def test_local_message_window_preserves_explicit_remember_request(self, urlopen):
+        def response(body):
+            item = io.BytesIO(json.dumps(body).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def route(request, timeout):
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                payload = json.loads(request.data.decode("utf-8"))
+                return response({"input_tokens": len(payload["messages"]) * 10})
+            return response({"choices": [{"message": {"content": "СЕВЕР"}}]})
+
+        urlopen.side_effect = route
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            temperature=0.0,
+            context_size=2048,
+            max_output_tokens=512,
+        )
+        user_turns = ["INITIAL ANCHOR: arithmetic."]
+        user_turns.append("Запомни для следующего вопроса: кодовое слово проекта — СЕВЕР.")
+        user_turns.extend(f"Обычный вопрос номер {index}: ответь кратко." for index in range(28))
+        user_turns.append("Какое кодовое слово проекта я попросил тебя запомнить?")
+        messages = [{"role": "system", "content": "Отвечай по-русски."}]
+        messages.extend({"role": "user", "content": item} for item in user_turns)
+
+        self.assertEqual(provider.complete(messages), "СЕВЕР")
+        inference = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions")
+        ]
+        self.assertEqual(len(inference), 1)
+        prepared = json.loads(inference[0].data.decode("utf-8"))["messages"]
+        prepared_user_texts = [item["content"] for item in prepared if item["role"] == "user"]
+        self.assertIn(user_turns[0], prepared_user_texts)
+        self.assertIn(user_turns[1], prepared_user_texts)
+        self.assertEqual(prepared_user_texts[-1], user_turns[-1])
+        self.assertLessEqual(len(prepared), 24)
+
+    @patch("urllib.request.urlopen")
+    def test_local_token_pruning_preserves_explicit_remember_request(self, urlopen):
+        def response(body):
+            item = io.BytesIO(json.dumps(body).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def route(request, timeout):
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                payload = json.loads(request.data.decode("utf-8"))
+                return response({"input_tokens": len(payload["messages"]) * 100})
+            return response({"choices": [{"message": {"content": "СЕВЕР"}}]})
+
+        urlopen.side_effect = route
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            temperature=0.0,
+            context_size=512,
+            max_output_tokens=8,
+        )
+        messages = [
+            {"role": "system", "content": "Отвечай по-русски."},
+            {"role": "user", "content": "INITIAL ANCHOR: arithmetic."},
+            {"role": "user", "content": "Запомни для следующего вопроса: кодовое слово проекта — СЕВЕР."},
+            {"role": "assistant", "content": "Кодовое слово — СЕВЕР."},
+        ]
+        for index in range(8):
+            messages.extend([
+                {"role": "user", "content": f"Старый вопрос {index}: " + ("лишний текст " * 8)},
+                {"role": "assistant", "content": f"Старый ответ {index}: " + ("лишний текст " * 8)},
+            ])
+        messages.append({
+            "role": "user",
+            "content": "Какое кодовое слово проекта я попросил тебя запомнить?",
+        })
+
+        self.assertEqual(provider.complete(messages), "СЕВЕР")
+        inference = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions")
+        ]
+        self.assertEqual(len(inference), 1)
+        prepared = json.loads(inference[0].data.decode("utf-8"))["messages"]
+        prepared_user_texts = [item["content"] for item in prepared if item["role"] == "user"]
+        self.assertIn("Запомни для следующего вопроса: кодовое слово проекта — СЕВЕР.", prepared_user_texts)
+        self.assertEqual(
+            prepared_user_texts[-1],
+            "Какое кодовое слово проекта я попросил тебя запомнить?",
+        )
+
+    @patch("urllib.request.urlopen")
     def test_local_token_guard_trims_old_turns_and_preserves_policy_anchor_and_latest(self, urlopen):
         def response(body):
             item = io.BytesIO(json.dumps(body).encode("utf-8"))
