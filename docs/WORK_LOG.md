@@ -3823,3 +3823,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Error register status entry: `540b74c16c49f3b2536f25f5c3af9262da8b5516`.
 - Conversation Log continuity entry: `a9dfdb577f83b1d828c240153643bd241808bbe0`.
 - All are documentation-only. Tested code HEAD remains `12bc5cee56da096c5535184b6e5804aa096d5045`; no runtime code, tests, or workflow files were modified.
+
+
+## 2026-12-04 — Read-only review of German diagnostic probes
+- Inspected current tools/local_provider_smoke.py around the long-history multilingual gate. Confirmed six German probes: clean auto-detection, short mixed history, long production history, long minimal system, long strict system, and strict compact history.
+- Clean German probe contains only natural German wording, with no explicit language instruction. Validators require Kasan/Kazan + 18 Juli, and reject Cyrillic output.
+- Confirmed transcript writes occur after each long-history turn and each isolation probe; raw answers and exact sent messages are retained. Mismatches accumulate and are raised only after all diagnostics and provider shutdown.
+- Inspected commit 216e1649fcb3005fc7499699133c16ed0f66d783. Its unit regression asserts the exclusive German policy, corrected July 18 fact, preserved trip context, German latest-turn suffix, and original-history immutability.
+- No new defect was established and no code/tests/workflow were changed. Real-model validation remains pending in #336/#339.
