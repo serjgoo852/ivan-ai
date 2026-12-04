@@ -1142,7 +1142,7 @@ def main() -> int:
             normalized = answer.upper()
             contains_city = "KASAN" in normalized or "KAZAN" in normalized
             contains_date = "18" in normalized and "JULI" in normalized
-            contains_cyrillic = any("\\u0400" <= char <= "\\u04ff" for char in answer)
+            contains_cyrillic = any("\u0400" <= char <= "\u04ff" for char in answer)
             passed = bool(result.get("ok")) and contains_city and contains_date and not contains_cyrillic
             transcript.append({
                 "case": "ivan_bridge_german_history_isolation",
@@ -1161,7 +1161,7 @@ def main() -> int:
                 multilingual_failures.append(f"{probe['name']}: {answer!r}")
             args.transcript.parent.mkdir(parents=True, exist_ok=True)
             args.transcript.write_text(
-                json.dumps(transcript, ensure_ascii=False, indent=2) + "\\n",
+                json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
 
