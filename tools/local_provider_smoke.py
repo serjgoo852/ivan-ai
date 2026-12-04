@@ -545,9 +545,13 @@ def main() -> int:
                         )
                         if has_kazan_anchor and has_trip_correction:
                             system_text = str(self.last_http_messages[0].get("content", ""))
-                            if (
-                                "город поездки: Казань" not in system_text
-                                and "current trip city: Казань" not in system_text
+                            if not any(
+                                expected_city in system_text
+                                for expected_city in (
+                                    "город поездки: Казань",
+                                    "current trip city: Казань",
+                                    "current trip city: Kazan",
+                                )
                             ):
                                 raise RuntimeError(
                                     "Bridge changed the explicitly declared trip city before inference."
@@ -751,6 +755,9 @@ def main() -> int:
                 "provider_context_size": provider._context_size,
                 "provider_context_remaining_tokens": (
                     provider._context_size - planning_capture.last_input_tokens
+                    if isinstance(planning_capture.last_input_tokens, int)
+                    and not isinstance(planning_capture.last_input_tokens, bool)
+                    else None
                 ),
                 "system_prompt_sent": next(
                     (
@@ -815,6 +822,9 @@ def main() -> int:
                     "provider_context_size": provider._context_size,
                     "provider_context_remaining_tokens": (
                         provider._context_size - repeat_capture.last_input_tokens
+                        if isinstance(repeat_capture.last_input_tokens, int)
+                        and not isinstance(repeat_capture.last_input_tokens, bool)
+                        else None
                     ),
                     "system_prompt_sent": next(
                         (
