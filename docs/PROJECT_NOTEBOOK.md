@@ -3648,3 +3648,10 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Обновлены `docs/LEARNING_LAB.md` и `docs/TEST_STRATEGY.md` с последовательной командой запуска.
 - Коммит runner gate: `842f585f2bc61f93d1164678dd576115fce1804e`; документы: `6fe4902c14f12293c1354766593c1a3002f157d0`, `c3dcb2bba453aa407df0d74347347b6d6efc20d7`.
 - Статус остаётся UNVERIFIED: ни compileall, ни focused/full unittest, ни Qwen3-4B inference не выполнялись. Следующий шаг — обеспечить исполняемый checkout/runtime, выполнить сначала focused/full suite и только при PASS — модельный этап. Cloud запуск не делать раньше local PASS.
+
+
+## 2026-12-04 — Checkpoint 0227: runner review hardening
+- Исправлен разбор verbose unittest: теперь учитывается реальный формат skipped с причиной в одинарных кавычках; тест обновлён под фактический формат. Имена JSON report получили микросекундную часть времени, чтобы повторные запуски в одну секунду не перезаписывали друг друга.
+- Повторно проверены исходники runner и тестов через GitHub API; изменения присутствуют в ветке. Исполнение всё ещё не выполнялось, поэтому синтаксис/тесты не объявляются PASS.
+- Коммиты: runner `aaa32088296715ca74ed998df3ad3f204fecb8fb`; test `9399e2d5237c19026c2959b7086b8a3b96d903e2`; verification note `5ecd2be6671cbed77cd9294a91a8497335816c6e`.
+- Следующий шаг без изменения порядка: compileall → focused Learning Lab tests → полный unittest → только при PASS Qwen3-4B local inference через `--suite all` → затем один cloud check на том же SHA.
