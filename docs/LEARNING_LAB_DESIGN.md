@@ -75,7 +75,7 @@ Consolidated JSON + Markdown report
 Parent workflow artifact + child run/artifact links
 ```
 
-The parent and all three children use `workflow_dispatch` only in the working branch. Child runs receive the exact ref selected for the parent; the report records the parent SHA and verifies each child's `head_sha` matches it. The orchestrator uses the GitHub REST API via Python standard library only. It snapshots existing run IDs before dispatch, identifies only newly-created runs, polls them with a bounded timeout, then fetches job and artifact metadata. GitHub documents that `GITHUB_TOKEN`-triggered `workflow_dispatch` events create workflow runs; the implementation still verifies this end to end before declaring the Lab operational.
+The parent and all three children use `workflow_dispatch` only in the working branch. The Windows Package child also uses `cancel-in-progress: false` so a concurrent manual dispatch cannot cancel an active installer build. Child runs receive the exact ref selected for the parent; the report records the parent SHA and verifies each child's `head_sha` matches it. The orchestrator uses the GitHub REST API via Python standard library only. It snapshots existing run IDs before dispatch, identifies only newly-created runs, polls them with a bounded timeout, then fetches job and artifact metadata. GitHub documents that `GITHUB_TOKEN`-triggered `workflow_dispatch` events create workflow runs; the implementation still verifies this end to end before declaring the Lab operational.
 
 ## Report contract
 
