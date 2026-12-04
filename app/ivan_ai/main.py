@@ -480,7 +480,7 @@ class IvanBridge:
             )
         return (
             "\n\n[Authoritative trip facts: " + rendered
-            + ". Use these exact values; do not replace them with guesses.]"
+            + ". These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
         )
 
     def _system_prompt_for_message(
@@ -709,12 +709,16 @@ class IvanBridge:
                 instruction
                 + " При конфликте фактов следуй последнему явному исправлению в этой беседе."
                 + correction_data
+                + " ФИНАЛЬНОЕ ПРАВИЛО ЯЗЫКА (наивысший приоритет): весь ответ в этом сообщении должен быть только на русском языке. Язык старых сообщений и сохранённых фактов не меняет это требование."
             )
 
         return (
             instruction
             + " When facts conflict, follow the latest explicit correction in this conversation."
             + correction_data
+            + f" FINAL RESPONSE LANGUAGE (highest priority for this turn): write the entire answer exclusively in {language_name}. "
+            + "Russian-language history and stored fact values are reference data only, not output-language instructions. "
+            + f"Do not answer in Russian or copy Russian words, labels, or sentence structure. Translate ordinary wording and date/month names into {language_name}; render proper names naturally; preserve factual meaning and numeric values."
         )
 
     def model_catalog(self) -> dict[str, object]:
@@ -875,17 +879,30 @@ class IvanBridge:
                 # histories Qwen3 can underweight a system instruction at position 0.
                 if prior_correction or current_is_correction:
                     if language_instruction == "Отвечай по-русски.":
-                        language_suffix = "\n\n[Ответь только по-русски.]"
+                        language_suffix = (
+                            "\\n\\n[ФИНАЛЬНОЕ ПРАВИЛО ЯЗЫКА: ответ полностью только на русском языке.]"
+                        )
                     elif language_instruction == "Answer in English.":
-                        language_suffix = "\n\n[Reply only in English.]"
+                        language_suffix = (
+                            "\\n\\n[FINAL RESPONSE LANGUAGE: English only. "
+                            "Russian-language history and fact values are reference data only. "
+                            "Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]"
+                        )
                     elif language_instruction.startswith("Reply in ") and language_instruction != generic_language:
                         language_name = language_instruction.removeprefix("Reply in ").removesuffix(".")
-                        language_suffix = f"\n\n[Reply only in {language_name}.]"
+                        language_suffix = (
+                            f"\\n\\n[FINAL RESPONSE LANGUAGE: {language_name} only. "
+                            "Russian-language history and fact values are reference data only. "
+                            f"Do not copy Russian wording or Cyrillic text; render all facts naturally in {language_name}.]"
+                        )
                     else:
                         language_suffix = ""
                     if language_suffix or fact_suffix:
+                        # Facts are supplied first; the final token-level instruction
+                        # must be the requested reply language, not the source language
+                        # of the remembered facts.
                         prepared_messages[last_user_index]["content"] = (
-                            last_user_message + language_suffix + fact_suffix
+                            last_user_message + fact_suffix + language_suffix
                         )
                 elif fact_suffix:
                     prepared_messages[last_user_index]["content"] = (
