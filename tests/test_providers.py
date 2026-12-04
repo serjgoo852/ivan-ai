@@ -209,6 +209,7 @@ class ChatProviderTests(unittest.TestCase):
         payload = json.loads(inference_calls[0].data.decode("utf-8"))
         prepared = payload["messages"]
         self.assertEqual(payload["max_tokens"], 8)
+        self.assertEqual(payload["seed"], 0)
         self.assertLessEqual(len(prepared) * 100, 504)
         self.assertEqual(prepared[0]["content"], "ACTIVE POLICY: keep all rules.")
         self.assertEqual(prepared[1]["content"], "INITIAL FACT: KAZAN.")
@@ -288,7 +289,9 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 1)
         request = urlopen.call_args.args[0]
         self.assertTrue(request.full_url.endswith("/chat/completions"))
-        self.assertNotIn("max_tokens", json.loads(request.data.decode("utf-8")))
+        remote_payload = json.loads(request.data.decode("utf-8"))
+        self.assertNotIn("max_tokens", remote_payload)
+        self.assertNotIn("seed", remote_payload)
 
     @patch("urllib.request.urlopen")
     def test_openai_compatible_temperature_can_be_set_to_deterministic(self, urlopen):
