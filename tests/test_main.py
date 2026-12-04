@@ -426,6 +426,54 @@ class DesktopLifecycleTests(unittest.TestCase):
         ))
         self.assertEqual(messages, original_messages)
 
+    def test_final_language_policy_overrides_fact_context_for_german_french_and_spanish(self):
+        cases = (
+            (
+                "Welche Stadt und welches Datum haben wir für die Reise festgelegt?",
+                "German",
+            ),
+            (
+                "Rappelle-moi la ville et la date de notre voyage, s'il te plaît.",
+                "French",
+            ),
+            (
+                "¿Qué ciudad y qué fecha habíamos elegido para el viaje?",
+                "Spanish",
+            ),
+        )
+        for user_message, language in cases:
+            with self.subTest(language=language):
+                provider = Mock()
+                provider.complete.return_value = "Kazan, 18 July."
+                bridge = main_module.IvanBridge(chat_provider=provider)
+                messages = [
+                    {"role": "user", "content": "Запомни план поездки: город Казань, дата 15 июля, бюджет 30 000 рублей."},
+                    {"role": "assistant", "content": "План записан."},
+                    {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет сохрани."},
+                    {"role": "assistant", "content": "Казань, 18 июля, 30 000 рублей."},
+                    {"role": "user", "content": user_message},
+                ]
+
+                result = bridge.chat(messages)
+
+                self.assertTrue(result["ok"])
+                prepared = provider.complete.call_args.args[0]
+                system_prompt = prepared[0]["content"]
+                latest_user = prepared[-1]["content"]
+                self.assertTrue(system_prompt.endswith(
+                    "preserve factual meaning and numeric values."
+                ))
+                self.assertIn(
+                    f"FINAL RESPONSE LANGUAGE (highest priority for this turn): write the entire answer exclusively in {language}.",
+                    system_prompt,
+                )
+                self.assertLess(
+                    latest_user.index("[Authoritative trip facts:"),
+                    latest_user.index("[FINAL RESPONSE LANGUAGE:"),
+                )
+                self.assertIn(f"[FINAL RESPONSE LANGUAGE: {language} only.", latest_user)
+                self.assertEqual(messages[-1]["content"], user_message)
+
     def test_custom_system_prompt_overrides_automatic_language_selection(self):
         bridge = main_module.IvanBridge(
             chat_provider=Mock(),
