@@ -147,3 +147,12 @@ Grade 3 NOT PASSED / BLOCKED до отдельного held-out orthography PASS
 - Правило: если автоматизация не стартовала (run not started), не считать это GitHub Actions run; не придумывать run ID, не повторять dispatch вслепую. Проверить Actions list и сообщать точный блокер.
 - Правило безопасности: не инициировать оплату внешнего инструмента без явного согласия пользователя. Предпочесть доступный ручной dispatch через GitHub UI.
 - Статус: применено 2026-12-04; GitHub Actions run не создан.
+
+
+## E-046 — Запуск smoke на устаревшем SHA маскирует уже внесённое исправление
+
+- **Симптом:** Local Model Smoke #357 упал с `NameError: DiagnosticChatProvider is not defined`, хотя этот класс присутствует в текущей рабочей ветке.
+- **Причина:** workflow выполнялся на SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`, тогда как текущий HEAD `f5a7dd35f28e50efcb9e6961ee445b221e26f427` уже содержит диагностический wrapper. Старый run не проверяет новый код.
+- **Предотвращение:** перед запуском и перед интерпретацией результата сверять run.head_sha с актуальным branch HEAD; в отчёте всегда указывать оба SHA. Не rerun-ить старый job, если нужно проверить новый commit: rerun сохраняет старый tested SHA.
+- **Статус:** SOURCE FIX PRESENT ON CURRENT BRANCH / RETEST PENDING. Не закрывать до нового ручного workflow_dispatch и успешного прохода шага LocalLlamaServerProvider end to end.
+
