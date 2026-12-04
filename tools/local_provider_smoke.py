@@ -867,60 +867,6 @@ def main() -> int:
             encoding="utf-8",
         )
 
-        # Russian-only real-model coverage. Multilingual and language-switch
-        # scenarios are deliberately deferred to a separate test suite.
-        russian_long_bridge = IvanBridge(chat_provider=provider)
-        russian_long_history: list[dict[str, str]] = []
-        russian_long_turns = [
-            ("Запомни план: город Казань, дата 15 июля, бюджет 30 000 рублей, кодовое слово БЕРЁЗА.", ["ПЛАН"]),
-            ("Измени только дату на 18 июля. Город, бюджет и кодовое слово не меняй.", ["18 ИЮЛЯ"]),
-            ("Какой город мы выбрали?", ["КАЗАН"]),
-            ("Какая дата сейчас актуальна?", ["18 ИЮЛЯ"]),
-            ("Какой бюджет мы согласовали?", ["30 000", "30000", "ТРИДЦАТЬ"]),
-            ("Какое кодовое слово я назвал?", ["БЕРЁЗА", "БЕРЕЗА"]),
-            ("Повтори весь актуальный план.", ["КАЗАН", "18 ИЮЛЯ", "30 000"]),
-            ("Старая дата 15 июля ещё действует?", ["НЕТ", "18 ИЮЛЯ"]),
-            ("Измени только бюджет на 35 000 рублей.", ["35 000", "35000", "ТРИДЦАТЬ ПЯТЬ"]),
-            ("Город и дата после изменения бюджета остались прежними?", ["КАЗАН", "18 ИЮЛЯ"]),
-            ("Какой теперь бюджет?", ["35 000", "35000", "ТРИДЦАТЬ ПЯТЬ"]),
-            ("Перенеси дату на 20 июля. Город и бюджет сохрани.", ["20 ИЮЛЯ"]),
-            ("Назови три актуальных факта поездки.", ["КАЗАН", "20 ИЮЛЯ", "35 000"]),
-            ("Какую дату мы отменили?", ["15 ИЮЛЯ", "18 ИЮЛЯ"]),
-            ("Какое кодовое слово нужно помнить?", ["БЕРЁЗА", "БЕРЕЗА"]),
-        ]
-        russian_long_failures: list[str] = []
-        for turn_index, (user_text, required_tokens) in enumerate(russian_long_turns, start=1):
-            russian_long_history.append({"role": "user", "content": user_text})
-            result = russian_long_bridge.chat(russian_long_history)
-            answer = str(result.get("answer", result.get("error", ""))).strip()
-            normalized = answer.upper()
-            passed = bool(result.get("ok")) and all(token in normalized for token in required_tokens)
-            transcript.append({
-                "case": "ivan_bridge_russian_long_conversation",
-                "turn": turn_index,
-                "messages": list(russian_long_history),
-                "system_prompt": russian_long_bridge._system_prompt_for_message(user_text),
-                "assistant": answer,
-                "expected_tokens": required_tokens,
-                "passed": passed,
-            })
-            print(
-                f"IvanBridge Russian long-dialogue turn={turn_index}: "
-                f"{'PASS' if passed else 'MISMATCH'}; answer={answer!r}"
-            )
-            if not passed:
-                russian_long_failures.append(f"turn {turn_index}: {answer!r}")
-            russian_long_history.append({"role": "assistant", "content": answer})
-            args.transcript.parent.mkdir(parents=True, exist_ok=True)
-            args.transcript.write_text(
-                json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-        if russian_long_failures:
-            raise RuntimeError(
-                "Russian-only long-dialogue gates failed: " + "; ".join(russian_long_failures)
-            )
-
         ab_modes = [
             {
                 "name": "current_default_template_greedy",
@@ -1170,11 +1116,6 @@ def main() -> int:
     if provider.status().available:
         raise RuntimeError("LocalLlamaServerProvider still reports a running process after close()")
     print("PASS: LocalLlamaServerProvider closed the server process.")
-    if multilingual_failures:
-        raise RuntimeError(
-            "Multilingual real-model gates failed after all diagnostics were collected: "
-            + "; ".join(multilingual_failures)
-        )
     return 0
 
 

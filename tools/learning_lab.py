@@ -19,7 +19,7 @@ TEST_LINE = re.compile(r"^(\S+) \(([^)]+)\) \.\.\. (ok|FAIL|ERROR|skipped)(?: .*
 DOMAINS = {
     "conversation_memory": "Remember user-provided facts and retrieve them after follow-up turns.",
     "correction_persistence": "Apply the latest explicit correction without overwriting unrelated facts.",
-    "multilingual": "Switch response language while preserving semantic facts and native scripts.",
+    "school_knowledge": "Assess Russian-language knowledge by grade level, beginning with the grade-three curriculum.",
     "instruction_following": "Follow formatting and task constraints without inventing facts.",
     "provider_contract": "Keep local inference bounded, authenticated, measurable, and safely shut down.",
 }

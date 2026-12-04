@@ -4010,3 +4010,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Повторно проверены исходники runner и тестов через GitHub API; изменения присутствуют в ветке. Исполнение всё ещё не выполнялось, поэтому синтаксис/тесты не объявляются PASS.
 - Коммиты: runner `aaa32088296715ca74ed998df3ad3f204fecb8fb`; test `9399e2d5237c19026c2959b7086b8a3b96d903e2`; verification note `5ecd2be6671cbed77cd9294a91a8497335816c6e`.
 - Следующий шаг без изменения порядка: compileall → focused Learning Lab tests → полный unittest → только при PASS Qwen3-4B local inference через `--suite all` → затем один cloud check на том же SHA.
+
+
+## 2026-12-04 — Russian school-knowledge assessment plan
+- По новому прямому указанию пользователя тестирование возможностей модели переводится на последовательную образовательную лестницу: 3, 5, 7, 9, 11 классы, училище/ГПТУ, институт. Сейчас только 3-й класс; все экзаменационные prompts/ответы на русском, без переводов и foreign-language switching.
+- Используем существующий `tests/fixtures/grade3_exam_31.json` (31 вопрос, 30 основных + Q31 контрольная задача). GUI recorder уже загружает его и запускает 31 ход с validator self-tests; не дублировать fixture и не ослаблять критерии.
+- Удалён посторонний 15-turn planning test из provider smoke: школьные знания проверяются отдельным GUI экзаменом, provider smoke остаётся техническим. Удалена финальная ссылка на undefined `multilingual_failures`, которая иначе могла бы завершить smoke NameError. Learning Lab domain metadata переключены с `multilingual` на `school_knowledge`.
+- Текущий статус: grade 3 NOT PASSED / не подтверждён на активной Qwen3-4B; предыдущие ошибки 1.7B не считать результатом текущей модели. Полный compile/unit/provider/GUI retest после изменений ещё не выполнен.
+- Следующий gate: compileall → focused/full unittest → provider smoke → полный packaged GUI exam из 31 вопроса → ручная оценка каждого ответа и видео/логов. К 5 классу не переходить до доказанного зачёта 3 класса.

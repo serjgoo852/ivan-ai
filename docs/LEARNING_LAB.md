@@ -31,3 +31,10 @@ Each run writes a versioned JSON report under `artifacts/learning-lab/results/`:
 ## Current known blockers
 
 Source-level fixes for E-031/E-032/E-034 are committed. Do not treat this Lab implementation as verified until compileall, focused tests, the full suite, and the required local Qwen3-4B inference check pass on the same commit.
+
+
+## School knowledge assessment (Russian-only)
+
+The assessment ladder is: grade 3 → grade 5 → grade 7 → grade 9 → grade 11 → vocational school / PTU → institute. Only one level is active at a time; the next level is blocked until the previous level is fully passed. The current active level is grade 3. Exam prompts, model answers, and grading are in Russian; foreign-language translation and language-switching are excluded.
+
+The grade-three source of truth is `tests/fixtures/grade3_exam_31.json`. The packaged GUI recorder sends all 31 questions and stores answers/video. Automated validation is a screening layer, not a substitute for checking explanations, semantic correctness, logic, safety, and contradictions. Provider smoke remains a separate technical gate. Do not start grade 5 before grade 3 is passed on the current active model.
