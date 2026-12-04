@@ -3831,3 +3831,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Confirmed transcript writes occur after each long-history turn and each isolation probe; raw answers and exact sent messages are retained. Mismatches accumulate and are raised only after all diagnostics and provider shutdown.
 - Inspected commit 216e1649fcb3005fc7499699133c16ed0f66d783. Its unit regression asserts the exclusive German policy, corrected July 18 fact, preserved trip context, German latest-turn suffix, and original-history immutability.
 - No new defect was established and no code/tests/workflow were changed. Real-model validation remains pending in #336/#339.
+
+
+### Diagnostic review documentation commits
+- Notebook diagnostic review and synchronization: 97c235338760462b9b1b4319558bca73a78accf6; ee50ce86fdce0b99c4f52a4f629104eac43876e6.
+- Work Log diagnostic review: 44bbf04e8dfe76b4f724ba2edfbce6bd12bde2f7.
+- Error register E-023 addendum: 825601a15389364be22b80b6724b2ae43e27a82e.
+- Conversation Log diagnostic review agreement: 8c1010a720cf68e1ea279e497de56845d769e8db.
+- These are documentation-only commits. The tested code HEAD remains 12bc5cee56da096c5535184b6e5804aa096d5045.
