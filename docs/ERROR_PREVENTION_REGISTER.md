@@ -255,3 +255,8 @@
 - Проверены jobs и artifacts: #336 — steps endpoint `[]`, logs `BlobNotFound`, artifacts `[]`; #339 — jobs `[]`, artifacts `[]`.
 - #336 нельзя считать зависшим или упавшим без runner-side evidence. #339 остаётся pending.
 - Production logic не менялась; следующий шаг — polling и анализ опубликованных доказательств.
+
+
+### E-023 review addendum — 2026-12-04
+- Read-only inspection confirms the current six-probe matrix preserves the required separation between clean language detection, short/long history, and system-prompt strength variants.
+- The harness persists raw answers/messages per turn, accumulates mismatches, and retains a failing final gate. No new harness defect was identified in source review; real-model retest is still pending #336/#339.
