@@ -236,7 +236,7 @@ class ChatProviderTests(unittest.TestCase):
             {"role": "user", "content": "Запомни: кодовое слово — СЕВЕР."},
             {"role": "assistant", "content": "Кодовое слово — СЕВЕР."},
         ])
-        for index in range(18):
+        for index in range(19):
             messages.extend([
                 {"role": "user", "content": f"Вопрос {index}."},
                 {"role": "assistant", "content": f"Ответ {index}."},
