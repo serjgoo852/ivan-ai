@@ -75,3 +75,11 @@ Local Model Smoke #222: Qwen3-1.7B Q4_K_M прошла 5/5 коротких RU c
 Packaged desktop с SHA-256 verified Qwen3-1.7B успешно ответил 42 через LocalLlamaServerProvider, закрылся с exit code 0 и штатно остановил llama-server child. Реальная GUI видеозапись H.264 опубликована и проверена (1024×768, 13.416667 s). Artifacts: smoke `15618616184`, GUI evidence `15618850752`. Это облачная Windows runner проверка, не тест на физическом ПК пользователя.
 
 Результат не означает автоматического перехода к TTS/UI: сначала оценить стабильность на более широком наборе естественных диалогов. Не включать SQLite, не менять ASUS и не сливать PR #3 без отдельного разрешения.
+
+
+## Required execution order for model/prompt regressions
+
+1. Run the existing local test stand first: targeted unit tests, then the full existing Python test suite and local-provider smoke where the Qwen3-4B runtime/model are available.
+2. Only after local checks pass, run GitHub Actions cloud/Windows checks against the exact same commit SHA.
+3. Compare local and cloud transcripts, model hash, prompt, and environment. If local passes and cloud fails, investigate environment/model/runtime differences; do not relax validators to force a green result.
+4. A change is not verified until both local and cloud checks pass. Record the tested SHA and evidence in `PROJECT_NOTEBOOK.md`, `WORK_LOG.md`, `CONVERSATION_LOG.md`, and `ERROR_PREVENTION_REGISTER.md`.
