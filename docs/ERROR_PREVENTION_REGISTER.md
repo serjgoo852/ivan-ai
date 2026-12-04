@@ -428,3 +428,11 @@ Learning Lab (`tools/learning_lab.py`, `tests/test_learning_lab.py`, `docs/LEARN
 - Branch HEAD `3ce39a399cd8877733ff0dee811d928e9d9c9262`; PR #3 OPEN/DRAFT/NOT MERGED.
 - Все шесть workflow проверены на единственный trigger `workflow_dispatch`; старые Actions runs не удалять.
 - Learning Lab runtime verification остаётся OPEN; не считать реализацию исходников подтверждённой до выполнения тестов.
+
+
+## E-038 — Попытка заменить обучение орфографии prompt self-check проверкой
+- **Симптом:** Qwen3-4B выдаёт искажённые русские слова; в smoke test добавлялась инструкция «проверь орфографию», но она не обеспечила устойчивого улучшения.
+- **Причина:** prompt-level self-check — только контекстная инструкция, а не изменение параметров модели. Learning Lab не выполняет fine-tuning; Q4_K_M GGUF используется как inference artifact.
+- **Риск:** объявить модель обученной после добавления prompt/примеров или сразу перейти к экзамену знаний.
+- **Правило:** отдельный Russian orthography training gate: аудит и расширение SFT corpus → обучение на совместимых исходных весах → экспорт/квантование → practice → held-out orthography evaluation. Только PASS разрешает grade-three knowledge exam.
+- **Статус:** OPEN / TRAINING NOT STARTED. Добавлен seed corpus из 24 примеров и training specification; веса не изменялись. Не использовать ASUS или платный compute без разрешения.
