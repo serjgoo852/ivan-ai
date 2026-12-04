@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-Последний завершившийся Local Model Smoke — **#336**, run 47243081410, job 144738494096, tested SHA 94d629b352d7522e691c9bcbadfa944ea9931d61: **FAILURE** в Provider E2E из-за multilingual language-compliance mismatches после длинной истории. Базовые build/model/CLI/server/arithmetic/memory gates прошли; подробности в E-025 и Work Log. Run **#339** (47243703300), job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045, IN_PROGRESS. На последнем опросе steps API содержал противоречивые статусы (checkout in progress, build success, model download pending, inference success, HTTP server pending), а logs вернули BlobNotFound; см. E-026. Не делать вывод, что сервер уже запущен. #337/#338 cancelled. Branch HEAD до docs sync: 92e7cdfef4cce4cc3959b1c820a6f84ff022d47b (docs-only); PR #3 OPEN/DRAFT/NOT MERGED.
+Последний завершившийся Local Model Smoke — **#339**, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: **FAILURE** в Provider E2E по 4 multilingual mismatches. Шаги build/model/CLI/server/API-key/shutdown прошли; сервер не падал. Artifact 15802243523 разобран; подробности E-025/E-027 и Work Log. #336 также завершился FAILURE по тому же классу языковой проблемы. Противоречивый промежуточный steps snapshot/BlobNotFound для #339 разрешился после завершения; E-026 CLOSED / TRANSIENT. Branch HEAD до последней docs reconciliation: c7f03b670ee4f27d9298b33ccd7827ab688095f4 (docs-only); PR #3 OPEN/DRAFT/NOT MERGED.
 
 Подтверждённые положительные результаты #332:
 - llama.cpp v1.1.0 CPU build и проверка server flags — PASS;
