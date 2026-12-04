@@ -34,6 +34,40 @@ DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
 DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
 
 
+_LATIN_SCRIPT_LANGUAGES = {
+    "Afrikaans", "Albanian", "Azerbaijani", "Basque", "Bosnian", "Catalan",
+    "Croatian", "Czech", "Danish", "Dutch", "English", "Estonian", "Finnish",
+    "French", "German", "Hungarian", "Indonesian", "Irish", "Italian", "Latvian",
+    "Lithuanian", "Malay", "Maltese", "Norwegian Bokmal", "Polish", "Portuguese",
+    "Romanian", "Slovak", "Slovenian", "Spanish", "Swedish", "Turkish", "Vietnamese",
+    "Welsh",
+}
+
+_RUSSIAN_LATIN_TRANSLITERATION = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e",
+    "ё": "yo", "ж": "zh", "з": "z", "и": "i", "й": "y", "к": "k",
+    "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r",
+    "с": "s", "т": "t", "у": "u", "ф": "f", "х": "kh", "ц": "ts",
+    "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "", "ы": "y", "ь": "",
+    "э": "e", "ю": "yu", "я": "ya",
+}
+
+
+def _transliterate_russian_proper_name(value: str) -> str:
+    """Provide a stable Latin spelling for Russian names in Latin-script replies."""
+    result = []
+    for character in str(value):
+        lower = character.casefold()
+        replacement = _RUSSIAN_LATIN_TRANSLITERATION.get(lower)
+        if replacement is None:
+            result.append(character)
+        elif character.isupper() and replacement:
+            result.append(replacement[0].upper() + replacement[1:])
+        else:
+            result.append(replacement)
+    return "".join(result)
+
+
 _LANGUAGE_NAMES = {
     "af": "Afrikaans", "am": "Amharic", "an": "Aragonese", "ar": "Arabic",
     "az": "Azerbaijani", "be": "Belarusian", "bg": "Bulgarian", "bn": "Bengali",
@@ -651,6 +685,17 @@ class IvanBridge:
              else " Authoritative corrected date value: ") + authoritative_date + "."
             if authoritative_date else ""
         )
+
+        # A Russian-script proper name copied into a Latin-script fact reminder
+        # can survive an otherwise correct language switch. Supply one stable
+        # Latin spelling as the authoritative value; keep native-script languages
+        # (Arabic, Ukrainian, Serbian, Macedonian, etc.) untouched.
+        language_match = re.match(
+            r"Reply exclusively in (.+?) for this turn\\.", instruction
+        )
+        reply_language = language_match.group(1) if language_match else ""
+        if current_city and reply_language in _LATIN_SCRIPT_LANGUAGES:
+            current_city = _transliterate_russian_proper_name(current_city)
 
         if current_city or current_budget:
             if instruction == "Отвечай по-русски.":
