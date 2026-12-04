@@ -775,3 +775,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Local Model Smoke workflow теперь перед дорогой сборкой запускает compileall и целевые тесты, а GUI recorder использует сценарий `orthography-training`.
 - Статические проверки fixture и логики memory-anchor выполнены; полный unittest и реальный прогон Qwen3 на новом SHA пока не выполнялись.
 - Пользователь должен получить сигнал для одного нажатия Run workflow только после окончательной проверки изменений. На текущем этапе новый workflow run ещё не создан; PR #3 остаётся OPEN/DRAFT/NOT MERGED, main не изменён.
+
+
+## 2026-12-05 — Дополнительная проверка граничного случая памяти
+
+- При повторном просмотре исправления обнаружен ещё один важный крайний случай: если все 22 user turns помещаются ровно в 23 conversation slots, но вместе с сохранённой командой нужно оставить и ответ-подтверждение ассистента, выборка должна зарезервировать acknowledgement до заполнения оставшихся слотов.
+- Логика уточнена: сначала защищаются первый/последний turn, все явные memory commands и их непосредственные assistant acknowledgements; оставшиеся места заполняются самыми новыми user turns. При невозможности сохранить все anchors — fail closed.
+- Добавлен третий regression test на ровно 22 user turns + memory acknowledgement. Статическая симуляция подтверждает 22 user messages и acknowledgement в пределах 23 conversation slots. Полный unittest/real Qwen3 retest пока не выполнен.
+- Новый последний code-bearing SHA: `0691cce52c341a89777b4f380c2c42155e70e569`. PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён. Следующий шаг прежний: после окончательной проверки — один ручной запуск Local Model Smoke с orthography-training.
