@@ -4044,3 +4044,5 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - `9802a11f6863ef5102b80b965efb39ef6096148e` — Conversation Log.
 - `6e39a8d2d473944374dad7ecc79d04f486067cc5` — Error Prevention Register.
 - После этих commits все четыре файла повторно прочитаны из GitHub; записи 0230 присутствуют. Последний проверенный branch ref на момент этой записи: `6e39a8d2d473944374dad7ecc79d04f486067cc5`. Далее выполняется финальная синхронизация Notebook, которая сама станет следующим docs-only HEAD.
+
+- Повторный запрос job logs в 07:41Z вернул Azure `BlobNotFound`; это ограничение доступности логов, не conclusion run. Повторно подтверждено: #357 всё ещё IN_PROGRESS, шаги 1–9 SUCCESS, шаг 10 IN_PROGRESS, 11–16 PENDING.
