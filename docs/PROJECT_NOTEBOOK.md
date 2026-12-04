@@ -3560,3 +3560,10 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Error register E-023 review addendum: 825601a15389364be22b80b6724b2ae43e27a82e.
 - Conversation Log review entry: 8c1010a720cf68e1ea279e497de56845d769e8db.
 - All commits are documentation-only. No application, test, or workflow files changed; tested code HEAD remains 12bc5cee56da096c5535184b6e5804aa096d5045.
+
+
+### 2026-12-04 — Checkpoint 0215: queued German probe clarified (01:47Z)
+- Run #339 (47243703300) is pending with no job; it has not started executing. Active #336 (47243081410) is in progress at step 3, “Set up build tools”; steps 1–2 completed successfully.
+- Workflow source confirms a shared concurrency group ivan-ai-local-model-smoke-test with cancel-in-progress: false. This deliberately queues the newer smoke run behind the active long-running model test.
+- #336 job-log endpoint still returns BlobNotFound, but the job/steps endpoint now exposes progress. Build tools setup is the current stage; llama.cpp build, model download and inference have not started yet.
+- Do not cancel, rerun, or create another smoke. Wait for #336 to finish, then inspect #339. No code/workflow changes.
