@@ -3699,3 +3699,12 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Verified #357 is completed FAILURE, run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`; steps 1–9 success, step 10 LocalLlamaServerProvider E2E failed, GUI steps skipped. This is a provider workflow failure and must not be conflated with a complete Russian orthography assessment.
 - Corrected prior unsupported diagnosis: no evidence that `DiagnosticChatProvider` is missing; inspected script imports `LocalLlamaServerProvider` and defines nested `ProviderRequestCapture`.
 - Next: inspect the full #357 artifact/transcript, audit all 24 seed examples, expand a clean SFT corpus and establish a feasible authorized training route. Do not use ASUS or paid compute without explicit permission. Grade-three knowledge exam remains BLOCKED until orthography qualification passes.
+
+
+## 2026-12-04 — Пакет независимого аудита для Gipsy создан
+
+- По прямому поручению пользователя создан каталог `GIPSY_AUDIT_2026-12-04/` в рабочей ветке `integration/pr1-plus-ci-diagnostics`.
+- В каталог добавлены: инструкция аудитору, 25 вопросов, evidence/current state, индекс источников, точные снимки четырёх проектных документов, основных файлов диалогового pipeline/provider/smoke/tests, seed corpus, спецификаций Learning Lab/orthography и workflow.
+- Содержимое исходных файлов копировалось из ветки через GitHub fetch; снимки зафиксированы в каталоге отдельно и не меняют production code.
+- Никакие тесты/workflows не запускались; код, веса модели и PR status не изменялись. PR #3 остаётся OPEN/DRAFT/NOT MERGED.
+- Последнее действие — добавить workflow snapshot и синхронизировать журналы. Проверить конечный HEAD и наличие всех файлов в каталоге перед сообщением пользователю.
