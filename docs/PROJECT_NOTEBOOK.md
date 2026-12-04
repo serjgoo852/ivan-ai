@@ -26,7 +26,7 @@
 **Последний завершившийся real-model run:** #339, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: FAILURE в Provider E2E по 4 multilingual mismatches. Шаги build/model/CLI/server/API-key/shutdown прошли; сервер не падал. Artifact 15802243523 разобран. German isolation 5/6; multilingual chain 3/6; language-history isolation 27/27; language-reminder A/B 21/21.
 
 **Текущие Local Model Smoke runs:**
-- #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: IN_PROGRESS на build llama.cpp. Это промежуточный commit до исправления экранирования переводов строк; не считать его проверкой финального кода.
+- #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: IN_PROGRESS на step 10 Provider E2E; steps 4–9 SUCCESS (build, model download/hash/metadata, CLI inference/resource, HTTP/API-key/shutdown). Это промежуточный commit до исправления экранирования переводов строк; не считать его проверкой финального кода. Job logs вернули BlobNotFound на 03:00:01Z; это не доказывает провал.
 - #347, run 47255362414, tested SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f: PENDING, ожидает сериализованную smoke очередь. Это текущий полный real-model retest для финального набора изменений.
 - #341–#346 CANCELLED как заменённые более новыми pending runs. #340 не отменён; не запускать дополнительные дубликаты и не менять watched paths, пока #347 не начнёт/не завершит проверку.
 
