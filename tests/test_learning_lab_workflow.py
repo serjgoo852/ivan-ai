@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -10,6 +11,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "windows-checks.yml"
 LOCAL_MODEL_WORKFLOW = ROOT / ".github" / "workflows" / "local-model-smoke-test.yml"
 PACKAGE_WORKFLOW = ROOT / ".github" / "workflows" / "windows-package.yml"
 REAL_MODEL_SCRIPT = ROOT / "tools" / "real_model_gui_recording.ps1"
+ORTHOGRAPHY_FIXTURE = ROOT / "tests" / "fixtures" / "russian_orthography_training_22.json"
 
 
 def top_level_trigger_keys(source: str) -> set[str]:
@@ -40,15 +42,24 @@ class LearningLabWorkflowTests(unittest.TestCase):
         source = PACKAGE_WORKFLOW.read_text(encoding="utf-8")
         self.assertRegex(source, r"(?m)^  cancel-in-progress: false$")
 
-    def test_real_model_video_uses_technical_smoke_and_grade_three_is_gated(self):
+    def test_manual_real_model_run_uses_separate_orthography_training_and_keeps_grade_three_gated(self):
         workflow = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
         script = REAL_MODEL_SCRIPT.read_text(encoding="utf-8")
-        self.assertIn('-Scenario "technical-smoke"', workflow)
+        self.assertIn('-Scenario "orthography-training"', workflow)
+        self.assertIn('"orthography-training"', script)
         self.assertIn('[string]$Scenario = "technical-smoke"', script)
         self.assertIn('if ($Scenario -eq "grade3-exam")', script)
         self.assertIn('$env:IVAN_AI_ORTHOGRAPHY_GATE_PASSED -ne "1"', script)
         self.assertIn('$env:IVAN_AI_GRADE3_EXAM_APPROVED -ne "1"', script)
         self.assertIn('Technical smoke selected; grade-three exam fixture was not loaded.', script)
+
+        questions = json.loads(ORTHOGRAPHY_FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(len(questions), 22)
+        self.assertIn("Память", questions[0]["Name"])
+        self.assertRegex(questions[0]["Expected"], "СЕВЕР")
+        self.assertIn("Память", questions[-1]["Name"])
+        self.assertRegex(questions[-1]["Expected"], "СЕВЕР")
+        self.assertEqual(sum("Орфография" in item["Name"] for item in questions), 20)
 
     def test_lab_workflow_always_uploads_its_reports(self):
         source = WORKFLOW.read_text(encoding="utf-8")
