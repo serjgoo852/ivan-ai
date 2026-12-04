@@ -10,7 +10,7 @@ class LearningLabTests(unittest.TestCase):
         output = (
             "test_memory (tests.test_main.BridgeTests) ... ok\n"
             "test_language (tests.test_main.BridgeTests) ... FAIL\n"
-            "test_optional (tests.test_main.BridgeTests) ... skipped (not configured)\n"
+            "test_optional (tests.test_main.BridgeTests) ... skipped 'not configured'\n"
         )
         self.assertEqual(
             _parse_unittest_output(output),
