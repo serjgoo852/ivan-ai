@@ -14,15 +14,12 @@
 
 ## Текущая сводка
 
-Последнее подтверждённое исполнение — Local Model Smoke #359, run `47369506639`, job `145168284391`, tested SHA `d37ad386e41d3f2ef33f79e68119d9bcc66c9057`: **FAILURE**. Технические проверки сборки llama.cpp, загрузки/метаданных Qwen3-4B, inference/resource, local HTTP/API key/shutdown и LocalLlamaServerProvider прошли. Packaged GUI выполнил 29 turns: 28 PASS / 1 FAIL; финальная проверка памяти ожидала «СЕВЕР», модель ответила «Русский язык». MP4 и smoke/GUI artifacts загружены.
+Последнее исполнение — Local Model Smoke #360, run `47438789873`, job `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`: **FAILURE** на первом focused provider test step. Выполнено 41 тест, 7 ERROR; все ошибки имеют одну причину — `NameError: name 're' is not defined` в `app/ivan_ai/providers.py:184`. Поздние шаги модели и GUI были SKIPPED; artifacts отсутствуют. Это не результат проверки Qwen3 и не опровержение/подтверждение исправления памяти.
 
-Текущий code SHA до docs sync: `0691cce52c341a89777b4f380c2c42155e70e569`. Причина #359 установлена: local provider 24-message window сохранял первый и последний user turn и самые новые user turns, но при 29 user turns исключил второй turn с явной командой «Запомни ... СЕВЕР». В финальный запрос эта запись не попала; diagnostics system prompt содержал только языковую инструкцию. Это дефект выбора истории приложения, а не доказанная потеря факта моделью при наличии факта во входном контексте.
+Подтверждённый code fix: добавлен `import re`, commit `735d065e4315d47e0980ad57c5a0a7c9f887044c`; это code fix в рабочей ветке. **FIX COMMITTED / RETEST PENDING**. Следующий тест должен быть новым manual workflow_dispatch на этом SHA; rerun #360 недопустим как проверка нового кода.
 
-Внесён source fix: imperative remember/save turns и следующий assistant acknowledgement защищены как обязательные anchors при message-window selection и token-budget pruning. Если защищённые anchors не помещаются, запрос должен завершаться явной ошибкой вместо тихого удаления памяти. Добавлены три regression tests (overflow, exact 22-user-turn boundary, token-budget pruning); статус **SOURCE COMMITTED / RETEST PENDING**.
+PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workflows manual-only. Grade-three exam остаётся заблокированным.
 
-Подготовлен отдельный 22-turn Russian orthography training fixture (20 упражнений плюс начало/конец memory regression). Workflow manual-only запускает compileall + focused provider/workflow tests перед моделью и затем packaged GUI с `orthography-training`. Это не held-out orthography gate и не grade-three exam; grade3 остаётся заблокирован.
-
-Статические проверки в текущей сессии: fixture JSON parse PASS; 22 questions / 20 orthography tasks; memory regex probe PASS; simulated message selection PASS. Полный Python tests, Windows/PowerShell runtime и реальный Qwen3 retest на новом SHA пока не выполнены. Текущий SHA не имеет нового workflow_dispatch run. PR #3 OPEN/DRAFT/NOT MERGED; main не изменён.
 ## E-035 — Learning Lab описан как готовый, но не реализован
 - **Симптом:** в диалоге лаборатория называлась существующим инструментом, который можно запустить, однако recursive repository tree не содержит отдельного приложения/модуля/runner Learning Lab.
 - **Причина:** концепция overlay была смешана с уже реализованными компонентами тестирования (TEST_STRATEGY, unit tests, local_provider_smoke, GitHub Actions).
@@ -188,3 +185,12 @@
 - **Причина:** текущий GUI evaluator в техническом smoke проверял presence expected regex (год), но не валидировал дополнительные фактические утверждения в объяснении.
 - **Предотвращение:** для ответов с пояснениями оценивать каждое ключевое утверждение/сущность и противоречащие факты; либо просить краткий ответ без необязательного пояснения, если проверка рассчитана только на один expected token. Не считать один правильный токен доказательством корректности всего ответа.
 - **Статус:** OPEN / EVALUATOR HARDENING REQUIRED. Не менять ожидаемые ответы grade-three exam без отдельного аудита исходного вопроса и эталона.
+
+
+## E-052 — Использование re без импорта модуля в provider memory-anchor code
+
+- **Симптом:** Local Model Smoke #360 завершился FAILURE на focused provider tests. Из 41 теста 7 завершились ERROR, остальные 34 прошли.
+- **Подтверждённая причина:** `OpenAICompatibleChatProvider.complete()` вызывал `re.compile()` для распознавания explicit remember/save commands, но `app/ivan_ai/providers.py` не импортировал стандартный модуль `re`. Полный job log указывает `NameError: name 're' is not defined` на строке 184 во всех семи ошибках.
+- **Исправление:** добавлен `import re`; commit `735d065e4315d47e0980ad57c5a0a7c9f887044c`.
+- **Предотвращение:** после добавления нового standard-library API проверять imports и запускать focused tests до тяжёлого model workflow. Не полагаться на compileall: он проверяет синтаксис, но не гарантирует, что имя модуля импортировано в runtime.
+- **Статус:** FIX COMMITTED / RETEST PENDING. #360 проверял предыдущий SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`; не rerun-ить его для проверки исправления. Требуется новый manual run на актуальном code SHA.
