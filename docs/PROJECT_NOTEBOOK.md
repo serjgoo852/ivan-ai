@@ -18,17 +18,17 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0218 — исправление приоритета языковой инструкции подготовлено; real-model retest ещё не завершён.
-**Текущая контрольная точка:** 0219 — IN PROGRESS: повторная сверка очереди #340/#347 и ожидание проверки финального SHA на реальной Qwen3-4B.
+**Последняя завершённая контрольная точка:** 0219 — #340 завершён, его конкретные multilingual failures извлечены из логов и артефакта.
+**Текущая контрольная точка:** 0220 — IN PROGRESS: #347 проверяет точный финальный кандидат SHA a23354e; анализировать, исчезла ли ошибка транслитерации имени города в French/Spanish.
 
 **Текущий code HEAD:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. **Branch HEAD на начало этой документационной синхронизации:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. PR #3 OPEN / DRAFT / NOT MERGED; base main SHA e1d91a4db563a71ade87758d878324ca0b9995c2. Production changes limited to language prompt assembly in app/ivan_ai/main.py; test and smoke-validator updates are in tests/test_main.py and tools/local_provider_smoke.py.
 
-**Последний завершившийся real-model run:** #339, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: FAILURE в Provider E2E по 4 multilingual mismatches. Шаги build/model/CLI/server/API-key/shutdown прошли; сервер не падал. Artifact 15802243523 разобран. German isolation 5/6; multilingual chain 3/6; language-history isolation 27/27; language-reminder A/B 21/21.
+**Последний завершившийся real-model run:** #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: FAILURE только в двух hard gates Provider E2E — French/Spanish output сохранил Казань кириллицей при правильно переведённых месяцах. Build/model/CLI/server/API-key/shutdown PASS; artifact 15806290316 разобран. #339 details retained below.
 
 **Текущие Local Model Smoke runs:**
-- #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: IN_PROGRESS на step 10 Provider E2E; steps 4–9 SUCCESS (build, model download/hash/metadata, CLI inference/resource, HTTP/API-key/shutdown). Это промежуточный commit до исправления экранирования переводов строк; не считать его проверкой финального кода. Job logs вернули BlobNotFound на 03:00:01Z; это не доказывает провал.
-- #347, run 47255362414, tested SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f: PENDING, ожидает сериализованную smoke очередь. Это текущий полный real-model retest для финального набора изменений.
-- #341–#346 CANCELLED как заменённые более новыми pending runs. #340 не отменён; не запускать дополнительные дубликаты и не менять watched paths, пока #347 не начнёт/не завершит проверку.
+- #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: COMPLETED / FAILURE; step 10 Provider E2E failed only on automatic French and Spanish proper-name script output. Steps 4–9 SUCCESS; GUI steps skipped. Artifact 15806290316 inspected; exact findings in checkpoint 0220 and E-029.
+- #347, run 47255362414, job 144797116941, tested SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f: IN_PROGRESS at step 10 Provider E2E; steps 1–9 SUCCESS at last poll. This is the exact final-candidate real-model retest.
+- #341–#346 CANCELLED as replaced pending runs. Do not create duplicates or push watched paths while #347 is active.
 
 **Установленный дефект prompt assembly:** в #339 последняя пользовательская реплика собиралась как last_user_message + language_suffix + fact_suffix, поэтому русскоязычный authoritative-facts block оказывался ПОСЛЕ инструкции отвечать на немецком/французском/испанском. Системное сообщение также начиналось с языковой политики, а затем добавляло correction/fact payload. Raw request artifact показывает именно этот порядок и русский ответ «Казань, 18 июля». Строгие диагностические варианты с финальной языковой инструкцией после correction data проходили. Это подтверждает дефект приоритета в сборке prompt, а не ошибку language detector или падение сервера.
 
@@ -3611,3 +3611,14 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Read-only source review found the expected prompt-ordering regressions and Ukrainian native-script guard in the current test file; no new defect was proven that justifies changing production code while #340/#347 are queued.
 - PR #3 remains open/draft/unmerged per the latest repository records and open-PR search; do not merge. Only Qwen3-4B. SQLite, voice UI/TTS/ASR, PRIZORA, Android and ASUS remain out of scope.
 - Next action: poll #340 to terminal, inspect its final logs/artifacts; then allow #347 to run on exact SHA `a23354e...`, inspect its full transcript/artifact and only then decide whether a further code change is justified. Preserve exact tested SHA separately from any documentation-only branch commits.
+
+
+## Checkpoint 0220 — 2026-12-04 03:34Z: #340 completed; real-model failure isolated
+
+- Run #340 (47254923065), job 144779666221, tested intermediate code SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: COMPLETED / FAILURE after 41m 01s. Step 10 Provider E2E failed; steps 4–9 (llama.cpp build, Qwen3-4B download/hash/metadata, CLI inference/resource checks, loopback HTTP/API-key/shutdown) all SUCCESS. GUI steps 11–12 were skipped because the provider gate failed. Artifact 15806290316 downloaded and inspected; job logs are now available.
+- Exact hard-gate failure: Multilingual real-model gates failed on automatic_french_after_german: 'Казань, 18 juillet.' and automatic_spanish_after_french: 'Казань, 18 de julio.' German after English PASS; Arabic after Spanish PASS; Russian return after Arabic PASS. This is not a server crash, model startup failure, or broad inability to answer in these languages. French and Spanish sentence/month language is correct, but city proper name remains Cyrillic; validator expects Latin Kazan/Kazán and rejects Cyrillic leakage.
+- Provider transcript contains 322 records; 15 passed:false entries total: 13 exploratory Russian-orthography A/B probes plus exactly 2 hard multilingual-chain failures. Do not conflate exploratory A/B failures with the two gate failures. Conversation history at the two failing turns was 34 and 36 messages; input sizes 773 and 785 tokens, within the 1536-token prompt budget and 2048 context. The prompt explicitly said French/Spanish only, not to copy Cyrillic, and to render proper names naturally. The response translated month and structure but copied Казань.
+- Baseline provider/API/key/shutdown and deterministic Qwen3-4B CLI checks passed (5/5; arithmetic returned 42; peak working set about 4.43 GB). CPU-only/no usable GPU warnings are expected for this runner and did not cause failure.
+- #347 (47255362414) has now automatically started on exact candidate SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f; job 144797116941 exists. At last poll, steps 1–9 SUCCESS and step 10 Provider E2E IN_PROGRESS. Do not push watched code paths or start another smoke while #347 is active. Its result will show whether the candidate's final policy/Unicode changes resolve or retain this proper-name transliteration failure.
+- No production code change made in response to #340: preserve #347's exact candidate validation. Next: inspect #347 full logs/artifact and compare the two exact variants; if repeated, isolate named-entity transliteration from language detection and prompt ordering, then add a narrow regression without weakening language gates.
+- User explicitly requested checking #340, identifying and recording the error, and continuing investigation rather than posting status-only messages. No PR merge; PR #3 remains open/draft/unmerged. Only Qwen3-4B; no PRIZORA/Android/ASUS work.
