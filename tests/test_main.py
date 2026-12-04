@@ -440,6 +440,10 @@ class DesktopLifecycleTests(unittest.TestCase):
                 "¿Qué ciudad y qué fecha habíamos elegido para el viaje?",
                 "Spanish",
             ),
+            (
+                "Нагадай, будь ласка, яке місто та дату ми обрали для подорожі?",
+                "Ukrainian",
+            ),
         )
         for user_message, language in cases:
             with self.subTest(language=language):
@@ -472,6 +476,9 @@ class DesktopLifecycleTests(unittest.TestCase):
                     latest_user.index("[FINAL RESPONSE LANGUAGE:"),
                 )
                 self.assertIn(f"[FINAL RESPONSE LANGUAGE: {language} only.", latest_user)
+                if language == "Ukrainian":
+                    self.assertIn("use natural Ukrainian spelling", latest_user)
+                    self.assertNotIn("Cyrillic text", latest_user)
                 self.assertEqual(messages[-1]["content"], user_message)
 
     def test_custom_system_prompt_overrides_automatic_language_selection(self):
