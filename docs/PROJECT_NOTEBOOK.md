@@ -21,12 +21,11 @@
 **Последняя завершённая контрольная точка:** 0214 — сводный аудит накопленных ошибок и результатов #332.  
 **Текущая контрольная точка:** 0215 — IN PROGRESS: диагностика немецкого ответа после длинной истории и исправление fail-fast в smoke harness.
 
-**Текущий code HEAD:** `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`. Документационные commits после него не меняют код. PR #3 OPEN / DRAFT / NOT MERGED.
+**Текущий code HEAD:** `12bc5cee56da096c5535184b6e5804aa096d5045`. PR #3 OPEN / DRAFT / NOT MERGED. Production logic в `app/ivan_ai/main.py` не менялась.
 
-**Активный real-model run:** #336, run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, IN_PROGRESS. На последней проверке steps были пусты, logs endpoint отвечал BlobNotFound, artifacts ещё не появились. Не считать зависшим до повторной проверки; ранее #332 тоже позднее опубликовал logs.
-**Ожидающий run текущего code HEAD:** #338, run `47243157812`, tested SHA `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`, PENDING за #336. Не запускать повторно и не отменять. #337 на SHA `18899975...` был отменён как более старый pending run, когда появился новый pending #338; это соответствует GitHub concurrency: один активный + один ожидающий, новый ожидающий заменяет старый ожидающий.
-
-**Изменение concurrency:** workflow commit `18899975ae08a7b64c2614bdad5161bfedc5c54d` устанавливает `cancel-in-progress: false`. Наблюдение #336 IN_PROGRESS + #338 PENDING показывает, что активный job не был отменён новым commit; поведение ещё проверить до завершения #338.
+**Активный real-model run:** #336, run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, IN_PROGRESS. Runner assigned `1000003908` (`windows-2022`), job started `2026-12-04T01:23:40Z`; steps всё ещё пустые, logs endpoint возвращает BlobNotFound, artifacts отсутствуют. Не объявлять failure/hang без дальнейших данных.
+**Ожидающие запуски:** #338, run `47243157812`, PENDING на прежнем code SHA `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`; #339, run `47243703300`, QUEUED на текущем code SHA `12bc5cee56da096c5535184b6e5804aa096d5045`. #339 включает последнюю правку clean German probe: вопрос полностью на немецком, но больше не содержит явной команды «ответь по-немецки», поэтому проверяет именно automatic language detection. Не запускать новые smoke runs.
+**Concurrency:** workflow commit `18899975ae08a7b64c2614bdad5161bfedc5c54d` устанавливает `cancel-in-progress: false`. После него #336 остался активным, #338 стал pending, #339 появился queued; активный job не был отменён. Это подтверждает отсутствие cancel-in-progress, но точную очередь/замещение pending нужно наблюдать до завершения.
 
 
 **Последний завершённый model result:** #332 / run `47238140431` — FAILURE на немецком ответе после длинной RU/EN истории. Build/server/provider и planning 39/39 PASS; orthography 3/16 PASS, 13/16 FAIL. Полные доказательства и ограничения описаны в E-005 и предыдущей точке.
