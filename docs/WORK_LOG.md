@@ -3839,3 +3839,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Error register E-023 addendum: 825601a15389364be22b80b6724b2ae43e27a82e.
 - Conversation Log diagnostic review agreement: 8c1010a720cf68e1ea279e497de56845d769e8db.
 - These are documentation-only commits. The tested code HEAD remains 12bc5cee56da096c5535184b6e5804aa096d5045.
+
+
+## 2026-12-04 — Why German auto-detection run #339 appears idle (01:47Z)
+- User asked why GitHub Actions run #339, “test: make clean German probe test automatic language detection”, appears to have a frozen clock.
+- Live check: #339 (47243703300) is pending; its jobs endpoint returns an empty list and there are no artifacts. It has not started executing.
+- Active predecessor #336 (47243081410) is in_progress, job 144738494096. Steps 1 “Set up job” and 2 “Checkout Ivan AI” completed successfully; step 3 “Set up build tools” is currently in progress; remaining steps are pending.
+- Confirmed in .github/workflows/local-model-smoke-test.yml that both runs share concurrency group ivan-ai-local-model-smoke-test and cancel-in-progress: false. This intentionally preserves the active long model run and queues the newer run #339 behind it. This is expected serialization, not a second model process hanging.
+- Job log download for #336 still returns BlobNotFound, but the job/step API now publishes live step state. No evidence of model inference starting yet. Do not cancel or rerun; let #336 finish, then #339 can start.
+- No code, tests, or workflow configuration changed.
