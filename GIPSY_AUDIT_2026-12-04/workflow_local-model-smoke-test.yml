@@ -1,0 +1,357 @@
+name: Ivan AI local model smoke test
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-local-model-smoke-test
+  # Preserve an active long model run when a newer commit is pushed.
+  cancel-in-progress: false
+
+jobs:
+  local-inference:
+    name: Windows x64 CPU local inference
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - name: Checkout Ivan AI
+        uses: actions/checkout@v4
+
+      - name: Set up build tools
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build llama.cpp CPU CLI and server
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          cmake --build llama.cpp/build --config Release --target llama-cli llama-server --parallel 2
+          $server = Join-Path $PWD "llama.cpp/build/bin/Release/llama-server.exe"
+          if (!(Test-Path $server)) { throw "llama-server.exe not found at $server" }
+          & $server --help 2>&1 | Out-File -FilePath server-help.txt -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "llama-server --help failed with exit code $LASTEXITCODE" }
+          $help = Get-Content server-help.txt -Raw
+          foreach ($flag in @('--host', '--port', '--api-key', '--ctx-size', '--reasoning', '--chat-template-kwargs')) {
+            if ($help -notmatch [regex]::Escape($flag)) { throw "Pinned llama-server help does not expose expected flag $flag" }
+          }
+          "PASS: llama-server v1.1.0 built; expected local-server flags verified." | Tee-Object -FilePath smoke-test.txt -Append
+
+      - name: Download and verify the sole Qwen3-4B model
+        shell: pwsh
+        run: |
+          $models = @(
+            @{
+              Name = "Qwen3-4B sole candidate"
+              File = "Qwen3-4B-Q4_K_M.gguf"
+              Url = "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/a9a60d009fa7ff9606305047c2bf77ac25dbec49/Qwen3-4B-Q4_K_M.gguf"
+              Sha256 = "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+            }
+          )
+          foreach ($model in $models) {
+            $path = Join-Path $PWD $model.File
+            Invoke-WebRequest -Uri $model.Url -OutFile $path
+            $actual = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $model.Sha256) { throw "$($model.Name) SHA256 mismatch: $actual" }
+            "$($model.Name) SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt -Append
+          }
+
+      - name: Inspect sole Qwen3-4B GGUF metadata
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate sole Qwen3-4B architecture metadata
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -e ./llama.cpp/gguf-py
+          python ./llama.cpp/gguf-py/gguf/scripts/gguf_dump.py Qwen3-4B-Q4_K_M.gguf --json --no-tensors > qwen3-4b-metadata.json
+          @'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("qwen3-4b-metadata.json").read_text(encoding="utf-8"))
+          fields = report["metadata"]
+          expected = {
+              "general.architecture": "qwen3",
+              "qwen3.block_count": 36,
+              "qwen3.attention.head_count": 32,
+              "qwen3.attention.head_count_kv": 8,
+          }
+          actual = {key: fields.get(key, {}).get("value") for key in expected}
+          print(json.dumps(actual, ensure_ascii=False, indent=2))
+          mismatches = {key: (expected[key], actual[key]) for key in expected if actual[key] != expected[key]}
+          if mismatches:
+              raise SystemExit(f"GGUF metadata mismatch: {mismatches}")
+          print("PASS: candidate GGUF architecture metadata matches the expected Qwen3-4B profile.")
+          '@ | Set-Content -Path validate_gguf_metadata.py -Encoding utf8
+          python validate_gguf_metadata.py | Tee-Object -FilePath smoke-test.txt -Append
+
+      - name: Test Qwen3-4B inference quality and resource use
+        shell: pwsh
+        run: |
+          $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
+          if (!(Test-Path $cli)) { throw "llama-cli.exe not found at $cli" }
+          & $cli --version 2>&1 | Tee-Object -FilePath smoke-test.txt -Append
+
+          $ruleName = "IvanAI-LocalSmoke-NoOutbound"
+          New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Program $cli -Action Block -Profile Any -ErrorAction Stop | Out-Null
+          $candidatePassed = $false
+          $peakWorkingSetBytes = [int64]0
+          $tests = @(
+            @{
+              Name = "Arithmetic"
+              Prompt = 'Ответь строго одной строкой и без пояснений. Сколько будет 17 + 25? Формат: РЕЗУЛЬТАТ: 42'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*42\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Capital"
+              Prompt = 'Ответь строго в указанном формате, без пояснений: РЕЗУЛЬТАТ: Париж. Вопрос: как называется столица Франции?'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*Париж\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Word count"
+              Prompt = 'Ответь строго одной строкой. Сколько слов в выражении кот спит? Формат: РЕЗУЛЬТАТ: 2'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*2\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Direction"
+              Prompt = 'Ответь строго в указанном формате, без пояснений: РЕЗУЛЬТАТ: востоке. Вопрос: в какой стороне света восходит Солнце?'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*востоке\s*[.!]?\s*$'
+            },
+            @{
+              Name = "Translation"
+              Prompt = 'Переведи английское слово apple на русский и ответь строго в указанном формате, без пояснений: РЕЗУЛЬТАТ: яблоко'
+              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*яблоко\s*[.!]?\s*$'
+            }
+          )
+
+          $models = @(
+            @{ Name = "Qwen3-4B sole candidate"; Prefix = "model-4b"; File = "Qwen3-4B-Q4_K_M.gguf" }
+          )
+
+          try {
+            foreach ($model in $models) {
+            $modelPassed = $true
+            $modelPeak = [int64]0
+            $modelElapsed = 0.0
+            foreach ($test in $tests) {
+              $safeName = $test.Name.ToLowerInvariant().Replace(' ', '-')
+              $stdout = "$($model.Prefix)-$safeName-stdout.txt"
+              $stderrFile = "$($model.Prefix)-$safeName-stderr.txt"
+              $modelPath = Join-Path $PWD $model.File
+              $timer = [System.Diagnostics.Stopwatch]::StartNew()
+              $process = Start-Process -FilePath $cli -ArgumentList @(
+                "-m", "`"$modelPath`"",
+                "-p", "`"$($test.Prompt)`"",
+                "-n", "48", "-c", "512", "--temp", "0", "--seed", "42",
+                "--parallel", "1", "--n-gpu-layers", "0",
+                "--single-turn", "--offline", "--no-display-prompt",
+                "--reasoning", "off"
+              ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderrFile
+
+              $testPeak = [int64]0
+              while (-not $process.HasExited) {
+                try {
+                  $sample = Get-Process -Id $process.Id -ErrorAction Stop
+                  $candidate = [int64]$sample.PeakWorkingSet64
+                  if ($candidate -gt $testPeak) { $testPeak = $candidate }
+                }
+                catch {}
+                Start-Sleep -Milliseconds 100
+                $process.Refresh()
+              }
+              $process.WaitForExit()
+              $process.Refresh()
+              try {
+                $finalPeak = [int64]$process.PeakWorkingSet64
+                if ($finalPeak -gt $testPeak) { $testPeak = $finalPeak }
+              }
+              catch {}
+              $timer.Stop()
+              $modelElapsed += $timer.Elapsed.TotalSeconds
+              if ($testPeak -gt $modelPeak) { $modelPeak = $testPeak }
+              if ($testPeak -gt $peakWorkingSetBytes) { $peakWorkingSetBytes = $testPeak }
+
+              $answer = Get-Content $stdout -Raw
+              $passed = ($process.ExitCode -eq 0) -and ($answer -match $test.Expected)
+              if (-not $passed) { $modelPassed = $false }
+              "MODEL: $($model.Name) | TEST: $($test.Name)" | Tee-Object -FilePath smoke-test.txt -Append
+              "Exit code: $($process.ExitCode)" | Tee-Object -FilePath smoke-test.txt -Append
+              "Elapsed seconds: $($timer.Elapsed.TotalSeconds)" | Tee-Object -FilePath smoke-test.txt -Append
+              "Peak working set bytes: $testPeak" | Tee-Object -FilePath smoke-test.txt -Append
+              "Instruction check: $(if ($passed) { 'PASS' } else { 'FAIL' })" | Tee-Object -FilePath smoke-test.txt -Append
+              "Model output:" | Tee-Object -FilePath smoke-test.txt -Append
+              $answer.Trim() | Tee-Object -FilePath smoke-test.txt -Append
+              "Runtime diagnostics:" | Tee-Object -FilePath smoke-test.txt -Append
+              (Get-Content $stderrFile -Raw) | Tee-Object -FilePath smoke-test.txt -Append
+            }
+            "MODEL SUMMARY: $($model.Name)" | Tee-Object -FilePath smoke-test.txt -Append
+            "Tests passed: $(if ($modelPassed) { $tests.Count } else { 'NOT ALL' }) / $($tests.Count)" | Tee-Object -FilePath smoke-test.txt -Append
+            "Total elapsed seconds: $modelElapsed" | Tee-Object -FilePath smoke-test.txt -Append
+            "Peak working set bytes: $modelPeak" | Tee-Object -FilePath smoke-test.txt -Append
+            if ($model.Name -eq 'Qwen3-4B sole candidate') { $candidatePassed = $modelPassed }
+            }
+          }
+          finally {
+            Remove-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
+            $remainingRules = @(Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue)
+            if ($remainingRules.Count -gt 0) { throw "Firewall block rule was not removed" }
+          }
+
+          if ($peakWorkingSetBytes -le 0) { throw "Peak working set metric was not captured" }
+          "Peak working set across model runs: $peakWorkingSetBytes bytes" | Tee-Object -FilePath smoke-test.txt -Append
+          if (-not $candidatePassed) { throw "Qwen3-4B sole candidate failed one or more deterministic Russian instruction checks" }
+          "PASS: Qwen3-4B sole candidate passed all $($tests.Count) deterministic Russian instruction checks; no smaller-model comparison is run; CPU-only; offline; outbound firewall block removed; memory metric captured. This is a smoke gate, not a full language-quality approval." | Tee-Object -FilePath smoke-test.txt -Append
+
+      - name: Verify local server HTTP round-trip, API key, and shutdown
+        shell: pwsh
+        run: |
+          $server = Join-Path $PWD "llama.cpp/build/bin/Release/llama-server.exe"
+          $model = Join-Path $PWD "Qwen3-4B-Q4_K_M.gguf"
+          $stdout = Join-Path $PWD "server-runtime-stdout.txt"
+          $stderr = Join-Path $PWD "server-runtime-stderr.txt"
+          $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $listener.Start()
+          $port = ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
+          $listener.Stop()
+          $tokenBytes = New-Object byte[] 32
+          [System.Security.Cryptography.RandomNumberGenerator]::Fill($tokenBytes)
+          $apiKey = [Convert]::ToBase64String($tokenBytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+          $process = $null
+          $passed = $false
+          try {
+            $process = Start-Process -FilePath $server -ArgumentList @(
+              '--model', "`"$model`"",
+              '--host', '127.0.0.1',
+              '--port', "$port",
+              '--api-key', $apiKey,
+              '--ctx-size', '2048',
+              '--n-gpu-layers', '0',
+              '--reasoning', 'off'
+            ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+
+            $baseUrl = "http://127.0.0.1:$port"
+            $ready = $false
+            $deadline = [DateTime]::UtcNow.AddMinutes(4)
+            while ([DateTime]::UtcNow -lt $deadline) {
+              $process.Refresh()
+              if ($process.HasExited) { throw "llama-server exited before readiness (code $($process.ExitCode))" }
+              try {
+                $health = Invoke-WebRequest -Uri "$baseUrl/health" -TimeoutSec 3
+                if ($health.StatusCode -eq 200) { $ready = $true; break }
+              }
+              catch {}
+              Start-Sleep -Seconds 2
+            }
+            if (-not $ready) { throw "llama-server did not become healthy within four minutes" }
+
+            $listeners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop)
+            if ($listeners.Count -lt 1) { throw "No listening socket found for llama-server" }
+            $addresses = @($listeners | Select-Object -ExpandProperty LocalAddress -Unique)
+            if ($addresses.Count -ne 1 -or $addresses[0] -ne '127.0.0.1') {
+              throw "Server is not restricted to IPv4 loopback: $($addresses -join ', ')"
+            }
+
+            $body = @{
+              model = 'local-model'
+              messages = @(@{ role = 'user'; content = 'Ответь одним словом: сколько будет 6 умножить на 7?' })
+              temperature = 0
+              max_tokens = 32
+            } | ConvertTo-Json -Depth 8
+            $headers = @{ Authorization = "Bearer $apiKey" }
+            $unauthorizedRejected = $false
+            try {
+              Invoke-WebRequest -Uri "$baseUrl/v1/chat/completions" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 90 | Out-Null
+            }
+            catch {
+              $status = $null
+              if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+                $status = [int]$_.Exception.Response.StatusCode
+              }
+              elseif ($_.Exception.Response -and $_.Exception.Response.StatusCode.value__) {
+                $status = [int]$_.Exception.Response.StatusCode.value__
+              }
+              if ($status -eq 401 -or $status -eq 403) { $unauthorizedRejected = $true }
+              else { throw "Unauthenticated request failed for an unexpected reason: $($_.Exception.Message)" }
+            }
+            if (-not $unauthorizedRejected) { throw "Server did not reject a request without the API key" }
+
+            $response = Invoke-RestMethod -Uri "$baseUrl/v1/chat/completions" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 120
+            $answer = [string]$response.choices[0].message.content
+            if ([string]::IsNullOrWhiteSpace($answer)) { throw "Authenticated chat request returned an empty answer" }
+
+            "PASS: llama-server became healthy on loopback." | Tee-Object -FilePath smoke-test.txt -Append
+            "PASS: listener is bound only to 127.0.0.1." | Tee-Object -FilePath smoke-test.txt -Append
+            "PASS: request without API key was rejected with HTTP 401/403." | Tee-Object -FilePath smoke-test.txt -Append
+            "PASS: authenticated OpenAI-compatible chat request returned a non-empty answer." | Tee-Object -FilePath smoke-test.txt -Append
+            "Server response: $($answer.Trim())" | Tee-Object -FilePath smoke-test.txt -Append
+            $passed = $true
+          }
+          finally {
+            if ($process) {
+              $process.Refresh()
+              if (-not $process.HasExited) {
+                Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
+                if (-not $process.WaitForExit(15000)) {
+                  Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+                  [void]$process.WaitForExit(5000)
+                }
+              }
+              $process.Refresh()
+              if (-not $process.HasExited) { throw "llama-server process did not stop cleanly" }
+            }
+          }
+          if (-not $passed) { throw "Local server proof-of-concept did not pass" }
+          "PASS: llama-server process shut down and exited." | Tee-Object -FilePath smoke-test.txt -Append
+
+      - name: Exercise LocalLlamaServerProvider end to end
+        shell: pwsh
+        run: |
+          python tools/local_provider_smoke.py `
+            --runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            --model "Qwen3-4B-Q4_K_M.gguf" `
+            --managed-root "." `
+            --sha256 "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+      - name: Install FFmpeg recorder
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          ffmpeg -hide_banner -version
+
+      - name: Run packaged desktop with real Qwen3-4B and record video
+        shell: pwsh
+        run: |
+          ./tools/real_model_gui_recording.ps1 `
+            -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            -Model "Qwen3-4B-Q4_K_M.gguf" `
+            -Sha256 "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+
+      - name: Upload real-model GUI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Real-Qwen3-4B-GUI-${{ github.run_id }}
+          path: real-model-gui-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload smoke test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ivan-local-model-smoke-test
+          path: |
+            smoke-test.txt
+            server-help.txt
+            qwen3-4b-metadata.json
+            model-*-stdout.txt
+            model-*-stderr.txt
+            server-runtime-stdout.txt
+            server-runtime-stderr.txt
+            provider-conversation-smoke.json
+            ivan-bridge-diagnostics.log
+            local-server-stdout.log
+            local-server-stderr.log
+          if-no-files-found: warn
