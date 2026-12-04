@@ -3783,3 +3783,10 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Current branch HEAD is `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`. There is no Actions run/status yet for this exact HEAD; combined commit status is empty. Do not claim new unit or real-model tests passed until a run on the current SHA is available.
 - Next: poll #336 until terminal; retrieve full log/artifact and record each German probe. If final fixes are not covered by a subsequent run, run exactly one current-HEAD smoke after #336 ends. Do not start a parallel expensive model run. Do not change production language logic until the A/B results distinguish model capability from history interference.
 
+### 2026-12-04 — Checkpoint 0215 addendum: run queue state after concurrency change
+
+- Rechecked GitHub Actions after the previous checkpoint. #336 remains IN_PROGRESS on tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, job `144738494096`. Steps are still empty, job logs return BlobNotFound, and no artifacts have appeared yet. This is not sufficient evidence to classify the job as failed or hung.
+- New run #338, run `47243157812`, is PENDING on current code SHA `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`, waiting behind #336. #337 (SHA `18899975...`) was cancelled after the newer #338 became pending. This is consistent with GitHub concurrency semantics: one active run plus one pending run; a newer pending run replaces an older pending run.
+- The active #336 was not cancelled when #338 appeared. This is initial evidence that `cancel-in-progress: false` is taking effect; complete retest remains pending until #338 finishes.
+- Do not start another smoke or push watched code paths while #336/#338 are active/pending. Poll #336; after terminal, #338 should begin. Review actual logs and artifact for the six German probes and confirm #338 uses the final current code SHA.
+
