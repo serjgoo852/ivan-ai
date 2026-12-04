@@ -730,3 +730,12 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - PR #3 OPEN/DRAFT/NOT MERGED; HEAD 81a1cfb07ccddaeaeab2dd5152dc9e1c33d16d14.
 - Попытка dispatch через браузерный инструмент не началась из-за отрицательного баланса внешнего сервиса (-$1.944). Это не ошибка workflow. Новый run не создан, run ID отсутствует. Платёж не выполнялся, автоматизация повторно не запускалась.
 - Для запуска вручную: https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml; выбрать integration/pr1-plus-ci-diagnostics; нажать Run workflow один раз.
+
+
+## 2026-12-04 — Пользователь указал на повторный провал теста #357
+
+- Повторно открыт полный job log #357 attempt 3, а не только summary. Точный traceback: `NameError: DiagnosticChatProvider is not defined` в `tools/local_provider_smoke.py:1006`.
+- Уточнена ошибка прежнего объяснения: тест не доказал неисправность LocalLlamaServerProvider. Он аварийно завершился из-за отсутствующего класса в tested SHA `e781c608...`.
+- Проверен актуальный файл рабочей ветки: DiagnosticChatProvider уже присутствует; текущий HEAD `f5a7dd35...`. Старый run не валидирует этот фикс.
+- Пользователь не должен вручную разбирать лог или запускать старый job. Следующий шаг со стороны проекта — получить возможность сделать один ручной dispatch на актуальном HEAD и проверить результат. Оплата браузерного инструмента не производится.
+
