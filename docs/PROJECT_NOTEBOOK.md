@@ -3552,3 +3552,11 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Confirmed each raw answer and sent messages are persisted to the JSON transcript after each probe; mismatches accumulate in multilingual_failures, and the final gate remains FAILURE after diagnostics and provider shutdown.
 - Reviewed regression commit 216e1649fcb3005fc7499699133c16ed0f66d783: unit test asserts exclusive German policy, corrected July 18 fact, retained city/budget context, latest-turn German suffix, and no mutation of original history.
 - No defect established in this read-only review; no code or test changes made. Real-model evidence remains pending #336/#339.
+
+
+### Documentation synchronization — diagnostic review
+- Notebook review entry commit: 97c235338760462b9b1b4319558bca73a78accf6.
+- Work Log review entry commit: 44bbf04e8dfe76b4f724ba2edfbce6bd12bde2f7.
+- Error register E-023 review addendum: 825601a15389364be22b80b6724b2ae43e27a82e.
+- Conversation Log review entry: 8c1010a720cf68e1ea279e497de56845d769e8db.
+- All commits are documentation-only. No application, test, or workflow files changed; tested code HEAD remains 12bc5cee56da096c5535184b6e5804aa096d5045.
