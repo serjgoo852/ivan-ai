@@ -275,8 +275,21 @@
 - **Статус:** OPEN; real-model regression FAIL. Не менять production prompt до чтения точных messages/transcript и отдельного контролируемого diff. Не ослаблять language gate. Проверить тот же изолированный набор на точном актуальном code SHA после #339.
 - **Не повторять:** не делать вывод «модель не знает немецкий» по одному long-history кейсу; не считать clean/short PASS доказательством стабильности на длинном контексте; не менять production system prompt наугад.
 
-### E-026 — GitHub Actions #339 публикует противоречивые статусы шагов
-- **Симптом:** run #339/job 144757454171 остаётся IN_PROGRESS, но steps API на одном snapshot одновременно показывает Checkout IN_PROGRESS, llama.cpp build SUCCESS, Download model PENDING, inference step 8 SUCCESS и HTTP server step 9 PENDING. Последовательность противоречит YAML порядку шагов. Logs endpoint вернул BlobNotFound на 2026-12-04T02:12:46Z.
-- **Классификация:** INFRA / OBSERVABILITY; пока не доказан дефект workflow или фактический порядок исполнения.
-- **Статус:** OPEN / INVESTIGATE. Run #339 действительно создан и начат после завершения #336; однако точный текущий исполняемый шаг по этому snapshot не устанавливается. Не утверждать, что server process запущен, пока step 9/logs не подтвердят это.
-- **Не повторять:** не интерпретировать один противоречивый steps snapshot как точный live execution; сверять run, job, steps, logs и artifacts повторно, сохранять timestamps и tested SHA. Не запускать дубликат и не отменять #339 только из-за BlobNotFound.
+### E-026 — GitHub Actions #339: временная несогласованность steps/logs API
+- **Симптом:** промежуточный snapshot показывал невозможный порядок шагов, а logs endpoint временно вернул BlobNotFound.
+- **Классификация:** INFRA / OBSERVABILITY.
+- **Статус:** CLOSED / TRANSIENT. Финальная сверка #339 (run 47243703300, job 144757454171) вернула последовательные статусы: шаги 4–9 SUCCESS, шаг 10 FAILURE; logs и artifact доступны. Это не было падением сервера и не изменило фактический результат smoke.
+- **Не повторять:** не интерпретировать промежуточный snapshot как точное исполнение; при расхождении сверять run, job, steps, logs и artifacts. Не отменять и не дублировать run только из-за временного BlobNotFound.
+
+
+### E-025 addendum — повторное подтверждение на #339
+- #339 на code SHA `12bc5cee56da096c5535184b6e5804aa096d5045` повторил FAIL `german_long_production_history`: ответ `Казань, 18 июля.`.
+- Одновременно clean/short German и minimal/strict/strict-compact history прошли. Language-history isolation 27/27 и language-reminder A/B 21/21 прошли.
+- Статус остаётся OPEN. Причина локализована в конкретном long-production-history prompt path, но точный фактор не установлен. Не менять production prompt без controlled A/B на одном transcript.
+
+### E-027 — Multilingual chain German/French/Spanish reverts to Russian after long RU history
+- **Симптом:** #339: после long RU conversation и English switch, German/French/Spanish follow-up prompts все три дали русский ответ `Казань, 18 июля.`; Arabic after Spanish и Russian return прошли.
+- **Доказательства:** artifact `15802243523`; transcript cases `automatic_german_after_english`, `automatic_french_after_german`, `automatic_spanish_after_french`; соответствующие raw requests имеют 32–36 history messages. Server/HTTP/API-key/shutdown PASS.
+- **Классификация:** MODEL/PROMPT INTERACTION; exact root cause not yet proven. System prompt target-language rule is followed by Russian quoted correction and Russian fact values; this ordering/content is a candidate contributor, not established causality.
+- **Статус:** OPEN / CONTROLLED A-B REQUIRED.
+- **Не повторять:** не обвинять server crash; не делать вывод о полной неспособности модели к German/French/Spanish; не менять production prompt наугад и не ослаблять language gate. Compare one prompt factor at a time against identical transcript, preserve baseline, run 3 repetitions per target language.
