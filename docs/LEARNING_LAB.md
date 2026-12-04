@@ -30,4 +30,4 @@ Each run writes a versioned JSON report under `artifacts/learning-lab/results/`:
 
 ## Current known blockers
 
-E-031/E-032/E-034 are being addressed in the current branch. Do not treat this Lab implementation as verified until the focused tests and full suite have run successfully on the same commit, followed by the required local Qwen3-4B inference check.
+Source-level fixes for E-031/E-032/E-034 are committed. Do not treat this Lab implementation as verified until compileall, focused tests, the full suite, and the required local Qwen3-4B inference check pass on the same commit.
