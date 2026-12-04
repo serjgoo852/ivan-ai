@@ -3739,3 +3739,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Cancellation occurred after the first planning dialogue while the script was executing its deliberate fresh-Bridge repetitions (repetitions 2 and 3 for run-to-run repeatability). Traceback ends in urllib urlopen/socket read + KeyboardInterrupt, then GitHub cancellation. Therefore #330 is not a full provider stability PASS; it is not evidence that the first successful planning case failed. No full second/third repetition results exist in artifact.
 - Orthography A/B remains a confirmed quality failure: baseline and self-check both mismatch missing-vowel, mineral phrase completion («соли» instead of expected «вещества»), and antonym («слабый» instead of «трусливый/робкий»); plant answer baseline inconsistent. Self-check does not fix these errors. Do not mark grammar gate PASS.
 - #330 tests pre-seed SHA ba089104... and cannot validate seed=0. Seed-enabled #332 remains the relevant run to inspect; do not duplicate it. Next: inspect #332 run/job logs/artifacts and confirm deterministic repeated prompts. No changes made to runtime code based only on this old artifact.
+
+
+### 2026-12-04 — Уточнение состояния runner для Local Model Smoke #332
+
+- Повторно проверены run 47238140431 и job 144722546844 через GitHub API. Run `in_progress`, SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`.
+- Job создан `00:43:11Z`, `started_at=00:43:14Z`, назначен runner `GitHub Actions 1000003905`, `runner_id=1000003905`, label `windows-2022`, runner group `GitHub Actions`. Следовательно, прежнее утверждение, что Windows runner ещё не назначен, было ошибочным.
+- При назначенном runner GitHub всё ещё возвращает `steps=[]`; endpoint steps пуст; endpoint job logs отвечает `BlobNotFound`; artifacts отсутствуют (проверка в `00:58:24Z`). Фактическое состояние: job помечен как started/in_progress, runner назначен, но первый шаг не опубликован и логов нет. Точную причину внутри hosted runner по доступным данным установить нельзя.
+- Workflow YAML: `runs-on: windows-2022`, `timeout-minutes: 150`, concurrency group `ivan-ai-local-model-smoke-test`, `cancel-in-progress: true`. Push path filters не включают `docs/**`, поэтому docs-only коммиты не запускают новый smoke и не отменяют #332. Новый push по отслеживаемому пути отменит предыдущий run этой группы; это риск для активного теста, но не причина текущего pre-step stall.
+- Никаких новых запусков, отмен, изменений workflow или runtime-кода не делалось. Следующий шаг — read-only диагностика; не перезапускать и не отменять #332, пока не определена безопасная процедура восстановления.
+- Исправление предыдущего отчёта: runner уже назначен; проблема не в ожидании свободного runner. Не утверждать точную первопричину без runner logs.
