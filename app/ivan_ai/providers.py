@@ -549,18 +549,18 @@ class LocalLlamaServerProvider:
             "stderr": subprocess.DEVNULL,
         }
         output_streams = []
-        if os.environ.get("IVAN_AI_CI_CAPTURE_SERVER_OUTPUT", "").strip() == "1":
-            # Opt-in only for hosted CI diagnostics. Normal desktop launches keep
-            # stdout/stderr detached and never open a technical console.
-            stdout_stream = (self._managed_root / "local-server-stdout.log").open("wb")
-            output_streams.append(stdout_stream)
-            stderr_stream = (self._managed_root / "local-server-stderr.log").open("wb")
-            output_streams.append(stderr_stream)
-            options["stdout"] = stdout_stream
-            options["stderr"] = stderr_stream
         if hasattr(subprocess, "CREATE_NO_WINDOW"):
             options["creationflags"] = subprocess.CREATE_NO_WINDOW
         try:
+            if os.environ.get("IVAN_AI_CI_CAPTURE_SERVER_OUTPUT", "").strip() == "1":
+                # Opt-in only for hosted CI diagnostics. Normal desktop launches keep
+                # stdout/stderr detached and never open a technical console.
+                stdout_stream = (self._managed_root / "local-server-stdout.log").open("wb")
+                output_streams.append(stdout_stream)
+                stderr_stream = (self._managed_root / "local-server-stderr.log").open("wb")
+                output_streams.append(stderr_stream)
+                options["stdout"] = stdout_stream
+                options["stderr"] = stderr_stream
             self._process = self._create_server_process(options)
         except OSError:
             # A spawned child may still be alive when DLL-path restoration and
