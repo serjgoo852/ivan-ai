@@ -177,12 +177,28 @@ class OpenAICompatibleChatProvider:
             # User turns are the source of facts and corrections. Preserve all of
             # them when they fit; spend the 24-message allowance on the newest
             # assistant replies only after every user turn is represented.
-            mandatory_positions = {anchor_position, latest_position}
+            # Explicit user requests to remember/save information are durable
+            # conversation anchors. They must survive both the 24-message
+            # selection window and token-budget pruning; otherwise a later
+            # recall question can be sent without the fact it refers to.
+            memory_request_pattern = re.compile(
+                r"(?iu)(?:\\bзапомни(?:ть)?\\b|\\bсохрани(?:ть)?\\b|"
+                r"\\bне\\s+забудь\\b|\\bremember\\b|\\bmemorize\\b|"
+                r"\\bsave\\s+(?:this|that|the following)\\b)"
+            )
+            memory_positions = {
+                index for index, item in enumerate(conversation_messages)
+                if item["role"] == "user"
+                and memory_request_pattern.search(item["content"])
+            }
+            mandatory_positions = {
+                anchor_position, latest_position, *memory_positions
+            }
             conversation_budget = 24 - len(system_messages)
             if conversation_budget < len(mandatory_positions):
                 raise ChatProviderError(
-                    "Слишком много обязательных системных инструкций для окна сообщений. "
-                    "Запрос не отправлен."
+                    "Первое сообщение, запрос на запоминание и последнее сообщение "
+                    "не помещаются в окно истории. Запрос не отправлен."
                 )
             user_positions = [
                 index for index, item in enumerate(conversation_messages)
@@ -270,7 +286,14 @@ class OpenAICompatibleChatProvider:
                     (index for index, item in enumerate(conversation_only) if item is latest_message),
                     None,
                 )
-                mandatory_indexes = (selected_anchor_index, selected_latest_index)
+                protected_messages = [anchor_message, latest_message]
+                protected_messages.extend(
+                    conversation_messages[index] for index in memory_positions
+                )
+                mandatory_indexes = {
+                    index for index, item in enumerate(conversation_only)
+                    if any(item is protected for protected in protected_messages)
+                }
                 # First discard old assistant wording, which must never outrank
                 # the user's source facts. Only if the user messages alone exceed
                 # the token budget may an optional user turn be removed.
