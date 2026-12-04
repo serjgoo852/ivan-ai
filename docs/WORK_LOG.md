@@ -3815,3 +3815,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Combined commit status and PR-triggered run lookup for HEAD returned no entries; this does not override the separately confirmed push-triggered #339. PR #3 remains OPEN/DRAFT/NOT MERGED; review list and inline review threads are empty.
 - Read-only inspection of current `tools/local_provider_smoke.py`, `tests/test_main.py`, and `.github/workflows/local-model-smoke-test.yml` confirmed the diagnostic harness retains deferred final multilingual failure, transcript persistence after each turn, and `cancel-in-progress: false`; workflow watches application/test/tool/UI paths but not `docs/**`. No production code, tests, or workflow were changed in this recheck.
 - Next: continue polling #336 without creating duplicate runs or pushing watched paths. Once #336 reaches a terminal state, retrieve full logs/artifact and record all six German probes. Then allow #339 to run on current HEAD and inspect its results. Do not change production language logic until evidence separates model capability from history interference. Only Qwen3-4B; no GUI exam, SQLite, voice/TTS/ASR, PR merge, PRIZORA, Android, or ASUS work.
+
+
+### Documentation commit reconciliation
+- Notebook status refresh: `3cd251762ac8cc90078e1ad7fd80e9385d28242d`; final synchronization entry: `da1c7a7d55481de283808dbaa1e769cd87660ede`.
+- Work Log status entry: `a4db97253f2a5560f73a791c6417ca9d28cdcd62`.
+- Error register status entry: `540b74c16c49f3b2536f25f5c3af9262da8b5516`.
+- Conversation Log continuity entry: `a9dfdb577f83b1d828c240153643bd241808bbe0`.
+- All are documentation-only. Tested code HEAD remains `12bc5cee56da096c5535184b6e5804aa096d5045`; no runtime code, tests, or workflow files were modified.
