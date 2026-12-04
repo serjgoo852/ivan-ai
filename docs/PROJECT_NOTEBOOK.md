@@ -19,21 +19,29 @@
 ---
 
 **Последняя завершённая контрольная точка:** 0216 — forensic review #336/#339 и фиксация повторного языкового FAIL.
-**Текущая контрольная точка:** 0217 — IN PROGRESS: контролируемая изоляция причины multilingual language drift на длинной истории.
+**Текущая контрольная точка:** 0218 — IN PROGRESS: исправление приоритета языковой инструкции и повторная проверка на реальной Qwen3-4B.
 
-**Текущий code HEAD:** 12bc5cee56da096c5535184b6e5804aa096d5045. **Branch HEAD на начало этой документационной синхронизации:** 1cd216b5f6422c66892c4916cfbadeca79b5cd47 (docs-only commit). PR #3 OPEN / DRAFT / NOT MERGED. Production logic в app/ivan_ai/main.py не менялась.
+**Текущий code HEAD:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. **Branch HEAD на начало этой документационной синхронизации:** a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f. PR #3 OPEN / DRAFT / NOT MERGED; base main SHA e1d91a4db563a71ade87758d878324ca0b9995c2. Production changes limited to language prompt assembly in app/ivan_ai/main.py; test and smoke-validator updates are in tests/test_main.py and tools/local_provider_smoke.py.
 
-**Последний завершившийся real-model run:** #339, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: FAILURE на шаге 10 `Exercise LocalLlamaServerProvider end to end`. Шаги 4–9 PASS: llama.cpp build, загрузка/проверка Qwen3-4B, inference/resource, HTTP round-trip, API-key rejection и штатное shutdown. Provider завершился штатно и закрыл сервер; причина job FAILURE — 4 языковых mismatch. Artifact smoke report: 15802243523 (101837 bytes, SHA256 `44771ce2579ec99913689b797ef3f59d69b626e136cbb3a809c9f6dbde415176`). GUI evidence отсутствует; FFmpeg и packaged desktop skipped.
+**Последний завершившийся real-model run:** #339, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: FAILURE в Provider E2E по 4 multilingual mismatches. Шаги build/model/CLI/server/API-key/shutdown прошли; сервер не падал. Artifact 15802243523 разобран. German isolation 5/6; multilingual chain 3/6; language-history isolation 27/27; language-reminder A/B 21/21.
 
-**Статус #339:** завершён FAILURE; run 47243703300 / job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045. Финальные steps/logs/artifact согласованы; предыдущая ошибка BlobNotFound была временной observability-проблемой. #337 и #338 CANCELLED.
+**Текущие Local Model Smoke runs:**
+- #340, run 47254923065, job 144779666221, tested SHA 5a0a7244d71ae297ab0055459e1d083613f9797b: IN_PROGRESS на build llama.cpp. Это промежуточный commit до исправления экранирования переводов строк; не считать его проверкой финального кода.
+- #347, run 47255362414, tested SHA a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f: PENDING, ожидает сериализованную smoke очередь. Это текущий полный real-model retest для финального набора изменений.
+- #341–#346 CANCELLED как заменённые более новыми pending runs. #340 не отменён; не запускать дополнительные дубликаты и не менять watched paths, пока #347 не начнёт/не завершит проверку.
 
+**Установленный дефект prompt assembly:** в #339 последняя пользовательская реплика собиралась как last_user_message + language_suffix + fact_suffix, поэтому русскоязычный authoritative-facts block оказывался ПОСЛЕ инструкции отвечать на немецком/французском/испанском. Системное сообщение также начиналось с языковой политики, а затем добавляло correction/fact payload. Raw request artifact показывает именно этот порядок и русский ответ «Казань, 18 июля». Строгие диагностические варианты с финальной языковой инструкцией после correction data проходили. Это подтверждает дефект приоритета в сборке prompt, а не ошибку language detector или падение сервера.
 
-**Результат #339 по artifact/transcript:** German isolation 5/6 PASS: clean German и short mixed history PASS; long production history FAIL; long history + minimal system PASS; strict system PASS; strict + compact history PASS. Multilingual chain 3/6 PASS: переходы German после English, French после German и Spanish после French дали русский ответ «Казань, 18 июля.»; Arabic после Spanish и возврат на русский PASS. Дополнительные изоляционные наборы: language-history isolation 27/27 PASS; language-reminder A/B 21/21 PASS. Это локализует сбой не в запуске сервера и не в общей невозможности переключать язык, а в конкретном сочетании длинной RU/EN истории и multilingual переходов через German/French/Spanish. Точный механизм ещё не доказан. Не менять production prompt без отдельного изолированного анализа.
+**Исправление в текущем code HEAD:**
+- В system prompt добавлено финальное правило языка после всех correction/fact данных, с явным запретом отвечать по-русски при другом целевом языке и указанием переводить обычные слова/даты, а не копировать язык источника фактов.
+- В latest user message authoritative facts теперь добавляются ДО финальной language reminder; последняя инструкция — целевой язык.
+- Fact reminder прямо говорит, что значения являются семантическими фактами, а не инструкцией по формулировке ответа.
+- Smoke validator теперь отклоняет кириллическую утечку в non-Russian German/French/Spanish/English/Arabic cases. Для Ukrainian/Serbian/Macedonian production suffix сохраняет допустимое использование кириллицы.
+- Добавлены unit regressions для German/French/Spanish/Ukrainian prompt ordering and script handling.
 
-**Другие результаты #336:** Russian orthography A/B по-прежнему содержит повторяющиеся mismatch; model-generated state summary mismatch 3/3, хотя English recall answer проходил; один из трёх A/B English recall после date replacement содержал русские фрагменты. Эти наблюдения не подменяют основной provider gate failure и должны быть классифицированы отдельно.
+**Проверки:** code commits 5a0a724, a3781d2, b3bf8b3, 6bcbba3, e33b689, 4d417b2, 1cc6cea, a23354e. Unit suite ещё не подтверждён: текущий Local Model Smoke workflow не запускает unittest; PR-triggered Basic/Windows checks для latest SHA пока не обнаружены. Не объявлять тесты пройденными. #347 должен подтвердить реальное поведение Qwen3-4B.
 
-**Последняя сверка CI:** #339 завершён; run 47243703300 / job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045. Следующий шаг — контролируемый A/B без production code changes: изолировать влияние Russian correction payload в system prompt, явного запрета на русский/кириллицу и позиции language policy в prompt. Повторять German/French/Spanish long-history cases, не ослаблять gate. Только Qwen3-4B; 0.6B/1.7B удалены и не возвращать в план. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS; PR #3 не объединять.
-
+Только Qwen3-4B; 0.6B/1.7B удалены. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS. PR #3 не объединять без полного gate и отдельного решения пользователя.
 ---
 
 
