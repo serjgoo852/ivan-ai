@@ -254,6 +254,10 @@ class ChatProviderTests(unittest.TestCase):
         prepared = json.loads(inference[0].data.decode("utf-8"))["messages"]
         prepared_user_texts = [item["content"] for item in prepared if item["role"] == "user"]
         self.assertIn("Запомни для следующего вопроса: кодовое слово проекта — СЕВЕР.", prepared_user_texts)
+        self.assertIn(
+            "Кодовое слово — СЕВЕР.",
+            [item["content"] for item in prepared if item["role"] == "assistant"],
+        )
         self.assertEqual(
             prepared_user_texts[-1],
             "Какое кодовое слово проекта я попросил тебя запомнить?",
