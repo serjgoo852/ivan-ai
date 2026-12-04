@@ -1,37 +1,69 @@
 # Ivan Learning Lab
 
-Ivan Learning Lab is the unified test and regression-reporting entry point for Ivan AI. It is an overlay on the existing project tests and real local-model smoke; it does not train model weights.
+Ivan Learning Lab is the single manual entry point for the main Windows test cycle. It coordinates the existing project test runner and three Windows workflows; it does not train model weights or automatically modify production source.
 
-## Entry point
+## Start the full Lab
 
-Run from the repository root:
+Open the existing Windows Checks workflow page:
+
+https://github.com/serjgoo852/ivan-ai/actions/workflows/windows-checks.yml
+
+1. In the **Branch** dropdown, select `integration/pr1-plus-ci-diagnostics`.
+2. Click **Run workflow** once.
+3. On this branch, the workflow is displayed as **Ivan AI Learning Lab**. The workflow file path remains `windows-checks.yml` because GitHub requires a `workflow_dispatch` workflow to exist on the default branch before it can be dispatched against another branch.
+4. The parent run performs the preflight and unit gate, dispatches the child workflows, waits for them, and uploads a consolidated report.
+
+Do not select `main`: the Lab implementation and manual-only trigger configuration are on the integration branch. Do not start the three child workflows separately when running the full Lab.
+
+## Test stages
+
+1. **Windows preflight:** JavaScript syntax, DXGI GPU probe, and pywebview import.
+2. **Python gate:** compileall followed by the complete unittest discovery suite. If this gate fails, the expensive child workflows are not started.
+3. **Windows Package:** builds the app/runtime/installer and validates clean install/uninstall.
+4. **Windows GUI Recording:** exercises the packaged GUI with a CI fake server and records an H.264 MP4.
+5. **Local Model Smoke:** builds llama.cpp, downloads and verifies the pinned Qwen3-4B model, tests local inference/provider lifecycle, and records the real-Qwen3 GUI session as MP4.
+
+The three child workflows are dispatched on the exact branch and SHA selected for the parent run. The orchestrator records the new run IDs, checks branch/SHA, polls to terminal status, and retrieves job and artifact metadata. It reuses an already-running child on the same SHA. If an older-SHA run is still active on the branch, it refuses to start another run that could cancel it.
+
+## Reports and video
+
+The parent run uploads `IvanAI-Learning-Lab-<run-id>` with:
+- timestamped JSON report;
+- readable Markdown summary;
+- the unit-suite JSON report and diagnostics.
+
+The summary links to child runs and their artifacts. The two video artifacts are:
+- `IvanAI-Windows-GUI-MP4` — GUI recording with the CI fake server;
+- `IvanAI-Real-Qwen3-4B-GUI-<run-id>` — GUI recording using the real local Qwen3-4B model.
+
+To view a recording, open its child run from the summary, download the corresponding artifact ZIP, and open the MP4 inside. The parent Lab report is retained for 14 days; child artifact retention follows each child workflow's configured retention period.
+
+The Windows Package child also publishes the installer and packaged app folder. Local Model Smoke publishes its diagnostic report/transcript artifact.
+
+## Running the local runner
+
+From the repository root:
 
 ```powershell
 # Fast project regression suite
 python tools/learning_lab.py run --suite unit
 
-# Full sequential run: unit suite first; Qwen3-4B starts only if unit suite passes
-python tools/learning_lab.py run --suite all --runtime .\runtime\llama-server.exe --model .\models\Qwen3-4B-Q4_K_M.gguf --managed-root .\lab-data --sha256 <verified-model-sha256>
+# Full local unit + real-model smoke (requires runtime/model paths and verified model hash)
+python tools/learning_lab.py run --suite all --runtime .\\runtime\\llama-server.exe --model .\\models\\Qwen3-4B-Q4_K_M.gguf --managed-root .\\lab-data --sha256 <verified-model-sha256>
 
 # Compare against a prior saved report
-python tools/learning_lab.py run --suite unit --baseline .\artifacts\learning-lab\results\learning-lab-<timestamp>-<commit>.json
+python tools/learning_lab.py run --suite unit --baseline .\\artifacts\\learning-lab\\results\\learning-lab-<timestamp>-<commit>.json
 ```
 
-## What it records
+`tools/learning_lab_dispatch.py` is the GitHub Actions orchestrator. It requires the workflow's short-lived `GITHUB_TOKEN` and should not be run locally with a personal token.
 
-Each run writes a versioned JSON report under `artifacts/learning-lab/results/`: commit, UTC timestamp, suite status, per-test results where available, model SHA-256, transcript location, and captured diagnostic output. A prior report can be supplied as a baseline to identify regressions, improvements, new cases, and removed cases.
-
-## Evaluation boundaries
+## Evidence and limits
 
 - Unit suite status is based on the actual unittest exit code and parsed individual test outcomes.
-- Real-model suite status is based on the existing `tools/local_provider_smoke.py` process exit code. Transcript entries without an explicit pass/fail marker remain INCONCLUSIVE; they are not silently counted as passes.
-- A smoke pass is not a full language-quality approval. Model capability approval still requires explicit scenario coverage and transcript review.
-- The Lab records evidence; it does not fine-tune or change Qwen3-4B weights.
-
-## Current known blockers
-
-Source-level fixes for E-031/E-032/E-034 are committed. Do not treat this Lab implementation as verified until compileall, focused tests, the full suite, and the required local Qwen3-4B inference check pass on the same commit.
-
+- Real-model suite status is based on the existing smoke process exit code. Transcript entries without an explicit pass/fail marker remain INCONCLUSIVE.
+- A smoke pass is not full language-quality approval. Model capability approval still requires explicit scenario coverage and transcript review.
+- The Lab gathers evidence; ChatGPT analyzes logs, proposes a minimal fix, and prepares the next test cycle. The CI runner does not autonomously rewrite application code.
+- The connected GitHub tools in the current ChatGPT session can read runs, jobs, logs, and artifacts, but do not expose a new-workflow dispatch action. Until a dispatch-capable ChatGPT connection is available, starting a Lab cycle requires the single **Run workflow** action above. Once started, all three child workflows run and are monitored automatically.
 
 ## School knowledge assessment (Russian-only)
 
