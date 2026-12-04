@@ -3520,3 +3520,12 @@ User reported that run #332 appeared not to start and no step activity was visib
 - No new run was created, no run was cancelled, no workflow or runtime code was changed. Do not retry/cancel #332 until its exact state and the safest recovery action are established.
 
 **Correction:** the previous assistant message incorrectly said the runner had not been allocated. The job API explicitly shows a runner ID/name and `started_at`. Correct status: runner assigned, job marked in progress, but zero steps/logs/artifacts visible. Next: continue read-only diagnosis; if still stalled, decide whether to cancel/re-run the same job or adjust workflow startup/diagnostics. Keep tested code SHA distinct from branch HEAD (which has later docs-only commits). Only Qwen3-4B; no unrelated project/device changes.
+
+
+## 2026-12-04 — Дополнение к checkpoint 0213: окончательный результат #332 (supersedes pre-step diagnosis)
+
+- Run #332 не завис на старте runner. Первые запросы GitHub API действительно возвращали пустые steps и `BlobNotFound`, но после завершения job был получен полный log на 1 522 строк и artifact `15790812348`. Это задержка публикации/видимости данных; точная причина на стороне GitHub неизвестна.
+- Финальный run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326` завершился **FAILURE** на `automatic_german_after_english`. Prompt требовал только немецкий, ответ был русский «Казань, 18 июля.».
+- До этого gate прошли: build, Qwen3-4B hash/metadata, CLI 5/5, HTTP/API-key/auth/shutdown, LocalLlamaServerProvider authenticated chat, oversized guard, RU→EN→RU 4/4, planning 39/39 при seed=0. Orthography A/B: 3/16 PASS, 13/16 FAIL.
+- Artifact SHA-256 `21c80adcfde3eb1ba453e1202500b772feb58a37a933c2cf23ec982387b6b4e9`. GUI/video/exam не запускались. Не считать #332 полным PASS.
+- Эта запись supersedes прежнее ожидание #332 и гипотезу о runner startup stall. Не удалять старую запись: она фиксирует то, что API показывал на тот момент.
