@@ -140,7 +140,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Ivan Learning Lab")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="Run and persist a test suite")
-    run.add_argument("--suite", choices=("unit", "real-model", "all"), default="unit")
+    run.add_argument("--suite", choices=("unit", "all"), default="unit")
     run.add_argument("--runtime", type=Path)
     run.add_argument("--model", type=Path)
     run.add_argument("--managed-root", type=Path)
@@ -159,10 +159,10 @@ def main() -> int:
         print(json.dumps(_compare(current, baseline), ensure_ascii=False, indent=2))
         return 0
 
-    if args.suite in ("real-model", "all"):
+    if args.suite == "all":
         missing = [name for name in ("runtime", "model", "managed_root", "sha256") if not getattr(args, name)]
         if missing:
-            parser.error("real-model/all requires: " + ", ".join("--" + name.replace("_", "-") for name in missing))
+            parser.error("all requires: " + ", ".join("--" + name.replace("_", "-") for name in missing))
 
     args.results_dir.mkdir(parents=True, exist_ok=True)
     created = datetime.now(timezone.utc).isoformat()
@@ -180,12 +180,21 @@ def main() -> int:
         report["suites"].append(unit)
         exit_code = max(exit_code, unit["exit_code"])
         print(f"UNIT: {unit['status']} ({unit['tests_run']} tests)")
-    if args.suite in ("real-model", "all"):
-        transcript = args.results_dir / "latest-real-model-transcript.json"
-        model = _run_model_suite(args, transcript)
-        report["suites"].append(model)
-        exit_code = max(exit_code, model["exit_code"])
-        print(f"REAL MODEL: {model['status']} ({len(model['case_results'])} transcript records)")
+    if args.suite == "all":
+        if exit_code == 0:
+            transcript = args.results_dir / "latest-real-model-transcript.json"
+            model = _run_model_suite(args, transcript)
+            report["suites"].append(model)
+            exit_code = max(exit_code, model["exit_code"])
+            print(f"REAL MODEL: {model['status']} ({len(model['case_results'])} transcript records)")
+        else:
+            report["suites"].append({
+                "suite": "real_model",
+                "status": "SKIPPED",
+                "reason": "Local unit suite failed; real-model stage blocked by the local-first gate.",
+                "case_results": {},
+            })
+            print("REAL MODEL: SKIPPED (unit suite did not pass)")
     if args.baseline:
         baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
         report["comparison"] = {
