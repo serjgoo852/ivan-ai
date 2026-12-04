@@ -537,7 +537,10 @@ def main() -> int:
                         ]
                         has_kazan_anchor = any("город Казань" in text for text in user_texts)
                         has_trip_correction = any(
-                            re.search(r"(?i)\\b(?:измени|обнови|замени|update|change|replace)\\b", text)
+                            any(
+                                marker in text.casefold()
+                                for marker in ("измени", "обнови", "замени", "update", "change", "replace")
+                            )
                             for text in user_texts
                         )
                         if has_kazan_anchor and has_trip_correction:
