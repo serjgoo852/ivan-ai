@@ -4076,3 +4076,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Researched a possible separate proofreader: loqira/Qwen3.5-0.8B-GEC-KAZ-RUS-ENG is a purpose-built one-shot Kazakh/Russian/English spelling/grammar corrector; model card lists GGUF Q4_0 about 563 MB, Apache-2.0, exact Russian system prompt, thinking disabled, temperature 0, and a single-turn design. Source: https://huggingface.co/loqira/Qwen3.5-0.8B-GEC-KAZ-RUS-ENG
 - Compatibility blocker: current Local Model Smoke workflow pins llama.cpp v1.1.0. Its release notes do not list Qwen3.5/qwen35 support; the model card identifies the candidate architecture as qwen35. Compatibility is not established, so it was NOT added to model catalog, downloaded, or wired into production. A controlled runtime compatibility check is required first. RusMind-Malysh-4.7 was not selected because its model card states commercial embedding requires a written agreement; its license is not suitable to assume for our product.
 - No production prompt or primary model changes. No training, paid compute, device use, grade exam, or PR merge. Next: manual retest repaired smoke harness; inspect A/B dialogue transcripts; independently test qwen35 support with a candidate llama.cpp revision before deciding whether to adopt a second-stage corrector.
+
+
+## 2026-12-04 — Gipsy audit bundle committed to repository
+
+- User explicitly requested a folder in `serjgoo852/ivan-ai` containing all material and questions for independent Gipsy audit.
+- Created `GIPSY_AUDIT_2026-12-04/` on `integration/pr1-plus-ci-diagnostics`.
+- Added `README_RU.md`, `QUESTIONS_FOR_GIPSY.md` (25 concrete questions), `EVIDENCE_AND_CURRENT_STATE.md`, `SOURCE_INDEX.md`, four snapshots of project journals/register, source snapshots for `main.py`, `providers.py`, `local_provider_smoke.py`, `test_main.py`, orthography seed JSONL, orthography/Learning Lab docs, and local smoke workflow YAML.
+- Source snapshots fetched from the branch and stored as separate text files; no source files outside the audit folder were modified in this stage.
+- No workflow/test was run; no model/weights, runtime, PR metadata or product behavior changed. PR #3 remains OPEN/DRAFT/NOT MERGED.
+- Validation pending: inspect folder listing and final branch/PR head; then report exact GitHub path.
