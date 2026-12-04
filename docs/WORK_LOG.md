@@ -4026,3 +4026,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Run #357 не отменён и продолжает выполняться на SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. После изменений подтверждено: все 6 workflow manual-only, новых автоматических runs не появилось.
 - Старые запуски не удалялись: история не инициирует повторные тесты и нужна для анализа регрессий. Следующий экзамен запускать вручную после оценки #357.
 - Коммиты workflow: `95714dff`, `247fcd7c`, `2307a837`, `acd68293`, `e9327be4`, `73ae5963`.
+
+
+## 2026-12-04 — Checkpoint 0230: актуализация состояния GitHub и активного экзамена
+
+- Повторно восстановлены четыре документа; обнаружено, что верхний блок Notebook отставал (0222/0223), хотя ниже уже были записаны checkpoints 0224–0229. Верхние метаданные синхронизированы.
+- Фактический branch HEAD: `3ce39a399cd8877733ff0dee811d928e9d9c9262`; PR #3 OPEN/DRAFT/NOT MERGED, base `main` at `e1d91a4db563a71ade87758d878324ca0b9995c2`.
+- Run #357 (`47288130289`), job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`: IN_PROGRESS; steps 1–9 SUCCESS, step 10 Provider E2E IN_PROGRESS, steps 11–16 PENDING. Не отменять и не дублировать.
+- Проверены все шесть workflow: `ci.yml`, `local-model-smoke-test.yml`, `windows-checks.yml`, `windows-gui-recording.yml`, `windows-package.yml`, `windows-runtime-bundle.yml`; у каждого единственный trigger `workflow_dispatch`. #357 был создан до этой настройки.
+- Learning Lab присутствует на уровне исходников, но compileall/focused/full unittest/runtime Qwen3-4B не подтверждены. Grade 3 NOT PASSED / NOT YET VALIDATED.
+- Код не менялся, новые тесты не запускались. Следующее действие — дождаться #357 и разобрать его логи/артефакты; к 5 классу не переходить.
