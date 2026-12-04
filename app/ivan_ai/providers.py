@@ -191,8 +191,14 @@ class OpenAICompatibleChatProvider:
                 if item["role"] == "user"
                 and memory_request_pattern.search(item["content"])
             }
+            memory_reply_positions = {
+                index + 1 for index in memory_positions
+                if index + 1 < len(conversation_messages)
+                and conversation_messages[index + 1]["role"] == "assistant"
+            }
             mandatory_positions = {
-                anchor_position, latest_position, *memory_positions
+                anchor_position, latest_position,
+                *memory_positions, *memory_reply_positions
             }
             conversation_budget = 24 - len(system_messages)
             if conversation_budget < len(mandatory_positions):
@@ -281,7 +287,8 @@ class OpenAICompatibleChatProvider:
                 conversation_only = clean_messages[len(system_messages):]
                 protected_messages = [anchor_message, latest_message]
                 protected_messages.extend(
-                    conversation_messages[index] for index in memory_positions
+                    conversation_messages[index]
+                    for index in memory_positions | memory_reply_positions
                 )
                 mandatory_indexes = {
                     index for index, item in enumerate(conversation_only)
