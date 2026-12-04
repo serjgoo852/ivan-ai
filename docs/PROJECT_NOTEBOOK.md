@@ -23,10 +23,12 @@
 
 **Текущий code HEAD:** `12bc5cee56da096c5535184b6e5804aa096d5045`. PR #3 OPEN / DRAFT / NOT MERGED. Production logic в `app/ivan_ai/main.py` не менялась.
 
-**Активный real-model run:** #336, run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, IN_PROGRESS. Runner был назначен `1000003908` (`windows-2022`), job started `2026-12-04T01:23:40Z`; на последней проверке steps пустые, logs endpoint BlobNotFound, artifacts отсутствуют. Это не доказывает сбой runner; повторно проверять.
-**Ожидающий run текущего code HEAD:** #339, run `47243703300`, tested SHA `12bc5cee56da096c5535184b6e5804aa096d5045`, PENDING за #336. Он включает чистый немецкий запрос без прямого указания языка, чтобы проверить automatic language detection. #338 (`47243157812`) на предыдущем SHA `c20323d...` был отменён как более старый pending после появления #339.
+**Активный real-model run:** #336, run `47243081410`, job `144738494096`, tested SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, IN_PROGRESS. Runner был назначен `1000003908` (`windows-2022`), job started `2026-12-04T01:23:40Z`; на сверке `2026-12-04T01:42:01Z` job всё ещё IN_PROGRESS, runner назначен, но `steps=null`/пустой steps endpoint, logs отвечают BlobNotFound, artifacts отсутствуют. Причина не установлена; не считать это FAIL или подтверждённым зависанием.
+**Ожидающий run текущего code HEAD:** #339, run `47243703300`, tested SHA `12bc5cee56da096c5535184b6e5804aa096d5045`, PENDING за #336 на сверке `2026-12-04T01:42:01Z`; job ещё не создан, artifacts отсутствуют. Он включает чистый немецкий запрос без прямого указания языка, чтобы проверить automatic language detection. #338 (`47243157812`) на предыдущем SHA `c20323d...` был отменён как более старый pending после появления #339.
 **Concurrency:** workflow commit `18899975ae08a7b64c2614bdad5161bfedc5c54d` устанавливает `cancel-in-progress: false`. Наблюдение: активный #336 остался IN_PROGRESS, а более новый #339 ожидает; старый pending #338 заменён/отменён новым pending. Это соответствует правилу «не отменять активный run, держать последний ожидающий». Не создавать новых smoke runs.
 
+
+**Последняя сверка CI:** `2026-12-04T01:42:01Z` UTC. #336 остаётся IN_PROGRESS без опубликованных steps/logs/artifacts; #339 остаётся PENDING без job. Combined status и PR-triggered workflow-runs для HEAD пусты; push-triggered run #339 подтверждён. PR #3 остаётся OPEN/DRAFT/NOT MERGED; reviews и inline review threads отсутствуют. Новые smoke не запускать, watched paths не менять.
 
 **Последний завершённый model result:** #332 / run `47238140431` — FAILURE на немецком ответе после длинной RU/EN истории. Build/server/provider и planning 39/39 PASS; orthography 3/16 PASS, 13/16 FAIL. Полные доказательства и ограничения описаны в E-005 и предыдущей точке.
 
