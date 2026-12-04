@@ -446,7 +446,9 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(prepared[1:-1], messages[:-1])
         self.assertEqual(
             prepared[-1]["content"],
-            messages[-1]["content"] + "\n\n[Reply only in English.]",
+            messages[-1]["content"]
+            + "\n\n[Reply only in English.]"
+            + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. Use these exact values; do not replace them with guesses.]",
         )
         self.assertEqual(
             messages[-1]["content"],
