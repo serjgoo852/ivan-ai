@@ -36,6 +36,7 @@ Give Ivan AI one repeatable, evidence-producing test entry point. One manual lau
 - Do not merge PR #3 or change `main`.
 - Do not enable `push`, `pull_request`, `schedule`, `workflow_run`, or other automatic triggers on the working branch.
 - Do not change production prompts, model parameters, model weights, or grade-exam criteria as part of the Lab implementation.
+- Do not run the 31-question grade-three exam from the routine Lab. Real-model GUI recording defaults to technical-smoke; grade3-exam mode requires a passed held-out orthography gate and explicit approval.
 - Do not automatically edit production source from inside GitHub Actions. The Lab gathers evidence; ChatGPT analyzes it, makes a minimal tested fix, and launches the next Lab cycle.
 - Do not add paid services, external browser providers, or a new hosted backend.
 - Do not touch PRIZORA, Android, ASUS, SQLite, or deferred voice UI/TTS/ASR.
@@ -65,7 +66,7 @@ tools/learning_lab_dispatch.py
         |
         +--> windows-gui-recording.yml -----> fake-server GUI MP4 + diagnostics
         |
-        +--> local-model-smoke-test.yml ----> Qwen3 tests + real-model GUI MP4
+        +--> local-model-smoke-test.yml ----> Qwen3 tests + technical-smoke GUI MP4
         |
         v
 Consolidated JSON + Markdown report
@@ -93,5 +94,5 @@ Each child workflow entry records: workflow file, dispatch outcome, run ID, run 
 - The working-branch `windows-checks.yml` has only `workflow_dispatch`, least-privilege permissions, and a bounded timeout.
 - A parent run can start all three children on the same SHA, wait for completion, and publish a consolidated report.
 - A failed child causes the parent to fail after collecting all child results, while reports are still uploaded with `if: always()`.
-- The report links to the GUI MP4 artifacts from both GUI workflows and to the Windows installer/package artifact.
+- The report links to the fake-server GUI MP4 and the real-Qwen3 technical-smoke MP4, plus the Windows installer/package artifact.
 - A real end-to-end parent run verifies the GitHub token permissions and artifact/report path before the Lab is called operational.
