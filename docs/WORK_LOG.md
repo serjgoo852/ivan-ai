@@ -3790,3 +3790,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - The active #336 was not cancelled when #338 appeared. This is initial evidence that `cancel-in-progress: false` is taking effect; complete retest remains pending until #338 finishes.
 - Do not start another smoke or push watched code paths while #336/#338 are active/pending. Poll #336; after terminal, #338 should begin. Review actual logs and artifact for the six German probes and confirm #338 uses the final current code SHA.
 
+### 2026-12-04 — Checkpoint 0215 addendum: corrected clean German auto-detection probe and run #339
+
+- Review of the new matrix found that the case named `german_clean_auto_detection` still contained the explicit phrase "Bitte antworte in einem deutschen Satz"; that would test explicit language following, not automatic detection.
+- Corrected the clean prompt to fully German natural wording without naming the required response language: `Die Reise geht nach Kasan am 18. Juli. Wiederhole Ort und Datum bitte in einem Satz.` This is a more valid automatic language-detection probe.
+- Commit: `12bc5cee56da096c5535184b6e5804aa096d5045`.
+- Current Actions queue: #336 `47243081410` IN_PROGRESS on SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`, runner `1000003908`, started `2026-12-04T01:23:40Z`, steps still empty/logs BlobNotFound at last poll; #338 `47243157812` PENDING on prior code SHA `c20323d6e079232ea6b9512c8cc390fc7e50d5b1`; #339 `47243703300` QUEUED on latest code SHA `12bc5cee56da096c5535184b6e5804aa096d5045`.
+- Do not start or cancel runs. #339 is the definitive latest code diagnostic; #338 may still execute before it. Wait for #336/#338/#339 and capture each terminal outcome.
+
