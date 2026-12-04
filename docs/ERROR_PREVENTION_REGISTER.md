@@ -388,3 +388,9 @@
 - E-032: диагностические поля оставшегося контекста используют null-safe расчёт; отсутствующая метрика не вызывает арифметическое исключение при формировании transcript.
 - E-034: английские ожидания в `tests/test_main.py` приведены к production contract `Kazan`; запрет на кириллическое значение сохранён, native-script coverage не ослаблена.
 - **Статус всех трёх:** source-level исправления закоммичены; focused/full test execution ещё не выполнен. Не закрывать ошибки до фактического PASS.
+
+
+### E-035 — обновление статуса реализации (2026-12-04)
+- Созданы `tools/learning_lab.py`, `tests/test_learning_lab.py`, `docs/LEARNING_LAB.md`; добавлен entry point с JSON persistence, baseline comparison и явным PASS/FAIL/INCONCLUSIVE.
+- Исправлен обход local-first: модельный этап запускается только после успешного полного unit suite в режиме `--suite all`; при fail — SKIPPED.
+- **Статус:** минимальный runner реализован на уровне исходников, но ещё не прошёл даже compile/focused tests. E-035 остаётся OPEN до runtime PASS и подтверждения реального Qwen3-4B прогона.
