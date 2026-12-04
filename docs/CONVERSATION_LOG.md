@@ -576,3 +576,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Read-only source review found the expected prompt-ordering regressions and Ukrainian native-script guard in the current test file; no new defect was proven that justifies changing production code while #340/#347 are queued.
 - PR #3 remains open/draft/unmerged per the latest repository records and open-PR search; do not merge. Only Qwen3-4B. SQLite, voice UI/TTS/ASR, PRIZORA, Android and ASUS remain out of scope.
 - Next action: poll #340 to terminal, inspect its final logs/artifacts; then allow #347 to run on exact SHA `a23354e...`, inspect its full transcript/artifact and only then decide whether a further code change is justified. Preserve exact tested SHA separately from any documentation-only branch commits.
+
+
+## 2026-12-04 — Пользовательское поручение и результат #340
+
+- Пользователь прямо попросил проверить завершение #340, определить ошибку, зафиксировать её и продолжить разбор. Важно: выполнять проверку, а не ограничиваться объяснениями очереди или статусными сообщениями.
+- #340 завершился FAILURE после 41m 01s. Все подготовительные/model/server gates прошли; ошибка возникла в Provider E2E на двух hard gates: French после German вернул Казань, 18 juillet.; Spanish после French — Казань, 18 de julio. Имя города осталось кириллицей, хотя язык ответа и название месяца переключились. Это точнее прежней гипотезы о полном возврате к русскому: проблема здесь — транслитерация собственного имени/смешение письменностей.
+- Artifact 15806290316 и полный job log просмотрены. 13 других passed:false записей относятся к exploratory Russian orthography A/B probes, не к двум multilingual hard-gate failures.
+- #347 автоматически стартовал после #340 на финальном SHA a23354e...; job 144797116941, step 10 IN_PROGRESS на последней проверке. Не менять watched paths, пока #347 выполняется.
