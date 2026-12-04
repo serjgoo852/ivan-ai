@@ -1,6 +1,6 @@
 # Реестр ошибок, причин, исправлений и регрессионных запретов
 
-Последнее обновление: 2026-12-04  
+Последнее обновление: 2026-12-05  
 Ветка: `integration/pr1-plus-ci-diagnostics`  
 Назначение: постоянная карта уже обнаруженных проблем Ivan AI for Windows. Перед новым изменением и перед запуском теста сверять задачу с этим реестром. Не начинать расследование с нуля, если есть прежнее подтверждённое решение.
 
@@ -14,23 +14,15 @@
 
 ## Текущая сводка
 
-Последнее подтверждённое исполнение — Local Model Smoke #357, run `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`: **FAILURE** на step 10 из-за дефекта smoke harness `NameError: DiagnosticChatProvider is not defined`. Шаги 1–9 SUCCESS; GUI steps skipped. Это не считать провалом запуска модели или полноценным экзаменом знаний.
+Последнее подтверждённое исполнение — Local Model Smoke #359, run `47369506639`, job `145168284391`, tested SHA `d37ad386e41d3f2ef33f79e68119d9bcc66c9057`: **FAILURE**. Технические проверки сборки llama.cpp, загрузки/метаданных Qwen3-4B, inference/resource, local HTTP/API key/shutdown и LocalLlamaServerProvider прошли. Packaged GUI выполнил 29 turns: 28 PASS / 1 FAIL; финальная проверка памяти ожидала «СЕВЕР», модель ответила «Русский язык». MP4 и smoke/GUI artifacts загружены.
 
-Текущий code SHA до синхронизации документов: `00cb7594ddf6b47ac77ac009dd741469b1c2e4b8`. Исправление E-039 присутствует в исходниках, но retest не выполнен. В текущем smoke добавлены low-temperature A/B 0.15 и защита evaluator от ложных MISMATCH. Все исходные изменения пока UNVERIFIED.
+Текущий code SHA до docs sync: `6ea788fa54d2648c4d101cba0ff7706d4adc730c`. Причина #359 установлена: local provider 24-message window сохранял первый и последний user turn и самые новые user turns, но при 29 user turns исключил второй turn с явной командой «Запомни ... СЕВЕР». В финальный запрос эта запись не попала; diagnostics system prompt содержал только языковую инструкцию. Это дефект выбора истории приложения, а не доказанная потеря факта моделью при наличии факта во входном контексте.
 
-Последний диагностический transcript #357:
-- Baseline при temperature 0.0: искажения `с**к**бака` и `тр**ё**ва`; ответ «слабый» на антоним «смелый» — семантическая ошибка.
-- Self-check при temperature 0.0: «собака» исправлена, «тр**ё**ва» и «слабый» сохранились.
-- «Корни» и «минеральные соли» ранее ошибочно считались MISMATCH из-за слишком узких критериев; evaluator скорректирован с сохранением строгой проверки реальных ошибок.
-- Low-temperature 0.15 — только новый диагностический эксперимент, результат ещё не получен.
+Внесён source fix: imperative remember/save turns и следующий assistant acknowledgement защищены как обязательные anchors при message-window selection и token-budget pruning. Если защищённые anchors не помещаются, запрос должен завершаться явной ошибкой вместо тихого удаления памяти. Добавлены два regression tests; статус **SOURCE COMMITTED / RETEST PENDING**.
 
-Seed corpus содержит 24 пары, но это DATASET SEED ONLY; SFT не выполнялся, веса Qwen3-4B не изменялись. Три неоднозначных/ошибочных примера исправлены в commit `1eb209196b591e7ada54659b193fbd3ffbfc02bd`.
+Подготовлен отдельный 22-turn Russian orthography training fixture (20 упражнений плюс начало/конец memory regression). Workflow manual-only запускает compileall + focused provider/workflow tests перед моделью и затем packaged GUI с `orthography-training`. Это не held-out orthography gate и не grade-three exam; grade3 остаётся заблокирован.
 
-Все шесть GitHub Actions workflow остаются manual-only (`workflow_dispatch`). Ручной dispatch новой проверки не состоялся: browser automation service сообщил о недостаточном балансе до открытия GitHub UI; новый GitHub run не создан. Не оплачивать сервис без отдельного разрешения. PR #3 OPEN/DRAFT/NOT MERGED; main не менять.
-
-Grade 3 NOT PASSED / BLOCKED до отдельного held-out orthography PASS. Не использовать ASUS или платный compute без разрешения. Не трогать PRIZORA, Android, SQLite и voice scope.
-
-
+Статические проверки в текущей сессии: fixture JSON parse PASS; 22 questions / 20 orthography tasks; memory regex probe PASS; simulated message selection PASS. Полный Python tests, Windows/PowerShell runtime и реальный Qwen3 retest на новом SHA пока не выполнены. Текущий SHA не имеет нового workflow_dispatch run. PR #3 OPEN/DRAFT/NOT MERGED; main не изменён.
 ## E-035 — Learning Lab описан как готовый, но не реализован
 - **Симптом:** в диалоге лаборатория называлась существующим инструментом, который можно запустить, однако recursive repository tree не содержит отдельного приложения/модуля/runner Learning Lab.
 - **Причина:** концепция overlay была смешана с уже реализованными компонентами тестирования (TEST_STRATEGY, unit tests, local_provider_smoke, GitHub Actions).
@@ -179,3 +171,19 @@ Grade 3 NOT PASSED / BLOCKED до отдельного held-out orthography PASS
 - **Предотвращение:** routine Lab должен запускать только технический GUI smoke. Grade-three exam разрешён только после PASS отдельного held-out orthography gate и отдельного явного разрешения.
 - **Решение:** добавлен параметр `Scenario`, по умолчанию `technical-smoke`; Local Model Smoke передаёт этот сценарий явно. `grade3-exam` дополнительно требует `IVAN_AI_ORTHOGRAPHY_GATE_PASSED=1` и `IVAN_AI_GRADE3_EXAM_APPROVED=1`. При technical-smoke fixture экзамена не загружается.
 - **Статус:** SOURCE UPDATED / STATIC CONTRACT TEST ADDED / POWERSHELL RUNTIME CHECK PENDING.
+
+
+## E-050 — Явный запрос пользователя «запомни» теряется при ограничении окна истории
+
+- **Симптом:** в Local Model Smoke #359 модель сначала подтвердила кодовое слово «СЕВЕР» и правильно повторила его на следующем ходу, но после длинного диалога на финальный вопрос ответила «Русский язык».
+- **Подтверждённая причина:** `OpenAICompatibleChatProvider.complete()` ограничивал локальный запрос 24 сообщениями (одна system-инструкция + 23 conversation messages). При 29 user turns selection сохранял первый и последний user turn и самые новые user turns. Запрос «Запомни ... СЕВЕР» был вторым user turn и исключался до отправки в модель. Сырой GUI diagnostic transcript подтверждает: финальный system prompt содержал только «Отвечай по-русски», а в последнем user prompt не было значения «СЕВЕР». Значит, модель не могла извлечь удалённый факт из входного контекста.
+- **Исправление:** в `app/ivan_ai/providers.py` добавлены durable memory anchors для императивных команд `запомни`, `сохрани`, `не забудь`, `remember`, `memorize`, `save this/that/the following`. Следующий assistant acknowledgement также сохраняется. Anchors защищены как при 24-message selection, так и при token-budget pruning. Если обязательные anchors не помещаются, запрос завершается fail-closed ошибкой, а не теряет память незаметно.
+- **Регрессии:** добавлены тесты для message-window overflow и token-budget pruning; второй тест требует сохранить и исходную команду, и подтверждение ассистента.
+- **Статус:** SOURCE COMMITTED / STATIC SIMULATION PASS / FULL UNIT + REAL QWEN3 RETEST PENDING. Не считать исправление подтверждённым до workflow run на новом SHA и успешного финального recall.
+
+## E-051 — Проверка ответа по одному ожидаемому токену пропускает ложные объяснения
+
+- **Симптом:** #359 засчитал ответ о завершении войны, потому что в нём присутствовал 1945, хотя пояснение ошибочно утверждало, что капитуляция Германии произошла в марте 1945 года. Также засчитал ответ о 476 годе, хотя имя последнего императора Западной Римской империи было выдумано («Романовилл»).
+- **Причина:** текущий GUI evaluator в техническом smoke проверял presence expected regex (год), но не валидировал дополнительные фактические утверждения в объяснении.
+- **Предотвращение:** для ответов с пояснениями оценивать каждое ключевое утверждение/сущность и противоречащие факты; либо просить краткий ответ без необязательного пояснения, если проверка рассчитана только на один expected token. Не считать один правильный токен доказательством корректности всего ответа.
+- **Статус:** OPEN / EVALUATOR HARDENING REQUIRED. Не менять ожидаемые ответы grade-three exam без отдельного аудита исходного вопроса и эталона.
