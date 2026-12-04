@@ -18,16 +18,13 @@
 
 ---
 
-**Последняя завершённая контрольная точка:** 0222 — повторная попытка восстановления среды; artifact #350 исследован; изолированный regression script ранее прошёл 9/9 тестов. Это не полноценный тест репозитория.
-**Текущая контрольная точка:** 0223 — IN PROGRESS: восстановить полноценный локальный checkout Ivan AI и runtime Qwen3-4B на стороне ассистента. До этого не менять исходники, не отправлять code push и не запускать новый cloud smoke.
-
-**Актуальное состояние GitHub на 2026-12-04:** рабочая ветка `integration/pr1-plus-ci-diagnostics`, HEAD `f8e4c81cb6fca4562815c8c5ce7f521f825b3801` перед финальной docs-only синхронизацией (последние коммиты — документационные); последний code candidate `098bca3c4e914c9416bb88c59cf4eed12e25f283`. PR #3 открыт, Draft, не объединён; текущий PR head `f8e4c81cb6fca4562815c8c5ce7f521f825b3801` перед финальной docs-only синхронизацией. Сравнение с текущей `main`: ветка diverged, 634 commits ahead / 36 behind, merge base `e1d91a4db563a71ade87758d878324ca0b9995c2`. Не объединять PR и не пытаться автоматически синхронизировать ветки.
-**Последний реальный model smoke:** #350 / run `47271830071` / job `144851707356` / tested SHA `098bca3c4e914c9416bb88c59cf4eed12e25f283` — FAILURE на шаге Provider E2E. Причина — дефект smoke harness E-031: он отвергает правильное Latin-script значение `Kazan`, добавленное production-кодом. Запрос до Qwen3 не дошёл; #350 не проверяет успех или провал исправления транслитерации.
-**Открытые ошибки:** E-031 (устаревшая проверка города в smoke harness), E-032 (TypeError при отсутствии token count маскирует первичную ошибку), E-034 (старые ожидания в unit test противоречат новому `Kazan` для English/Latin-script). E-033 — evaluator орфографии содержит ложные отрицания; отдельно сохранять реальные ошибки модели.
-**Локальная среда:** Linux x86_64, RAM 5.8 GiB, filesystem 32 GiB; нет checkout, llama-server/llama-cli, llama-cpp-python, transformers, GGUF Qwen3-4B и cached llama binary. Доступ к raw/codeload блокируется DNS; TinyFish remote-browser недоступен из-за отрицательного wallet balance. Dada Cloud inventory ранее проверен read-only: готового non-PRIZORA VM нет. Не создавать платный compute без отдельного согласования.
-**Изолированная регрессия:** ранее 9/9 PASS и py_compile PASS, SHA-256 `6d68cb5da8f8c495020abf4d214e25ab74f5d44a2587cb6c9fa78b000f5dd1bc`; это не `tests/test_main.py`, не фактический `ProviderRequestCapture` и не inference.
-**Следующие действия:** продолжать искать доступный бесплатный/уже авторизованный путь получить checkout и runtime; после получения сначала исправить E-031/E-032/E-034 и запустить focused + full local suite и Qwen3-4B local smoke. Только после локального PASS — push и один cloud retest. Не просить пользователя выполнять команды и не использовать его ASUS.
-
+**Последняя завершённая контрольная точка:** 0229 — все шесть GitHub Actions workflow переведены на ручной запуск; старые run history сохранены.
+**Текущая контрольная точка:** 0230 — IN PROGRESS: восстановление актуального состояния после ручного переключения CI и ожидание уже активного grade-3/Qwen3-4B прогона #357. Не перезапускать и не отменять #357; не отправлять изменения в watched code paths во время его выполнения.
+**Актуальное состояние GitHub на 2026-12-04 07:34Z:** рабочая ветка `integration/pr1-plus-ci-diagnostics`, фактический HEAD `3ce39a399cd8877733ff0dee811d928e9d9c9262` (последний docs-only commit: `docs: record manual-only workflow policy`). PR #3 открыт, Draft, не объединён; PR head `3ce39a399cd8877733ff0dee811d928e9d9c9262`, base `main` at `e1d91a4db563a71ade87758d878324ca0b9995c2`. Не объединять и не синхронизировать ветки автоматически.
+**Активный grade-3/Qwen3-4B прогон:** #357 / run `47288130289` / job `144893673650` / tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Последняя проверка: run IN_PROGRESS; steps 1–9 SUCCESS; step 10 LocalLlamaServerProvider E2E IN_PROGRESS; steps 11–16 PENDING. Запуск создан до переключения workflow на manual-only; он не отменён и должен быть доведён до терминального состояния. GUI экзамен из 31 вопроса ещё не подтверждён как запущенный/завершённый. Grade 3 остаётся NOT PASSED / NOT YET VALIDATED.
+**Workflow policy:** все шесть workflow `ci.yml`, `local-model-smoke-test.yml`, `windows-checks.yml`, `windows-gui-recording.yml`, `windows-package.yml`, `windows-runtime-bundle.yml` проверены по содержимому: единственный trigger — `workflow_dispatch`. Run #357 — старый активный run, а не новый автоматический запуск после политики.
+**Learning Lab:** исходники `tools/learning_lab.py`, тесты `tests/test_learning_lab.py`, инструкция `docs/LEARNING_LAB.md` присутствуют; runner соблюдает unit-first gate. Но compileall, focused/full unittest и Qwen3-4B local inference в assistant runtime ещё не выполнены. Не заявлять runtime PASS. Assistant runtime ранее не имел полноценного checkout/llama.cpp/GGUF; пользовательский ASUS и платная VM запрещены.
+**Следующие действия:** (1) не трогать watched code paths, дождаться #357; (2) получить job log/artifacts и проверить provider E2E, затем GUI запись и все 31 ответа/видео, если workflow дойдёт до этих шагов; (3) точно классифицировать PASS/FAIL/INCOMPLETE и записать каждый вопрос; (4) только после результата определить следующий ручной запуск. Не переходить к 5 классу до полного подтверждённого зачёта 3 класса.
 Только Qwen3-4B; 0.6B/1.7B не возвращать. Не трогать SQLite, voice UI/TTS/ASR, PRIZORA, Android или ASUS. PR #3 не объединять.
 ---
 
@@ -3676,3 +3673,13 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Текущий запуск #357 не затронут: он продолжает выполняться на исходном SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Изменения настроек находятся в последующих коммитах рабочей ветки.
 - Проверка после изменений: все шесть workflow содержат только `workflow_dispatch`; новых автоматических запусков не появилось. PR #3 остаётся открытым, `main` не изменялся.
 - Дальнейший порядок: дождаться результата #357; следующий запуск (например, #358) инициировать вручную и только с нужным fixture/уровнем. Старые записи Actions не удалять — они не запускаются повторно и нужны для истории ошибок.
+
+
+## Checkpoint 0230 — 2026-12-04: актуализация статуса после отключения автоматических CI triggers
+
+- Повторно прочитаны Notebook, Work Log, Conversation Log и Error Prevention Register из рабочей ветки; найден устаревший верхний статус Notebook (0222/0223), противоречивший более новым записям 0224–0229. Верхние метаданные синхронизированы с фактическими данными.
+- GitHub branch HEAD: `3ce39a399cd8877733ff0dee811d928e9d9c9262`; PR #3 OPEN/DRAFT/NOT MERGED, base `main` (`e1d91a4db563a71ade87758d878324ca0b9995c2`).
+- Run #357 `47288130289`, job `144893673650`, tested SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`: IN_PROGRESS; steps 1–9 SUCCESS; step 10 Provider E2E IN_PROGRESS; steps 11–16 PENDING. Не отменять/не перезапускать.
+- Все шесть workflow проверены: единственный trigger `workflow_dispatch`. Run #357 создан до переключения workflow на manual-only.
+- Learning Lab source-level implementation present; runtime tests still NOT VERIFIED. Grade-3 exam remains NOT PASSED until full 31-question run and manual semantic review.
+- No source-code changes and no new test run were started in this checkpoint. Next: await #357 terminal result, inspect full job logs/artifacts and document exact gate outcomes. Only Qwen3-4B; no grade-5 exam yet.
