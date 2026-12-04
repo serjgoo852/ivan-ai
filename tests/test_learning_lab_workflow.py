@@ -7,6 +7,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "windows-checks.yml"
+LOCAL_MODEL_WORKFLOW = ROOT / ".github" / "workflows" / "local-model-smoke-test.yml"
+REAL_MODEL_SCRIPT = ROOT / "tools" / "real_model_gui_recording.ps1"
 
 
 def top_level_trigger_keys(source: str) -> set[str]:
@@ -32,6 +34,16 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("--repo \"${{ github.repository }}\"", source)
         self.assertIn("--ref \"${{ github.ref_name }}\"", source)
         self.assertIn("--sha \"${{ github.sha }}\"", source)
+
+    def test_real_model_video_uses_technical_smoke_and_grade_three_is_gated(self):
+        workflow = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
+        script = REAL_MODEL_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('-Scenario "technical-smoke"', workflow)
+        self.assertIn('[string]$Scenario = "technical-smoke"', script)
+        self.assertIn('if ($Scenario -eq "grade3-exam")', script)
+        self.assertIn('$env:IVAN_AI_ORTHOGRAPHY_GATE_PASSED -ne "1"', script)
+        self.assertIn('$env:IVAN_AI_GRADE3_EXAM_APPROVED -ne "1"', script)
+        self.assertIn('Technical smoke selected; grade-three exam fixture was not loaded.', script)
 
     def test_lab_workflow_always_uploads_its_reports(self):
         source = WORKFLOW.read_text(encoding="utf-8")
