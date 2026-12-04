@@ -584,3 +584,10 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - #340 завершился FAILURE после 41m 01s. Все подготовительные/model/server gates прошли; ошибка возникла в Provider E2E на двух hard gates: French после German вернул Казань, 18 juillet.; Spanish после French — Казань, 18 de julio. Имя города осталось кириллицей, хотя язык ответа и название месяца переключились. Это точнее прежней гипотезы о полном возврате к русскому: проблема здесь — транслитерация собственного имени/смешение письменностей.
 - Artifact 15806290316 и полный job log просмотрены. 13 других passed:false записей относятся к exploratory Russian orthography A/B probes, не к двум multilingual hard-gate failures.
 - #347 автоматически стартовал после #340 на финальном SHA a23354e...; job 144797116941, step 10 IN_PROGRESS на последней проверке. Не менять watched paths, пока #347 выполняется.
+
+
+## 2026-12-04 — Continuation: French city-name language leak
+
+- The #347 real-model transcript narrowed the remaining failure to one turn: French answer contained `Казань` while month and sentence language were French. Spanish passed on this run, so the prior two-language failure was not repeated in full.
+- Prompt audit showed the bridge supplied the remembered city in Russian spelling inside both the system-level authoritative fact record and the final user-turn reminder. This is a concrete prompt-data defect, not a server startup or API failure.
+- Applied transliteration of Russian-origin city facts for Latin-script response languages and added unit tests; native-script language facts remain unchanged. Candidate commit `098bca3c4e914c9416bb88c59cf4eed12e25f283`; real-model run #350 pending. Local test stand still needs execution before the cloud result is accepted.
