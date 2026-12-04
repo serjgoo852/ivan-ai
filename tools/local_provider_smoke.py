@@ -968,6 +968,7 @@ def main() -> int:
                 "checks": ["KAZAN"],
                 "any_checks": [["JULY 18", "18 JULY"]],
                 "language": "Answer in English.",
+                "forbidden_script": "cyrillic",
             },
             {
                 "name": "automatic_german_after_english",
@@ -975,6 +976,7 @@ def main() -> int:
                 "checks": [],
                 "any_checks": [["KASAN", "KAZAN"], ["18"], ["JULI"]],
                 "language": "Reply in German.",
+                "forbidden_script": "cyrillic",
             },
             {
                 "name": "automatic_french_after_german",
@@ -982,6 +984,7 @@ def main() -> int:
                 "checks": [],
                 "any_checks": [["KAZAN"], ["18"], ["JUILLET"]],
                 "language": "Reply in French.",
+                "forbidden_script": "cyrillic",
             },
             {
                 "name": "automatic_spanish_after_french",
@@ -989,6 +992,7 @@ def main() -> int:
                 "checks": [],
                 "any_checks": [["KAZAN", "KAZÁN"], ["18"], ["JULIO"]],
                 "language": "Reply in Spanish.",
+                "forbidden_script": "cyrillic",
             },
             {
                 "name": "automatic_arabic_after_spanish",
@@ -996,6 +1000,7 @@ def main() -> int:
                 "checks": [],
                 "any_checks": [],
                 "language": "Reply in Arabic.",
+                "forbidden_script": "cyrillic",
                 "script": "arabic",
             },
             {
@@ -1021,6 +1026,8 @@ def main() -> int:
                 any(token in normalized for token in group)
                 for group in case["any_checks"]
             )
+            if case.get("forbidden_script") == "cyrillic":
+                passed = passed and not any("\u0400" <= char <= "\u04ff" for char in answer)
             if case.get("script") == "arabic":
                 passed = passed and any("\u0600" <= char <= "\u06ff" for char in answer)
                 passed = passed and any(token in normalized for token in ("18", "١٨"))
@@ -1038,6 +1045,7 @@ def main() -> int:
                 "assistant": answer,
                 "expected_tokens": case["checks"],
                 "expected_alternative_tokens": case["any_checks"],
+                "forbidden_script": case.get("forbidden_script"),
                 "passed": passed,
             })
             print(
