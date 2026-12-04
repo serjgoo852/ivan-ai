@@ -591,3 +591,8 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - The #347 real-model transcript narrowed the remaining failure to one turn: French answer contained `Казань` while month and sentence language were French. Spanish passed on this run, so the prior two-language failure was not repeated in full.
 - Prompt audit showed the bridge supplied the remembered city in Russian spelling inside both the system-level authoritative fact record and the final user-turn reminder. This is a concrete prompt-data defect, not a server startup or API failure.
 - Applied transliteration of Russian-origin city facts for Latin-script response languages and added unit tests; native-script language facts remain unchanged. Candidate commit `098bca3c4e914c9416bb88c59cf4eed12e25f283`; real-model run #350 pending. Local test stand still needs execution before the cloud result is accepted.
+## 2026-12-04 — Пользователь подтвердил автономное выполнение работы
+- Пользователь прямо подтвердил: «Делай то, что тебе надо, то, что требуется для хорошего результата».
+- Работу по Ivan AI for Windows ассистент выполняет в собственной доступной среде. У пользователя нет компьютера; не просить его запускать команды, устанавливать зависимости или предоставлять локальный Windows-стенд.
+- Обязательная последовательность остаётся прежней: сначала локальная проверка на стороне ассистента, затем push и только после неё cloud GitHub Actions. Если локальный стенд в доступной среде отсутствует, честно зафиксировать блокировку; не подменять локальную проверку облачным запуском.
+- Не затрагивать PRIZORA, Android или ASUS без отдельного разрешения.
