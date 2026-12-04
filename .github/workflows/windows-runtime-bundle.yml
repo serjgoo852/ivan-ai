@@ -2,11 +2,6 @@ name: Ivan AI CPU runtime bundle
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/windows-runtime-bundle.yml"
-      - "tools/package_local_runtime.ps1"
-
 permissions:
   contents: read
 
