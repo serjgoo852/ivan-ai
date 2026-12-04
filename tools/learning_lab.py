@@ -14,7 +14,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "artifacts" / "learning-lab" / "results"
-TEST_LINE = re.compile(r"^(\S+) \(([^)]+)\) \.\.\. (ok|FAIL|ERROR|skipped)(?: \((.*?)\))?$")
+TEST_LINE = re.compile(r"^(\S+) \(([^)]+)\) \.\.\. (ok|FAIL|ERROR|skipped)(?: .*)?$")
 
 DOMAINS = {
     "conversation_memory": "Remember user-provided facts and retrieve them after follow-up turns.",
@@ -44,7 +44,7 @@ def _parse_unittest_output(output: str) -> dict[str, str]:
     for line in output.splitlines():
         match = TEST_LINE.match(line.strip())
         if match:
-            name, class_name, status, _detail = match.groups()
+            name, class_name, status = match.groups()
             cases[f"{class_name}.{name}"] = (
                 "PASS" if status == "ok" else "SKIP" if status == "skipped" else "FAIL"
             )
@@ -207,7 +207,7 @@ def main() -> int:
         if any(item["status"] == "REGRESSION" for item in report["comparison"].values()):
             exit_code = max(exit_code, 1)
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     destination = args.results_dir / f"learning-lab-{stamp}-{report['commit'][:8]}.json"
     with tempfile.NamedTemporaryFile(
         "w", encoding="utf-8", dir=args.results_dir, delete=False, suffix=".tmp"
