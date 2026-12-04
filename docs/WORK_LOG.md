@@ -4018,3 +4018,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Удалён посторонний 15-turn planning test из provider smoke: школьные знания проверяются отдельным GUI экзаменом, provider smoke остаётся техническим. Удалена финальная ссылка на undefined `multilingual_failures`, которая иначе могла бы завершить smoke NameError. Learning Lab domain metadata переключены с `multilingual` на `school_knowledge`.
 - Текущий статус: grade 3 NOT PASSED / не подтверждён на активной Qwen3-4B; предыдущие ошибки 1.7B не считать результатом текущей модели. Полный compile/unit/provider/GUI retest после изменений ещё не выполнен.
 - Следующий gate: compileall → focused/full unittest → provider smoke → полный packaged GUI exam из 31 вопроса → ручная оценка каждого ответа и видео/логов. К 5 классу не переходить до доказанного зачёта 3 класса.
+
+
+## 2026-12-04 — Checkpoint 0229: отключены автоматические GitHub Actions
+- По запросу пользователя во всех шести workflow рабочей ветки оставлен только триггер `workflow_dispatch`: `ci.yml`, `local-model-smoke-test.yml`, `windows-checks.yml`, `windows-gui-recording.yml`, `windows-package.yml`, `windows-runtime-bundle.yml`.
+- Удалены автоматические `push`, `pull_request` и path-based triggers. Содержимое тестов и ручные workflow сохранены.
+- Run #357 не отменён и продолжает выполняться на SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. После изменений подтверждено: все 6 workflow manual-only, новых автоматических runs не появилось.
+- Старые запуски не удалялись: история не инициирует повторные тесты и нужна для анализа регрессий. Следующий экзамен запускать вручную после оценки #357.
+- Коммиты workflow: `95714dff`, `247fcd7c`, `2307a837`, `acd68293`, `e9327be4`, `73ae5963`.
