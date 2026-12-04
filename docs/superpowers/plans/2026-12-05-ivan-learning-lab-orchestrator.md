@@ -103,7 +103,7 @@
 - [x] **Step 2: Synchronize all four canonical project records** with the current branch HEAD, PR #3 state, actual checkpoint, new files, trigger policy, and pending end-to-end verification. Correct stale top-level checkpoint metadata rather than appending a contradictory note.
 - [x] **Step 3: Read every changed file back** and verify all documentation records agree.
 - [x] **Step 4: Run all locally available tests and static checks.**
-- [x] **Step 5: Perform one real parent `workflow_dispatch` run** using the existing workflow path and working-branch selection; verify it starts all three child workflows on the same SHA, captures all terminal results, and publishes required artifacts including both MP4s and the installer. If the current tool session cannot dispatch the parent, record END-TO-END PENDING and the exact missing capability; do not claim operational readiness.
+- [ ] **Step 5: Perform one real parent `workflow_dispatch` run** using the existing workflow path and working-branch selection; verify it starts all three child workflows on the same SHA, captures all terminal results, and publishes required artifacts including both MP4s and the installer. If the current tool session cannot dispatch the parent, record END-TO-END PENDING and the exact missing capability; do not claim operational readiness.
 
 ## Execution status — 2026-12-05
 
