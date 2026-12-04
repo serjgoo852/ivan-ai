@@ -10,8 +10,8 @@ Run from the repository root:
 # Fast project regression suite
 python tools/learning_lab.py run --suite unit
 
-# Full Qwen3-4B local inference suite
-python tools/learning_lab.py run --suite real-model --runtime .\runtime\llama-server.exe --model .\models\Qwen3-4B-Q4_K_M.gguf --managed-root .\lab-data --sha256 <verified-model-sha256>
+# Full sequential run: unit suite first; Qwen3-4B starts only if unit suite passes
+python tools/learning_lab.py run --suite all --runtime .\runtime\llama-server.exe --model .\models\Qwen3-4B-Q4_K_M.gguf --managed-root .\lab-data --sha256 <verified-model-sha256>
 
 # Compare against a prior saved report
 python tools/learning_lab.py run --suite unit --baseline .\artifacts\learning-lab\results\learning-lab-<timestamp>-<commit>.json
