@@ -4036,3 +4036,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Проверены все шесть workflow: `ci.yml`, `local-model-smoke-test.yml`, `windows-checks.yml`, `windows-gui-recording.yml`, `windows-package.yml`, `windows-runtime-bundle.yml`; у каждого единственный trigger `workflow_dispatch`. #357 был создан до этой настройки.
 - Learning Lab присутствует на уровне исходников, но compileall/focused/full unittest/runtime Qwen3-4B не подтверждены. Grade 3 NOT PASSED / NOT YET VALIDATED.
 - Код не менялся, новые тесты не запускались. Следующее действие — дождаться #357 и разобрать его логи/артефакты; к 5 классу не переходить.
+
+
+### Документационные commits контрольной точки 0230
+- `70e8cab44bca1e77b93d5098d0c3fb328101a1ff` — Notebook.
+- `4b4c979ebabc747953db0751da0a68bd40791dbc` — Work Log.
+- `9802a11f6863ef5102b80b965efb39ef6096148e` — Conversation Log.
+- `6e39a8d2d473944374dad7ecc79d04f486067cc5` — Error Prevention Register.
+- После этих commits все четыре файла повторно прочитаны из GitHub; записи 0230 присутствуют. Последний проверенный branch ref на момент этой записи: `6e39a8d2d473944374dad7ecc79d04f486067cc5`. Далее выполняется финальная синхронизация Notebook, которая сама станет следующим docs-only HEAD.
