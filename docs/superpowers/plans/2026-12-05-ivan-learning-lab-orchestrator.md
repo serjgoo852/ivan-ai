@@ -17,7 +17,7 @@
 - Every workflow trigger on the working branch remains manual-only: `workflow_dispatch` only.
 - Parent workflow path must be the existing `.github/workflows/windows-checks.yml`; do not add a new unmerged workflow entry point.
 - Existing child workflow files remain the source of truth for Windows packaging, GUI recording, and real-Qwen3 smoke.
-- Parent workflow permissions are limited to `contents: read` and `actions: write`.
+- Parent workflow permissions are limited to `contents: read` and `actions: write`. Parent and Windows Package concurrency use `cancel-in-progress: false`.
 - Never log or persist `GITHUB_TOKEN`; use only the ephemeral workflow token.
 - No paid services, new external dependencies, or third-party browser services.
 - Do not change model weights, production prompts/sampling, school exam criteria, PRIZORA, Android, ASUS, SQLite, or voice UI/TTS/ASR.
@@ -108,8 +108,8 @@
 ## Execution status — 2026-12-05
 
 - Tasks 1–3 implemented on `integration/pr1-plus-ci-diagnostics`.
-- Focused tests and the Learning Lab test contract passed in an isolated harness: 24/24. Python compileall passed; Ruby Psych parsed the parent workflow YAML.
+- Focused tests and the Learning Lab test contract passed in an isolated harness: 25/25. Python compileall passed; Ruby Psych parsed the parent workflow YAML.
 - The isolated harness used copies of the Learning Lab runner/orchestrator and minimal PowerShell/workflow fixtures for static contract tests. It was not a full repository checkout; full project unittest discovery and PowerShell runtime validation remain pending.
-- The real-model GUI recorder now defaults to `technical-smoke`; grade-three exam mode is blocked unless both the held-out orthography gate and explicit approval environment flags are set.
+- The real-model GUI recorder now defaults to `technical-smoke`; grade-three exam mode is blocked unless both the held-out orthography gate and explicit approval environment flags are set. The Windows Package concurrency setting was changed to `cancel-in-progress: false` and covered by a regression test.
 - Task 4 documentation and journal synchronization are complete. The end-to-end parent dispatch is **PENDING** because the current ChatGPT GitHub connector does not expose a new workflow_dispatch action. No run was fabricated or rerun on an old SHA.
 - First operational acceptance still requires one manual run of the existing `windows-checks.yml` workflow on `integration/pr1-plus-ci-diagnostics`, followed by verification of all three child runs, the installer artifact, and both MP4 artifacts.
