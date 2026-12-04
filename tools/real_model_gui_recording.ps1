@@ -1,7 +1,8 @@
 param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
-  [Parameter(Mandatory=$true)][string]$Sha256
+  [Parameter(Mandatory=$true)][string]$Sha256,
+  [ValidateSet("technical-smoke", "grade3-exam")][string]$Scenario = "technical-smoke"
 )
 
 $ErrorActionPreference = "Stop"
@@ -286,12 +287,24 @@ public static class IvanRealModelWindow {
   )
 
 
-  # The grade-three exam fixture is the single source of truth for the 31 GUI turns.
-  $examFixture = Join-Path $root "tests/fixtures/grade3_exam_31.json"
-  if (!(Test-Path $examFixture -PathType Leaf)) { throw "Grade-three exam fixture is missing: $examFixture" }
-  $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-  if ($prompts.Count -ne 31) { throw "Expected exactly 31 grade-three exam questions; found $($prompts.Count)." }
-  if ($prompts[30].Name -notmatch "книгами" -or $prompts[30].Expected -notmatch "4") { throw "The final books regression question must retain expected answer 4." }
+    Write-Report "Selected real-model GUI scenario: $Scenario"
+  if ($Scenario -eq "grade3-exam") {
+    if ($env:IVAN_AI_ORTHOGRAPHY_GATE_PASSED -ne "1") {
+      throw "Grade-three exam is blocked until the held-out Russian orthography gate passes."
+    }
+    if ($env:IVAN_AI_GRADE3_EXAM_APPROVED -ne "1") {
+      throw "Grade-three exam requires explicit approval after the orthography gate passes."
+    }
+    # The grade-three exam fixture is the single source of truth for the 31 GUI turns.
+    $examFixture = Join-Path $root "tests/fixtures/grade3_exam_31.json"
+    if (!(Test-Path $examFixture -PathType Leaf)) { throw "Grade-three exam fixture is missing: $examFixture" }
+    $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
+    if ($prompts.Count -ne 31) { throw "Expected exactly 31 grade-three exam questions; found $($prompts.Count)." }
+    if ($prompts[30].Name -notmatch "книгами" -or $prompts[30].Expected -notmatch "4") { throw "The final books regression question must retain expected answer 4." }
+  }
+  else {
+    Write-Report "Technical smoke selected; grade-three exam fixture was not loaded."
+  }
 
   function Test-ExamAnswer([string]$questionName, [string]$answer, [string]$expectedPattern) {
     # Normalize whitespace so semantic checks work across multiline model replies.
