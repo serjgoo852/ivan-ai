@@ -207,8 +207,9 @@ class OpenAICompatibleChatProvider:
             if len(user_positions) <= conversation_budget:
                 selected_positions = set(user_positions)
             else:
-                # For unusually user-heavy histories, retain the first fact
-                # anchor, the latest request, and the newest remaining user turns.
+                # For unusually user-heavy histories, retain the first message,
+                # every explicit remember request, the latest request, and the
+                # newest remaining user turns.
                 selected_positions = set(mandatory_positions)
                 for index in reversed(user_positions):
                     if len(selected_positions) >= conversation_budget:
@@ -278,14 +279,6 @@ class OpenAICompatibleChatProvider:
                     break
 
                 conversation_only = clean_messages[len(system_messages):]
-                selected_anchor_index = next(
-                    (index for index, item in enumerate(conversation_only) if item is anchor_message),
-                    None,
-                )
-                selected_latest_index = next(
-                    (index for index, item in enumerate(conversation_only) if item is latest_message),
-                    None,
-                )
                 protected_messages = [anchor_message, latest_message]
                 protected_messages.extend(
                     conversation_messages[index] for index in memory_positions
