@@ -793,3 +793,16 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Найден новый Local Model Smoke #360: run `47438789873`, job `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`. Полный лог показал 7 ERROR среди 41 provider tests; первопричина во всех случаях — отсутствующий `import re` в `app/ivan_ai/providers.py`.
 - Исправление внесено в отдельный commit `735d065e4315d47e0980ad57c5a0a7c9f887044c`. Повторная проверка на новом SHA пока не выполнена. Старый #360 не rerun-ить, поскольку он повторит старый SHA.
 - PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён. Следующий этап — новый ручной Local Model Smoke на текущем HEAD после возможности dispatch; grade-three exam не запускать.
+
+
+## 2026-12-05 — Пользователь поручил создать справочник и обязательную языковую политику русского языка
+
+- Пользователь попросил создать для Иван AI отдельные файлы с правилами русского языка, словарями и обязательной инструкцией для модели: проверять написание слов, грамматику, запятые, ударения и произношение; ориентироваться на словарные данные при подготовке русского текста.
+- При аудите репозитория обнаружены уже существующие активы: `data/training/ru_orthography_seed.jsonl` (24 учебных примера), `tests/fixtures/russian_orthography_training_22.json` (22-turn practice scenario), `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md`. Решено расширять их, а не создавать параллельную дублирующую систему.
+- Созданы `docs/RUSSIAN_LANGUAGE_REFERENCE.md` (орфография, морфология, синтаксис, пунктуация, орфоэпия, ударение, произношение и цикл проверки) и `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` (обязательная политика модели).
+- Созданы `data/dictionaries/README.md` (формат, provenance, лицензирование и runtime lookup contract) и `data/dictionaries/ru_pronunciation_seed.jsonl` (7 начальных примеров ударения, каждый помечен `seed_unverified`). JSONL seed разобран успешно: 7/7 записей; существующий training corpus: 24/24 записей.
+- Обновлён `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md`: зафиксирована связь новых reference/policy/dictionary файлов с существующим тренировочным сценарием и необходимость независимой проверки.
+- Обновлён Error Prevention Register: E-053 запрещает имитировать словарную проверку и распространять словари без проверки лицензии.
+- Коммиты: reference `34ca2d4ed8db7e262cc7f287862cd79f6b268ca7`; policy `2750b4f331ab48e1356e2b691823d861ffdba332`; dictionary contract `8062f8d85fb3c90df5c6b6234e7b359777efc4b9`; pronunciation seed `8b951db1fd2c361eaefe3471ff6412bfae5eeafc`; training plan `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d`; Notebook `cb933235b67b14cf64e5f9047b42ec30178bf1e8`; Error Prevention Register `11d03e33e84ec15279c861cfdca117cb25a4fcea`.
+- **Границы:** production prompt/provider/runtime не менялись; инструкция имеет статус SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION. TTS/ASR не трогались. Словарь не загружался извне, модель не fine-tuned, Qwen3 runtime smoke не запускался. Нельзя считать эти документы гарантией отсутствия ошибок.
+- Следующий шаг: после прохождения отдельного preflight и реального Local Model Smoke на актуальном code SHA реализовать словарный lookup и post-generation checker с unit/contract tests, затем диагностический A/B Qwen3. Существующий grade-three exam остаётся заблокированным до held-out orthography PASS и отдельного разрешения.
