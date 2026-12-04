@@ -3743,3 +3743,16 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Source inspection caught an intermediate malformed tuple edit before any test was launched; the full four-case tuple was restored. Syntax/runtime verification remains PENDING. No model or GUI test was run.
 - Manual workflow dispatch was attempted but did not start because the connected browser automation service had insufficient balance. No GitHub Actions run was created and no payment was made.
 - Next: manual Local Model Smoke on the current code SHA when dispatch is available; inspect every raw answer and transcript. No grade-three exam until held-out orthography PASS.
+
+
+## 2026-12-04 — Checkpoint 0234: оценка второй рекомендации DeepSeek EE
+
+- Получен дополнительный ответ DeepSeek EE о доле русского языка в pretraining, «английском внутреннем мышлении», RuQualBench, системном промпте, temperature и repetition penalty.
+- Утверждение о 1–3% русских токенов не подтверждено: опубликованные сведения Qwen3 указывают 36T токенов и 119 языков, но не раскрывают процентную долю русского. Не использовать эту цифру в проектной документации как факт.
+- Метафора «думает на английском, затем переводит» не является доказанным объяснением наблюдаемых дефектов.
+- RuQualBench существует; авторский пост сообщает о слабом качестве Qwen3 на его задачах, включая смешение грамматических родов, чужие алфавиты и выдуманные слова. Это полезный внешний сигнал, но не заменяет собственный воспроизводимый тест орфографии и не доказывает причину каждого дефекта.
+- Официальный Qwen3 report показывает для Qwen3-4B на русскоязычных задачах среднее 53.9 в Thinking и 34.0 в Non-thinking по четырём метрикам; это не орфографический benchmark. Факт добавлен как внешний ориентир, а не как прямое измерение грамотности.
+- Temperature 0.1–0.3 уже проверяется нашим A/B при 0.15; не менять production temperature до результатов. Учитывать ранее подтверждённые ошибки при temperature 0.0.
+- Repetition penalty 1.05–1.1 не является корректором орфографии. Он штрафует повторение токенов/последовательностей и может менять выбор морфем, окончаний и законных повторов. Не включать в production без отдельного изолированного A/B с тем же фиксированным набором запросов и оценкой semantic drift.
+- Предложение ужесточить русскоязычные инструкции можно проверить отдельным prompt-only экспериментом, не заменяя действующий prompt до оценки. Проверять нужно не только грамматику, но также factual accuracy, следование последней языковой инструкции и сохранение фактов диалога.
+- Никакой код, модель, параметры production и workflow в рамках этой проверки не менялись. Следующий шаг — дождаться ручного Local Model Smoke и не смешивать эффекты temperature, prompt и repetition penalty в одном эксперименте.
