@@ -890,10 +890,15 @@ class IvanBridge:
                         )
                     elif language_instruction.startswith("Reply in ") and language_instruction != generic_language:
                         language_name = language_instruction.removeprefix("Reply in ").removesuffix(".")
+                        script_reminder = (
+                            f"Do not copy Russian wording; use natural {language_name} spelling."
+                            if language_name in {"Ukrainian", "Serbian", "Macedonian"}
+                            else "Do not copy Russian wording or Cyrillic text."
+                        )
                         language_suffix = (
                             f"\n\n[FINAL RESPONSE LANGUAGE: {language_name} only. "
                             "Russian-language history and fact values are reference data only. "
-                            f"Do not copy Russian wording or Cyrillic text; render all facts naturally in {language_name}.]"
+                            f"{script_reminder} Render all facts naturally in {language_name}.]"
                         )
                     else:
                         language_suffix = ""
