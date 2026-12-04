@@ -3667,3 +3667,12 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Проверка исходников подтвердила, что multilingual inference probes в `tools/local_provider_smoke.py` отсутствуют. Python compile/unit suite и реальный Qwen3-4B запуск после изменений не выполнены; никакой PASS не заявлять. Следующий порядок: compileall → focused/full unit tests → provider technical smoke → packaged GUI grade-3 exam (31 вопрос) → ручная проверка всех ответов и технических логов. Только после подтверждённого зачёта третьего класса проектировать/запускать пятый.
 - Будущие уровни пока не создавать как исполняемые экзамены: сначала завершить третий класс и разобрать результаты. Для каждого уровня использовать отдельный fixture и отчёт; отдельно фиксировать правильность ответа, корректность объяснения, понимание условия, логику, безопасность и техническую доставку запроса.
 - Кодовые изменения этого checkpoint: Russian-only provider smoke cleanup и Learning Lab domain metadata. PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не менять. PRIZORA, Android, ASUS, SQLite и voice scope не затрагивать.
+
+
+## 2026-12-04 — Checkpoint 0229: все GitHub Actions переведены на ручной запуск
+
+- По прямому указанию пользователя автоматические запуски тестов отключены во всех шести workflow рабочей ветки: `ci.yml`, `local-model-smoke-test.yml`, `windows-checks.yml`, `windows-gui-recording.yml`, `windows-package.yml`, `windows-runtime-bundle.yml`.
+- В каждом файле оставлен только `workflow_dispatch`. Push, pull_request и path-based автоматические триггеры удалены. Сами workflow и тесты сохранены; запускать их можно вручную из GitHub Actions.
+- Текущий запуск #357 не затронут: он продолжает выполняться на исходном SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`. Изменения настроек находятся в последующих коммитах рабочей ветки.
+- Проверка после изменений: все шесть workflow содержат только `workflow_dispatch`; новых автоматических запусков не появилось. PR #3 остаётся открытым, `main` не изменялся.
+- Дальнейший порядок: дождаться результата #357; следующий запуск (например, #358) инициировать вручную и только с нужным fixture/уровнем. Старые записи Actions не удалять — они не запускаются повторно и нужны для истории ошибок.
