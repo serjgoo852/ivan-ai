@@ -210,17 +210,14 @@ class OpenAICompatibleChatProvider:
                 index for index, item in enumerate(conversation_messages)
                 if item["role"] == "user"
             ]
-            if len(user_positions) <= conversation_budget:
-                selected_positions = set(user_positions)
-            else:
-                # For unusually user-heavy histories, retain the first message,
-                # every explicit remember request, the latest request, and the
-                # newest remaining user turns.
-                selected_positions = set(mandatory_positions)
-                for index in reversed(user_positions):
-                    if len(selected_positions) >= conversation_budget:
-                        break
-                    selected_positions.add(index)
+            # Protect all required anchors first, then fill remaining slots
+            # with the newest user turns. This also preserves memory acknowledgements
+            # when all user turns fit exactly at the 24-message boundary.
+            selected_positions = set(mandatory_positions)
+            for index in reversed(user_positions):
+                if len(selected_positions) >= conversation_budget:
+                    break
+                selected_positions.add(index)
             for index in range(len(conversation_messages) - 1, -1, -1):
                 if len(selected_positions) >= conversation_budget:
                     break
