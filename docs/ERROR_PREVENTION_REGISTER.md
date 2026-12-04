@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-Последний завершившийся Local Model Smoke — **#332**, run `47238140431`, job `144722546844`, tested SHA `2c7734a203d7d8c69eee10f36a3fb0d5f12f9326`: **FAILURE** на немецком ответе после длинной RU→EN истории. Новый диагностический Local Model Smoke **#336** (run `47243081410`, job `144738494096`, SHA `94d629b352d7522e691c9bcbadfa944ea9931d61`) IN_PROGRESS на сверке `2026-12-04T01:42:01Z`, runner `1000003908` назначен, но steps не опубликованы, logs отвечают BlobNotFound, artifacts отсутствуют. Run **#339** (`47243703300`) PENDING без созданного job на текущем SHA `12bc5cee56da096c5535184b6e5804aa096d5045`. Старый pending #338 (`47243157812`) отменён после появления #339. #339 содержит исправленный чистый немецкий автоопределяемый запрос без прямого указания «ответь по-немецки». Не объявлять диагностику завершённой до получения logs/artifact.
+Последний завершившийся Local Model Smoke — **#336**, run 47243081410, job 144738494096, tested SHA 94d629b352d7522e691c9bcbadfa944ea9931d61: **FAILURE** в Provider E2E из-за multilingual language-compliance mismatches после длинной истории. Базовые build/model/CLI/server/arithmetic/memory gates прошли; подробности в E-025 и Work Log. Run **#339** (47243703300), job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045, IN_PROGRESS. На последнем опросе steps API содержал противоречивые статусы (checkout in progress, build success, model download pending, inference success, HTTP server pending), а logs вернули BlobNotFound; см. E-026. Не делать вывод, что сервер уже запущен. #337/#338 cancelled. Branch HEAD до docs sync: 92e7cdfef4cce4cc3959b1c820a6f84ff022d47b (docs-only); PR #3 OPEN/DRAFT/NOT MERGED.
 
 Подтверждённые положительные результаты #332:
 - llama.cpp v1.1.0 CPU build и проверка server flags — PASS;
@@ -265,3 +265,18 @@
 ### E-024 addendum — 2026-12-04 01:47Z
 - Confirmed the apparently idle German probe run #339 is queued by workflow concurrency group ivan-ai-local-model-smoke-test; cancel-in-progress: false intentionally serializes long model runs.
 - Active #336 is still at Windows build-tools setup; the Qwen model download/inference steps have not begun. Do not diagnose this as a model-language failure or cancel the predecessor.
+
+## E. Реальные дефекты качества модели и взаимодействия prompt/history — checkpoint 0216
+
+### E-025 — Production language policy теряется на длинной истории
+- **Симптом:** #336: на немецкий запрос после длинной RU/EN истории модель вернула русский ответ «Казань, 18 июля.»; последовательные French и Spanish probes также получили русский ответ.
+- **Доказательства из шести isolation probes:** clean German auto-detection PASS; short mixed history PASS; long production history FAIL; long history + minimal system PASS; long history + strict system PASS; strict system + compact history PASS. Raw answers сохранены в artifact #336 (15795321623).
+- **Интерпретация:** это не общая неспособность Qwen3-4B к немецкому. Наиболее сильная локализация — взаимодействие длинной истории с текущим production system prompt/его placement или содержимым. Точная конфликтующая инструкция/механизм пока не установлен.
+- **Статус:** OPEN; real-model regression FAIL. Не менять production prompt до чтения точных messages/transcript и отдельного контролируемого diff. Не ослаблять language gate. Проверить тот же изолированный набор на точном актуальном code SHA после #339.
+- **Не повторять:** не делать вывод «модель не знает немецкий» по одному long-history кейсу; не считать clean/short PASS доказательством стабильности на длинном контексте; не менять production system prompt наугад.
+
+### E-026 — GitHub Actions #339 публикует противоречивые статусы шагов
+- **Симптом:** run #339/job 144757454171 остаётся IN_PROGRESS, но steps API на одном snapshot одновременно показывает Checkout IN_PROGRESS, llama.cpp build SUCCESS, Download model PENDING, inference step 8 SUCCESS и HTTP server step 9 PENDING. Последовательность противоречит YAML порядку шагов. Logs endpoint вернул BlobNotFound на 2026-12-04T02:12:46Z.
+- **Классификация:** INFRA / OBSERVABILITY; пока не доказан дефект workflow или фактический порядок исполнения.
+- **Статус:** OPEN / INVESTIGATE. Run #339 действительно создан и начат после завершения #336; однако точный текущий исполняемый шаг по этому snapshot не устанавливается. Не утверждать, что server process запущен, пока step 9/logs не подтвердят это.
+- **Не повторять:** не интерпретировать один противоречивый steps snapshot как точный live execution; сверять run, job, steps, logs и artifacts повторно, сохранять timestamps и tested SHA. Не запускать дубликат и не отменять #339 только из-за BlobNotFound.
