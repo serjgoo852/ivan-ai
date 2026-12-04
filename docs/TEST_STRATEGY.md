@@ -83,3 +83,22 @@ Packaged desktop с SHA-256 verified Qwen3-1.7B успешно ответил 42
 2. Only after local checks pass, run GitHub Actions cloud/Windows checks against the exact same commit SHA.
 3. Compare local and cloud transcripts, model hash, prompt, and environment. If local passes and cloud fails, investigate environment/model/runtime differences; do not relax validators to force a green result.
 4. A change is not verified until both local and cloud checks pass. Record the tested SHA and evidence in `PROJECT_NOTEBOOK.md`, `WORK_LOG.md`, `CONVERSATION_LOG.md`, and `ERROR_PREVENTION_REGISTER.md`.
+
+
+## Ivan Learning Lab — единая точка запуска и хранения результатов
+
+Для последовательного тестирования использовать `tools/learning_lab.py`:
+
+```powershell
+python tools/learning_lab.py run --suite unit
+python tools/learning_lab.py run --suite real-model --runtime <llama-server.exe> --model <Qwen3-4B.gguf> --managed-root <managed-data> --sha256 <verified-sha256>
+python tools/learning_lab.py run --suite unit --baseline <previous-report.json>
+```
+
+- `unit` выполняет полный существующий Python unittest suite.
+- `real-model` вызывает production local-provider smoke с указанной Qwen3-4B моделью.
+- Каждый запуск сохраняет JSON report с revision, timestamp, suite status, case outcomes, model SHA и диагностическим выводом в `artifacts/learning-lab/results/`.
+- `--baseline` сравнивает результаты и поднимает ненулевой exit code при регрессии ранее PASS-кейса.
+- Отсутствующий явный результат отдельного transcript case обозначается INCONCLUSIVE, а не PASS.
+- Порядок обязателен: сначала unit suite локально, затем local real-model; cloud runner — только после локального PASS на том же SHA.
+- Learning Lab — test/evidence harness, не механизм обучения весов модели. Smoke PASS сам по себе не означает полной оценки языкового качества.
