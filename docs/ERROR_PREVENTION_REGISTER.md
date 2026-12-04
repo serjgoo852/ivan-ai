@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-Последний завершившийся Local Model Smoke — **#339**, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: **FAILURE** в Provider E2E по 4 multilingual mismatches. Шаги build/model/CLI/server/API-key/shutdown прошли; сервер не падал. Artifact 15802243523 разобран; подробности E-025/E-027 и Work Log. #336 также завершился FAILURE по тому же классу языковой проблемы. Противоречивый промежуточный steps snapshot/BlobNotFound для #339 разрешился после завершения; E-026 CLOSED / TRANSIENT. Branch HEAD до последней docs reconciliation: c7f03b670ee4f27d9298b33ccd7827ab688095f4 (docs-only); PR #3 OPEN/DRAFT/NOT MERGED.
+Последний завершившийся Local Model Smoke — **#339**, run 47243703300, job 144757454171, tested SHA 12bc5cee56da096c5535184b6e5804aa096d5045: **FAILURE** в Provider E2E по четырём multilingual mismatches. Сервер, HTTP, API-key и shutdown прошли; это не server crash. Artifact 15802243523 разобран. В code HEAD a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f исправлена подтверждённая инверсия приоритета prompt (E-028), добавлены регрессии языка и строгая проверка отсутствия Cyrillic leakage в non-Russian smoke cases. Реальный ретест ещё не завершён: #340 (run 47254923065, job 144779666221, intermediate SHA 5a0a7244...) IN_PROGRESS на build; #347 (run 47255362414, latest SHA a23354e...) PENDING. #341–#346 CANCELLED как заменённые pending runs. Не считать исправление подтверждённым до #347. E-026 CLOSED / TRANSIENT. PR #3 OPEN/DRAFT/NOT MERGED.
 
 Подтверждённые положительные результаты #332:
 - llama.cpp v1.1.0 CPU build и проверка server flags — PASS;
@@ -269,11 +269,12 @@
 ## E. Реальные дефекты качества модели и взаимодействия prompt/history — checkpoint 0216
 
 ### E-025 — Production language policy теряется на длинной истории
-- **Симптом:** #336: на немецкий запрос после длинной RU/EN истории модель вернула русский ответ «Казань, 18 июля.»; последовательные French и Spanish probes также получили русский ответ.
-- **Доказательства из шести isolation probes:** clean German auto-detection PASS; short mixed history PASS; long production history FAIL; long history + minimal system PASS; long history + strict system PASS; strict system + compact history PASS. Raw answers сохранены в artifact #336 (15795321623).
-- **Интерпретация:** это не общая неспособность Qwen3-4B к немецкому. Наиболее сильная локализация — взаимодействие длинной истории с текущим production system prompt/его placement или содержимым. Точная конфликтующая инструкция/механизм пока не установлен.
-- **Статус:** OPEN; real-model regression FAIL. Не менять production prompt до чтения точных messages/transcript и отдельного контролируемого diff. Не ослаблять language gate. Проверить тот же изолированный набор на точном актуальном code SHA после #339.
-- **Не повторять:** не делать вывод «модель не знает немецкий» по одному long-history кейсу; не считать clean/short PASS доказательством стабильности на длинном контексте; не менять production system prompt наугад.
+- **Симптом:** #336 и #339: после длинной RU/EN истории German/French/Spanish запросы возвращали русский ответ «Казань, 18 июля».
+- **Доказательства:** #339 artifact 15802243523; German isolation 5/6, multilingual chain 3/6, language-history isolation 27/27, language-reminder A/B 21/21. Raw provider request подтвердил, что целевой язык распознавался правильно.
+- **Установленная причина на уровне приложения:** при сборке последней user message language_suffix добавлялся перед fact_suffix; русскоязычный authoritative-facts block оказывался последним и перетягивал ответ на язык исходных фактов. В system prompt correction/fact data также шли после начальной языковой инструкции. Это дефект приоритета prompt assembly, а не language detector failure.
+- **Исправление:** в code HEAD a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f языковая политика повторяется в самом конце system prompt; facts помещаются перед финальным language reminder в latest user message; fact reminder объявляет значения семантическими данными, а не инструкцией по формулировке ответа.
+- **Статус:** FIX IMPLEMENTED / REAL-MODEL RETEST PENDING. #340 работает на промежуточном SHA с ошибкой экранирования переводов строк; #347 ожидает на финальном SHA. До PASS #347 не закрывать дефект.
+- **Не повторять:** не ставить языковую инструкцию раньше любых конфликтующих fact/correction reminders; не ослаблять языковой gate; не считать clean/short PASS доказательством длинного контекста; не менять expected answers ради PASS.
 
 ### E-026 — GitHub Actions #339: временная несогласованность steps/logs API
 - **Симптом:** промежуточный snapshot показывал невозможный порядок шагов, а logs endpoint временно вернул BlobNotFound.
@@ -282,14 +283,22 @@
 - **Не повторять:** не интерпретировать промежуточный snapshot как точное исполнение; при расхождении сверять run, job, steps, logs и artifacts. Не отменять и не дублировать run только из-за временного BlobNotFound.
 
 
-### E-025 addendum — повторное подтверждение на #339
-- #339 на code SHA `12bc5cee56da096c5535184b6e5804aa096d5045` повторил FAIL `german_long_production_history`: ответ `Казань, 18 июля.`.
-- Одновременно clean/short German и minimal/strict/strict-compact history прошли. Language-history isolation 27/27 и language-reminder A/B 21/21 прошли.
-- Статус остаётся OPEN. Причина локализована в конкретном long-production-history prompt path, но точный фактор не установлен. Не менять production prompt без controlled A/B на одном transcript.
+### E-025 addendum — подтверждение prompt-ordering defect и состояние ретеста
+- #339 повторил FAIL на code SHA 12bc5cee56da096c5535184b6e5804aa096d5045.
+- Forensic review подтвердил конкретную инверсию порядка language/fact reminders в приложении. Исправление внесено в HEAD a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f.
+- Статус FIX IMPLEMENTED / REAL-MODEL RETEST PENDING; ждать #347, не объявлять PASS заранее.
 
 ### E-027 — Multilingual chain German/French/Spanish reverts to Russian after long RU history
-- **Симптом:** #339: после long RU conversation и English switch, German/French/Spanish follow-up prompts все три дали русский ответ `Казань, 18 июля.`; Arabic after Spanish и Russian return прошли.
-- **Доказательства:** artifact `15802243523`; transcript cases `automatic_german_after_english`, `automatic_french_after_german`, `automatic_spanish_after_french`; соответствующие raw requests имеют 32–36 history messages. Server/HTTP/API-key/shutdown PASS.
-- **Классификация:** MODEL/PROMPT INTERACTION; exact root cause not yet proven. System prompt target-language rule is followed by Russian quoted correction and Russian fact values; this ordering/content is a candidate contributor, not established causality.
-- **Статус:** OPEN / CONTROLLED A-B REQUIRED.
-- **Не повторять:** не обвинять server crash; не делать вывод о полной неспособности модели к German/French/Spanish; не менять production prompt наугад и не ослаблять language gate. Compare one prompt factor at a time against identical transcript, preserve baseline, run 3 repetitions per target language.
+- **Симптом:** #339: после long RU conversation и English switch, German/French/Spanish follow-up prompts все три дали русский ответ «Казань, 18 июля»; Arabic after Spanish и Russian return прошли.
+- **Доказательства:** artifact 15802243523; cases automatic_german_after_english, automatic_french_after_german, automatic_spanish_after_french; raw requests имели 32–36 history messages. Server/HTTP/API-key/shutdown PASS.
+- **Классификация:** MODEL/PROMPT INTERACTION, спровоцированная подтверждённым prompt-ordering defect E-025/E-028; возможны дополнительные model/history факторы.
+- **Статус:** OPEN / REAL-MODEL RETEST PENDING. Исправление внесено, но #347 ещё не выполнен.
+- **Не повторять:** не обвинять server crash; не делать вывод о полной неспособности модели к German/French/Spanish; не ослаблять language gate. Проверять финальный ответ целиком, а не только наличие нужных слов.
+
+### E-028 — Language reminder placed before authoritative fact suffix (priority inversion)
+- **Симптом:** raw request в #339 содержал user text в порядке question → [Reply only in German] → [Authoritative trip facts: city Казань; date July 18 (18 июля); budget 30 000 рублей]. Системное сообщение также ставило language rule до correction/fact data. Ответ копировал русские значения целиком.
+- **Причина:** prompt assembly формировал последнюю user message как last_user_message + language_suffix + fact_suffix; более поздний факт-блок конфликтовал с требованием языка. Начальная системная инструкция не была последним приоритетным правилом.
+- **Исправление в HEAD a23354eeb0dc78a7c23c7c6e84959721d6ec2c7f:** facts теперь идут раньше language suffix; строгая language policy дублируется после correction data в system prompt; reminder объясняет, что facts — семантические значения, а не форма ответа. Добавлены unit prompt-order tests German/French/Spanish/Ukrainian и no-Cyrillic check для non-Russian smoke chain. Для Ukrainian/Serbian/Macedonian Cyrillic не запрещается.
+- **Статус:** FIX IMPLEMENTED / REAL-MODEL RETEST PENDING (#347).
+- **Не повторять:** не помещать факты/коррекции после финального языкового правила; не запрещать кириллицу для языков, где она является нормальным письмом; не объявлять исправление рабочим до real-model retest.
+
