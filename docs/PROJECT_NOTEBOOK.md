@@ -22,7 +22,7 @@
 
 **Текущая контрольная точка:** 0237 — локальный изолированный harness прошёл 25/25 теста; Python compileall и YAML parse родительского workflow прошли. Это не полный suite репозитория и не Windows/PowerShell runtime PASS. Первый полный запуск Lab ещё не создан.
 
-**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный PR #3 head до этой финальной Notebook-only sync: `c03683010e6916461b282749d40e8098f9e17d80`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`. `main` не менялся. Последующие commits после последнего изменения кода — только документационные.
+**GitHub:** рабочая ветка `integration/pr1-plus-ci-diagnostics`. Последний проверенный code-bearing HEAD: `c03683010e6916461b282749d40e8098f9e17d80`; все последующие commits — docs-only. PR #3 OPEN / DRAFT / NOT MERGED, base `main`; `main` не менялся.
 
 **Ivan Learning Lab:** существующий `.github/workflows/windows-checks.yml` используется как parent entry point, поскольку workflow path уже есть в default branch и доступен для `workflow_dispatch`. В integration branch workflow отображается как Ivan AI Learning Lab и содержит только `workflow_dispatch`. Пользователь должен выбрать integration branch; отдельный новый workflow file не добавлялся.
 
