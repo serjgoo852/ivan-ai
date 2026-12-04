@@ -4129,3 +4129,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Попытка запустить один ручной workflow через браузерную автоматизацию не стартовала из-за отрицательного баланса сервиса (-$1.944). Это не GitHub ошибка. Run ID отсутствует, новый Actions run не создан.
 - Никаких платежей и повторных попыток не было. Source, model, production settings и другие workflows не менялись.
 - Для продолжения пользователь может вручную открыть workflow URL, выбрать указанную ветку и нажать Run workflow один раз. После создания run сверить commit SHA и наблюдать именно этот run.
+
+
+## 2026-12-04 — Разбор повторного провала Local Model Smoke #357
+
+- Проверен полный лог attempt 3: run `47288130289`, job `144986801776`, SHA `e781c608acee3d08eb3bbd53e051fd0964fc55bd`.
+- Точная причина падения: `NameError: DiagnosticChatProvider is not defined` в `tools/local_provider_smoke.py:1006`. Это дефект smoke harness; трактовка предыдущего ответа как сбоя интеграции LocalLlamaServerProvider была неверной.
+- До сбоя успешно прошли build llama.cpp, Qwen3-4B download/hash/metadata/architecture checks, inference/resource check и server HTTP/auth/shutdown round-trip. Шаг GUI/video пропущен вследствие аварийного завершения provider smoke.
+- Read-back текущей ветки показал, что `DiagnosticChatProvider` уже определён в актуальном `tools/local_provider_smoke.py`; текущий branch HEAD `f5a7dd35f28e50efcb9e6961ee445b221e26f427`. Run #357 выполнялся на более старом SHA `e781c608...`, поэтому не проверяет имеющееся исправление.
+- Код и production-параметры в этом разборе не менялись. Новый тест не запускался: доступный GitHub connector не поддерживает workflow_dispatch, браузерный инструмент ранее заблокирован балансом. Никаких оплат или повторных попыток не было.
+- Следующее действие — один ручной dispatch на текущем HEAD, обязательная сверка tested SHA, затем разбор полного лога и transcript. Не повторять старый job #357.
+
