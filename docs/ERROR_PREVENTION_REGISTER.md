@@ -213,9 +213,10 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Статус:** diagnostic A/B code committed (`2aedb2ce69678ea7e37acf07d446d902abea0eb1)); contract tests committed (`8f961880a748f1186aef516bcc5b16fbe32f5a6f`); test execution and real-Qwen3 A/B PENDING.
 
 
-## E-055 — Синхронизация Learning Lab unit contracts с runtime и manifest
+## E-055 — Не менять контракт model catalog без сверки с действующим решением
 
-- **Риск:** branch-only изменения model catalog, token-count API и memory handling могут расходиться с тестами; unit gate останавливает всю Learning Lab до Windows/package/GUI/local-model проверок.
-- **Предотвращение:** сохранять все поддерживаемые модели в manifest и тестировать metadata + saved-selection для каждого кандидата; при изменении local provider API обновлять mock для каждого endpoint (/chat/completions/input_tokens и /chat/completions); отдельно тестировать explicit remember anchors, correction persistence и script-aware fact rendering.
-- **Языковой контракт:** Latin-script replies use a stable Latin transliteration for Russian proper names; native-script language fact reminders retain source-script values. Explicit Запомни/Remember requests must remain available as user-fact anchors across later turns without treating ordinary unrelated dialogue as a memory command.
-- **Статус:** fixes committed in 7ba566739c019f12c19ae7fbf50e7a7b00a976db; retest on new Learning Lab SHA PENDING. Run #890 is historical evidence only and must not be rerun against its old SHA.
+- **Симптом:** Learning Lab #891 остановился на единственном unit failure: `test_qwen3_4b_is_the_only_candidate`.
+- **Подтверждённая причина:** code fix #890 добавил Qwen3-0.6B/1.7B в `MODEL_CANDIDATES`, не сверив изменения с явным контрактом в `tests/test_model_manifest.py`, где каталог намеренно ограничен только Qwen3-4B. Старые assertions в соседних тестах были приняты за доказательство поддержки этих моделей без проверки их актуальности.
+- **Предотвращение:** перед изменением каталога читать module docstring, manifest, все contract tests, saved-selection tests и актуальные проектные решения. Если код и тесты расходятся, сначала определить authoritative contract; не подгонять тест под новую реализацию и не восстанавливать модели по остаточным assertions без подтверждения.
+- **Исправление:** `app/ivan_ai/model_manifest.py` возвращён к единственному кандидату Qwen3-4B; commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Сопутствующие memory/provider исправления #890 сохранены.
+- **Статус:** SOURCE FIX COMMITTED / NEW LEARNING LAB RETEST PENDING. #891 — исторический запуск на старом SHA; не rerun-ить.
