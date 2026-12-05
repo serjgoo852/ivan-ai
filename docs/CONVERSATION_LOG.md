@@ -1044,3 +1044,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Предыдущий package #341 на SHA `bf4d589` — FAILURE; более ранние failures #339/#340/#365 также не считать текущим PASS. Причины зафиксированы выше: CP1252 stdout и отсутствие словаря в Local Model Smoke, а также API/форматирование loader failures на более ранних SHA.
 - Следующий шаг: дождаться старта/результата #367 и получить полный Local Model Smoke PASS, включая real IvanBridge + packaged Qwen3-4B GUI orthography dialogue, видеозапись и отчет. Проверить jobs/logs/artifacts, а не только общий conclusion. Если #367 застрянет, диагностировать queue/concurrency по фактическому run state; не запускать дубликат и не rerun старые SHA.
 - Пользовательская сборка ещё NOT READY: Windows Package PASS — необходимый, но недостаточный gate; Local Model Smoke #367 и real GUI/answer gate ещё не завершены. PR #3 не мержить. PRIZORA, Android и ASUS не затрагивались.
+
+
+### Дополнение — причина очереди Local Model Smoke установлена, 2026-12-05
+
+- Проверена настройка workflow: concurrency group `ivan-ai-local-model-smoke-test`, `cancel-in-progress: false`. Поэтому новый run #367 / `47477024750` ожидает освобождения группы, пока более ранний #366 / `47477022839` выполняется; это штатная сериализация, а не повод запускать дубликат.
+- На #366 активен единственный job; уже завершены setup, pinned dictionary provisioning/parser smoke, orthography contract tests, llama.cpp build, Qwen3-4B metadata/inference и HTTP/auth/shutdown. В момент проверки выполнялся LocalLlamaServerProvider E2E; GUI/recording и final report ещё pending.
+- #366 собран на `bf4d589` без UTF-8 console fix. Его результаты полезны для диагностики, но финальным принимается #367 на `660d25e`, где UTF-8 fix присутствует. Не отменять и не перезапускать эти runs.
+- После освобождения concurrency group GitHub должен начать #367 автоматически. Следующий контроль — run #367 jobs/steps/logs/artifacts и реальный 22-turn GUI answer gate.
