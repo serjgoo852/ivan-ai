@@ -630,6 +630,7 @@
       micButton.addEventListener("click", () => setStatus("Голосовой ввод не поддерживается этим встроенным браузером."));
     }
   }
+  // Standalone UI preview: browser speech only; no model/brain integration.
   soundButton?.addEventListener("click", () => {
     const chat = activeChat();
     const lastAnswer = chat?.messages?.slice().reverse().find(message => message.role === "assistant" && !message.pending)?.text;
