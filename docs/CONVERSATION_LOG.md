@@ -1110,3 +1110,17 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Diagnostic change commit: b81e0f0c8151b145e21f801afe495f4efeb0a0fa. Read-back was performed through GitHub. Push triggered Local Model Smoke #369 (run 47520498859) and Windows Package #344 (run 47520498802); both were QUEUED at the time of this note. Do not start duplicate runs. Next action: inspect #369 first, retrieve the newly logged unresolved tokens/model text, then make the smallest evidence-based correction and add regression coverage. Package success alone does not clear the local-model gate.
 - The UI prototype branch ui/collapsible-panels-startup-splash is separate and is not the head of PR #3. Do not confuse its CSS prototype with the real packaged desktop application; visual acceptance still requires its own Windows evidence and all four panel combinations.
 - User-facing installer remains NOT READY. No PR was merged; PR #3 remains Draft. PRIZORA, Android, and ASUS were not changed.
+
+
+## 2026-12-06 — возобновление Иван AI и обязательная сверка всех журналов
+
+Пользователь потребовал в начале сессии самостоятельно восстановить состояние проекта по четырём документам, определить последнюю актуальную точку и продолжить без повторения уже выполненного. Отдельно подтвердил обязательность постоянного ведения журналов: фиксировать ход работы, ошибки, причины, тесты, результаты, договорённости и следующие шаги. Запреты сохраняются: PRIZORA, Android и ASUS не трогать без отдельного разрешения.
+
+Выполнено:
+- Прочитаны четыре документа на рабочей ветке `integration/pr1-plus-ci-diagnostics`; `main` оказался устаревшей копией по сравнению с рабочей веткой.
+- Проверены актуальный branch HEAD, PR #3, workflow runs, jobs/steps, logs и artifacts.
+- Установлено, что последняя задача — устранение ошибки русского орфографического repair после провала Local Model Smoke #369. Реальная Qwen3-4B вернула неполные слова `вда, трва, гра`; repair повторил их, словарный gate заблокировал ответ.
+- Найден пробел в алгоритме: checker вычислял Hunspell suggestions, но не передавал их Bridge repair prompt. Исправление добавляет передачу кандидатов с обязательной проверкой исходного контекста; неоднозначность не разрешается автоматической догадкой.
+- Добавлены regression tests. Изменения закоммичены в трёх последовательных коммитах; текущий кодовый HEAD перед этой записью — `8613582fc3af2dde32383e79ce95289218c3ef0a`.
+- Финальные workflow #372 (Local Model Smoke) и #347 (Windows Package) на этом SHA ожидают запуска; промежуточные #370/#345 выполняются на предыдущем SHA и не заменяют финальную проверку. Не создавать повторные прогоны.
+- Не выдавать сборку пользователю до полного Local Model Smoke и Package PASS. Экзамен за 3-й класс остаётся заблокирован до отдельного орфографического gate PASS и явного разрешения.

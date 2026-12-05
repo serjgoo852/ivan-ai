@@ -521,3 +521,14 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Diagnostic change commit: b81e0f0c8151b145e21f801afe495f4efeb0a0fa. Read-back was performed through GitHub. Push triggered Local Model Smoke #369 (run 47520498859) and Windows Package #344 (run 47520498802); both were QUEUED at the time of this note. Do not start duplicate runs. Next action: inspect #369 first, retrieve the newly logged unresolved tokens/model text, then make the smallest evidence-based correction and add regression coverage. Package success alone does not clear the local-model gate.
 - The UI prototype branch ui/collapsible-panels-startup-splash is separate and is not the head of PR #3. Do not confuse its CSS prototype with the real packaged desktop application; visual acceptance still requires its own Windows evidence and all four panel combinations.
 - User-facing installer remains NOT READY. No PR was merged; PR #3 remains Draft. PRIZORA, Android, and ASUS were not changed.
+
+
+## E-080 — Repair prompt получает ошибки, но теряет словарные кандидаты
+
+- **Симптом:** Qwen3-4B вернул неполные слова `вда, трва, гра`; одна попытка repair вернула те же формы, после чего обязательный Hunspell gate отклонил ответ.
+- **Доказательства:** Local Model Smoke #369, run `47520498859`, SHA `b81e0f0c8151b145e21f801afe495f4efeb0a0fa`; artifact `15934227511`; diagnostics фиксируют исходный ответ и повторный repair без изменения токенов. Qwen3 inference, provider E2E и GUI startup прошли; ошибка возникла в ходе русского ответа/repair.
+- **Подтверждённый архитектурный пробел:** `RussianOrthographyChecker.review()` вычислял Hunspell suggestions, но `OrthographyReview` сохранял только corrected text, unresolved tokens и corrections. `IvanBridge.chat()` передавал модели только имена unresolved tokens, не предоставляя доступные словарные кандидаты.
+- **Исправление:** `OrthographyReview.suggestions` содержит только варианты, подтверждённые словарём; Bridge передаёт их в repair prompt вместе с исходным заданием и прямым запретом угадывать. Множественные кандидаты остаются неоднозначными и не выбираются автоматически.
+- **Регрессионная защита:** тест проверяет, что неоднозначное `гра` не исправляется автоматически и кандидаты сохраняются; Bridge test проверяет передачу кандидатов и контекста в repair prompt.
+- **Коммиты:** `d1a20cf70e91e117e2efe41147c3cbb01b1fe8f1`, `5f434af2ae3f061cad0b633aacc06dc7d2a41343`, `8613582fc3af2dde32383e79ce95289218c3ef0a`.
+- **Статус:** FIX COMMITTED + READ-BACK VERIFIED; CI на финальном SHA ещё ожидает запуска (#372 Local Model Smoke, #347 Windows Package). Не считать дефект устранённым до полного реального GUI прогона и проверки артефактов.
