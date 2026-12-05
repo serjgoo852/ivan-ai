@@ -42,6 +42,8 @@ jobs:
           $spyllsLicenseBlob = (git hash-object "$target/SPYLLS-MPL-2.0-LICENSE.txt").Trim()
           if ($spyllsLicenseBlob -ne "a612ad9813b006ce81d1ee438dd784da99a54007") { throw "Spylls license blob mismatch: $spyllsLicenseBlob" }
           "PASS: pinned Russian Hunspell dictionary source and Git blob IDs verified."
+          python -c "from app.ivan_ai.russian_orthography import RussianOrthographyChecker; c=RussianOrthographyChecker('data/dictionaries'); d=c._load(); words=['вода','трава','солнце','сердце','лестница','семя','семья']; missing=[w for w in words if not d.lookup(w)]; print('Russian Hunspell parser coverage:', words); assert not missing, missing"
+          if ($LASTEXITCODE -ne 0) { throw "Spylls failed to load or validate the pinned Russian dictionary." }
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
       - name: Fetch pinned llama.cpp source
