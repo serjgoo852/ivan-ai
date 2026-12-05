@@ -12,7 +12,8 @@
 
 ## Актуальное состояние — 2026-12-05
 
-- Последняя завершённая контрольная точка: 0237 — Ivan Learning Lab source/contract implementation; full runtime verification pending.
+- Последняя завершённая контрольная точка: 0243 — model catalog contract restored to Qwen3-4B only.
+- Текущая контрольная точка: 0244 — #892 failed because legacy tests still referenced removed 0.6B/1.7B candidates; test-only fixes committed as `811be27d2b7d829b9cd3f22e5276c96004f692a6` and `a39c14962a180c881d406ada8e9ad975f1ac7510`. Retest PENDING.
 - Последний подтверждённый code fix: `735d065e4315d47e0980ad57c5a0a7c9f887044c` добавляет отсутствующий `import re` после #360. Run #360 (run `47438789873`, job `145410762688`, SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) остаётся FAILURE на старом SHA; новый preflight ещё не подтверждён.
 - Завершён docs/data этап 0240: создан русский языковой справочник, модельная политика, словарный data contract и небольшой seed ударений.
 - Текущий этап 0241: diagnostic-only A/B variant в `tools/local_provider_smoke.py` загружает модельную инструкцию и начальный орфографический справочник; добавлены два provider contract tests. Production prompt/runtime не изменены; выполнение тестов и реальный Qwen3 A/B PENDING.
@@ -4247,3 +4248,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Root cause: commit `7ba5667` восстановил Qwen3-0.6B/1.7B, хотя действующий контракт `tests/test_model_manifest.py` явно говорит, что поддерживаемый каталог намеренно ограничен Qwen3-4B. Я ошибочно принял оставшиеся ожидания старых model selection tests за актуальное решение, не проверив более сильный manifest contract.
 - Исправлен только `app/ivan_ai/model_manifest.py`: удалены две лишние model entries; Qwen3-4B осталась единственной. Commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Не изменять тест под ошибочную реализацию. Memory-anchor/provider/mock/transliteration fixes из #890 сохранены.
 - Новый run на исправленном SHA не запускался. После синхронизации четырёх журналов нужен один ручной `workflow_dispatch` на актуальном HEAD; #891 не rerun-ить. Ожидание: unit gate; при PASS Lab dispatch-ит package, GUI recording и local-model-smoke workflows.
+
+
+## 2026-12-05 — Checkpoint 0244: Learning Lab #892 diagnosis and stale test repair
+
+- Run #892 (`47456778039`), job `145472115634`, artifact `15904619191`, SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: FAILURE at unit gate, 305 tests / 302 PASS / 1 FAIL / 2 ERROR. Runner setup, package installation, JS syntax, DXGI probe, and Windows host import all passed.
+- Root cause: two legacy test files were inconsistent with the authoritative one-candidate contract. `tests/test_model_manifest.py` explicitly requires only `qwen3-4b-q4_k_m`, and `app/ivan_ai/model_manifest.py` complies. `tests/test_main.py` still used 0.6B in saved-selection fixtures; `tests/test_model_assets.py` still asserted 0.6B/1.7B metadata. The runtime correctly rejected the removed candidate, causing the runtime-missing assertion to fail before reaching its intended branch.
+- Fixed only tests: saved selection/symlink fixtures now use Qwen3-4B; metadata test now asserts the single candidate and its pinned filename/size/SHA/license/source revision/host allowlist. Commits: `811be27d2b7d829b9cd3f22e5276c96004f692a6`, `a39c14962a180c881d406ada8e9ad975f1ac7510`.
+- Full search across all 18 `tests/` Python files found no remaining obsolete 0.6B/1.7B test references after the update. The 4B-only production manifest and explicit contract test were not changed.
+- No test run has verified these fixes yet. #892 child package, GUI, and real-model workflows were blocked by unit gate and did not run. Next: read back changed tests and run one new manual Learning Lab on current HEAD; no model/GUI/package child work before unit PASS.
