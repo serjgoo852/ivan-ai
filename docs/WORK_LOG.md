@@ -4401,3 +4401,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Изолированная локальная компиляция/проверка алгоритма на fake dictionary прошла; реальные Spylls + LibreOffice files не запускались. Actions runs для нового HEAD отсутствуют. Полный Windows тест, dictionary parser compatibility, packaged GUI и Qwen3 orthography gate — PENDING.
 - Важно: Hunspell не обнаруживает контекстно неверные, но валидные слова и не является полноценным grammar checker. Policy/model repair есть, независимый semantic/grammar gate пока не готов. Не обещать безошибочность.
 - Следующий шаг: новый Windows Learning Lab/Local Model Smoke на этом HEAD; затем устранить все реальные runtime failures и повторить 22-turn orthography GUI gate. Не выдавать пользовательскую сборку до PASS.
+
+
+### Дополнение к контрольной точке 0248 — последняя read-back и локальный изолированный тест
+
+- Последний code HEAD после правок policy, fake-dictionary fixture и parser smoke steps: `047b44ec0bb99312df16362b5ec8803e42cbfeff`. Последний изменённый тестовый fixture commit: `788dc946d6791ccea9684c86d3b55653006ed440`; parser smoke добавлен в package workflow `2d3e345d8c1ada3d1b1d307aba1714d1c7f7c9bd` и real GUI script `d9e481b363a3f84175098a427d8fa4983714f883`.
+- Политика дополнена контекстными парами `семя/семья`, `плод/плот`, `лук/люк`; это модельная инструкция, а не независимый детерминированный semantic checker.
+- Изолированная локальная проверка копии checker: `py_compile` PASS; fake-dictionary probe PASS для пяти однозначных исправлений, валидных пар `семя/семья`, сохранения имени `Серёга` и латинских токенов, fail-closed для неоднозначного `гра`. Это не execution репозитория и не реальная проверка Spylls.
+- Windows Package и real-model GUI workflow теперь перед сборкой запускают parser smoke: Spylls должен загрузить реальные pinned `.aff/.dic` и подтвердить семь словоформ; затем PyInstaller должен содержать оба словаря и license notices.
+- GitHub Actions для нового HEAD по-прежнему не запускались; workflow dispatch недоступен через используемый connector. Реальный parser compatibility и весь Windows suite остаются PENDING.
