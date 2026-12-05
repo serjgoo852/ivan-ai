@@ -605,6 +605,42 @@
   });
   input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,150) + "px"; });
   $("attachButton")?.addEventListener("click", () => showDemoDialog("Прикрепление файлов", "Визуальный прототип показывает расположение и поведение кнопки. Реальная загрузка и обработка файлов будут подключены на следующем этапе."));
+  const micButton = $("micButton"), soundButton = $("soundButton");
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  if (micButton) {
+    if (SpeechRecognitionAPI) {
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = "ru-RU";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.addEventListener("result", event => {
+        const transcript = Array.from(event.results).map(result => result[0]?.transcript || "").join("");
+        if (transcript) input.value = transcript;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      recognition.addEventListener("start", () => { micButton.classList.add("is-active"); micButton.title = "Слушаю…"; });
+      recognition.addEventListener("end", () => { micButton.classList.remove("is-active"); micButton.title = "Голосовой ввод"; input.focus(); });
+      recognition.addEventListener("error", event => { setStatus(event.error === "not-allowed" ? "Нет разрешения на микрофон." : "Голосовой ввод недоступен."); });
+      micButton.addEventListener("click", () => {
+        try { if (micButton.classList.contains("is-active")) recognition.stop(); else recognition.start(); }
+        catch (_) { setStatus("Не удалось запустить микрофон."); }
+      });
+    } else {
+      micButton.addEventListener("click", () => setStatus("Голосовой ввод не поддерживается этим встроенным браузером."));
+    }
+  }
+  soundButton?.addEventListener("click", () => {
+    const chat = activeChat();
+    const lastAnswer = chat?.messages?.slice().reverse().find(message => message.role === "assistant" && !message.pending)?.text;
+    if (!lastAnswer) { setStatus("Пока нечего озвучивать."); return; }
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setStatus("Озвучивание не поддерживается этим встроенным браузером."); return; }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(lastAnswer);
+    utterance.lang = uiLocale === "ru" ? "ru-RU" : "en-US";
+    utterance.rate = 1;
+    window.speechSynthesis.speak(utterance);
+  });
   $("newChat").addEventListener("click", createChat);
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
   applyLocale("ru");
