@@ -3990,3 +3990,12 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Добавлены unit assertions для `Да` и `Нет` в `tests/test_russian_orthography.py`.
 - Code commits: `59f1828127ce733babdff06ef6878d60c15603d8`; test commit: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`.
 - Последний code/test SHA: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`. Runtime/Windows/real-model checks всё ещё PENDING; никаких пользовательских тестов пока не запускать.
+
+
+### Контрольная точка 0249 — production checker edge case и бесплатная CI-проверка
+
+- Полный read-back выявил дефект в обработке слов с заглавной буквы в начале предложения: потенциальные имена могли попадать в unresolved и блокировать ответ. Checker теперь проверяет lowercase форму по словарю, исправляет только единственную подтверждённую опечатку и сохраняет неизвестные capitalized tokens как возможные имена.
+- Добавлены regression tests для «Сонце» → «Солнце», корректного «Солнце» и неизвестного имени «Серёга» в начале предложения.
+- Ручной dispatch не нужен: push-trigger добавлен в два workflow только для integration branch и релевантных файлов. GitHub Actions запущены автоматически на HEAD a197767d4a9f88453512799f96d49ace2f5265f7: Local Model Smoke #362 / ID 47475036294; Windows Package #337 / ID 47475036308.
+- На последней проверке Local Model Smoke был IN_PROGRESS, Windows Package — PENDING. Фактический Spylls parser и Qwen3 GUI результат ещё не подтверждены.
+- Статус: CODE FIX COMMITTED / CI RUNNING / USER TEST NOT AUTHORIZED. PR #3 остаётся отдельной веткой; main не менялся.
