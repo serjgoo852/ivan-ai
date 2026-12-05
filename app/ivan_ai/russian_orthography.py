@@ -61,15 +61,19 @@ class RussianOrthographyChecker:
         dictionary=self._load(); unresolved=[]; changes=[]
         def replace(match):
             word=match.group(0)
-            if dictionary.lookup(word) or word[:1].isupper(): return word
+            if dictionary.lookup(word): return word
+            sentence_initial = match.start() == 0 or text[match.start()-1] in ".!?\\n"
+            if word[:1].isupper() and not sentence_initial: return word
             try:
                 options=list(dict.fromkeys(
                     str(item) for item in dictionary.suggest(word)
                     if isinstance(item,str) and _distance_one(word,str(item))
                 ))
             except Exception: options=[]
-            if len(options)==1:
+            if len(options)==1 and dictionary.lookup(options[0]):
                 replacement=options[0]
+                if word[:1].isupper():
+                    replacement=replacement[:1].upper()+replacement[1:]
                 changes.append((word,replacement))
                 return replacement
             unresolved.append(word)
