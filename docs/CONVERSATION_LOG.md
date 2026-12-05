@@ -846,3 +846,14 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Выполнены только test-only исправления: `tests/test_main.py` — saved model ID/filename и symlink fixture приведены к Qwen3-4B; `tests/test_model_assets.py` — metadata test теперь утверждает единственный candidate и его pinned metadata. Commits `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`.
 - Проверен полный перечень 18 Python test files: иных старых ID 0.6B/1.7B не осталось. Ни production runtime, ни model manifest, ни модель не менялись.
 - Ретест ещё не запускался; новый PASS не заявлен. Следующий шаг — read-back исправленных тестов и один новый manual Learning Lab на текущем HEAD. До unit PASS не запускать package/GUI/model child workflows. PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён.
+
+
+## 2026-12-05 — Восстановление контекста и сверка GitHub после #892
+
+- Пользователь поручил самостоятельно прочитать Notebook, Work Log, Error Prevention Register и Conversation Log, определить последнюю контрольную точку и продолжить без повторения уже выполненного.
+- Прочитаны все четыре документа на ветке `integration/pr1-plus-ci-diagnostics`; сверены branch list, последние commits, PR #3, Actions run list, check-runs/status и `.github/workflows/windows-checks.yml`.
+- Подтверждена контрольная точка 0244. #892 — FAILURE на старом SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: 305 tests, 302 PASS, 1 FAIL, 2 ERROR. Причина и test-only fixes уже описаны в Notebook/Work Log/E-056; не повторять анализ и не менять production manifest.
+- Фактический HEAD ветки и PR #3: `a2bf0fd5bfe2c7b038b565409df562af118796a1`. Коммиты после исправлений тестов — docs-only; PR #3 OPEN/DRAFT/NOT MERGED, base main. На текущем HEAD нет Actions run/check-runs.
+- Workflow `windows-checks.yml` имеет только `workflow_dispatch`; его unit gate предшествует трём child workflows. Текущий GitHub connector не предоставляет dispatch action, поэтому новый run не был создан. Старые #890–#892 не rerun-ить.
+- Следующий шаг: read-back diff `tests/test_main.py` и `tests/test_model_assets.py`, затем один manual Learning Lab на exact HEAD `a2bf0fd5bfe2c7b038b565409df562af118796a1`. Если unit gate PASS — проверить package, GUI и local-model-smoke child runs; если FAIL — разбирать только новые failing assertions по artifact. Grade-three exam остаётся заблокированным.
+- Ограничения подтверждены: только Ivan AI Windows; PR #3 не merge; PRIZORA, Android и ASUS не затрагивать.

@@ -13,7 +13,7 @@
 ## Актуальное состояние — 2026-12-05
 
 - Последняя завершённая контрольная точка: 0243 — model catalog contract restored to Qwen3-4B only.
-- Текущая контрольная точка: 0244 — #892 failed because legacy tests still referenced removed 0.6B/1.7B candidates; test-only fixes committed as `811be27d2b7d829b9cd3f22e5276c96004f692a6` and `a39c14962a180c881d406ada8e9ad975f1ac7510`. Retest PENDING.
+- Текущая контрольная точка: 0244 — #892 выявил устаревшие тестовые ссылки на снятые Qwen3-0.6B/1.7B; test-only fixes committed as `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Retest PENDING. Фактический branch/PR HEAD после docs-only синхронизации: `a2bf0fd5bfe2c7b038b565409df562af118796a1`.
 - Последний подтверждённый code fix: `735d065e4315d47e0980ad57c5a0a7c9f887044c` добавляет отсутствующий `import re` после #360. Run #360 (run `47438789873`, job `145410762688`, SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) остаётся FAILURE на старом SHA; новый preflight ещё не подтверждён.
 - Завершён docs/data этап 0240: создан русский языковой справочник, модельная политика, словарный data contract и небольшой seed ударений.
 - Текущий этап 0241: diagnostic-only A/B variant в `tools/local_provider_smoke.py` загружает модельную инструкцию и начальный орфографический справочник; добавлены два provider contract tests. Production prompt/runtime не изменены; выполнение тестов и реальный Qwen3 A/B PENDING.
@@ -4257,3 +4257,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Fixed only tests: saved selection/symlink fixtures now use Qwen3-4B; metadata test now asserts the single candidate and its pinned filename/size/SHA/license/source revision/host allowlist. Commits: `811be27d2b7d829b9cd3f22e5276c96004f692a6`, `a39c14962a180c881d406ada8e9ad975f1ac7510`.
 - Full search across all 18 `tests/` Python files found no remaining obsolete 0.6B/1.7B test references after the update. The 4B-only production manifest and explicit contract test were not changed.
 - No test run has verified these fixes yet. #892 child package, GUI, and real-model workflows were blocked by unit gate and did not run. Next: read back changed tests and run one new manual Learning Lab on current HEAD; no model/GUI/package child work before unit PASS.
+
+
+## Сверка GitHub после контрольной точки 0244 — 2026-12-05
+
+- Фактический branch HEAD на момент аудита: `a2bf0fd5bfe2c7b038b565409df562af118796a1` (commit message: `docs: record user report and Learning Lab 892 root cause`). PR #3 head совпадает с branch HEAD; PR OPEN / DRAFT / NOT MERGED, base `main`; merge не выполнялся.
+- После code commit `a39c14962a180c881d406ada8e9ad975f1ac7510` в ветке присутствуют docs-only commits `36f79bcd0dca0e4604a38815774e978ade1b0c61`, `e0140d6fa440b008a191971a318456fe0e23266a` и `a2bf0fd5bfe2c7b038b565409df562af118796a1`. Они синхронизируют разбор #892 и E-056; production/test code после исправлений не менялся.
+- Последний Actions run по ветке — #892 (run `47456778039`), он проверял старый SHA `972651dbb71ddd4d550003e5a131df6a439a1e16` и завершился FAILURE. На текущем HEAD `a2bf0fd5bfe2c7b038b565409df562af118796a1` workflow run отсутствует; check-runs пусты, commit status не содержит checks. Не считать #892 проверкой новых исправлений.
+- `.github/workflows/windows-checks.yml` прочитан на текущей ветке: единственный trigger — `workflow_dispatch`; parent Learning Lab сначала выполняет unit gate и только после PASS dispatch-ит package, GUI recording и local-model-smoke child workflows. Старые runs не rerun-ить.
+- Следующее действие: read-back diff двух исправленных test files и один новый manual Learning Lab на текущем HEAD. До unit PASS не запускать и не оценивать child workflows; при PASS проверить все три child runs и обязательные artifacts. Реальный Qwen3 A/B, package и GUI на исправленном SHA пока не проверены.
+- Доступный в текущем сеансе GitHub connector поддерживает чтение, но не предоставляет workflow_dispatch action. Поэтому запуск не заявляется и старый run не подменяет новый; требуется доступ к кнопке Run workflow в GitHub UI. Пользовательское постоянное разрешение на ручные тесты уже зафиксировано в Conversation Log.

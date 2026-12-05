@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-Последнее исполнение — Ivan AI Learning Lab #892, run `47456778039`, job `145472115634`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: **FAILURE** на unit gate. Выполнено 305 тестов: 302 PASS, 1 FAIL, 2 ERROR. Setup, dependencies, JS syntax, DXGI probe и Windows host import прошли; дочерние package/GUI/real-model workflows не запускались.
+Последнее исполнение — Ivan AI Learning Lab #892, run `47456778039`, job `145472115634`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: **FAILURE** на unit gate. Исправления тестов committed; текущий branch/PR HEAD после docs-only sync: `a2bf0fd5bfe2c7b038b565409df562af118796a1`. Нового run на этом SHA нет. Выполнено 305 тестов: 302 PASS, 1 FAIL, 2 ERROR. Setup, dependencies, JS syntax, DXGI probe и Windows host import прошли; дочерние package/GUI/real-model workflows не запускались.
 
 Причина #892: устаревшие tests в `tests/test_main.py` и `tests/test_model_assets.py` ссылались на Qwen3-0.6B/1.7B, хотя действующий контракт `tests/test_model_manifest.py` и production manifest допускают только Qwen3-4B. Test-only исправления committed `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`; ретест ещё не выполнен.
 
@@ -228,3 +228,10 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Ошибка процесса:** после изменения каталога не был выполнен поиск всех тестовых ссылок на старые IDs; локально согласованный manifest был ошибочно принят за достаточную проверку.
 - **Предотвращение:** при изменении model catalog сверять module docstring, authoritative manifest contract, saved-selection tests, asset metadata tests и полный поиск по всем `tests/` файлам. Проверять порядок ошибок: тест должен достигать именно ту ветку, которую заявляет его имя/assertion. Не возвращать снятые модели только ради устаревших тестов.
 - **Исправление:** только test fixtures/assertions обновлены под Qwen3-4B в commits `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Production model catalog не менялся. **SOURCE FIX COMMITTED / RETEST PENDING**.
+
+
+## E-057 — Устаревший HEAD в верхних метаданных журналов
+- **Симптом:** Notebook/Work Log могут показывать последний code commit как branch HEAD, хотя после него уже добавлены docs-only commits; в результате следующий тест можно запустить не на фактическом PR head, а старые сведения принять за актуальные.
+- **Подтверждение:** после test-only commit `a39c14962a180c881d406ada8e9ad975f1ac7510` branch продвинулся до `a2bf0fd5bfe2c7b038b565409df562af118796a1` через docs-only commits. #892 проверял SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`, не текущий HEAD.
+- **Предотвращение:** перед каждым workflow dispatch читать branch ref и PR head из GitHub; после каждого docs commit повторно читать branch ref; в summary отдельно указывать tested SHA и current HEAD. Не делать вывод о проверке текущего кода по последнему run без сравнения SHA.
+- **Статус:** журнал обновлён; запуск на текущем HEAD PENDING. GitHub connector в текущем сеансе не предоставляет workflow_dispatch action.

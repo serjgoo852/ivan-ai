@@ -16,12 +16,12 @@
 
 ---
 
-## Актуальное состояние — 2026-12-05
+## Актуальное состояние — 2026-12-05 (сверено с GitHub HEAD `a2bf0fd5bfe2c7b038b565409df562af118796a1`)
 
 - Последняя завершённая контрольная точка: 0243 — восстановлен действующий контракт каталога моделей: только Qwen3-4B.
 - Текущая контрольная точка: **0244 — диагностика Learning Lab #892 и устранение рассинхронизации устаревших тестов**. Run #892 (ID `47456778039`), job `145472115634`, artifact `15904619191`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`, FAILURE: 305 тестов — 302 PASS, 1 FAIL, 2 ERROR. Все три сбоя вызваны устаревшими тестовыми фикстурами/ожиданиями Qwen3-0.6B/1.7B, которые противоречили явному контракту `tests/test_model_manifest.py` (только Qwen3-4B). Production manifest был корректен; его не менять.
 - Test-only исправления: `tests/test_main.py` обновлён на ID/filename Qwen3-4B (commit `811be27d2b7d829b9cd3f22e5276c96004f692a6`); `tests/test_model_assets.py` теперь проверяет единственный Qwen3-4B и его pinned metadata (commit `a39c14962a180c881d406ada8e9ad975f1ac7510`). Эти изменения ещё НЕ ПРОВЕРЕНЫ тестовым запуском.
-- Текущий branch HEAD и PR #3 head: `a39c14962a180c881d406ada8e9ad975f1ac7510`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`, main не изменён. Следующий шаг — сначала read-back diff и проверка только затронутых тестов/полного unit suite на новом SHA; не запускать model/package/gui children до PASS unit gate.
+- Фактический branch HEAD и PR #3 head на 2026-12-05: `a2bf0fd5bfe2c7b038b565409df562af118796a1`; после code fix `a39c149...` выполнены только docs-only sync commits. PR #3 OPEN / DRAFT / NOT MERGED, base `main`, main не изменён. Исправления тестов ещё не проверены. Следующий шаг — read-back diff двух test files и один новый manual Learning Lab на актуальном HEAD; до unit PASS child workflows не запускать.
 - Этапы 0240 (Russian Language Reference Foundation) и 0241 (diagnostic A/B wiring + два provider contract tests) сохранены. Реальный Qwen3 A/B всё ещё не выполнялся.
 - Уже существовавшие активы сохранены: `data/training/ru_orthography_seed.jsonl` — 24 примера; `tests/fixtures/russian_orthography_training_22.json` — 22-turn practice scenario; `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` — план обучения и held-out gate.
 - Новые файлы: `docs/RUSSIAN_LANGUAGE_REFERENCE.md`, `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md`, `data/dictionaries/README.md`, `data/dictionaries/ru_pronunciation_seed.jsonl`.
@@ -3806,3 +3806,13 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Исправления только в тестах: `tests/test_main.py` теперь использует `qwen3-4b-q4_k_m` / `Qwen3-4B-Q4_K_M.gguf` в сценариях сохранённого выбора и symlink fixture; `tests/test_model_assets.py` проверяет только текущий candidate, filename, size, SHA-256, license, source URL revision и allowlist. Production manifest/runtime/model не изменялись.
 - Commits: `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Полный поиск по всем 18 test files подтвердил, что оставшиеся упоминания 0.6B/1.7B находятся только в намеренном symlink-security fixture, который также обновлён; больше старых model IDs в тестах нет.
 - Ни один новый workflow после исправления не запускался. PASS пока не заявлять. Child workflows #892 не dispatch-ились из-за unit failure. Следующий шаг — один новый manual Learning Lab на актуальном HEAD после read-back; если unit gate PASS, проверить child runs. Не rerun #892.
+
+
+## Сверка GitHub после контрольной точки 0244 — 2026-12-05
+
+- Фактический branch HEAD на момент аудита: `a2bf0fd5bfe2c7b038b565409df562af118796a1` (commit message: `docs: record user report and Learning Lab 892 root cause`). PR #3 head совпадает с branch HEAD; PR OPEN / DRAFT / NOT MERGED, base `main`; merge не выполнялся.
+- После code commit `a39c14962a180c881d406ada8e9ad975f1ac7510` в ветке присутствуют docs-only commits `36f79bcd0dca0e4604a38815774e978ade1b0c61`, `e0140d6fa440b008a191971a318456fe0e23266a` и `a2bf0fd5bfe2c7b038b565409df562af118796a1`. Они синхронизируют разбор #892 и E-056; production/test code после исправлений не менялся.
+- Последний Actions run по ветке — #892 (run `47456778039`), он проверял старый SHA `972651dbb71ddd4d550003e5a131df6a439a1e16` и завершился FAILURE. На текущем HEAD `a2bf0fd5bfe2c7b038b565409df562af118796a1` workflow run отсутствует; check-runs пусты, commit status не содержит checks. Не считать #892 проверкой новых исправлений.
+- `.github/workflows/windows-checks.yml` прочитан на текущей ветке: единственный trigger — `workflow_dispatch`; parent Learning Lab сначала выполняет unit gate и только после PASS dispatch-ит package, GUI recording и local-model-smoke child workflows. Старые runs не rerun-ить.
+- Следующее действие: read-back diff двух исправленных test files и один новый manual Learning Lab на текущем HEAD. До unit PASS не запускать и не оценивать child workflows; при PASS проверить все три child runs и обязательные artifacts. Реальный Qwen3 A/B, package и GUI на исправленном SHA пока не проверены.
+- Доступный в текущем сеансе GitHub connector поддерживает чтение, но не предоставляет workflow_dispatch action. Поэтому запуск не заявляется и старый run не подменяет новый; требуется доступ к кнопке Run workflow в GitHub UI. Пользовательское постоянное разрешение на ручные тесты уже зафиксировано в Conversation Log.
