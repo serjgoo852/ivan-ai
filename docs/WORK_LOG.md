@@ -14,13 +14,25 @@
 
 - Последняя завершённая контрольная точка: 0237 — Ivan Learning Lab source/contract implementation; full runtime verification pending.
 - Последний подтверждённый code fix: `735d065e4315d47e0980ad57c5a0a7c9f887044c` добавляет отсутствующий `import re` после #360. Run #360 (run `47438789873`, job `145410762688`, SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) остаётся FAILURE на старом SHA; новый preflight ещё не подтверждён.
-- Новый docs/data этап 0240 подготовил русский языковой справочник, модельную политику, словарный data contract и небольшой seed ударений; runtime не изменялся.
+- Завершён docs/data этап 0240: создан русский языковой справочник, модельная политика, словарный data contract и небольшой seed ударений.
+- Текущий этап 0241: diagnostic-only A/B variant в `tools/local_provider_smoke.py` загружает модельную инструкцию и начальный орфографический справочник; добавлены два provider contract tests. Production prompt/runtime не изменены; выполнение тестов и реальный Qwen3 A/B PENDING.
 - Файлы: `docs/RUSSIAN_LANGUAGE_REFERENCE.md`, `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md`, `data/dictionaries/README.md`, `data/dictionaries/ru_pronunciation_seed.jsonl`. Обновлён `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md`.
 - Существующие данные не дублировались: `data/training/ru_orthography_seed.jsonl` содержит 24 примера; `tests/fixtures/russian_orthography_training_22.json` содержит 22-turn practice scenario.
 - Проверки данных: 7/7 новых dictionary JSONL records parse; все помечены `seed_unverified`; существующие 24/24 training JSONL records parse. Это не полный словарь и не проверка runtime.
 - Commits: reference `34ca2d4ed8db7e262cc7f287862cd79f6b268ca7`; policy `2750b4f331ab48e1356e2b691823d861ffdba332`; dictionary contract `8062f8d85fb3c90df5c6b6234e7b359777efc4b9`; pronunciation seed `8b951db1fd2c361eaefe3471ff6412bfae5eeafc`; training plan `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d`; Notebook `cb933235b67b14cf64e5f9047b42ec30178bf1e8`; Error Prevention Register `11d03e33e84ec15279c861cfdca117cb25a4fcea`; Conversation Log `5b4294039895a48fbdccdecd4e87de8c2bc5555c`.
 - PR #3 read-back: OPEN / DRAFT / NOT MERGED, base `main`; head was `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d` before journal synchronization. No merge or main change.
 - No production prompt, model, sampling, provider runtime, TTS/ASR or UI changes. No external dictionary imported; no fine-tuning; no real Qwen3 test. New system instruction is SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION.
+
+## 2026-12-05 — Checkpoint 0241: Russian reference policy wired into diagnostic A/B only
+
+- Added `_load_russian_language_policy()` to `tools/local_provider_smoke.py`. The loader reads the checked-in model instruction and the spelling/morphology baseline from `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` and `docs/RUSSIAN_LANGUAGE_REFERENCE.md`.
+- Added the isolated `reference_policy_temp_0` diagnostic A/B variant. Existing baseline and self-check variants remain unchanged; all cases and repetitions are captured in the smoke transcript.
+- Added two tests to `tests/test_providers.py`: the diagnostic loader returns the expected spelling/punctuation/stress policy, and all seven pronunciation seed records remain explicitly `seed_unverified`.
+- Source commits: A/B loader/variant `2aedb2ce69678ea7e37acf07d446d902abea0eb1`; provider contract tests `8f961880a748f1186aef516bcc5b16fbe32f5a6f`.
+- Documentation commits for this stage: Notebook `86978e400700a2088ae218815a0369b925ee0222`; Error Prevention Register `ef5df6826a432c6e131c61c11ac243be221fddd1`; Conversation Log `941eed8048e518755b6bb8f7bf404fd79cd4e4ec`.
+- No tests were executed after these code commits. The new focused tests are queued for the next manual Local Model Smoke; no real Qwen3 A/B result exists yet.
+- Boundary: this is diagnostic-only prompt context, not production Bridge integration and not a real dictionary lookup. Production model/prompt/sampling/runtime, TTS/ASR and UI remain unchanged. The pronunciation seed is unverified.
+- Next: dispatch one new manual Local Model Smoke against the current branch HEAD when dispatch is available; inspect the new policy A/B transcript alongside the baseline and existing regressions. Do not rerun old #360 or start grade-three exam.
 
 ## 2026-12-05 — Checkpoint 0240: Russian language reference foundation
 
