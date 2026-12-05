@@ -1,3 +1,4 @@
+# Manual rebuilds are supported through workflow_dispatch; push builds are limited to UI/application inputs.
 name: Ivan AI Windows UI prototype
 
 on:
