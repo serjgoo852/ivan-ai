@@ -214,3 +214,15 @@ UI-003 реализует утверждённую основу на ветке 
 - Run #12 ID 47507790990, head 178dd00fa093aa81e4a1242a2b9f18b2ed815d67 завершился SUCCESS: тесты, screenshot smoke, Windows build, asset verification, Inno Setup и install/launch/uninstall. Это промежуточный run с новым чистым mascot, но до обновлённого CSS/status и исправленного screenshot sequence.
 - Run #13 ID 47507857853, head ca912e6fca6e4fe3b0f914de86506ea0b3e4de74 выполняется. Он включает все последние визуальные исправления и правильное закрытие обеих панелей перед screenshot 04.
 - Следующий шаг: дождаться #13, скачать его screenshot artifact и визуально открыть 01, 02, 03 и 04. Только после этого подтвердить финальный installer artifact и его идентификатор.
+
+
+### UI-008i — Финальная визуальная проверка и Windows installer PASS (2026-12-05)
+
+- Workflow #13 ID 47507857853, commit ca912e6fca6e4fe3b0f914de86506ea0b3e4de74 — SUCCESS, все steps зелёные.
+- PASS: node --check; test_ui_structure.py; test_frontend_contract.py; Playwright/Chromium visual smoke; загрузка локального mascot; проверка packaged assets; PyInstaller; Inno Setup; установка, запуск приложения (процесс оставался жив 12 секунд), удаление без остаточных файлов.
+- Screenshot artifact ID 15927915931 скачан и визуально проверен: 01 — чистая заставка без UI-артефактов; 02 — обычный чат; 03 — чат с крупным статичным персонажем справа; 04 — обе боковые панели действительно скрыты; 05 — DEMO-диалог. Статус ожидания нейтральный, не изображает активное подключение. Ошибок JS не выявлено.
+- Installer artifact: ID 15926993786, имя IvanAI-UI-Prototype-Setup-ca912e6fca6e4fe3b0f914de86506ea0b3e4de74, размер 22,778,224 bytes, срок хранения до 2026-12-19T10:12:27Z. Файл скачан и проверен: /mnt/data/ivan-ui-release/IvanAI-Setup.exe, 23,325,579 bytes, SHA-256 cba25f7f636b9df2c632a5e02808cafc42dc10f7fbce6cc2f3ee4e47848e42d9.
+- Unpacked folder artifact ID 15927233388, 28,249,478 bytes, хранится до 2026-12-12T10:12:29Z. Screenshot artifact ID 15927915931, 1,313,461 bytes, хранится до 2026-12-19T10:11:52Z.
+- Сборка содержит только визуального статичного персонажа. В UI нет панели настроек речи/TTS; голосовые кнопки disabled. В requirements.txt нет пакетов речи/TTS; никакой отдельный речевой/анимационный модуль в installer не добавлен. Модельный runtime не изменялся.
+- Статус этапа: визуальная оболочка реализована и проверена на CI/browser; installer собран и clean install/launch/uninstall smoke прошёл. Ручная проверка пользователем на его ноутбуке ещё не выполнена.
+- Следующий шаг при сообщении пользователя: дать ему именно installer run #13 и провести короткую ручную проверку внешнего вида/панелей на его Windows ПК; не просить скачивать artifacts #8/#11/#12.
