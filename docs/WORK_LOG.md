@@ -4482,3 +4482,18 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - На #366 активен единственный job; уже завершены setup, pinned dictionary provisioning/parser smoke, orthography contract tests, llama.cpp build, Qwen3-4B metadata/inference и HTTP/auth/shutdown. В момент проверки выполнялся LocalLlamaServerProvider E2E; GUI/recording и final report ещё pending.
 - #366 собран на `bf4d589` без UTF-8 console fix. Его результаты полезны для диагностики, но финальным принимается #367 на `660d25e`, где UTF-8 fix присутствует. Не отменять и не перезапускать эти runs.
 - После освобождения concurrency group GitHub должен начать #367 автоматически. Следующий контроль — run #367 jobs/steps/logs/artifacts и реальный 22-turn GUI answer gate.
+
+
+### 2026-12-05 — принято требование GitHub Watcher
+
+Пользователь утвердил отдельный фоновый модуль GitHub Watcher для Ivan AI. Записаны требования к event-driven webhook (основной путь), резервному polling с backoff, отслеживанию run/job/step, диагностике ошибок, дедупликации уведомлений, восстановлению после перезапуска и read-only безопасности. Любые изменяющие GitHub действия запрещены без отдельного разрешения. Подробная спецификация внесена в PROJECT_NOTEBOOK. Статус: запланирован, код ещё не написан.
+
+### 2026-12-05 — контроль готовности GitHub к следующему тесту
+
+- Ветка integration/pr1-plus-ci-diagnostics HEAD: 543bffcb3e86c618d5e06c675a2a1c05f1bbb64c; PR #3 OPEN / DRAFT / NOT MERGED, base e1d91a4db563a71ade87758d878324ca0b9995c2.
+- Windows Package #342 (47477024794) на code SHA 660d25e5a563fa3671f3a0c399a3a57775cdf0b5 — SUCCESS. Сборка/installer/install/uninstall прошли; артефакты опубликованы.
+- Local Model Smoke #366 (47477022839) на старом SHA bf4d589ff4a3fcdff1c528b0cb0f9f23a1dba22f — IN_PROGRESS. 11 шагов завершены успешно; сейчас выполняется Exercise LocalLlamaServerProvider end to end; FFmpeg, packaged desktop + real Qwen3-4B GUI/video, GUI evidence и smoke report ещё PENDING.
+- Local Model Smoke #367 (47477024750) на SHA 660d25e5a563fa3671f3a0c399a3a57775cdf0b5 — PENDING, jobs пока отсутствуют. Ожидает concurrency group, занятую #366; не запускать дубликат и не отменять #366. После освобождения группы #367 должен стартовать автоматически.
+- Более ранние #341/#340/#339/#365 — FAILURE на предыдущих SHA; не подменяют результаты #342/#367.
+- Вывод: к следующему пользовательскому тестированию пока NOT READY. Package готов, но обязательный реальный локальный модельный/GUI gate не завершён. Не выдавать пользователю сборку для проверки до PASS #367 и проверки GUI evidence/report.
+- Следующее действие: дождаться завершения #366, проверить переход #367 из pending в queued/in_progress, затем пройти все его jobs/steps/logs/artifacts и убедиться, что real GUI dialogue/video/report действительно присутствуют. PR #3 не мержить.
