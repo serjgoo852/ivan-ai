@@ -68,5 +68,21 @@ class InterfaceStructureTests(unittest.TestCase):
         self.assertNotIn("http://", html)
 
 
+    def test_startup_splash_and_independent_collapsible_sidebars_exist(self):
+        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
+        js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+        for required in ("startupSplash", "leftSidebar", "characterPanel", "toggleLeftSidebar", "toggleRightSidebar"):
+            self.assertIn(f'id="{required}"', html)
+        self.assertIn('aria-controls="leftSidebar"', html)
+        self.assertIn('aria-controls="characterPanel"', html)
+        self.assertIn(".sidebar.is-collapsed", css)
+        self.assertIn(".character-panel.is-collapsed", css)
+        self.assertIn("@keyframes ivan-float", css)
+        self.assertIn("PANEL_STATE_KEY", js)
+        self.assertIn("savePanelState()", js)
+        self.assertIn("dismissStartupSplash()", js)
+
+
 if __name__ == "__main__":
     unittest.main()
