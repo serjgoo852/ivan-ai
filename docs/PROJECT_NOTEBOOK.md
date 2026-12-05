@@ -18,10 +18,9 @@
 
 ## Актуальное состояние — 2026-12-05
 
-- Последняя завершённая контрольная точка: 0241 — diagnostic A/B wiring и два provider contract tests добавлены; реальный Qwen3 A/B ещё не выполнен.
-- Предыдущая подтверждённая диагностика: checkpoint 0239 — Local Model Smoke #360 (run `47438789873`, job `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) завершился FAILURE: 7 ERROR из 41 provider tests из-за отсутствующего `import re`. Исправление committed как code SHA `735d065e4315d47e0980ad57c5a0a7c9f887044c`; retest PENDING. Не rerun-ить старый #360.
-- Завершён этап **0240 — Russian Language Reference Foundation**. Созданы справочник правил, отдельная обязательная инструкция модели, контракт словарных данных и маленький набор ударений; обновлена спецификация подготовки орфографии.
-- Текущий этап: **0242 — разбор провала Ivan Learning Lab #890 и исправление регрессий**. Исправления кода и тестов committed в 7ba566739c019f12c19ae7fbf50e7a7b00a976db; дополнительная синхронизация тестового сценария и журналов выполняется отдельным docs commit. Ретест PENDING.
+- Последняя завершённая контрольная точка: 0242 — разбор Learning Lab #890 и исправление memory/provider регрессий; их повторная проверка была запущена в #891.
+- Текущая контрольная точка: **0243 — диагностика #891 и восстановление model manifest contract**. Run #891 (ID `47455369077`), job `145467367166`, tested SHA `b855b650d378716a4c919823ec3941a363a21e7a`, FAILURE: 304/305 PASS, единственный FAIL — `test_qwen3_4b_is_the_only_candidate`. Причина: commit `7ba5667` ошибочно вернул Qwen3-0.6B/1.7B вопреки явному контракту manifest/test, ограничивающему catalog только Qwen3-4B. Исправление manifest committed `ce4b828f97cbbab9863532e2e6b0720325d199c5`; новая проверка PENDING.
+- Этапы 0240 (Russian Language Reference Foundation) и 0241 (diagnostic A/B wiring + два provider contract tests) сохранены. Реальный Qwen3 A/B всё ещё не выполнялся.
 - Уже существовавшие активы сохранены: `data/training/ru_orthography_seed.jsonl` — 24 примера; `tests/fixtures/russian_orthography_training_22.json` — 22-turn practice scenario; `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` — план обучения и held-out gate.
 - Новые файлы: `docs/RUSSIAN_LANGUAGE_REFERENCE.md`, `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md`, `data/dictionaries/README.md`, `data/dictionaries/ru_pronunciation_seed.jsonl`.
 - Словарный seed содержит 7 записей и каждая имеет статус `seed_unverified`; JSONL успешно разобран. Существующий training seed содержит 24 корректно разбираемые JSONL-записи. Это не полный словарь и не подтверждение орфоэпической нормы.
@@ -3785,3 +3784,13 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Разрешение относится к ручным тестам проекта. Оно НЕ разрешает включать автоматические триггеры (push, pull_request, schedule и т. п.), менять их с manual-only, запускать платные сервисы/действия или оплачивать инструменты.
 - Перед запуском проверять, что workflow предназначен для ручного запуска, и что он тестирует актуальный HEAD. После запуска самостоятельно отслеживать завершение, изучать полный лог, исправлять подтверждённые ошибки, обновлять документацию и запускать следующий ручной тест без повторного согласования.
 - Если технический интерфейс не предоставляет dispatch-возможность, не подменять новый запуск rerun-ом старого SHA и не заявлять, что тест запущен. Продолжать искать доступный бесплатный способ запуска; сообщать пользователю только о реальном ограничении.
+
+
+## Контрольная точка 0243 — 2026-12-05: Learning Lab #891, противоречие model catalog и исправление
+
+- Проверен запуск #891: run `47455369077`, job `145467367166`, artifact `15904825668`, branch `integration/pr1-plus-ci-diagnostics`, tested SHA `b855b650d378716a4c919823ec3941a363a21e7a`. Run завершился FAILURE на unit gate; Windows child workflows не запускались.
+- Полный Learning Lab artifact подтверждает: 305 тестов, 304 PASS, 1 FAIL, 0 ERROR. Единственный провал: `test_model_manifest.ModelManifestTests.test_qwen3_4b_is_the_only_candidate`.
+- Контракт явно закреплён в `tests/test_model_manifest.py`: каталог намеренно содержит только Qwen3-4B. Предыдущий code fix #890 ошибочно вернул 0.6B/1.7B, ориентируясь на остаточные старые ожидания, не сверив их с актуальным контрактом. Ошибка была в исправлении, а не в тесте.
+- В `app/ivan_ai/model_manifest.py` удалены добавленные в #890 записи Qwen3-0.6B и Qwen3-1.7B; Qwen3-4B остаётся единственным кандидатом. Commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Изменения memory-anchor, token-count mock, transliteration и fixture сохранены.
+- Новый запуск на исправленном SHA ещё не выполнялся. Следующий шаг — после синхронизации журналов один ручной workflow_dispatch на актуальном HEAD. Не rerun-ить #891: он закреплён за старым SHA. Child workflows, Qwen3 A/B, installer и GUI видео остаются PENDING.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED, base `main`; main не изменён.
