@@ -93,3 +93,15 @@
 - Персонаж может быть статичным; не тратить текущий этап на извлечение rig/анимацию.
 - Критерий выдачи: UI tests + проверка интеракций + Windows GUI launch + installer + чистая установка и запуск установленного приложения.
 - Текущий код ещё требует аудита всех кнопок и состояний. Установщик пока не готов и не выдан.
+
+
+## 2026-12-05 — UI-007: интерактивные DEMO-действия и отдельный Windows installer pipeline
+
+- Добавлены демонстрационные карточки в «Плагины» и «Инструменты»; каждая кнопка открывает модальное окно с описанием выбранного сценария.
+- Кнопка прикрепления файла теперь открывает явное DEMO-окно вместо отсутствующего обработчика. Реальная загрузка файлов не заявляется.
+- Добавлены CSS-стили, RU/EN переводы, frontend contract test на интерактивность и честную маркировку.
+- Добавлен workflow windows-ui-prototype.yml: UI tests, JS syntax, PyInstaller, проверка assets, Inno Setup, install/launch/uninstall smoke, upload artifacts.
+- SHA изменений: 49696b24d49c5d8145b29752c1a06276799146e0 (DEMO handlers); 93833c300f353b591b1f804f6bbac68f1e018db3 (CSS); 2fef50e024b8cdb9ae6123e8a58e0c0411f5842a (localization); 79d1056dc2674bf601ddafa87fed8edea6231299 (contract test).
+- Workflow initial run #1 47497634502 was triggered on earlier SHA 33cb10f...; UI tests, JS syntax, PyInstaller and asset verification passed; Inno Setup installation was in progress at last read. This does not validate the later DEMO changes.
+- Final SHA run #7 47497745635 pending at time of record; its result must be checked before declaring anything ready.
+- Installer not yet confirmed, downloaded or user-delivered.
