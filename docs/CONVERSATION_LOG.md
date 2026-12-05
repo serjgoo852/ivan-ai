@@ -1065,3 +1065,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Local Model Smoke #366 — IN_PROGRESS на старом SHA bf4d589...; активный шаг LocalLlamaServerProvider E2E, GUI/recording/report пока не запущены.
 - Local Model Smoke #367 — PENDING без jobs на SHA 660d25e...; ожидает concurrency group #366. Не создавать повторный запуск.
 - Решение: пока не готово к пользовательскому тесту. Дождаться #367 и подтвердить все реальные GUI/model evidence gates.
+
+
+### 2026-12-05 — пользователь разрешил исправить UTF-8 и повторить Local Model Smoke
+
+- Пользователь прямо поручил исправить причину CP1252 `UnicodeEncodeError` в packaged GUI parser smoke и запустить тест повторно.
+- Проверка показала: run #367 ещё IN_PROGRESS на старом SHA `660d25e`; его не отменяли и не изменяли.
+- В `tools/real_model_gui_recording.ps1` добавлены `PYTHONIOENCODING=utf-8`, `PYTHONUTF8=1` до запуска Python и `-X utf8` непосредственно в команде parser smoke. Commit `0a5905b231d4e44741602815efdbe38dc9bba378`; read-back blob `a7d825c60568209ec9e667d9d13a4279e04dc86c`.
+- Новый запуск должен быть создан push-trigger автоматически. Не отправлять пользователю установщик и не считать задачу завершённой до полного Local Model Smoke PASS.
