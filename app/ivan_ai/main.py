@@ -1007,15 +1007,35 @@ class IvanBridge:
                         "IvanBridge.chat orthography initial answer: "
                         + json.dumps(answer, ensure_ascii=False)
                     )
+                    suggestion_map = dict(review.suggestions)
+                    candidate_lines = []
+                    for token in review.unresolved:
+                        candidates = suggestion_map.get(token, ())
+                        if candidates:
+                            candidate_lines.append(
+                                f"{token} → {', '.join(candidates)}"
+                            )
+                        else:
+                            candidate_lines.append(f"{token} → нет безопасных вариантов")
+                    _write_diagnostic(
+                        "IvanBridge.chat orthography repair candidates: "
+                        + json.dumps(candidate_lines, ensure_ascii=False)
+                    )
                     repair_messages = list(prepared_messages)
                     repair_messages.extend([
                         {"role": "assistant", "content": answer},
                         {"role": "user", "content": (
-                            "Полностью перепиши предыдущий ответ по-русски. Исправь каждую "
-                            "орфографическую ошибку, пропуск букв и неверное окончание. "
-                            "Сохрани смысл, факты, числа, имена и структуру. Не подменяй "
-                            "правильные слова и не угадывай имена. Верни только полный текст. "
-                            "Словарь не распознал: " + ", ".join(review.unresolved)
+                            "Предыдущий ответ не прошёл словарную проверку. Полностью "
+                            "перепиши его по-русски, не копируй неполные или нераспознанные "
+                            "формы буквально. Используй исходное задание и историю беседы. "
+                            "Для каждого слова ниже словарь предлагает кандидаты: выбери "
+                            "только вариант, подходящий по смыслу исходного задания. "
+                            "Кандидаты не являются разрешением угадывать. Если контекста "
+                            "недостаточно для однозначного выбора, не выбирай наугад — "
+                            "задай уточняющий вопрос. Исправь пропуски букв и окончания; "
+                            "сохрани факты, числа, имена и структуру. Верни полный "
+                            "исправленный текст. Нераспознанные слова и варианты: "
+                            + "; ".join(candidate_lines)
                         )},
                     ])
                     repaired = self.chat_provider.complete(repair_messages)
