@@ -10,7 +10,7 @@
 6. Не трогать PRIZORA, Android и ASUS без отдельного разрешения; не merge PR #3 без отдельного решения; не менять production model/prompt/sampling до разрешённого gate; не включать SQLite и voice UI/TTS/ASR преждевременно.
 7. Не заявлять, что модель проверила текст по словарю, если runtime lookup реально не выполнен.
 
-## Актуальное состояние — 2026-12-05 (фактический HEAD перед этой записью `33b37c014e7f6c480104e06a6450f872010b6b95`)
+## Исторический снимок контрольной точки 0244 — 2026-12-05 (фактический HEAD перед этой записью `33b37c014e7f6c480104e06a6450f872010b6b95`)
 
 - Последняя завершённая контрольная точка: 0243 — model catalog contract restored to Qwen3-4B only.
 - Текущая контрольная точка: 0244 — #892 выявил устаревшие тестовые ссылки на снятые Qwen3-0.6B/1.7B; test-only fixes committed as `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Retest PENDING. Фактический branch/PR HEAD перед первой синхронизацией журналов: `a2bf0fd5bfe2c7b038b565409df562af118796a1`; первая синхронизация создала docs-only commit `69f4d1cccd351cfe4f16ce44381d6c49e641c479`; эта запись — финальная синхронизация после read-back.
@@ -4329,3 +4329,17 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Не исправлять автоматически валидное слово только по близости написания. Для неоднозначных случаев нужна контекстная оценка и повторная проверка; при недостаточной уверенности — не подменять смысл.
 - Тестовый набор обязан включать пары `семя/семья`, `плод/плот`, `лук/люк` в контексте, а также корректные редкие слова, имена и заимствования как negative controls.
 - Статус: архитектурное требование зафиксировано; код не менялся, тесты не запускались.
+
+
+## 2026-12-05 — Контрольная точка 0246: Learning Lab #893, реальная Qwen3-4B и орфография
+
+- Текущий GitHub branch/PR head до этой записи: `b9964077a2896621c93c0756cfb3b6c0621fa0fd`; tested code SHA: `873e0c78246573590319ce24a107fe2fca841a7f`. Compare показал 16 commits между ними, все изменения только в четырёх документах; production/test code идентичен tested SHA.
+- Learning Lab #893 / run `47460749076` — FAILURE после child dispatch. Unit gate пройден; Windows Package #335 / run `47460905730` — PASS; GUI Recording #289 / run `47460920226` — FAIL; Local Model Smoke #361 / run `47460934580` — FAIL.
+- #289 job `145485980514`: GUI recorder не смог отправить запрос клавиатурной навигацией после 15 ожиданий; IvanBridge invocation отсутствует. Root cause пока не доказан, не объявлять production UI неисправным.
+- #361 job `145486026463`: все технические шаги до packaged GUI успешны: contract tests, llama.cpp, Qwen3-4B hash/metadata, 5 deterministic Russian checks, server HTTP/auth/shutdown, LocalLlamaServerProvider. CPU-only peak working set ~4.43 GB.
+- Real Qwen3-4B packaged GUI: все 22 задания выполнены и MP4 валидирован (5,316,438 bytes), но семантический answer gate: 8 PASS / 14 FAIL. Типичные ошибки: пропуски/замены букв (`вда`, `трва`, `гра`, `семя`, `сонце`, `серце`, `лесница`, `разписать` и др.). Это ошибки реального ответа модели, не UI recorder.
+- Russian A/B transcript: baseline 4/8; short self-check 4/8; reference-policy 0/8. В последнем варианте каждый запрос был отклонён до inference с fail-closed сообщением о переполнении контекста. System prompt = 4,809 characters. Причина в диагностическом loader: он конкатенирует полную секцию model instruction и первые две секции справочника; название «concise rule reference» неверно. Никакой реальный dictionary lookup в этом A/B не выполнялся.
+- Artifacts: real-model GUI evidence `15910140583` (4,972,237 bytes), smoke report `15910040696` (77,929 bytes), Learning Lab summary `15910140633` (10,986 bytes).
+- Следующие действия: сократить diagnostic A/B policy до явного ограниченного набора правил, добавить token-budget test/preflight и повторить только после ручного запуска на новом SHA; отдельно исследовать keyboard navigation в GUI workflow. Параллельно — pinned-source/license/compatibility audit для Hunspell dictionary/engine, затем отдельная архитектура semantic-preserving post-generation checker. Не ослаблять grading patterns; не менять production prompt/model/sampling до отдельного решения; grade-three knowledge exam заблокирован.
+- PR #3 OPEN / DRAFT / NOT MERGED; main не изменён. В этой сессии новые workflow не запускались: доступный GitHub connector не предоставляет workflow_dispatch.
+

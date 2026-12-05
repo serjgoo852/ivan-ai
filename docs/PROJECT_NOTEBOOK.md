@@ -1,3 +1,16 @@
+## Актуальное состояние — 2026-12-05, контрольная точка 0246
+
+- Фактический branch HEAD и PR #3 head на момент аудита: `b9964077a2896621c93c0756cfb3b6c0621fa0fd`; PR #3 OPEN / DRAFT / NOT MERGED, base `main` SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`. После tested SHA `873e0c78246573590319ce24a107fe2fca841a7f` выполнены только 16 docs-only commits; compare подтверждает, что production/test code между tested SHA и текущим HEAD не менялся.
+- Learning Lab #893: run `47460749076`, tested SHA `873e0c78246573590319ce24a107fe2fca841a7f`, итог FAILURE после dispatch трёх child workflows. Unit gate пройден; Windows Package #335 / run `47460905730` — SUCCESS; Windows GUI Recording #289 / run `47460920226` — FAILURE; Local Model Smoke #361 / run `47460934580` — FAILURE.
+- GUI Recording #289: job `145485980514`; 15 попыток ожидания keyboard submission, ни один вызов IvanBridge не зарегистрирован. Root cause пока не установлен; это отдельный дефект GUI test path, не доказательство production chat failure.
+- Local Model Smoke #361: job `145486026463`; шаги unit/contract tests, llama.cpp build, Qwen3-4B download/hash/metadata, 5 deterministic model checks, loopback/auth/shutdown и LocalLlamaServerProvider end-to-end — SUCCESS. CPU-only peak working set около 4.43 GB. Packaged real-model GUI completed all 22 turns and MP4 was validated (5,316,438 bytes), but answer gate failed: 8/22 PASS, 14/22 FAIL due Russian spelling/word-selection errors. Artifacts: GUI evidence `15910140583`, smoke report `15910040696`; parent report `15910140633`.
+- Diagnostic Russian A/B in artifact `15910040696`: baseline `baseline_russian_temp_0` — 4/8; short self-check `self_check_temp_0` — 4/8; full reference policy `reference_policy_temp_0` — 0/8 because provider fail-closed rejected all four cases twice. Captured system prompt length was 4,809 characters: `_load_russian_language_policy()` concatenates the full model instruction and the first two reference sections. This is a confirmed diagnostic prompt-size/context-budget defect, not a production dictionary lookup.
+- Production gap remains: IvanBridge still returns model text without a dictionary-backed spellchecker or post-generation validator. The policy/reference documents and 7 unverified pronunciation seeds are not a dictionary. No production prompt/model/sampling/manifest/installer change was made.
+- Next: (1) isolate and fix the oversized diagnostic A/B policy with an explicit token-budget preflight and focused tests; (2) diagnose GUI Recording keyboard-submit failure separately; (3) evaluate a legally distributable pinned Russian Hunspell dictionary/engine and design semantic-preservation validation before any production integration. Do not lower answer expectations or call the model trained. Grade-three knowledge exam remains blocked until held-out orthography gate passes.
+- No new workflow was started from this session. The available GitHub connector has no workflow_dispatch action; do not rerun old SHA #893/#361/#289. PR #3 is not to be merged.
+
+---
+
 # ОБЯЗАТЕЛЬНО: ПРОЧИТАТЬ ПЕРЕД ЛЮБОЙ РАБОТОЙ (START HERE)
 
 Это постоянная инструкция для каждого продолжения проекта «Иван AI для Windows». Не пропускать, даже если контекст чата кажется знакомым.
@@ -16,7 +29,7 @@
 
 ---
 
-## Актуальное состояние — 2026-12-05 (фактический HEAD перед этой записью `33b37c014e7f6c480104e06a6450f872010b6b95`)
+## Исторический снимок контрольной точки 0244 — 2026-12-05 (фактический HEAD перед этой записью `33b37c014e7f6c480104e06a6450f872010b6b95`)
 
 - Последняя завершённая контрольная точка: 0243 — восстановлен действующий контракт каталога моделей: только Qwen3-4B.
 - Текущая контрольная точка: **0244 — диагностика Learning Lab #892 и устранение рассинхронизации устаревших тестов**. Run #892 (ID `47456778039`), job `145472115634`, artifact `15904619191`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`, FAILURE: 305 тестов — 302 PASS, 1 FAIL, 2 ERROR. Все три сбоя вызваны устаревшими тестовыми фикстурами/ожиданиями Qwen3-0.6B/1.7B, которые противоречили явному контракту `tests/test_model_manifest.py` (только Qwen3-4B). Production manifest был корректен; его не менять.

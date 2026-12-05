@@ -283,3 +283,19 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Симптом:** слово написано нормативно, но выбрано вместо другого слова, подходящего контексту (например, «семя» вместо «семья»). Простая проверка наличия слова в словаре пропускает такую ошибку.
 - **Предотвращение:** разделять орфографическую проверку словоформ и контекстную проверку лексического выбора/согласования/смысла. Добавлять контекстные минимальные пары и negative controls. Не заменять нормативное слово без контекстного доказательства.
 - **Статус:** обязательное архитектурное требование; реализация не начата.
+
+
+## E-064 — Диагностическая языковая политика превышает контекст модели
+
+- **Симптом:** Russian A/B `reference_policy_temp_0` отклоняет все 8 вызовов до inference с сообщением о том, что system instructions/facts/latest message не помещаются в context.
+- **Подтверждённая причина:** `tools/local_provider_smoke.py::_load_russian_language_policy()` склеивает полную секцию model instruction и первые две секции `RUSSIAN_LANGUAGE_REFERENCE.md`; артефакт #361 записал system prompt длиной 4,809 символов. Loader ошибочно называет этот фрагмент concise. Baseline и short self-check варианты в том же прогоне не имели этой проблемы.
+- **Предотвращение:** не загружать целые спецификации в prompt; использовать короткую curated policy с явным лимитом; измерять точное число токенов через штатный tokenizer endpoint до inference; unit/contract test обязан доказать, что политика укладывается в input budget и сохраняет fail-closed поведение при превышении. Этот A/B — prompt-only experiment, не dictionary lookup.
+- **Статус:** ROOT CAUSE CONFIRMED / FIX NOT IMPLEMENTED / RETEST PENDING. Production prompt не менялся.
+
+## E-065 — GUI Recording keyboard-submit path не вызывает Bridge
+
+- **Симптом:** Windows GUI Recording #289 (run `47460920226`), job `145485980514`, после 15 ожиданий не обнаружил `IvanBridge.chat invoked`; workflow завершился сообщением `Keyboard navigation did not submit the chat form to IvanBridge.`
+- **Причина:** пока не изолирована. Лог доказывает отсутствие bridge invocation в этом сценарии, но не устанавливает, ошибочен ли tab/focus sequence, состояние webview или submit handler.
+- **Предотвращение:** до правки сопоставить точный workflow script, последовательность focus/Tab/Enter, DOM activeElement и bridge diagnostics; добавить отдельную детерминированную проверку фокуса/submit. Не менять production UI на основании одного неразобранного harness failure.
+- **Статус:** FAILURE CONFIRMED / ROOT CAUSE INVESTIGATION PENDING.
+

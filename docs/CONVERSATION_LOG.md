@@ -910,3 +910,18 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Не исправлять автоматически валидное слово только по близости написания. Для неоднозначных случаев нужна контекстная оценка и повторная проверка; при недостаточной уверенности — не подменять смысл.
 - Тестовый набор обязан включать пары `семя/семья`, `плод/плот`, `лук/люк` в контексте, а также корректные редкие слова, имена и заимствования как negative controls.
 - Статус: архитектурное требование зафиксировано; код не менялся, тесты не запускались.
+
+
+## 2026-12-05 — Восстановление контекста и новые результаты Learning Lab #893
+
+- Пользователь поручил прочитать четыре рабочих документа, найти актуальную точку по GitHub и продолжить без повторения старых шагов; потребовал постоянно вести журналы и кратко сообщать результат.
+- Прочитаны `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`, `docs/CONVERSATION_LOG.md` на рабочей ветке. Текущий branch/PR head до синхронизации: `b9964077a2896621c93c0756cfb3b6c0621fa0fd`; PR #3 OPEN/DRAFT/NOT MERGED, base main.
+- Обнаружено, что после предыдущей точки 0244 уже есть более свежая контрольная точка 0245 и новый Learning Lab #893; архив #892 не является текущим последним тестом.
+- #893 / `47460749076` проверял SHA `873e0c78246573590319ce24a107fe2fca841a7f`; unit gate прошёл и dispatch-нул три child workflows. Package #335 PASS; GUI Recording #289 FAIL (keyboard submit не вызвал Bridge после 15 попыток); Local Model Smoke #361 FAIL.
+- #361 подтвердил техническую работоспособность Qwen3-4B/llama.cpp/provider/server, но реальный packaged GUI экзамен дал 8/22 PASS и 14/22 орфографических/лексических ошибок. MP4 валидирован; artifacts `15910140583`, `15910040696`; parent summary `15910140633`.
+- A/B evidence: baseline и короткий self-check по 4/8; полная reference policy 0/8 из-за context overflow: prompt 4,809 chars, каждый запрос отклонён до inference. Это дефект диагностического loader, не работающий словарь. Production spellcheck/dictionary lookup/post-generation validator отсутствуют.
+- Новые изменения кода не делались. Сверка compare подтвердила, что 16 commits после tested SHA — только документационные. Все три workflow child statuses записаны; старые runs не rerun-ить.
+- Принятый порядок: сначала исправить diagnostic policy size с token preflight и тестом; отдельно разобрать GUI keyboard-submit failure; затем продолжить license/source/compatibility audit русского Hunspell словаря и проектировать semantic-preserving checker. Не ослаблять тесты, не менять production prompt/model/sampling наугад, не запускать grade-three exam и не merge PR #3.
+- GitHub connector не предоставляет workflow_dispatch; новый запуск в этой сессии не создавался. Пользователь нажмёт Run workflow после подготовки исправлений.
+- PRIZORA, Android и ASUS не затрагивались.
+
