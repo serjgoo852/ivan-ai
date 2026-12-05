@@ -376,3 +376,12 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Добавлены unit assertions для `Да` и `Нет` в `tests/test_russian_orthography.py`.
 - Code commits: `59f1828127ce733babdff06ef6878d60c15603d8`; test commit: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`.
 - Последний code/test SHA: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`. Runtime/Windows/real-model checks всё ещё PENDING; никаких пользовательских тестов пока не запускать.
+
+
+## E-071 — Sentence-initial proper names could block Russian responses
+
+- **Симптом:** неизвестное слово с заглавной буквы в начале предложения не считалось именем и попадало в unresolved; например, обычное начало ответа с именем могло быть заблокировано.
+- **Причина:** прежняя эвристика сохраняла capitalized unknown tokens только не в начале предложения; sentence-initial path переходил к проверке suggestions и unresolved.
+- **Исправление:** проверять lowercase форму capitalized token; исправлять только одну словарно подтверждённую опечатку; неизвестные capitalized tokens сохранять как возможные имена. Добавлены regression tests на «Сонце» → «Солнце», «Солнце» и «Серёга».
+- **Ограничение:** это компромисс между именами и неизвестными словами; неизвестная capitalized typo без однозначной подсказки может сохраниться. Нельзя обещать стопроцентную орфографическую полноту только Hunspell.
+- **Статус:** SOURCE FIX + REGRESSION TEST COMMITTED; GitHub Actions #362/#337 running/pending; реальный parser и packaged Qwen3 checks pending.
