@@ -5,7 +5,7 @@ from app.ivan_ai.russian_orthography import RussianOrthographyChecker, RussianOr
 
 class Dictionary:
     def lookup(self, word):
-        return word in {"вода","трава","солнце","сердце","лестница","семя","семья"}
+        return word in {"вода","трава","солнце","сердце","лестница","семя","семья","использует","и"}
     def suggest(self, word):
         return {"вда":["вода"],"трва":["трава"],"сонце":["солнце"],"серце":["сердце"],"лесница":["лестница"],"гра":["гора","игра"]}.get(word,[])
 
