@@ -25,6 +25,9 @@ class OrthographyReview:
     corrected_text: str
     unresolved: tuple[str, ...]
     corrected_words: tuple[tuple[str, str], ...]
+    # Dictionary candidates are evidence for contextual repair, never an
+    # instruction to choose an ambiguous word automatically.
+    suggestions: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def _distance_one(a: str, b: str) -> bool:
@@ -88,6 +91,7 @@ class RussianOrthographyChecker:
         dictionary = self._load()
         unresolved = []
         changes = []
+        suggestions_by_word = {}
 
         def replace(match):
             word = match.group(0)
@@ -126,6 +130,11 @@ class RussianOrthographyChecker:
                 return word
 
             unresolved.append(word)
+            valid_options = tuple(
+                option for option in options if dictionary.lookup(option)
+            )
+            if valid_options:
+                suggestions_by_word[word] = valid_options
             return word
 
         corrected = _TOKEN.sub(replace, text)
@@ -133,4 +142,9 @@ class RussianOrthographyChecker:
             corrected,
             tuple(dict.fromkeys(unresolved)),
             tuple(changes),
+            tuple(
+                (word, suggestions_by_word[word])
+                for word in dict.fromkeys(unresolved)
+                if word in suggestions_by_word
+            ),
         )
