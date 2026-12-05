@@ -135,7 +135,7 @@
   }
   async function loadLocale(){try{const api=window.pywebview?.api;applyLocale(api?.get_ui_locale?await api.get_ui_locale():"ru");}catch(_){applyLocale("ru");}}
 
-  const welcomeMarkup = () => '<div class="welcome" id="welcome"><div class="welcome-mark">И</div><h1>'+t("Я Иван.")+'</h1><p>'+t("Пока я только начинаю. Будем постепенно добавлять мне новые способности.")+'</p><div class="starter-note"><span class="spark">✳</span><span>'+t("Сначала научимся общаться и выполнять простые действия. Остальное появится вместе с плагинами.")+'</span></div></div>';
+  const welcomeMarkup = () => '<div class="empty-state" id="welcome"><div class="empty-state-mark">И</div><h1>Добро пожаловать!</h1><p>Начните новый диалог — напишите сообщение в поле ниже.</p></div>';
   const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const initial = () => ({ chats: [], activeId: null, compact: false });
   let state = initial();
@@ -279,7 +279,10 @@
     conversation.replaceChildren();
     const chat = activeChat();
     titleNode.textContent = chat?.title || "Новый диалог";
-    if (!chat || !chat.messages.length) return;
+    if (!chat || !chat.messages.length) {
+      conversation.innerHTML = welcomeMarkup();
+      return;
+    }
     chat.messages.forEach(message => addMessage(message.text, message.role, false));
     conversation.scrollTop = conversation.scrollHeight;
   }
@@ -332,48 +335,7 @@
       const localeSelect=document.createElement("select"); localeSelect.id="uiLocaleSelect"; localeSelect.className="locale-select"; localeSelect.setAttribute("aria-label",t("Выберите язык интерфейса"));
       [["ru","Русский"],["en","Английский"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=t(label);localeSelect.appendChild(option);});
       localeSelect.value=uiLocale; localeSelect.addEventListener("change",async()=>{const next=localeSelect.value;try{const result=await window.pywebview?.api?.set_ui_locale?.(next);if(result&&result.ok===false)throw new Error("save failed");applyLocale(next);}catch(_){localeSelect.value=uiLocale;}}); panel.append(localeLabel,localeSelect);
-      const voiceCard = document.createElement("section");
-      voiceCard.className = "hardware-card voice-settings";
-      const voiceHeading = document.createElement("h2"); voiceHeading.textContent = t("Голос и речь");
-      const voiceStatus = document.createElement("p"); voiceStatus.setAttribute("role", "status"); voiceStatus.setAttribute("aria-live", "polite"); voiceStatus.textContent = t("Проверяю возможности движка речи…");
-      const autoLanguageLabel = document.createElement("label"); autoLanguageLabel.className = "setting-row voice-auto-language";
-      const autoLanguage = document.createElement("input"); autoLanguage.type = "checkbox"; autoLanguage.disabled = true;
-      autoLanguageLabel.append(autoLanguage, document.createTextNode(" " + t("Автоматически выбирать язык озвучивания по языку ответа Ивана")));
-      voiceCard.append(voiceHeading, voiceStatus, autoLanguageLabel);
-      panel.appendChild(voiceCard);
-      async function loadVoiceSettings() {
-        const api = window.pywebview?.api;
-        if (!api?.get_speech_capabilities || !api?.get_voice_settings || !api?.set_voice_settings) {
-          voiceStatus.textContent = t("Движок речи не подключён. Озвучивание пока недоступно.");
-          return;
-        }
-        try {
-          const [capabilities, settingsResult] = await Promise.all([api.get_speech_capabilities(), api.get_voice_settings()]);
-          const settings = settingsResult?.settings || settingsResult;
-          voiceStatus.textContent = capabilities?.available && capabilities?.engine?.display_name
-            ? t("Подключённый движок: ") + capabilities.engine.display_name
-            : t("Движок речи не подключён. Озвучивание пока недоступно.");
-          if (!settings || typeof settings.auto_language !== "boolean") return;
-          autoLanguage.checked = settings.auto_language;
-          autoLanguage.disabled = false;
-          autoLanguage.addEventListener("change", async () => {
-            autoLanguage.disabled = true;
-            const updated = { ...settings, auto_language: autoLanguage.checked };
-            try {
-              const result = await api.set_voice_settings(updated);
-              if (!result?.ok) throw new Error("save failed");
-              settings.auto_language = autoLanguage.checked;
-              voiceStatus.textContent = t("Настройка сохранена. Будет применена после подключения движка речи.");
-            } catch (_) {
-              autoLanguage.checked = settings.auto_language;
-              voiceStatus.textContent = t("Не удалось сохранить настройку языка озвучивания.");
-            } finally { autoLanguage.disabled = false; }
-          });
-        } catch (_) {
-          voiceStatus.textContent = t("Движок речи не подключён. Озвучивание пока недоступно.");
-        }
-      }
-      loadVoiceSettings();
+      // Voice/TTS controls are intentionally omitted from this UI-only build.
       const hardwareCard = document.createElement("section");
       hardwareCard.className = "hardware-card";
       const hardwareTitle = document.createElement("h2");
@@ -609,7 +571,7 @@
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
   applyLocale("ru");
   applyPanelState();
-  window.setTimeout(dismissStartupSplash, 1150);
+  window.setTimeout(dismissStartupSplash, 1700);
   setStatus("Подключение к Ивану…");
   if (SQLITE_HISTORY_ENABLED) {
     if (bridgeReady) initializeHistory();
