@@ -4012,3 +4012,13 @@ User reported that run #332 appeared not to start and no step activity was visib
 
 - CI на `558e302...` выявил, что в первом исправлении Spylls assignment оказался внутри комментария из-за буквальных `\\n`; 7 unit tests завершились ERROR. Это исправлено commit `d453589fe34dacec1b48aec3b3676aab143454b1` и подтверждено read-back.
 - Новые прогоны на этом SHA: Local Model Smoke `47476020400` и Windows Package `47476020391`, оба IN_PROGRESS. Следить за завершением и логами.
+
+### Дополнение к контрольной точке 0250 — CI поймал две независимые причины, 2026-12-05
+
+- Run #365 / ID `47476020400` завершился FAILURE: Qwen3-4B model/hash/metadata, пять низкоуровневых instruction probes и локальный HTTP API прошли; затем все три IvanBridge пробы получили fail-closed. Диагностический artifact `ivan-local-model-smoke-test` прочитан: все девять отказов связаны с обязательной проверкой словаря.
+- Root cause подтверждён read-back: `IvanBridge` ищет словарь в `APP_ROOT/data/dictionaries`, но Local Model Smoke workflow вообще не скачивал и не устанавливал `ru_RU.aff/.dic`. Поэтому Bridge был заведомо без словаря, несмотря на отдельный package workflow.
+- Run #340 / ID `47476020391` завершился FAILURE на Windows parser smoke: pinned dictionary blob hashes совпали; Spylls дошёл до проверки слов, но stdout runner был CP1252 и упал при печати кириллицы (`UnicodeEncodeError`). Это проблема кодировки консоли, не доказательство ошибки парсера.
+- Исправлены workflow: Local Model Smoke теперь устанавливает pinned runtime requirements, скачивает тот же закреплённый LibreOffice `.aff/.dic`, сверяет Git blob IDs и запускает реальный parser smoke до Bridge тестов. Windows Package задаёт `PYTHONIOENCODING=utf-8` перед parser smoke.
+- Commits: local smoke workflow `bf4d589ff4a3fcdff1c528b0cb0f9f23a1dba22f`; Windows UTF-8 fix `660d25e5a563fa3671f3a0c399a3a57775cdf0b5`. Read-back подтвердил оба изменения.
+- Новые корректные прогоны на последнем workflow commit: Local Model Smoke ID `47477024750` (#367) и Windows Package ID `47477024794` (#342). На момент записи оба PENDING; более ранние промежуточные runs #366/#341 не считать окончательной проверкой.
+- Пользовательская сборка NOT READY. Ждём PASS реального Spylls parser, всех IvanBridge/Qwen3 проверок, GUI recording и Windows installer/install/uninstall. PR #3 остаётся OPEN/DRAFT; main не менялся.
