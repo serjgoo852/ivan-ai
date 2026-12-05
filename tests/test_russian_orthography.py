@@ -35,6 +35,10 @@ class RussianOrthographyTests(unittest.TestCase):
 
 
 class BridgeOrthographyWiringTests(unittest.TestCase):
+    def test_short_cyrillic_replies_still_activate_russian_policy(self):
+        from app.ivan_ai import main as main_module
+        self.assertEqual(main_module._language_instruction_for_message("Да"), "Отвечай по-русски.")
+        self.assertEqual(main_module._language_instruction_for_message("Нет"), "Отвечай по-русски.")
     def test_russian_response_is_checked_and_corrected_before_return(self):
         from unittest.mock import Mock
         from app.ivan_ai import main as main_module
