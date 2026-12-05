@@ -4238,3 +4238,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Code/test commit: 7ba566739c019f12c19ae7fbf50e7a7b00a976db. Follow-up fixture and journal synchronization are in the current docs commit. No model weights, sampling settings, production Russian dictionary lookup, UI, TTS/ASR, PRIZORA, Android, or ASUS were changed.
 - Current PR #3 remains OPEN / DRAFT / NOT MERGED, base main; main was not changed. The code commit has not yet been validated by a new Learning Lab run. Do not rerun #890 because it tests the old SHA.
 - Next: trigger one new manual windows-checks.yml run on the current branch HEAD. If unit gate passes, Learning Lab automatically dispatches the three child workflows and checks their required artifacts. Inspect the local-model-smoke transcript for the actual reference_policy_temp_0 A/B result. Grade-three exam remains blocked.
+
+
+## 2026-12-05 — Checkpoint 0243: Learning Lab #891, model manifest contract failure исправлен
+
+- Проверен запуск #891: run `47455369077`, job `145467367166`, artifact `15904825668`, tested SHA `b855b650d378716a4c919823ec3941a363a21e7a`. Инфраструктурные preflight шаги прошли; упал только `Run Ivan Learning Lab` на unit gate.
+- Artifact отчёт прочитан полностью: 305 unit tests, 304 PASS, 1 FAIL, 0 ERROR. Единственный FAIL — `test_model_manifest.ModelManifestTests.test_qwen3_4b_is_the_only_candidate`. Три child workflows не dispatch-ились, потому что unit gate блокирует их при FAIL. Нет результатов Qwen3 runtime/A-B, installer или GUI recordings.
+- Root cause: commit `7ba5667` восстановил Qwen3-0.6B/1.7B, хотя действующий контракт `tests/test_model_manifest.py` явно говорит, что поддерживаемый каталог намеренно ограничен Qwen3-4B. Я ошибочно принял оставшиеся ожидания старых model selection tests за актуальное решение, не проверив более сильный manifest contract.
+- Исправлен только `app/ivan_ai/model_manifest.py`: удалены две лишние model entries; Qwen3-4B осталась единственной. Commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Не изменять тест под ошибочную реализацию. Memory-anchor/provider/mock/transliteration fixes из #890 сохранены.
+- Новый run на исправленном SHA не запускался. После синхронизации четырёх журналов нужен один ручной `workflow_dispatch` на актуальном HEAD; #891 не rerun-ить. Ожидание: unit gate; при PASS Lab dispatch-ит package, GUI recording и local-model-smoke workflows.
