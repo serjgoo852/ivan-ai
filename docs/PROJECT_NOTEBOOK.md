@@ -16,7 +16,7 @@
 
 ---
 
-## Актуальное состояние — 2026-12-05 (сверено перед journal sync commit `69f4d1cccd351cfe4f16ce44381d6c49e641c479`; после этого выполнена финальная синхронизация журналов)
+## Актуальное состояние — 2026-12-05 (фактический HEAD перед этой записью `33b37c014e7f6c480104e06a6450f872010b6b95`)
 
 - Последняя завершённая контрольная точка: 0243 — восстановлен действующий контракт каталога моделей: только Qwen3-4B.
 - Текущая контрольная точка: **0244 — диагностика Learning Lab #892 и устранение рассинхронизации устаревших тестов**. Run #892 (ID `47456778039`), job `145472115634`, artifact `15904619191`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`, FAILURE: 305 тестов — 302 PASS, 1 FAIL, 2 ERROR. Все три сбоя вызваны устаревшими тестовыми фикстурами/ожиданиями Qwen3-0.6B/1.7B, которые противоречили явному контракту `tests/test_model_manifest.py` (только Qwen3-4B). Production manifest был корректен; его не менять.
@@ -3816,3 +3816,14 @@ User reported that run #332 appeared not to start and no step activity was visib
 - `.github/workflows/windows-checks.yml` прочитан на текущей ветке: единственный trigger — `workflow_dispatch`; parent Learning Lab сначала выполняет unit gate и только после PASS dispatch-ит package, GUI recording и local-model-smoke child workflows. Старые runs не rerun-ить.
 - Следующее действие: read-back diff двух исправленных test files и один новый manual Learning Lab на текущем HEAD. До unit PASS не запускать и не оценивать child workflows; при PASS проверить все три child runs и обязательные artifacts. Реальный Qwen3 A/B, package и GUI на исправленном SHA пока не проверены.
 - Доступный в текущем сеансе GitHub connector поддерживает чтение, но не предоставляет workflow_dispatch action. Поэтому запуск не заявляется и старый run не подменяет новый; требуется доступ к кнопке Run workflow в GitHub UI. Пользовательское постоянное разрешение на ручные тесты уже зафиксировано в Conversation Log.
+
+
+## Исправление метаданных после сверки последнего диалога — 2026-12-05
+
+- Пользователь уточнил, что приведённый в текущем чате разбор #892 — последний ответ предыдущего рабочего чата. Это подтверждает контекст контрольной точки 0244: архив run #892 уже разбирался; пользовательскому отчёту соответствует аудит всех 18 Python test files и test-only fixes. Не повторять архивный forensic review без новых доказательств.
+- Исправления находятся в `tests/test_main.py` и `tests/test_model_assets.py`; read-back подтвердил Qwen3-4B ID/filename и единственный candidate `qwen3-4b-q4_k_m`. Старые IDs отсутствуют в активных assertions, symlink-security fixture также обновлён. Production manifest/runtime/model не менялись.
+- Ретест после исправлений всё ещё PENDING. Run #892 проверял старый SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`; его нельзя считать проверкой исправлений. Новый workflow run на текущем code state не найден.
+- При восстановлении контекста ассистент создал два docs-only commits: `69f4d1cccd351cfe4f16ce44381d6c49e641c479` и `33b37c014e7f6c480104e06a6450f872010b6b95`. Второй — фактический branch HEAD на момент этой записи; production/test code ими не менялся. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- Workflow `windows-checks.yml` использует `workflow_dispatch`. В доступных GitHub tools нет dispatch action; новый запуск из этого сеанса не выполнен. Не заявлять, что тест запущен. Следующее действие — запустить один manual Learning Lab на свежем branch HEAD через GitHub Actions UI; unit gate первым, child workflows только после PASS.
+- Последняя запись предыдущего чата дополнительно подтверждает, что уже просмотрены архив и expected test results. Не повторять это расследование, если следующий run не покажет новые симптомы.
+- PRIZORA, Android и ASUS не затрагивались. PR #3 не merge.

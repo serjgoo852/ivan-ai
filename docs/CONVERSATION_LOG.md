@@ -857,3 +857,14 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Workflow `windows-checks.yml` имеет только `workflow_dispatch`; его unit gate предшествует трём child workflows. Текущий GitHub connector не предоставляет dispatch action, поэтому новый run не был создан. Старые #890–#892 не rerun-ить.
 - Следующий шаг: read-back diff `tests/test_main.py` и `tests/test_model_assets.py`, затем один manual Learning Lab на exact HEAD `a2bf0fd5bfe2c7b038b565409df562af118796a1`. Если unit gate PASS — проверить package, GUI и local-model-smoke child runs; если FAIL — разбирать только новые failing assertions по artifact. Grade-three exam остаётся заблокированным.
 - Ограничения подтверждены: только Ivan AI Windows; PR #3 не merge; PRIZORA, Android и ASUS не затрагивать.
+
+
+## Исправление метаданных после сверки последнего диалога — 2026-12-05
+
+- Пользователь уточнил, что приведённый в текущем чате разбор #892 — последний ответ предыдущего рабочего чата. Это подтверждает контекст контрольной точки 0244: архив run #892 уже разбирался; пользовательскому отчёту соответствует аудит всех 18 Python test files и test-only fixes. Не повторять архивный forensic review без новых доказательств.
+- Исправления находятся в `tests/test_main.py` и `tests/test_model_assets.py`; read-back подтвердил Qwen3-4B ID/filename и единственный candidate `qwen3-4b-q4_k_m`. Старые IDs отсутствуют в активных assertions, symlink-security fixture также обновлён. Production manifest/runtime/model не менялись.
+- Ретест после исправлений всё ещё PENDING. Run #892 проверял старый SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`; его нельзя считать проверкой исправлений. Новый workflow run на текущем code state не найден.
+- При восстановлении контекста ассистент создал два docs-only commits: `69f4d1cccd351cfe4f16ce44381d6c49e641c479` и `33b37c014e7f6c480104e06a6450f872010b6b95`. Второй — фактический branch HEAD на момент этой записи; production/test code ими не менялся. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- Workflow `windows-checks.yml` использует `workflow_dispatch`. В доступных GitHub tools нет dispatch action; новый запуск из этого сеанса не выполнен. Не заявлять, что тест запущен. Следующее действие — запустить один manual Learning Lab на свежем branch HEAD через GitHub Actions UI; unit gate первым, child workflows только после PASS.
+- Последняя запись предыдущего чата дополнительно подтверждает, что уже просмотрены архив и expected test results. Не повторять это расследование, если следующий run не покажет новые симптомы.
+- PRIZORA, Android и ASUS не затрагивались. PR #3 не merge.
