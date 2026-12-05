@@ -385,3 +385,12 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Исправление:** проверять lowercase форму capitalized token; исправлять только одну словарно подтверждённую опечатку; неизвестные capitalized tokens сохранять как возможные имена. Добавлены regression tests на «Сонце» → «Солнце», «Солнце» и «Серёга».
 - **Ограничение:** это компромисс между именами и неизвестными словами; неизвестная capitalized typo без однозначной подсказки может сохраниться. Нельзя обещать стопроцентную орфографическую полноту только Hunspell.
 - **Статус:** SOURCE FIX + REGRESSION TEST COMMITTED; GitHub Actions #362/#337 running/pending; реальный parser и packaged Qwen3 checks pending.
+
+## E-072 — неверный вызов Spylls Dictionary.from_files
+
+- **Симптом:** реальные Hunspell parser smoke и все IvanBridge сценарии, требующие русского словаря, завершались отказом; Qwen3 arithmetic через provider проходил, но Bridge возвращал fail-closed.
+- **Причина:** `Dictionary.from_files()` в закреплённой версии Spylls принимает один путь-основу без расширения. Код передавал два аргумента — `.aff` и `.dic`, вызывая TypeError.
+- **Исправление:** передавать `str(dic.with_suffix(""))`; Spylls сам открывает пару файлов. Добавлен тест, который фиксирует контракт: factory получает ровно один stem path.
+- **Проверка:** старые Actions #362/#337 подтвердили точную ошибку; новый fix/test SHA `558e3020219074c54663549109e91c7d8a16dfdc` автоматически запустил новые Actions `47475874911` и `47475874893`.
+- **Защита от повтора:** реальный parser smoke обязателен до Windows packaging; IvanBridge/Qwen3 проверки должны выполняться только после загрузки реального словаря. Не считать fake dictionary tests достаточным доказательством.
+- **Статус:** SOURCE FIX + REGRESSION TEST COMMITTED; повторные Actions PENDING.
