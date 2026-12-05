@@ -4428,3 +4428,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Чтобы не требовать платный браузер и не зависеть от ручного workflow dispatch, оба нужных workflow получили ограниченный push-trigger только для integration branch и релевантных путей. GitHub подтвердил автоматические Actions runs на HEAD a197767d4a9f88453512799f96d49ace2f5265f7: Local Model Smoke run #362 (ID 47475036294) и Windows Package run #337 (ID 47475036308).
 - Последний read-back статуса: Local Model Smoke #362 — IN_PROGRESS, checkout; Windows Package #337 — PENDING. PASS пока нет. Следующий шаг — читать статусы/jobs/logs этих runs, исправлять фактические ошибки и повторять.
 - Никакой пользовательской сборки не выдавать до успешной реальной проверки Spylls + pinned .aff/.dic, Windows packaging и реального Qwen3 GUI сценария. Hunspell не является независимым semantic/grammar checker.
+
+### Контрольная точка 0250 — исправлена несовместимость API Spylls, 2026-12-05
+
+- Проверены завершённые Actions: Local Model Smoke #362 (ID 47475036294) — FAILURE; Windows Package #337 (ID 47475036308) — FAILURE. Оба завершились, ничего не осталось в очереди.
+- В Windows job pinned `.aff/.dic` успешно скачались и совпали по Git blob IDs. Реальный parser smoke упал с `TypeError: Dictionary.from_files() takes 2 positional arguments but 3 were given`.
+- Причина: Spylls `Dictionary.from_files()` принимает один путь-основу без расширения и самостоятельно добавляет `.aff`/`.dic`. Наш код ошибочно передавал два отдельных пути. Это же приводило к отказу словарной проверки в трёх IvanBridge сценариях Qwen3; базовые арифметические пробы и LocalLlamaServerProvider E2E прошли.
+- Исправлено в `app/ivan_ai/russian_orthography.py`: передаётся `str(dic.with_suffix(""))`. Добавлен regression test, подтверждающий ровно один аргумент factory.
+- Commits: loader fix `f475ecb81e20b67758bde347f2507e6e84e53bf4`; regression test `558e3020219074c54663549109e91c7d8a16dfdc`.
+- Push автоматически поставил новые прогоны в очередь: Local Model Smoke ID 47475874911; Windows Package ID 47475874893. На момент записи оба PENDING. Следующий шаг — дождаться их результатов и читать фактические логи.
+- Не выдавать сборку пользователю: parser, Windows package, Qwen3 IvanBridge и GUI ещё не подтверждены. `main` не менялся; PR #3 остаётся OPEN/DRAFT.
