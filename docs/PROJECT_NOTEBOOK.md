@@ -3999,3 +3999,11 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Ручной dispatch не нужен: push-trigger добавлен в два workflow только для integration branch и релевантных файлов. GitHub Actions запущены автоматически на HEAD a197767d4a9f88453512799f96d49ace2f5265f7: Local Model Smoke #362 / ID 47475036294; Windows Package #337 / ID 47475036308.
 - На последней проверке Local Model Smoke был IN_PROGRESS, Windows Package — PENDING. Фактический Spylls parser и Qwen3 GUI результат ещё не подтверждены.
 - Статус: CODE FIX COMMITTED / CI RUNNING / USER TEST NOT AUTHORIZED. PR #3 остаётся отдельной веткой; main не менялся.
+
+### Контрольная точка 0250 — исправление реального Spylls loader failure
+
+- Проверены результаты старых прогонов: Local Model Smoke #362 и Windows Package #337 оба FAILURE, завершены. Базовые арифметические проверки и local provider E2E прошли, но три IvanBridge arithmetic probes получили fail-closed ответ из-за невозможности загрузить словарь.
+- Windows parser smoke доказал, что pinned словари скачиваются правильно, но вызов Spylls был неверным: `Dictionary.from_files(path)` принимает один stem path, а не два файла. Исправлен вызов в `russian_orthography.py`; добавлен regression test на один аргумент.
+- Fix commit `f475ecb81e20b67758bde347f2507e6e84e53bf4`; test commit `558e3020219074c54663549109e91c7d8a16dfdc`.
+- Новые push runs: Local Model Smoke ID `47475874911`, Windows Package ID `47475874893`; оба PENDING при записи. Проверить статусы/jobs/logs.
+- User build NOT READY. Нужны успешные реальные Spylls parser tests, Windows packaging/installer, IvanBridge + Qwen3 real model, GUI scenario. `main` не трогать; PR #3 OPEN/DRAFT.
