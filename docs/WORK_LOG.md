@@ -4497,3 +4497,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Более ранние #341/#340/#339/#365 — FAILURE на предыдущих SHA; не подменяют результаты #342/#367.
 - Вывод: к следующему пользовательскому тестированию пока NOT READY. Package готов, но обязательный реальный локальный модельный/GUI gate не завершён. Не выдавать пользователю сборку для проверки до PASS #367 и проверки GUI evidence/report.
 - Следующее действие: дождаться завершения #366, проверить переход #367 из pending в queued/in_progress, затем пройти все его jobs/steps/logs/artifacts и убедиться, что real GUI dialogue/video/report действительно присутствуют. PR #3 не мержить.
+
+
+### 2026-12-05 — UTF-8 fix для отдельного packaged GUI процесса
+
+- Проверен актуальный script `tools/real_model_gui_recording.ps1` на branch `integration/pr1-plus-ci-diagnostics`: в нём отсутствовала локальная настройка кодировки, хотя workflow setup step задавал `PYTHONIOENCODING` только в другом PowerShell процессе.
+- Исправление: ранняя установка `PYTHONIOENCODING=utf-8`, `PYTHONUTF8=1` в самом GUI script и запуск parser smoke с `python -X utf8`. Это покрывает отдельный дочерний Python и UTF-8 stderr/assertion output.
+- Commit: `0a5905b231d4e44741602815efdbe38dc9bba378`; read-back blob: `a7d825c60568209ec9e667d9d13a4279e04dc86c`.
+- Run #367 (`47477024750`) не отменять: он использует предыдущий SHA и уже выполняет provider E2E; новый run запускается автоматическим push trigger и сериализуется concurrency group. Проверить его точный SHA, jobs, шаг parser smoke, packaged Qwen3 GUI, ответы, video и итоговый report.
+- Никаких изменений main/PR merge не делалось; PR #3 остаётся отдельной рабочей веткой.
