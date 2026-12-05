@@ -18,8 +18,10 @@
 
 ## Актуальное состояние — 2026-12-05
 
-- Последняя завершённая контрольная точка: 0242 — разбор Learning Lab #890 и исправление memory/provider регрессий; их повторная проверка была запущена в #891.
-- Текущая контрольная точка: **0243 — диагностика #891 и восстановление model manifest contract**. Run #891 (ID `47455369077`), job `145467367166`, tested SHA `b855b650d378716a4c919823ec3941a363a21e7a`, FAILURE: 304/305 PASS, единственный FAIL — `test_qwen3_4b_is_the_only_candidate`. Причина: commit `7ba5667` ошибочно вернул Qwen3-0.6B/1.7B вопреки явному контракту manifest/test, ограничивающему catalog только Qwen3-4B. Исправление manifest committed `ce4b828f97cbbab9863532e2e6b0720325d199c5`; новая проверка PENDING.
+- Последняя завершённая контрольная точка: 0243 — восстановлен действующий контракт каталога моделей: только Qwen3-4B.
+- Текущая контрольная точка: **0244 — диагностика Learning Lab #892 и устранение рассинхронизации устаревших тестов**. Run #892 (ID `47456778039`), job `145472115634`, artifact `15904619191`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`, FAILURE: 305 тестов — 302 PASS, 1 FAIL, 2 ERROR. Все три сбоя вызваны устаревшими тестовыми фикстурами/ожиданиями Qwen3-0.6B/1.7B, которые противоречили явному контракту `tests/test_model_manifest.py` (только Qwen3-4B). Production manifest был корректен; его не менять.
+- Test-only исправления: `tests/test_main.py` обновлён на ID/filename Qwen3-4B (commit `811be27d2b7d829b9cd3f22e5276c96004f692a6`); `tests/test_model_assets.py` теперь проверяет единственный Qwen3-4B и его pinned metadata (commit `a39c14962a180c881d406ada8e9ad975f1ac7510`). Эти изменения ещё НЕ ПРОВЕРЕНЫ тестовым запуском.
+- Текущий branch HEAD и PR #3 head: `a39c14962a180c881d406ada8e9ad975f1ac7510`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`, main не изменён. Следующий шаг — сначала read-back diff и проверка только затронутых тестов/полного unit suite на новом SHA; не запускать model/package/gui children до PASS unit gate.
 - Этапы 0240 (Russian Language Reference Foundation) и 0241 (diagnostic A/B wiring + два provider contract tests) сохранены. Реальный Qwen3 A/B всё ещё не выполнялся.
 - Уже существовавшие активы сохранены: `data/training/ru_orthography_seed.jsonl` — 24 примера; `tests/fixtures/russian_orthography_training_22.json` — 22-turn practice scenario; `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` — план обучения и held-out gate.
 - Новые файлы: `docs/RUSSIAN_LANGUAGE_REFERENCE.md`, `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md`, `data/dictionaries/README.md`, `data/dictionaries/ru_pronunciation_seed.jsonl`.
@@ -3794,3 +3796,13 @@ User reported that run #332 appeared not to start and no step activity was visib
 - В `app/ivan_ai/model_manifest.py` удалены добавленные в #890 записи Qwen3-0.6B и Qwen3-1.7B; Qwen3-4B остаётся единственным кандидатом. Commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Изменения memory-anchor, token-count mock, transliteration и fixture сохранены.
 - Новый запуск на исправленном SHA ещё не выполнялся. Следующий шаг — после синхронизации журналов один ручной workflow_dispatch на актуальном HEAD. Не rerun-ить #891: он закреплён за старым SHA. Child workflows, Qwen3 A/B, installer и GUI видео остаются PENDING.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED, base `main`; main не изменён.
+
+
+## Контрольная точка 0244 — 2026-12-05: Learning Lab #892, stale model tests
+
+- Run #892: `47456778039`, job `145472115634`, artifact `15904619191`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`; FAILURE. Checkout SHA совпал с ожидаемым. Setup, dependencies, JS syntax, DXGI build/run/output and Windows host import прошли.
+- Unit gate: 305 tests, 302 PASS, 1 FAIL, 2 ERROR. `test_saved_model_selection_activates_bundled_local_provider` и `test_candidate_metadata_matches_verified_files` обращались к Qwen3-0.6B/1.7B, отсутствующим в намеренно ограниченном каталоге. `test_saved_local_selection_does_not_fall_back_when_runtime_is_missing` из-за неизвестного ID падал раньше и не доходил до проверки ожидаемого сообщения об отсутствующем runtime.
+- Причина: после корректного восстановления manifest к единственному Qwen3-4B остались несогласованные assertions/fixtures в двух старых тестовых файлах. Ошибка процесса: перед возвратом manifest не был выполнен полный поиск всех тестовых ссылок на старые IDs.
+- Исправления только в тестах: `tests/test_main.py` теперь использует `qwen3-4b-q4_k_m` / `Qwen3-4B-Q4_K_M.gguf` в сценариях сохранённого выбора и symlink fixture; `tests/test_model_assets.py` проверяет только текущий candidate, filename, size, SHA-256, license, source URL revision и allowlist. Production manifest/runtime/model не изменялись.
+- Commits: `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Полный поиск по всем 18 test files подтвердил, что оставшиеся упоминания 0.6B/1.7B находятся только в намеренном symlink-security fixture, который также обновлён; больше старых model IDs в тестах нет.
+- Ни один новый workflow после исправления не запускался. PASS пока не заявлять. Child workflows #892 не dispatch-ились из-за unit failure. Следующий шаг — один новый manual Learning Lab на актуальном HEAD после read-back; если unit gate PASS, проверить child runs. Не rerun #892.
