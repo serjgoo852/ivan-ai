@@ -39,6 +39,11 @@ try {
   if ($affBlob -ne "b6bef6d261914c579542b59c89dd03b83ae5927c") { throw "Russian .aff Git blob mismatch: $affBlob" }
   if ($dicBlob -ne "e5cfd3614c2303be12da481198b5d914e592da9c") { throw "Russian .dic Git blob mismatch: $dicBlob" }
   Invoke-WebRequest "$dictionaryBase/README_ru_RU.txt" -OutFile (Join-Path $dictionaryDir "README_ru_RU.txt")
+  $spyllsLicenseUrl = "https://raw.githubusercontent.com/zverok/spylls/9a0d201c4c375ef02205164013c1650980f7dad1/LICENSE"
+  $spyllsLicensePath = Join-Path $dictionaryDir "SPYLLS-MPL-2.0-LICENSE.txt"
+  Invoke-WebRequest $spyllsLicenseUrl -OutFile $spyllsLicensePath
+  $spyllsLicenseBlob = (git hash-object $spyllsLicensePath).Trim()
+  if ($spyllsLicenseBlob -ne "a612ad9813b006ce81d1ee438dd784da99a54007") { throw "Spylls license blob mismatch: $spyllsLicenseBlob" }
   Write-Report "Pinned Russian Hunspell dictionary fetched and verified."
   pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "data/dictionaries;data/dictionaries" --collect-all spylls --collect-all webview run_ivan_ai.py
   if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
