@@ -33,6 +33,8 @@ jobs:
           python -m compileall -q app tools tests
           if ($LASTEXITCODE -ne 0) { throw "Python compileall failed." }
           python -m unittest discover -s tests -p "test_providers.py" -v
+          python -m unittest discover -s tests -p "test_russian_orthography.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }
           if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }
           python -m unittest discover -s tests -p "test_learning_lab_workflow.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Orthography workflow contract tests failed." }
