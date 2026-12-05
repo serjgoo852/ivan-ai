@@ -38,6 +38,26 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install runtime dependencies and provision pinned Russian dictionary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "Application runtime dependencies could not be installed." }
+          $revision = "79195b017e6d70151337856c59e7d13d311d6630"
+          $base = "https://raw.githubusercontent.com/LibreOffice/dictionaries/$revision/ru_RU"
+          $target = "data/dictionaries"
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Invoke-WebRequest "$base/ru_RU.aff" -OutFile "$target/ru_RU.aff"
+          Invoke-WebRequest "$base/ru_RU.dic" -OutFile "$target/ru_RU.dic"
+          $affBlob = (git hash-object "$target/ru_RU.aff").Trim()
+          $dicBlob = (git hash-object "$target/ru_RU.dic").Trim()
+          if ($affBlob -ne "b6bef6d261914c579542b59c89dd03b83ae5927c") { throw "Russian .aff Git blob mismatch: $affBlob" }
+          if ($dicBlob -ne "e5cfd3614c2303be12da481198b5d914e592da9c") { throw "Russian .dic Git blob mismatch: $dicBlob" }
+          $env:PYTHONIOENCODING = "utf-8"
+          python -c "from app.ivan_ai.russian_orthography import RussianOrthographyChecker; c=RussianOrthographyChecker('data/dictionaries'); d=c._load(); words=['вода','трава','солнце','сердце','лестница','семя','семья']; missing=[w for w in words if not d.lookup(w)]; print('Russian Hunspell parser coverage:', words); assert not missing, missing"
+          if ($LASTEXITCODE -ne 0) { throw "Spylls failed to load or validate the pinned Russian dictionary." }
+
       - name: Run context-memory and Russian orthography contract tests
         shell: pwsh
         run: |
