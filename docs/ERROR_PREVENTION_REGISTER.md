@@ -258,3 +258,9 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Подтверждение:** `RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` имеет статус SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION; `data/dictionaries/README.md` описывает контракт будущего импорта и подтверждает отсутствие полного словаря; 7 pronunciation seed entries имеют `seed_unverified`; 24 training examples — только seed, SFT не выполнялся. `tools/local_provider_smoke.py` использует документ только в диагностическом A/B, а production `IvanBridge` его не загружает.
 - **Предотвращение:** не называть документы/seed установленным словарём или корректором. Перед production claim должны существовать проверяемый runtime lookup, provenance/license/hash, schema validation, unit tests на known/unknown/ambiguous outcomes, post-generation checker и real-Qwen A/B с semantic-preservation gates.
 - **Статус:** GAP CONFIRMED / IMPLEMENTATION NOT STARTED. Не менять модельные веса и не включать grade-three exam до отдельного held-out orthography PASS.
+
+
+## E-060 — Перегрузка пользователя многословными отчётами
+- **Симптом:** вместо краткого результата ассистент выдаёт длинные пересказы, статусы и объяснения очевидного; это затягивает работу и раздражает пользователя.
+- **Предотвращение:** формат каждого отчёта: проверено → факт/изменение → результат → следующий шаг (если нужен). Убирать вступления, повторы и неподтверждённые рассуждения. Детали — только по запросу.
+- **Статус:** правило принято 2026-12-05; обязательно для дальнейшей работы.
