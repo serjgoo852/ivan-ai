@@ -25,6 +25,32 @@ def _normalize_diagnostic_answer(answer: str) -> str:
     return re.sub(r"\*\*(.*?)\*\*", r"\1", answer)
 
 
+def _load_russian_language_policy() -> str:
+    """Load the checked-in Russian policy and concise rule reference for diagnostic A/B only."""
+    policy_path = ROOT / "docs" / "RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md"
+    reference_path = ROOT / "docs" / "RUSSIAN_LANGUAGE_REFERENCE.md"
+    policy_document = policy_path.read_text(encoding="utf-8")
+    reference_document = reference_path.read_text(encoding="utf-8")
+
+    policy_start = policy_document.find("## Текст инструкции для модели")
+    policy_end = policy_document.find("## Требование к приложению", policy_start)
+    if policy_start < 0 or policy_end < 0:
+        raise RuntimeError("Russian language system instruction has an invalid section structure.")
+    policy_text = policy_document[policy_start:policy_end].strip()
+
+    reference_end = reference_document.find("## 3. Орфоэпия")
+    if reference_end < 0:
+        raise RuntimeError("Russian language reference is missing the spelling/morphology baseline.")
+    reference_text = reference_document[:reference_end].strip()
+
+    return (
+        policy_text
+        + "\\n\\nКРАТКИЙ СПРАВОЧНИК ПРАВИЛ:\\n"
+        + reference_text
+        + "\\n\\nПроверяй правила до ответа. Не заявляй о словарной проверке, если lookup не выполнялся."
+    )
+
+
 class DiagnosticChatProvider:
     """Apply one isolated sampling/template variant to a warmed local provider."""
 
@@ -357,6 +383,7 @@ def main() -> int:
                 (r"(?i)слабый",),
             ),
         )
+        reference_policy = _load_russian_language_policy()
         orthography_variants = {
             "baseline_russian_temp_0": ("Отвечай по-русски.", 0.0),
             "self_check_temp_0": (
@@ -364,6 +391,7 @@ def main() -> int:
                 "Перед отправкой проверь написание слов и окончания. Отвечай кратко и по существу.",
                 0.0,
             ),
+            "reference_policy_temp_0": (reference_policy, 0.0),
             "baseline_russian_temp_015": ("Отвечай по-русски.", 0.15),
             "self_check_temp_015": (
                 "Отвечай по-русски. Соблюдай нормы русской орфографии и грамматики. "
