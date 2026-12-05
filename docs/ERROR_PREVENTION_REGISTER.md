@@ -215,7 +215,7 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 
 ## E-055 — Не менять контракт model catalog без сверки с действующим решением
 
-- **Симптом:** Learning Lab #891 остановился на единственном unit failure: `test_qwen3_4b_is_the_only_candidate`.
+- **Симптом:** Learning Lab #891 (run `47455369077`, job `145467367166`, artifact `15904825668`, tested SHA `b855b650d378716a4c919823ec3941a363a21e7a`) остановился на единственном unit failure: `test_qwen3_4b_is_the_only_candidate` (305 tests: 304 PASS, 1 FAIL, 0 ERROR).
 - **Подтверждённая причина:** code fix #890 добавил Qwen3-0.6B/1.7B в `MODEL_CANDIDATES`, не сверив изменения с явным контрактом в `tests/test_model_manifest.py`, где каталог намеренно ограничен только Qwen3-4B. Старые assertions в соседних тестах были приняты за доказательство поддержки этих моделей без проверки их актуальности.
 - **Предотвращение:** перед изменением каталога читать module docstring, manifest, все contract tests, saved-selection tests и актуальные проектные решения. Если код и тесты расходятся, сначала определить authoritative contract; не подгонять тест под новую реализацию и не восстанавливать модели по остаточным assertions без подтверждения.
 - **Исправление:** `app/ivan_ai/model_manifest.py` возвращён к единственному кандидату Qwen3-4B; commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Сопутствующие memory/provider исправления #890 сохранены.
