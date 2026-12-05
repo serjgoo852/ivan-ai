@@ -994,3 +994,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Добавлены unit assertions для `Да` и `Нет` в `tests/test_russian_orthography.py`.
 - Code commits: `59f1828127ce733babdff06ef6878d60c15603d8`; test commit: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`.
 - Последний code/test SHA: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`. Runtime/Windows/real-model checks всё ещё PENDING; никаких пользовательских тестов пока не запускать.
+
+
+### 2026-12-05 — бесплатная проверка без браузера и найденная ошибка checker
+
+- Пользователь прямо запретил тратить деньги на браузер. Переключён бесплатный способ: два GitHub Actions workflow запускаются автоматически по push в integration branch (без browser automation и без оплаты).
+- При полном read-back обнаружен пропуск в тестировании: checker неправильно обрабатывал неизвестные слова с заглавной буквы в начале предложения, потенциально блокируя ответы с именами. Код исправлен, добавлены sentence-initial regression tests.
+- На HEAD a197767d4a9f88453512799f96d49ace2f5265f7 GitHub Actions подтвердил Local Model Smoke #362 / 47475036294 и Windows Package #337 / 47475036308. Первый IN_PROGRESS, второй PENDING на момент записи.
+- Пока не получены реальные PASS по Spylls parser, Windows package и Qwen3 GUI, сборку пользователю не передавать. PR #3 не мержить; main не затрагивать.
