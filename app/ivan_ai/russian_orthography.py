@@ -62,7 +62,7 @@ class RussianOrthographyChecker:
         def replace(match):
             word=match.group(0)
             if dictionary.lookup(word): return word
-            sentence_initial = match.start() == 0 or text[match.start()-1] in ".!?\\n"
+            prefix = text[:match.start()].rstrip()\n            sentence_initial = not prefix or prefix[-1] in ".!?\\n"
             if word[:1].isupper() and not sentence_initial: return word
             try:
                 options=list(dict.fromkeys(
@@ -70,7 +70,7 @@ class RussianOrthographyChecker:
                     if isinstance(item,str) and _distance_one(word,str(item))
                 ))
             except Exception: options=[]
-            if len(options)==1 and dictionary.lookup(options[0]):
+            if word[:1].isupper() and len(options) != 1: return word\n            if len(options)==1 and dictionary.lookup(options[0]):
                 replacement=options[0]
                 if word[:1].isupper():
                     replacement=replacement[:1].upper()+replacement[1:]
