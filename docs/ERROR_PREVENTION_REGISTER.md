@@ -456,3 +456,12 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Причина:** у workflow задан общий concurrency group и `cancel-in-progress: false`; предыдущий run удерживает группу до завершения.
 - **Предотвращение:** проверить concurrency config и jobs активного run. Не запускать повторный workflow, пока queued run должен стартовать автоматически.
 - **Статус:** ROOT CAUSE CONFIRMED; #367 queued behind #366.
+
+
+## E-076 — Требование к фоновому GitHub Watcher и безопасному контролю
+
+- Риск: зависеть от ручных запросов пользователя, пропускать завершение CI или ошибочно считать queued run зависшим; фоновый агент может случайно повторить/отменить workflow либо раскрыть токен.
+- Предотвращение: реализовать отдельный GitHub Watcher. Предпочитать webhook/event-driven; polling использовать как fallback с backoff и соблюдением rate limits. Сохранять checkpoint и дедуплицировать события. Сверять repo/branch/HEAD/run SHA, status/conclusion, jobs, steps, logs и artifacts. Учитывать concurrency groups.
+- Безопасность: read-only permissions по умолчанию; секреты — только в защищённом хранилище ОС; rerun/cancel/push/merge/write запрещены без отдельного явного согласия пользователя.
+- Тестирование: подпись webhook, повторные/потерянные события, рестарт, offline/reconnect, rate limits, queued без jobs, разные SHA, failure logs, notification deduplication и проверка отсутствия write side effects.
+- Статус: APPROVED / PLANNED; реализация не начата.
