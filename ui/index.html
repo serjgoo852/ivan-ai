@@ -4,85 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Иван</title>
+  <title>Иван AI</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="startup-splash" id="startupSplash" aria-label="Иван запускается">
-    <div class="splash-robot" aria-hidden="true">
-      <svg viewBox="0 0 180 190" role="presentation">
-        <path class="robot-antenna" d="M90 18V7"/>
-        <circle class="robot-antenna-tip" cx="90" cy="6" r="5"/>
-        <rect class="robot-head" x="35" y="24" width="110" height="82" rx="29"/>
-        <rect class="robot-face" x="47" y="36" width="86" height="58" rx="20"/>
-        <circle class="robot-eye" cx="72" cy="64" r="7"/>
-        <circle class="robot-eye" cx="108" cy="64" r="7"/>
-        <path class="robot-smile" d="M76 80Q90 90 104 80"/>
-        <path class="robot-neck" d="M90 106V119"/>
-        <rect class="robot-body" x="48" y="119" width="84" height="57" rx="21"/>
-        <circle class="robot-core" cx="90" cy="147" r="11"/>
-        <path class="robot-arm" d="M48 132L31 148M132 132L149 148"/>
-      </svg>
+  <div class="startup-splash" id="startupSplash" role="status" aria-label="Иван AI запускается">
+    <div class="splash-window">
+      <div class="splash-titlebar">
+        <span class="splash-app-icon" aria-hidden="true">И</span>
+        <span class="splash-window-title">Иван AI</span>
+        <span class="splash-window-controls" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div class="splash-body">
+        <div class="splash-illustration">
+          <img src="assets/ivan-approved-mascot.webp" alt="Иван — статичный образ помощника">
+        </div>
+        <div class="splash-copy">
+          <div class="splash-kicker">ВАШ ЛИЧНЫЙ ПОМОЩНИК</div>
+          <div class="splash-title">Иван AI</div>
+          <p class="splash-subtitle">Ваш умный помощник</p>
+          <div class="splash-progress" aria-hidden="true"><span></span></div>
+          <p class="splash-loading">Подготовка рабочего пространства…</p>
+        </div>
+      </div>
     </div>
-    <div class="splash-title">Иван</div>
-    <div class="splash-caption">Запускаюсь…</div>
   </div>
-
   <div class="app-shell" id="appShell">
     <aside class="sidebar" id="leftSidebar" aria-label="Основная навигация">
-      <div class="brand"><div class="brand-mark">И</div><div><strong>Иван</strong><span>личный помощник</span></div></div>
-      <button class="new-chat" id="newChat" type="button">＋ Новый чат</button>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">И</div>
+        <div class="brand-copy"><strong>Иван AI</strong><span>Ваш умный помощник</span></div>
+      </div>
+      <button class="new-chat" id="newChat" type="button"><span class="new-chat-plus">＋</span> Новый чат</button>
       <div class="nav-caption">РАБОТА</div>
-      <button class="nav-item active" data-panel="chats" type="button"><span>◷</span> История чатов</button>
+      <button class="nav-item active" data-panel="chats" type="button"><span aria-hidden="true">◷</span> История чатов</button>
       <div class="chat-history" id="chatHistory" aria-label="Список диалогов"></div>
-      <button class="nav-item" data-panel="plugins" type="button"><span>▦</span> Плагины</button>
-      <button class="nav-item" data-panel="tools" type="button"><span>⌘</span> Инструменты</button>
+      <button class="nav-item" data-panel="plugins" type="button"><span aria-hidden="true">▦</span> Плагины</button>
+      <button class="nav-item" data-panel="tools" type="button"><span aria-hidden="true">⌘</span> Инструменты</button>
       <div class="sidebar-bottom">
-        <button class="nav-item" data-panel="settings" type="button"><span>⚙</span> Настройки</button>
+        <button class="nav-item" data-panel="settings" type="button"><span aria-hidden="true">⚙</span> Настройки</button>
         <div class="offline-indicator"><i></i><span>Локальное приложение</span></div>
       </div>
     </aside>
-
     <main class="main-panel">
       <header class="topbar">
-        <button class="panel-toggle" id="toggleLeftSidebar" type="button" aria-label="Свернуть левую панель" aria-controls="leftSidebar" aria-expanded="true" title="Свернуть/развернуть левую панель">☰</button>
-        <div class="top-title" id="topTitle">Новый диалог</div>
+        <button class="panel-toggle" id="toggleLeftSidebar" type="button" aria-label="Свернуть левую панель" aria-controls="leftSidebar" aria-expanded="true" title="Свернуть/развернуть левую панель">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="top-title-wrap">
+          <div class="top-title" id="topTitle">Новый диалог</div>
+          <div class="top-subtitle">Личное пространство</div>
+        </div>
         <div class="topbar-actions">
           <div class="status-pill"><i></i><span id="connectionLabel">Локальная основа</span></div>
-          <button class="panel-toggle" id="toggleRightSidebar" type="button" aria-label="Показать Ивана" aria-controls="characterPanel" aria-expanded="false" title="Показать/скрыть Ивана">И</button>
+          <button class="panel-toggle character-toggle" id="toggleRightSidebar" type="button" aria-label="Показать Ивана" aria-controls="characterPanel" aria-expanded="false" title="Показать/скрыть Ивана"><span aria-hidden="true">И</span></button>
         </div>
       </header>
-
       <section class="conversation" id="conversation" aria-live="polite"></section>
-
       <form class="composer" id="chatForm">
         <div class="composer-box">
-          <textarea id="messageInput" rows="1" placeholder="Напишите Ивану сообщение..." aria-label="Сообщение"></textarea>
+          <button class="icon-button attachment-button" id="attachButton" type="button" aria-label="Прикрепить файл" title="Демонстрационный элемент — загрузка файлов пока не подключена">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12.5 14.7 5.8a3.5 3.5 0 0 1 5 5L10 20.5a5 5 0 0 1-7.1-7.1l9.2-9.2"/></svg>
+          </button>
+          <textarea id="messageInput" rows="1" placeholder="Напишите сообщение..." aria-label="Сообщение"></textarea>
           <div class="composer-actions">
-            <button class="icon-button attachment-button" id="attachButton" type="button" aria-label="Прикрепить файл" title="Загрузка файлов пока не подключена">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12.5 14.7 5.8a3.5 3.5 0 0 1 5 5L10 20.5a5 5 0 0 1-7.1-7.1l9.2-9.2"/></svg>
-            </button>
-            <button class="send-button" type="submit" aria-label="Отправить">↑</button>
+            <button class="send-button" type="submit" aria-label="Отправить" title="Отправить сообщение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 16-7-6.5 16-2.2-6.2L4 11Z"/><path d="m11.3 13.8 4.8-5"/></svg></button>
+            <button class="icon-button voice-placeholder" type="button" disabled aria-label="Голосовой ввод не подключён" title="Голосовой модуль не входит в эту версию" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button>
+            <button class="icon-button voice-placeholder" type="button" disabled aria-label="Озвучивание отключено" title="Озвучивание в этой версии не используется" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg></button>
           </div>
         </div>
-        <div class="composer-hint">Иван будет работать локально и сможет выходить в интернет, когда он доступен.</div>
+        <div class="composer-hint">Голосовые функции отключены. Это интерфейсная версия приложения.</div>
       </form>
     </main>
-
-    <aside class="character-panel is-collapsed" id="characterPanel" aria-label="Анимированный Иван" aria-hidden="true">
-      <div class="character-panel-heading">Иван</div>
-      <div class="character-stage" aria-hidden="true">
-        <svg class="character-robot" viewBox="0 0 180 190">
-          <path class="robot-antenna" d="M90 18V7"/><circle class="robot-antenna-tip" cx="90" cy="6" r="5"/>
-          <rect class="robot-head" x="35" y="24" width="110" height="82" rx="29"/>
-          <rect class="robot-face" x="47" y="36" width="86" height="58" rx="20"/>
-          <circle class="robot-eye" cx="72" cy="64" r="7"/><circle class="robot-eye" cx="108" cy="64" r="7"/>
-          <path class="robot-smile" d="M76 80Q90 90 104 80"/><path class="robot-neck" d="M90 106V119"/>
-          <rect class="robot-body" x="48" y="119" width="84" height="57" rx="21"/>
-          <circle class="robot-core" cx="90" cy="147" r="11"/><path class="robot-arm" d="M48 132L31 148M132 132L149 148"/>
-        </svg>
-      </div>
-      <p class="character-caption">Анимированный образ Ивана</p>
+    <aside class="character-panel is-collapsed" id="characterPanel" aria-label="Статичный образ Ивана" aria-hidden="true">
+      <div class="character-panel-heading"><span>Иван</span><span class="character-state">Визуальный образ</span></div>
+      <div class="character-stage"><img class="character-robot" src="assets/ivan-approved-mascot.webp" alt="Статичный образ Ивана"></div>
+      <div class="character-caption">Ваш помощник</div>
+      <div class="character-note">Без озвучивания и анимационного модуля</div>
     </aside>
   </div>
   <script src="app.js"></script>
