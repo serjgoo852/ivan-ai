@@ -28,7 +28,19 @@ try {
 
   python -m pip install --disable-pip-version-check -r requirements.txt
   python -m pip install --disable-pip-version-check "pyinstaller>=6.10,<7"
-  pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview run_ivan_ai.py
+  $dictionaryRevision = "79195b017e6d70151337856c59e7d13d311d6630"
+  $dictionaryBase = "https://raw.githubusercontent.com/LibreOffice/dictionaries/$dictionaryRevision/ru_RU"
+  $dictionaryDir = Join-Path $root "data/dictionaries"
+  New-Item -ItemType Directory -Force -Path $dictionaryDir | Out-Null
+  Invoke-WebRequest "$dictionaryBase/ru_RU.aff" -OutFile (Join-Path $dictionaryDir "ru_RU.aff")
+  Invoke-WebRequest "$dictionaryBase/ru_RU.dic" -OutFile (Join-Path $dictionaryDir "ru_RU.dic")
+  $affBlob = (git hash-object (Join-Path $dictionaryDir "ru_RU.aff")).Trim()
+  $dicBlob = (git hash-object (Join-Path $dictionaryDir "ru_RU.dic")).Trim()
+  if ($affBlob -ne "b6bef6d261914c579542b59c89dd03b83ae592da9c") { throw "Russian .aff Git blob mismatch: $affBlob" }
+  if ($dicBlob -ne "e5cfd3614c2303be12da481198b5d914e592da9c") { throw "Russian .dic Git blob mismatch: $dicBlob" }
+  Invoke-WebRequest "$dictionaryBase/README_ru_RU.txt" -OutFile (Join-Path $dictionaryDir "README_ru_RU.txt")
+  Write-Report "Pinned Russian Hunspell dictionary fetched and verified."
+  pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "data/dictionaries;data/dictionaries" --collect-all spylls --collect-all webview run_ivan_ai.py
   if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
 
   $runtimeDir = Split-Path -Parent (Resolve-Path $Runtime)
@@ -84,6 +96,8 @@ public static class IvanRealModelWindow {
   $ffprobe = (Get-Command ffprobe.exe -ErrorAction Stop).Source
   $console = [IvanRealModelWindow]::GetConsoleWindow()
   if ($console -ne [IntPtr]::Zero) { [void][IvanRealModelWindow]::ShowWindow($console, 0) }
+  if (!(Test-Path (Join-Path $root "dist/IvanAI/_internal/data/dictionaries/ru_RU.aff"))) { throw "Packaged Russian .aff dictionary is missing." }
+  if (!(Test-Path (Join-Path $root "dist/IvanAI/_internal/data/dictionaries/ru_RU.dic"))) { throw "Packaged Russian .dic dictionary is missing." }
   $appPath = Join-Path $root "dist/IvanAI/IvanAI.exe"
   $app = Start-Process -FilePath $appPath -PassThru
   Write-Report "Packaged Ivan AI PID: $($app.Id)"
