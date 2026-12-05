@@ -349,3 +349,13 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Предотвращение:** pin exact source commit, inspect LICENSE and bundled data provenance, preserve notices; не использовать PyPI classifier как единственный источник лицензии.
 - **Статус:** SOURCE AUDIT RECORDED / DEPENDENCY NOT ADDED.
 
+
+
+## E-054 — Русский ответ нельзя отправлять без production dictionary gate
+
+- Риск: справочник/инструкция существует в docs или диагностическом A/B, но production `IvanBridge.chat()` возвращает исходный ответ модели без проверки.
+- Обязательное требование: для каждого русского ответа production Bridge добавляет языковую/орфографическую policy, выполняет реальный runtime lookup по pinned Hunspell dictionary до возврата текста, применяет только однозначные подтверждённые исправления, а неразрешённые слова отправляет на ограниченную repair-попытку; если они остаются — fail closed.
+- Словарь и parser должны быть включены в Windows installer; build обязан проверять pinned upstream revision, Git blob IDs, лицензии и наличие обоих файлов в PyInstaller bundle.
+- Unit tests обязаны проверять известные опечатки, валидные словоформы, имена/заимствования, неоднозначные варианты, пропуски букв, mixed-script tokens, отсутствие словаря, вызов checker из Bridge и запрет отправки после неудачной проверки.
+- Ограничение: spellchecker не является grammar/semantic checker; контекстные омонимы и валидные, но неверно употреблённые слова требуют отдельного тестируемого слоя. Не объявлять абсолютную безошибочность.
+- Статус: source-level wiring закоммичен; реальные Windows/Spylls/LibreOffice/Qwen tests PENDING. Не считать задачу закрытой до PASS на packaged build.
