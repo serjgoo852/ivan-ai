@@ -23,65 +23,71 @@ class InterfaceParser(HTMLParser):
 
 
 class InterfaceStructureTests(unittest.TestCase):
-    def test_required_ui_files_exist(self):
+    def test_required_ui_files_and_static_mascot_exist(self):
         for name in ("index.html", "styles.css", "app.js"):
             self.assertTrue((ROOT / "ui" / name).is_file(), name)
+        self.assertTrue((ROOT / "ui" / "assets" / "ivan-approved-mascot.webp").is_file())
 
-    def test_html_has_required_controls_and_assets(self):
+    def test_html_has_required_controls_and_local_assets(self):
         parser = InterfaceParser()
-        parser.feed((ROOT / "ui" / "index.html").read_text(encoding="utf-8"))
-        for required in ("conversation", "chatForm", "messageInput", "attachButton", "newChat"):
+        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        parser.feed(html)
+        for required in ("startupSplash", "leftSidebar", "characterPanel", "conversation",
+                         "chatForm", "messageInput", "attachButton", "newChat",
+                         "chatHistory", "toggleLeftSidebar", "toggleRightSidebar"):
             self.assertIn(required, parser.ids)
         self.assertIn("app.js", parser.scripts)
         self.assertIn("styles.css", parser.styles)
-        self.assertEqual(len(parser.ids), len(set(parser.ids)), "HTML element IDs must be unique")
+        self.assertEqual(len(parser.ids), len(set(parser.ids)), "HTML IDs must be unique")
+        self.assertIn('src="assets/ivan-approved-mascot.webp"', html)
+        self.assertNotIn("https://", html)
+        self.assertNotIn("http://", html)
 
-    def test_attachment_button_has_accessible_paperclip_label(self):
+    def test_attachment_button_is_honest_and_accessible(self):
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="attachButton"', html)
         self.assertIn('aria-label="Прикрепить файл"', html)
         self.assertIn("Загрузка файлов пока не подключена", html)
 
-    def test_ui_uses_clean_light_theme_and_sequential_messages(self):
+    def test_approved_light_blue_visual_system_is_present(self):
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
         self.assertIn('content="light"', html)
-        self.assertIn("background:#fff", css)
-        self.assertIn("color:#111", css)
-        self.assertIn(".message-row.assistant-row", css)
-        self.assertIn('content:"Вы"', css)
-        self.assertIn('content:"Иван"', css)
-        self.assertIn("flex-direction:column", css)
-        self.assertIn(".message-bubble,.assistant-row .message-bubble", css)
+        self.assertIn("--navy:#092b58", css)
+        self.assertIn("linear-gradient", css)
+        self.assertIn(".sidebar{", css)
+        self.assertIn(".assistant-row .message-bubble", css)
+        self.assertIn("border-radius:16px", css)
+        self.assertIn("box-shadow:", css)
+        self.assertIn(".composer-box{display:flex", css)
 
-    def test_settings_and_conversation_spacing_are_comfortable(self):
-        css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
-        self.assertIn(".settings-panel{padding:28px 30px}", css)
-        self.assertIn(".message-row:not(.assistant-row){margin-bottom:4px}", css)
-        self.assertIn(".message-row.assistant-row{margin-bottom:16px}", css)
-        self.assertIn(".message-row::before{margin-bottom:2px}", css)
-        self.assertIn("@media(max-width:700px){.settings-panel{padding:18px}}", css)
-
-    def test_ui_is_local_and_does_not_load_remote_assets(self):
-        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
-        self.assertNotIn("https://", html)
-        self.assertNotIn("http://", html)
-
-
-    def test_startup_splash_and_independent_collapsible_sidebars_exist(self):
+    def test_chat_and_character_panels_are_independently_collapsible(self):
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
         js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
-        for required in ("startupSplash", "leftSidebar", "characterPanel", "toggleLeftSidebar", "toggleRightSidebar"):
-            self.assertIn(f'id="{required}"', html)
-        self.assertIn('aria-controls="leftSidebar"', html)
-        self.assertIn('aria-controls="characterPanel"', html)
+        for required in ('aria-controls="leftSidebar"', 'aria-controls="characterPanel"'):
+            self.assertIn(required, html)
         self.assertIn(".sidebar.is-collapsed", css)
         self.assertIn(".character-panel.is-collapsed", css)
-        self.assertIn("@keyframes ivan-float", css)
         self.assertIn("PANEL_STATE_KEY", js)
         self.assertIn("savePanelState()", js)
         self.assertIn("dismissStartupSplash()", js)
+
+    def test_character_is_static_and_voice_controls_are_disabled(self):
+        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertIn('alt="Статичный образ Ивана"', html)
+        self.assertIn('class="voice-placeholder" type="button" disabled', html)
+        self.assertNotIn("get_speech_capabilities", js)
+        self.assertNotIn("set_voice_settings", js)
+        self.assertNotIn("loadVoiceSettings", js)
+
+    def test_responsive_layout_and_reduced_motion_are_present(self):
+        css = (ROOT / "ui" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn("min-width:320px", css)
+        self.assertIn("@media(max-width:780px)", css)
+        self.assertIn("@media(max-width:520px)", css)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", css)
 
 
 if __name__ == "__main__":
