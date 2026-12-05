@@ -1052,3 +1052,16 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - На #366 активен единственный job; уже завершены setup, pinned dictionary provisioning/parser smoke, orthography contract tests, llama.cpp build, Qwen3-4B metadata/inference и HTTP/auth/shutdown. В момент проверки выполнялся LocalLlamaServerProvider E2E; GUI/recording и final report ещё pending.
 - #366 собран на `bf4d589` без UTF-8 console fix. Его результаты полезны для диагностики, но финальным принимается #367 на `660d25e`, где UTF-8 fix присутствует. Не отменять и не перезапускать эти runs.
 - После освобождения concurrency group GitHub должен начать #367 автоматически. Следующий контроль — run #367 jobs/steps/logs/artifacts и реальный 22-turn GUI answer gate.
+
+
+### Соглашение 2026-12-05 — фоновый GitHub Watcher
+
+Пользователь одобрил включение в Ivan AI отдельного постоянного модуля GitHub Watcher. Он должен самостоятельно отслеживать workflow runs/jobs/steps, распознавать очередь и ошибки, анализировать логи/артефакты и присылать только новые значимые уведомления. Основной транспорт — GitHub webhook/event-driven, polling — резервный с backoff. По умолчанию только read-only; не перезапускать и не отменять тесты, не менять код и не мержить PR без отдельного согласия. Статус: требование внесено в проектные документы, реализация ещё не начата.
+
+### Сверка GitHub перед следующим тестированием — 2026-12-05
+
+- Текущая ветка: integration/pr1-plus-ci-diagnostics, HEAD 543bffcb3e86c618d5e06c675a2a1c05f1bbb64c. PR #3 открыт как Draft, не смержен.
+- Windows Package #342 — SUCCESS на SHA 660d25e5a563fa3671f3a0c399a3a57775cdf0b5.
+- Local Model Smoke #366 — IN_PROGRESS на старом SHA bf4d589...; активный шаг LocalLlamaServerProvider E2E, GUI/recording/report пока не запущены.
+- Local Model Smoke #367 — PENDING без jobs на SHA 660d25e...; ожидает concurrency group #366. Не создавать повторный запуск.
+- Решение: пока не готово к пользовательскому тесту. Дождаться #367 и подтвердить все реальные GUI/model evidence gates.
