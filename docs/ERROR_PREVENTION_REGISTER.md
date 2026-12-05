@@ -319,3 +319,33 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - На этом SHA workflow runs отсутствуют (0). Это только статическая read-back проверка; unit tests, GUI Recording, Local Model Smoke и новый Learning Lab ещё не запускались.
 - Никаких дополнительных production изменений нет. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 
+
+
+## E-067 — Проектная языковая инструкция ошибочно воспринимается как production-интеграция
+
+- **Симптом:** в репозитории есть подробная русская инструкция и диагностический A/B loader, но это создаёт риск утверждать, что рабочий чат уже использует эти правила.
+- **Подтверждённая причина:** `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` помечен SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION; обычный production path формирует только краткую language instruction. `IvanBridge.chat()` возвращает сырой provider answer без post-generation checker.
+- **Предотвращение:** проверять wiring по фактическому call path и runtime invocation, а не по наличию документа/теста. До интеграции и real-Qwen A/B прямо писать «не подключено».
+- **Статус:** ROOT CAUSE CONFIRMED / DOCUMENTATION + TEST PLAN UPDATED / PRODUCTION FIX NOT IMPLEMENTED.
+
+## E-068 — Небольшой pronunciation seed нельзя выдавать за орфографический словарь
+
+- **Симптом:** папка `data/dictionaries/` может выглядеть как готовый словарь, хотя содержит только README и 7 ручных pronunciation records.
+- **Причина:** смешение словарного data contract и seed-данных; записи имеют статус `seed_unverified`, нет Hunspell `.aff/.dic`.
+- **Предотвращение:** проверять directory contents, source revision, license, checksum, parser compatibility и runtime lookup. Не объявлять dictionary ready по JSONL parse.
+- **Статус:** GAP CONFIRMED / NO DICTIONARY BUNDLED.
+
+## E-069 — Hunspell spelling lookup не решает контекстные лексические ошибки
+
+- **Симптом:** орфографически валидное слово может быть неверным по смыслу (например, `семя` вместо `семья`).
+- **Причина:** dictionary lookup отвечает на вопрос «допустима ли форма», но не всегда «подходит ли это слово в данном предложении».
+- **Предотвращение:** разделять spellcheck, morphology и semantic/context validation; не заменять valid words автоматически по близости написания. В тестах держать контекстные пары и negative controls.
+- **Статус:** ARCHITECTURE REQUIREMENT RECORDED / CONTEXT VALIDATOR NOT IMPLEMENTED.
+
+## E-070 — Нельзя принимать dependency по противоречивым license metadata
+
+- **Симптом:** Spylls upstream README/LICENSE указывает MPL-2.0, а `setup.py` содержит MIT classifier.
+- **Причина:** метаданные публикации расходятся с фактическим upstream license file.
+- **Предотвращение:** pin exact source commit, inspect LICENSE and bundled data provenance, preserve notices; не использовать PyPI classifier как единственный источник лицензии.
+- **Статус:** SOURCE AUDIT RECORDED / DEPENDENCY NOT ADDED.
+

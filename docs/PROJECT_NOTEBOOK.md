@@ -1,3 +1,18 @@
+## Актуальное состояние — 2026-12-05, контрольная точка 0247
+
+- Фактический HEAD ветки `integration/pr1-plus-ci-diagnostics` и PR #3: `9b5252870a172082b57873dc307751023cb17488`. Commit `c440e8ed0fb6c82fbd17bb9c77731a1d7a623902` существует, но является предком текущего HEAD; compare показывает 12 последующих commits. Изменения после c440e8e ограничены GUI workflow harness, diagnostic smoke/test и документацией; production `app/ivan_ai/main.py` / `providers.py` не изменялись.
+- PR #3 OPEN / DRAFT / NOT MERGED. Текущий main branch SHA по branch listing: `442c3b73f7d926f041ddc45afd30b7a7ef294789`. На exact HEAD `9b5252870a172082b57873dc307751023cb17488` новых GitHub Actions runs нет. Последний Learning Lab #893 / run `47460749076` тестировал старый SHA `873e0c78246573590319ce24a107fe2fca841a7f`: Package #335 PASS; GUI Recording #289 FAIL; Local Model Smoke #361 FAIL (22 задания выполнены, answer gate 8/22 PASS, 14/22 FAIL).
+- Production root cause подтверждён: обычный `IvanBridge` использует только инструкцию языка последнего сообщения; для обычного русского хода `_system_prompt_for_message()` возвращает краткое `Отвечай по-русски.`. `IvanBridge.chat()` передаёт ответ provider и возвращает его напрямую; post-generation spellchecker/dictionary validator отсутствует. `requirements.txt` содержит только pywebview и langid; Hunspell/Spylls отсутствуют.
+- `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` прямо помечен SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION. `data/dictionaries/` содержит только README и 7 seed-записей ударений со статусом `seed_unverified`; реальных `.aff/.dic` файлов нет. Существующий 22-turn fixture — учебный сценарий, а не проверка runtime dictionary lookup.
+- Source audit candidates: LibreOffice/dictionaries revision `79195b017e6d70151337856c59e7d13d311d6630`; `ru_RU.aff` blob `b6bef6d261914c579542b59c89dd03b83ae5927c` (71,236 bytes), `ru_RU.dic` blob `e5cfd3614c2303be12da481198b5d914e592da9c` (3,473,191 bytes). README states BSD-style redistribution conditions. SHA-256 not calculated; pair not downloaded, vendored, parser-tested or integrated.
+- Engine candidate Spylls commit `9a0d201c4c375ef02205164013c1650980f7dad1` (version 0.1.7), upstream README/LICENSE state MPL-2.0 and provide `Dictionary.from_files`, `lookup`, `suggest`. Its `setup.py` advertises an MIT classifier, conflicting with the upstream license text; do not rely on PyPI classifier. If adopted, pin the exact upstream source and honor MPL-2.0. Compatibility with the selected LibreOffice Russian pair is NOT YET TESTED.
+- Important limit: Hunspell detects unknown spellings and valid inflected forms; it cannot detect a contextually wrong but dictionary-valid word such as `семя` instead of `семья`. Keep spelling validation separate from context/semantic validation. Never auto-replace an ambiguous valid word by nearest spelling.
+- Prepared `docs/RUSSIAN_ORTHOGRAPHY_RUNTIME_TEST_PLAN.md` and `tests/fixtures/russian_orthography_runtime_cases.json`. They define the dictionary parser/coverage checks, known error cases, valid inflections, names, mixed-language/URL/code negative controls and context-confusable pairs. These are test inputs/specification only; no test has run because production dictionary runtime is not implemented.
+- No production code, model, sampling, manifest, installer or dependency changed in this checkpoint. No dictionary is claimed to be working. Next: (1) vendor/pin exact dictionary pair with license notice and calculated SHA-256; (2) prove Spylls parser compatibility against that exact pair on Windows/Python target; (3) implement a lazy Russian-only checker in the real IvanBridge response path with safe handling of unknown/ambiguous words; (4) add deterministic unit/contract tests; (5) run same-prompt baseline-vs-checker real Qwen3-4B A/B and inspect transcript/video. Do not start grade-three exam until the held-out orthography gate passes.
+- PRIZORA, Android and ASUS were not touched. PR #3 not merged.
+
+---
+
 ## Дополнение к контрольной точке 0246 — исправление GUI Recording #289
 
 - Root cause подтверждён по exact-HEAD ui/app.js и .github/workflows/windows-gui-recording.yml: input.focus() вызывается после инициализации приложения, но workflow ошибочно предполагал, что начальный focus находится на body, и отправлял шесть Tab до ввода текста. Эти Tab уводили focus с textarea; дальнейший Enter не отправлял форму.
@@ -16,7 +31,7 @@
 
 ---
 
-## Актуальное состояние — 2026-12-05, контрольная точка 0246
+## Исторический снимок — контрольная точка 0246 (перед аудитом 2026-12-05)
 
 - Фактический branch HEAD и PR #3 head на момент аудита: `b9964077a2896621c93c0756cfb3b6c0621fa0fd`; PR #3 OPEN / DRAFT / NOT MERGED, base `main` SHA `e1d91a4db563a71ade87758d878324ca0b9995c2`. После tested SHA `873e0c78246573590319ce24a107fe2fca841a7f` выполнены только 16 docs-only commits; compare подтверждает, что production/test code между tested SHA и текущим HEAD не менялся.
 - Learning Lab #893: run `47460749076`, tested SHA `873e0c78246573590319ce24a107fe2fca841a7f`, итог FAILURE после dispatch трёх child workflows. Unit gate пройден; Windows Package #335 / run `47460905730` — SUCCESS; Windows GUI Recording #289 / run `47460920226` — FAILURE; Local Model Smoke #361 / run `47460934580` — FAILURE.

@@ -954,3 +954,18 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - На этом SHA workflow runs отсутствуют (0). Это только статическая read-back проверка; unit tests, GUI Recording, Local Model Smoke и новый Learning Lab ещё не запускались.
 - Никаких дополнительных production изменений нет. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 
+
+
+## 2026-12-05 — Продолжение из нового чата: словарь не подключён, подготовка runtime-теста
+
+Пользователь передал последний диалог из предыдущего чата и попросил сохранить работу в журналах и подготовить новый тест. Он отметил commit `c440e8e` как последний. При проверке GitHub выяснилось:
+
+- `c440e8ed0fb6c82fbd17bb9c77731a1d7a623902` существует, но текущая вершина ветки `integration/pr1-plus-ci-diagnostics` — `9b5252870a172082b57873dc307751023cb17488`; c440e8e является предком, после него 12 commits. PR #3 открыт, Draft, не merged.
+- Текущий HEAD не имеет новых Actions runs. Последний Learning Lab #893 относится к старому SHA и не проверял production dictionary.
+- Пользовательская надежда, что словари уже рабочие, не подтверждается: production language prompt остаётся кратким, post-generation checker отсутствует, requirements не содержит Hunspell/Spylls, в data/dictionaries нет .aff/.dic. Семь pronunciation seed records не являются словарём.
+- Проверены кандидаты: LibreOffice Russian Hunspell pair (BSD-style terms, pinned revision/blob IDs записаны в Notebook/Work Log) и Spylls (upstream MPL-2.0; setup.py MIT classifier conflict; parser compatibility не проверена).
+- Отдельно записано, что Hunspell не обнаружит смысловую подмену valid word `семья/семя`; для этого нужна отдельная контекстная проверка.
+- Подготовлены test plan и fixture. Пока это спецификация теста, не исполняемый PASS: production runtime ещё не подключён и совместимость пары .aff/.dic с движком не проверена.
+- Следующий этап: закрепить source + license + SHA-256; прогнать parser compatibility; реализовать Russian-only post-generation checker; unit/contract tests; затем real Qwen3-4B A/B с неизменными prompt/model/sampling. Не запускать grade-three exam до held-out orthography PASS.
+- Никаких production code/dependency/model/installer изменений не сделано. PRIZORA, Android и ASUS не затрагивались.
+

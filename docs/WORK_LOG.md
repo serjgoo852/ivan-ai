@@ -4373,3 +4373,18 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - На этом SHA workflow runs отсутствуют (0). Это только статическая read-back проверка; unit tests, GUI Recording, Local Model Smoke и новый Learning Lab ещё не запускались.
 - Никаких дополнительных production изменений нет. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 
+
+
+## 2026-12-05 — Контрольная точка 0247: production-аудит русского spellcheck и подготовка runtime-теста
+
+- Проверена актуальная ветка и PR: branch/PR HEAD `9b5252870a172082b57873dc307751023cb17488`; PR #3 OPEN / DRAFT / NOT MERGED. Пользователь назвал `c440e8e` последним коммитом: полный SHA `c440e8ed0fb6c82fbd17bb9c77731a1d7a623902` существует, но является предком HEAD; после него 12 commits. Compare показывает только GUI workflow harness, diagnostic smoke/test и docs changes; production `main.py` / `providers.py` не менялись.
+- На текущем HEAD нет новых Actions runs. Последний Learning Lab #893 / run `47460749076` относится к SHA `873e0c78246573590319ce24a107fe2fca841a7f`: Windows Package #335 PASS, GUI Recording #289 FAIL, Local Model Smoke #361 FAIL (22 turns, 8/22 PASS, 14/22 FAIL). Не считать его тестом словаря.
+- Production audit exact HEAD: `IvanBridge._system_prompt_for_message()` для обычного русского сообщения возвращает только `Отвечай по-русски.`; `IvanBridge.chat()` вызывает provider и отдаёт `answer` без post-generation check. `requirements.txt` содержит `pywebview` и `langid`, spellchecker dependency отсутствует. System instruction документ помечен SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION.
+- `data/dictionaries/` содержит только README и 7 pronunciation seed records со статусом `seed_unverified`; файлов `.aff/.dic` нет. Существующий 22-turn fixture — practice prompt scenario, не runtime dictionary test.
+- Dictionary candidate audit: LibreOffice/dictionaries commit `79195b017e6d70151337856c59e7d13d311d6630`; Russian `.aff` blob `b6bef6d261914c579542b59c89dd03b83ae5927c`, 71,236 bytes; `.dic` blob `e5cfd3614c2303be12da481198b5d914e592da9c`, 3,473,191 bytes. `README_ru_RU.txt` declares BSD-style terms (source/binary notice, mark modified versions, no endorsement). SHA-256 не вычислялся; files не импортированы.
+- Engine candidate: Spylls `0.1.7`, upstream commit `9a0d201c4c375ef02205164013c1650980f7dad1`; README and LICENSE MPL-2.0, pure Python, API `Dictionary.from_files` / `lookup` / `suggest`. setup.py has conflicting MIT classifier. При использовании pin source commit и следовать upstream MPL-2.0, не ориентироваться на classifier. Compatibility with exact LibreOffice ru_RU pair not tested.
+- Hunspell spellcheck не выявит контекстную замену на другое нормативное слово: `семя` и `семья` оба могут быть словарно допустимы. Нужен отдельный context/semantic layer; никаких blind autocorrections.
+- Подготовлены `docs/RUSSIAN_ORTHOGRAPHY_RUNTIME_TEST_PLAN.md` и `tests/fixtures/russian_orthography_runtime_cases.json` для будущего runtime integration test. Набор включает известные опечатки из прежнего экзамена, корректные словоформы, имена, смешанные языки, URL/code и контекстные пары. Тест не запускался: production checker отсутствует.
+- Следующие этапы: pin и bundle словаря с notices + SHA-256; compatibility test Spylls/ru_RU pair на Windows; lazy Russian-only checker в production response path; unit/contract tests; затем same-prompt baseline vs checker real Qwen3-4B A/B. Никакой model training не заявлять; grade-three exam заблокирован до held-out orthography PASS.
+- Production code/dependencies/model/sampling/manifest/installer не менялись. PRIZORA, Android, ASUS не затрагивались.
+

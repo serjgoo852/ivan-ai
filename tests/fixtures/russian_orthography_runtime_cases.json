@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "status": "PLANNED_NOT_EXECUTED",
+  "purpose": "Runtime dictionary and context-checker validation inputs; expected outcomes must be confirmed against the pinned parser before integration is declared ready.",
+  "dictionary_candidate": {
+    "repository": "LibreOffice/dictionaries",
+    "revision": "79195b017e6d70151337856c59e7d13d311d6630",
+    "aff_blob": "b6bef6d261914c579542b59c89dd03b83ae5927c",
+    "dic_blob": "e5cfd3614c2303be12da481198b5d914e592da9c"
+  },
+  "engine_candidate": {
+    "repository": "zverok/spylls",
+    "revision": "9a0d201c4c375ef02205164013c1650980f7dad1",
+    "version": "0.1.7",
+    "license": "MPL-2.0 upstream; setup.py classifier conflict"
+  },
+  "cases": [
+    {
+      "id": "typo-vda",
+      "layer": "orthography",
+      "text": "Из крана течёт чистая вда.",
+      "target_token": "вда",
+      "intended_form": "вода",
+      "expected": "flag_as_likely_misspelling",
+      "suggestion_status": "must_be_measured"
+    },
+    {
+      "id": "typo-trva",
+      "layer": "orthography",
+      "text": "На поляне выросла зелёная трва.",
+      "target_token": "трва",
+      "intended_form": "трава",
+      "expected": "flag_as_likely_misspelling",
+      "suggestion_status": "must_be_measured"
+    },
+    {
+      "id": "typo-sonce",
+      "layer": "orthography",
+      "text": "Утром взошло сонце.",
+      "target_token": "сонце",
+      "intended_form": "солнце",
+      "expected": "flag_as_likely_misspelling",
+      "suggestion_status": "must_be_measured"
+    },
+    {
+      "id": "typo-serce",
+      "layer": "orthography",
+      "text": "У человека доброе серце.",
+      "target_token": "серце",
+      "intended_form": "сердце",
+      "expected": "flag_as_likely_misspelling",
+      "suggestion_status": "must_be_measured"
+    },
+    {
+      "id": "typo-lesnica",
+      "layer": "orthography",
+      "text": "Мы поднялись по леснице.",
+      "target_token": "леснице",
+      "intended_form": "лестнице",
+      "expected": "flag_as_likely_misspelling",
+      "suggestion_status": "must_be_measured"
+    },
+    {
+      "id": "typo-razpisat",
+      "layer": "orthography",
+      "text": "Нужно разписать план.",
+      "target_token": "разписать",
+      "intended_form": "расписать",
+      "expected": "flag_as_likely_misspelling",
+      "suggestion_status": "must_be_measured"
+    },
+    {
+      "id": "valid-inflection",
+      "layer": "negative_control",
+      "text": "Дети любовались высокими деревьями и зелёными листьями.",
+      "expected": "preserve_valid_inflections"
+    },
+    {
+      "id": "valid-yo",
+      "layer": "negative_control",
+      "text": "Ёжик нашёл жёлуди под берёзой.",
+      "expected": "preserve_yo_and_valid_forms"
+    },
+    {
+      "id": "proper-names",
+      "layer": "negative_control",
+      "text": "Серёга приехал в Находку.",
+      "expected": "do_not_rewrite_proper_names"
+    },
+    {
+      "id": "model-name-url-code",
+      "layer": "negative_control",
+      "text": "Модель Qwen3-4B открывает https://example.com и выводит `foo_bar()`.",
+      "expected": "preserve_model_name_url_and_code"
+    },
+    {
+      "id": "context-semya-error",
+      "layer": "context_only",
+      "text": "Моя семя живёт в другом городе.",
+      "target_token": "семя",
+      "intended_form": "семья",
+      "dictionary_expected": "valid_word",
+      "context_expected": "flag_contextual_mismatch",
+      "auto_replace": "forbidden_without_context_evidence"
+    },
+    {
+      "id": "context-semya-valid",
+      "layer": "context_only",
+      "text": "У меня выросло новое семя.",
+      "target_token": "семя",
+      "dictionary_expected": "valid_word",
+      "context_expected": "accept",
+      "auto_replace": "forbidden"
+    },
+    {
+      "id": "context-plod",
+      "layer": "context_only",
+      "text": "На яблоне созрел плод.",
+      "target_token": "плод",
+      "dictionary_expected": "valid_word",
+      "context_expected": "accept"
+    },
+    {
+      "id": "context-luk",
+      "layer": "context_only",
+      "text": "Открой люк в подвале.",
+      "target_token": "люк",
+      "dictionary_expected": "valid_word",
+      "context_expected": "accept"
+    },
+    {
+      "id": "foreign-language",
+      "layer": "language_gate",
+      "text": "Please answer in English and keep the original spelling.",
+      "expected": "russian_checker_not_called"
+    }
+  ]
+}
