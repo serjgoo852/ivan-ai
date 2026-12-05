@@ -76,6 +76,21 @@ class RussianOrthographyTests(unittest.TestCase):
             )
             self.assertFalse(result.unresolved)
 
+    def test_spylls_factory_receives_dictionary_stem(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "ru_RU.aff").write_text("SET UTF-8\\n", encoding="utf-8")
+            (root / "ru_RU.dic").write_text("1\\nслово\\n", encoding="utf-8")
+            calls = []
+
+            def factory(*args):
+                calls.append(args)
+                return Dictionary()
+
+            checker = RussianOrthographyChecker(root, factory)
+            checker.review("вода")
+            self.assertEqual(calls, [(str(root / "ru_RU"),)])
+
     def test_missing_dictionary_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(RussianOrthographyError):
