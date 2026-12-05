@@ -59,24 +59,27 @@ class FrontendContractTests(unittest.TestCase):
         self.assertFalse(self.parser.external_urls)
         self.assertTrue((ROOT / "ui" / "styles.css").is_file())
         self.assertTrue((ROOT / "ui" / "app.js").is_file())
+        self.assertTrue((ROOT / "ui" / "assets" / "ivan-approved-mascot.webp").is_file())
+        self.assertIn('src="assets/ivan-approved-mascot.webp"', self.html)
         self.assertIn('href="styles.css"', self.html)
         self.assertIn('src="app.js"', self.html)
 
     def test_responsive_layout_contract(self):
-        self.assertIn("@media(max-width:700px)", self.css)
+        self.assertIn("@media(max-width:780px)", self.css)
+        self.assertIn("@media(max-width:520px)", self.css)
         self.assertIn("min-width:320px", self.css)
-        self.assertIn("min-height:100vh", self.css)
+        self.assertIn("height:100vh", self.css)
 
     def test_chat_messages_stack_vertically_in_one_conversation(self):
         self.assertIn(
-            ".conversation{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch",
+            ".conversation{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch",
             self.css,
         )
         self.assertIn(
-            ".message-row{width:min(700px,100%);margin:0 auto 18px;display:flex;justify-content:flex-end;flex:0 0 auto}",
+            ".message-row{width:min(820px,100%);margin:0 auto 17px;display:flex;justify-content:flex-end;align-items:flex-end;flex:0 0 auto}",
             self.css,
         )
-        self.assertIn(".assistant-row{justify-content:flex-start", self.css)
+        self.assertIn(".assistant-row{justify-content:flex-start;gap:10px}", self.css)
         self.assertIn('id="conversation"', self.html)
         self.assertIn('row.className = "message-row"', self.js)
         self.assertIn('" assistant-row" : ""', self.js)
@@ -92,27 +95,19 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("if (result?.ok) refreshBridgeStatus();", self.js)
         self.assertNotIn('setStatus(result?.ok ? "ИИ подключён" : "ИИ не настроен");', self.js)
 
-    def test_voice_settings_use_real_bridge_capabilities_and_persist_language_preference(self):
-        for phrase in (
-            't("Голос и речь")',
-            'api.get_speech_capabilities()',
-            'api.get_voice_settings()',
-            'api.set_voice_settings(updated)',
-            'capabilities?.available',
-            'Движок речи не подключён. Озвучивание пока недоступно.',
-            'Автоматически выбирать язык озвучивания по языку ответа Ивана',
-        ):
-            self.assertIn(phrase, self.js)
-        self.assertIn(".voice-settings", self.css)
-        self.assertIn("get_speech_capabilities", (ROOT / "app" / "ivan_ai" / "main.py").read_text(encoding="utf-8"))
-        self.assertNotIn('type = "range"', self.js)
-        self.assertNotIn('type = "range"', self.html)
+    def test_speech_module_is_not_part_of_the_visual_prototype(self):
+        self.assertIn('class="voice-placeholder" type="button" disabled', self.html)
+        self.assertIn("Голосовой модуль не входит в эту версию", self.html)
+        self.assertNotIn('t("Голос и речь")', self.js)
+        self.assertNotIn("api.get_speech_capabilities()", self.js)
+        self.assertNotIn("api.get_voice_settings()", self.js)
+        self.assertNotIn("api.set_voice_settings(updated)", self.js)
+        self.assertNotIn("loadVoiceSettings", self.js)
 
     def test_settings_controls_have_accessible_labels_and_status_regions(self):
         for phrase in (
             'localeLabel.htmlFor="uiLocaleSelect"',
             'localeSelect.id="uiLocaleSelect"',
-            'voiceStatus.setAttribute("role", "status")',
             'modelStatus.setAttribute("aria-live", "polite")',
             'modelProgress.setAttribute("aria-label", t("Загрузка модели…"))',
         ):
@@ -128,7 +123,7 @@ class FrontendContractTests(unittest.TestCase):
             'Не удалось удалить файл модели.',
         ):
             self.assertIn(phrase, self.js)
-        self.assertIn(".settings-panel{width:min(700px,100%);padding:22px}", self.css)
+        self.assertIn(".settings-panel{width:min(760px,100%);padding:24px}", self.css)
 
     def test_chat_interaction_contract(self):
         for token in ('addEventListener("submit"', 'input.value.trim()', 'safeText(bubble, text)', '$("newChat").addEventListener("click"', 'ivan-ai.chat-state.v1', 'renderHistory()', 'initialize_chat_state_json', 'api.save_chat_state(snapshot)'):
@@ -279,8 +274,9 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("leftCollapsed", self.js)
         self.assertIn("rightCollapsed", self.js)
         self.assertIn("savePanelState()", self.js)
-        self.assertIn("window.setTimeout(dismissStartupSplash, 1150)", self.js)
-        self.assertIn("if (!chat || !chat.messages.length) return;", self.js)
+        self.assertIn("window.setTimeout(dismissStartupSplash, 1700)", self.js)
+        self.assertIn("conversation.innerHTML = welcomeMarkup();", self.js)
+        self.assertIn("empty-state", self.js)
         self.assertIn(".sidebar.is-collapsed", self.css)
         self.assertIn(".character-panel.is-collapsed", self.css)
         self.assertIn("@media(prefers-reduced-motion:reduce)", self.css)
