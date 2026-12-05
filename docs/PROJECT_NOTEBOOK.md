@@ -1,3 +1,12 @@
+
+
+### Дополнение к контрольной точке 0248 — последняя read-back и локальный изолированный тест
+
+- Последний code HEAD после правок policy, fake-dictionary fixture и parser smoke steps: `047b44ec0bb99312df16362b5ec8803e42cbfeff`. Последний изменённый тестовый fixture commit: `788dc946d6791ccea9684c86d3b55653006ed440`; parser smoke добавлен в package workflow `2d3e345d8c1ada3d1b1d307aba1714d1c7f7c9bd` и real GUI script `d9e481b363a3f84175098a427d8fa4983714f883`.
+- Политика дополнена контекстными парами `семя/семья`, `плод/плот`, `лук/люк`; это модельная инструкция, а не независимый детерминированный semantic checker.
+- Изолированная локальная проверка копии checker: `py_compile` PASS; fake-dictionary probe PASS для пяти однозначных исправлений, валидных пар `семя/семья`, сохранения имени `Серёга` и латинских токенов, fail-closed для неоднозначного `гра`. Это не execution репозитория и не реальная проверка Spylls.
+- Windows Package и real-model GUI workflow теперь перед сборкой запускают parser smoke: Spylls должен загрузить реальные pinned `.aff/.dic` и подтвердить семь словоформ; затем PyInstaller должен содержать оба словаря и license notices.
+- GitHub Actions для нового HEAD по-прежнему не запускались; workflow dispatch недоступен через используемый connector. Реальный parser compatibility и весь Windows suite остаются PENDING.
 ## Актуальное состояние — 2026-12-05, контрольная точка 0248: production Russian proofreading wiring
 
 - На ветке `integration/pr1-plus-ci-diagnostics` выполнено source-level подключение русского орфографического gate к реальному `IvanBridge.chat()`. Последний кодовый HEAD на момент этой записи: `a46faf2952f6885d1e82943c197035cc74796649`. PR #3 остаётся OPEN / DRAFT / NOT MERGED; main не изменён.
