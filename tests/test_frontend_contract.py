@@ -270,5 +270,21 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(phrase, self.js)
 
 
+    def test_approved_panel_and_splash_behavior_contract(self):
+        for element_id in ("startupSplash", "leftSidebar", "characterPanel", "toggleLeftSidebar", "toggleRightSidebar"):
+            self.assertIn(f'id="{element_id}"', self.html)
+        self.assertIn('aria-controls="leftSidebar"', self.html)
+        self.assertIn('aria-controls="characterPanel"', self.html)
+        self.assertIn("PANEL_STATE_KEY", self.js)
+        self.assertIn("leftCollapsed", self.js)
+        self.assertIn("rightCollapsed", self.js)
+        self.assertIn("savePanelState()", self.js)
+        self.assertIn("window.setTimeout(dismissStartupSplash, 1150)", self.js)
+        self.assertIn("if (!chat || !chat.messages.length) return;", self.js)
+        self.assertIn(".sidebar.is-collapsed", self.css)
+        self.assertIn(".character-panel.is-collapsed", self.css)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", self.css)
+
+
 if __name__ == "__main__":
     unittest.main()
