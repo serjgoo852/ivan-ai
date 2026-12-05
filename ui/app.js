@@ -294,6 +294,22 @@
     const chat = { id: makeId(), title: "Новый диалог", messages: [] };
     state.chats.push(chat); state.activeId = chat.id; persist(); renderHistory(); renderChat(); activatePanel("chats"); input.value = ""; input.focus();
   }
+  function showDemoDialog(titleText, bodyText) {
+    const existing = document.getElementById("demoDialog");
+    existing?.remove();
+    const dialog = document.createElement("dialog");
+    dialog.id = "demoDialog";
+    dialog.className = "demo-dialog";
+    const heading = document.createElement("h2"); heading.textContent = titleText;
+    const body = document.createElement("p"); body.textContent = bodyText;
+    const note = document.createElement("p"); note.className = "demo-dialog-note"; note.textContent = "Демонстрационный режим — реальные действия пока не подключены.";
+    const close = document.createElement("button"); close.type = "button"; close.className = "demo-action"; close.textContent = "Понятно";
+    close.addEventListener("click", () => dialog.close());
+    dialog.append(heading, body, note, close);
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
   function activatePanel(name) {
     if (modelRefreshTimer !== null) { window.clearInterval(modelRefreshTimer); modelRefreshTimer = null; }
     document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.classList.toggle("active", item.dataset.panel === name));
@@ -512,6 +528,27 @@
       label.append(check, document.createTextNode(" "+t("Компактный вид сообщений"))); panel.appendChild(label);
       document.body.classList.toggle("compact-messages", !!state.compact);
     }
+    if (name === "plugins" || name === "tools") {
+      const cards = name === "plugins" ? [
+        ["Каталог плагинов", "Просмотр доступных модулей и подключение новых возможностей.", "Открыть каталог", "Каталог плагинов"],
+        ["Разрешения", "Управление доступом модулей к данным и действиям.", "Настроить разрешения", "Разрешения плагинов"],
+        ["Подключённые модули", "Список подключённых расширений и их состояния.", "Посмотреть модули", "Подключённые плагины"]
+      ] : [
+        ["Файлы и папки", "Демонстрация безопасной работы с выбранными папками.", "Открыть раздел", "Файлы и папки"],
+        ["Приложения Windows", "Демонстрация запуска и управления приложениями.", "Посмотреть действия", "Приложения Windows"],
+        ["Интернет-действия", "Демонстрация поиска и работы с веб-ресурсами.", "Открыть инструменты", "Интернет-действия"]
+      ];
+      const grid = document.createElement("div"); grid.className = "demo-card-grid";
+      cards.forEach(([title, detail, action, dialogTitle]) => {
+        const card = document.createElement("section"); card.className = "demo-feature-card";
+        const cardTitle = document.createElement("h2"); cardTitle.textContent = title;
+        const cardDetail = document.createElement("p"); cardDetail.textContent = detail;
+        const button = document.createElement("button"); button.type = "button"; button.className = "demo-action"; button.textContent = action;
+        button.addEventListener("click", () => showDemoDialog(dialogTitle, detail));
+        card.append(cardTitle, cardDetail, button); grid.appendChild(card);
+      });
+      panel.appendChild(grid);
+    }
     conversation.appendChild(panel);
   }
   // Enter submits; Shift+Enter inserts a newline. Ignore IME composition keystrokes.
@@ -567,6 +604,7 @@
     if (document.querySelector('.nav-item[data-panel="chats"].active')) renderChat();
   });
   input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight,150) + "px"; });
+  $("attachButton")?.addEventListener("click", () => showDemoDialog("Прикрепление файлов", "Визуальный прототип показывает расположение и поведение кнопки. Реальная загрузка и обработка файлов будут подключены на следующем этапе."));
   $("newChat").addEventListener("click", createChat);
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
   applyLocale("ru");
