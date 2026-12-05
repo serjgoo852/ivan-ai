@@ -96,7 +96,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotIn('setStatus(result?.ok ? "ИИ подключён" : "ИИ не настроен");', self.js)
 
     def test_speech_module_is_not_part_of_the_visual_prototype(self):
-        self.assertIn('class="voice-placeholder" type="button" disabled', self.html)
+        self.assertIn('class="icon-button voice-placeholder" type="button" disabled', self.html)
         self.assertIn("Голосовой модуль не входит в эту версию", self.html)
         self.assertNotIn('t("Голос и речь")', self.js)
         self.assertNotIn("api.get_speech_capabilities()", self.js)
