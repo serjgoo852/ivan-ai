@@ -12,7 +12,7 @@ class Dictionary:
     def lookup(self, word):
         return word in {
             "вода", "трава", "солнце", "сердце", "лестница",
-            "семя", "семья", "использует", "и", "светит",
+            "семя", "семья", "гора", "игра", "использует", "и", "светит",
         }
 
     def suggest(self, word):
@@ -65,6 +65,13 @@ class RussianOrthographyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             result = self.make_checker(Path(directory)).review("гра")
             self.assertEqual(result.unresolved, ("гра",))
+
+    def test_exposes_ambiguous_dictionary_candidates_without_guessing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.make_checker(Path(directory)).review("гра")
+            self.assertEqual(result.corrected_text, "гра")
+            self.assertEqual(result.unresolved, ("гра",))
+            self.assertEqual(result.suggestions, (("гра", ("гора", "игра")),))
 
     def test_preserves_proper_names_and_latin_product_names(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -132,6 +139,41 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
             "орфографическому словарю",
             provider.complete.call_args.args[0][0]["content"],
         )
+
+    def test_repair_prompt_includes_dictionary_candidates_and_original_context(self):
+        from unittest.mock import Mock
+        from app.ivan_ai import main as main_module
+        from app.ivan_ai.russian_orthography import OrthographyReview
+
+        checker = Mock()
+        checker.review.side_effect = [
+            OrthographyReview(
+                "вода, трава, гра",
+                ("гра",),
+                (),
+                (("гра", ("гора", "игра")),),
+            ),
+            OrthographyReview("вода, трава, гора", (), (), ()),
+        ]
+        provider = Mock()
+        provider.complete.side_effect = [
+            "вда, трва, гра.",
+            "вода, трава, гора.",
+        ]
+        bridge = main_module.IvanBridge(
+            chat_provider=provider, orthography_checker=checker
+        )
+        result = bridge.chat([{
+            "role": "user",
+            "content": "Вставь пропущенные гласные: в_да, тр_ва, г_ра.",
+        }])
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["answer"], "вода, трава, гора.")
+        repair_prompt = provider.complete.call_args_list[1].args[0][-1]["content"]
+        self.assertIn("гра → гора, игра", repair_prompt)
+        self.assertIn("исходного задания", repair_prompt)
+        self.assertIn("не выбирай наугад", repair_prompt)
 
     def test_unresolved_dictionary_words_block_delivery_after_one_repair(self):
         from unittest.mock import Mock
