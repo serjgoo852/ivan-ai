@@ -7,6 +7,17 @@ from unittest.mock import Mock, patch
 
 from app.ivan_ai import main as main_module
 from app.ivan_ai.chat_history import ChatHistoryStore
+class _PassThroughOrthographyChecker:
+    def review(self, text):
+        from app.ivan_ai.russian_orthography import OrthographyReview
+        return OrthographyReview(text, (), ())
+
+
+# Existing bridge tests focus on unrelated provider/history contracts. The dedicated
+# Russian runtime tests exercise the real checker; keep these tests deterministic.
+main_module.RussianOrthographyChecker = lambda *_args, **_kwargs: _PassThroughOrthographyChecker()
+
+
 from app.ivan_ai.providers import (
     ChatProviderError,
     LocalLlamaServerProvider,
