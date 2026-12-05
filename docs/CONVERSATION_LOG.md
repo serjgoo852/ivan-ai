@@ -806,3 +806,13 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Коммиты: reference `34ca2d4ed8db7e262cc7f287862cd79f6b268ca7`; policy `2750b4f331ab48e1356e2b691823d861ffdba332`; dictionary contract `8062f8d85fb3c90df5c6b6234e7b359777efc4b9`; pronunciation seed `8b951db1fd2c361eaefe3471ff6412bfae5eeafc`; training plan `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d`; Notebook `cb933235b67b14cf64e5f9047b42ec30178bf1e8`; Error Prevention Register `11d03e33e84ec15279c861cfdca117cb25a4fcea`.
 - **Границы:** production prompt/provider/runtime не менялись; инструкция имеет статус SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION. TTS/ASR не трогались. Словарь не загружался извне, модель не fine-tuned, Qwen3 runtime smoke не запускался. Нельзя считать эти документы гарантией отсутствия ошибок.
 - Следующий шаг: после прохождения отдельного preflight и реального Local Model Smoke на актуальном code SHA реализовать словарный lookup и post-generation checker с unit/contract tests, затем диагностический A/B Qwen3. Существующий grade-three exam остаётся заблокированным до held-out orthography PASS и отдельного разрешения.
+
+
+## 2026-12-05 — Подключение новой языковой инструкции к диагностическому A/B
+
+- Пользователь просил, чтобы модель в пробе ориентировалась на правила русского языка и словарные материалы.
+- В `tools/local_provider_smoke.py` добавлен загрузчик `_load_russian_language_policy()`: он читает реальную модельную инструкцию и начальный орфографический раздел справочника из репозитория и передаёт их отдельному варианту `reference_policy_temp_0` в diagnostic A/B. Baseline и прежние self-check варианты сохранены.
+- Это **только диагностический prompt variant**. Production `IvanBridge` prompt, provider runtime, sampling и модель не изменены. Вариант использует текстовый контекст правил, а не настоящий словарный API; seed ударений `seed_unverified` не подаётся как нормативный словарь.
+- В `tests/test_providers.py` добавлены два contract tests: загрузка policy/reference для A/B и явная проверка, что все 7 stress seed записей остаются `seed_unverified`.
+- Commits: smoke loader/A-B variant `2aedb2ce69678ea7e37acf07d446d902abea0eb1`; provider contract tests `8f961880a748f1186aef516bcc5b16fbe32f5a6f`.
+- **Проверки на новом SHA пока не запускались.** Нужен следующий manual Local Model Smoke после готовности dispatch; старый #360 не rerun-ить. Runtime dictionary lookup и post-generation validator остаются отдельной будущей задачей.
