@@ -36,7 +36,7 @@ try {
   Invoke-WebRequest "$dictionaryBase/ru_RU.dic" -OutFile (Join-Path $dictionaryDir "ru_RU.dic")
   $affBlob = (git hash-object (Join-Path $dictionaryDir "ru_RU.aff")).Trim()
   $dicBlob = (git hash-object (Join-Path $dictionaryDir "ru_RU.dic")).Trim()
-  if ($affBlob -ne "b6bef6d261914c579542b59c89dd03b83ae592da9c") { throw "Russian .aff Git blob mismatch: $affBlob" }
+  if ($affBlob -ne "b6bef6d261914c579542b59c89dd03b83ae5927c") { throw "Russian .aff Git blob mismatch: $affBlob" }
   if ($dicBlob -ne "e5cfd3614c2303be12da481198b5d914e592da9c") { throw "Russian .dic Git blob mismatch: $dicBlob" }
   Invoke-WebRequest "$dictionaryBase/README_ru_RU.txt" -OutFile (Join-Path $dictionaryDir "README_ru_RU.txt")
   Write-Report "Pinned Russian Hunspell dictionary fetched and verified."
