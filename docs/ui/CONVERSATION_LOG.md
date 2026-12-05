@@ -127,3 +127,12 @@ ui/styles.css заменён целиком: восстановлены сини
 В ui/app.js добавлено пустое состояние чата, длительность заставки увеличена до 1700 мс, UI настроек речи/TTS удалён. Микрофон и озвучивание в composer визуально disabled, без backend/установки модуля. Локальный чат/история/модельный runtime не изменялись.
 
 Commits: HTML e62208a8e4954d3d79409ede7da1fe762fcf2c97; CSS a5c4ebb23701b622450cb48a0e732af8ee4fa773; JS 606bef96b3a5b766fd9b656572512181a4db1b8b. Тесты и визуальный screenshot audit ещё впереди; сборка не готова к выдаче.
+
+
+### UI-008c — Контракты и визуальная проверка добавлены; CI #9 в работе
+
+Обновлены UI/frontend tests под новый approved mockup и scope без речи. Добавлен tools/ui_visual_smoke.py на Playwright/Chromium: сохраняет 5 скриншотов основных состояний, проверяет локальную картинку Ивана, ошибки JavaScript, правую панель, независимое сворачивание левой панели, настройки без voice module и демонстрационный диалог.
+
+В workflow включена рабочая ветка ui/approved-mockup-polished-static, добавлены Playwright/Chromium, визуальный smoke, проверка наличия WebP-ресурса в packaged UI и загрузка скриншотов как отдельного artifact.
+
+Run #9 ID 47507060301 на commit 017af4dfaaab91bef646d6e59d1e2301f7414057 — in_progress. PASS/FAIL ещё не получен; визуальный screenshot audit и installer пока не подтверждены.
