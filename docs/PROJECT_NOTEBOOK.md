@@ -4062,3 +4062,11 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Надёжность: хранить checkpoint (repo, branch, run ID, head SHA, last observed state), дедуплицировать события, учитывать concurrency queue и отличать pending-without-jobs от зависшего job; проверять jobs/steps, а не только общий conclusion.
 - Проверки модуля: webhook signature/auth; API pagination/rate limits; restart recovery; offline/reconnect; duplicate event idempotency; branch/SHA mismatch; queued/no-jobs; failure log parsing; уведомления; отсутствие write side effects.
 - Статус: APPROVED / PLANNED, NOT IMPLEMENTED. Не считать фоновый мониторинг уже работающим. Реализацию включить в план после закрытия текущего критического тестового цикла локальной модели либо отдельным согласованным этапом без вмешательства в текущие runs.
+
+
+### 2026-12-05 — исправлена область действия UTF-8 для packaged GUI smoke
+
+- Root cause #366: `tools/real_model_gui_recording.ps1` запускал Python parser smoke в отдельном PowerShell процессе без собственного UTF-8 режима; CP1252 stdout падал при печати кириллических слов. Проверка Spylls/словаря до вывода кириллицы проходила; ошибка не доказывала дефект словаря или Qwen3.
+- Исправление commit `0a5905b231d4e44741602815efdbe38dc9bba378`: в начале GUI script заданы `PYTHONIOENCODING=utf-8` и `PYTHONUTF8=1`; parser smoke запускается через `python -X utf8`. Read-back SHA `a7d825c60568209ec9e667d9d13a4279e04dc86c` подтвердил точные строки.
+- Run #367 (`47477024750`) на старом SHA `660d25e` оставлен работать; он не получает этот fix. Новый Local Model Smoke должен стартовать от commit `0a5905b` автоматически по push и ждать освобождения concurrency group. Не создавать ручной дубликат.
+- Статус: FIX COMMITTED + READ-BACK VERIFIED; новый smoke run ожидает автоматического запуска/проверки. Сборка для пользователя по-прежнему NOT READY до полного real-model GUI PASS.
