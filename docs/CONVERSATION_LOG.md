@@ -986,3 +986,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Изолированная локальная проверка копии checker: `py_compile` PASS; fake-dictionary probe PASS для пяти однозначных исправлений, валидных пар `семя/семья`, сохранения имени `Серёга` и латинских токенов, fail-closed для неоднозначного `гра`. Это не execution репозитория и не реальная проверка Spylls.
 - Windows Package и real-model GUI workflow теперь перед сборкой запускают parser smoke: Spylls должен загрузить реальные pinned `.aff/.dic` и подтвердить семь словоформ; затем PyInstaller должен содержать оба словаря и license notices.
 - GitHub Actions для нового HEAD по-прежнему не запускались; workflow dispatch недоступен через используемый connector. Реальный parser compatibility и весь Windows suite остаются PENDING.
+
+
+### Дополнение — short Russian turns не обходят proofreading gate
+
+- Исправлен язык-detector: кириллический текст классифицируется до короткофразового fallback, поэтому короткие сообщения `Да`, `Нет`, `Я` тоже выбирают русский policy, а не наследуют язык старой переписки.
+- Добавлены unit assertions для `Да` и `Нет` в `tests/test_russian_orthography.py`.
+- Code commits: `59f1828127ce733babdff06ef6878d60c15603d8`; test commit: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`.
+- Последний code/test SHA: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`. Runtime/Windows/real-model checks всё ещё PENDING; никаких пользовательских тестов пока не запускать.
