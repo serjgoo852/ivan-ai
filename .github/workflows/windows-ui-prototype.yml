@@ -41,7 +41,8 @@ jobs:
         run: node --check ui/app.js
       - name: Run UI and frontend contract tests
         run: |
-          python -m unittest tests.test_ui_structure tests.test_frontend_contract -v
+          python -m unittest discover -s tests -p "test_ui_structure.py" -v
+          python -m unittest discover -s tests -p "test_frontend_contract.py" -v
       - name: Build Windows desktop application
         run: |
           pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview run_ivan_ai.py
