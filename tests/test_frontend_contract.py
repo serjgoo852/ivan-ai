@@ -286,5 +286,21 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("@media(prefers-reduced-motion:reduce)", self.css)
 
 
+    def test_demo_plugin_tool_and_attachment_controls_are_interactive_and_honest(self):
+        for phrase in (
+            'function showDemoDialog(titleText, bodyText)',
+            'dialog.showModal()',
+            'button.addEventListener("click", () => showDemoDialog(dialogTitle, detail))',
+            'name === "plugins" || name === "tools"',
+            'attachButton")?.addEventListener("click"',
+            'Демонстрационный режим — реальные действия пока не подключены.',
+            'Прикрепление файлов',
+        ):
+            self.assertIn(phrase, self.js)
+        self.assertIn(".demo-card-grid", self.css)
+        self.assertIn(".demo-dialog::backdrop", self.css)
+        self.assertIn('"Каталог плагинов":"Plugin catalog"', self.js)
+
+
 if __name__ == "__main__":
     unittest.main()
