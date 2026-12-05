@@ -21,11 +21,13 @@ from tools.local_provider_smoke import _load_russian_language_policy
 
 
 class RussianLanguageReferenceContractTests(unittest.TestCase):
-    def test_diagnostic_probe_loads_policy_and_spelling_reference(self):
+    def test_diagnostic_probe_loads_bounded_policy_without_full_reference(self):
         policy = _load_russian_language_policy()
+        self.assertLessEqual(len(policy), 1200)
         self.assertIn("жи–ши", policy)
         self.assertIn("пунктуа", policy.lower())
         self.assertIn("ударени", policy.lower())
+        self.assertIn("lookup не выполнялся", policy.lower())
         self.assertNotIn("SPECIFICATION ONLY", policy)
 
     def test_pronunciation_seed_records_are_explicitly_unverified(self):

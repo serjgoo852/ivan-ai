@@ -290,7 +290,7 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Симптом:** Russian A/B `reference_policy_temp_0` отклоняет все 8 вызовов до inference с сообщением о том, что system instructions/facts/latest message не помещаются в context.
 - **Подтверждённая причина:** `tools/local_provider_smoke.py::_load_russian_language_policy()` склеивает полную секцию model instruction и первые две секции `RUSSIAN_LANGUAGE_REFERENCE.md`; артефакт #361 записал system prompt длиной 4,809 символов. Loader ошибочно называет этот фрагмент concise. Baseline и short self-check варианты в том же прогоне не имели этой проблемы.
 - **Предотвращение:** не загружать целые спецификации в prompt; использовать короткую curated policy с явным лимитом; измерять точное число токенов через штатный tokenizer endpoint до inference; unit/contract test обязан доказать, что политика укладывается в input budget и сохраняет fail-closed поведение при превышении. Этот A/B — prompt-only experiment, не dictionary lookup.
-- **Статус:** ROOT CAUSE CONFIRMED / FIX NOT IMPLEMENTED / RETEST PENDING. Production prompt не менялся.
+- **Статус:** ROOT CAUSE CONFIRMED / DIAGNOSTIC FIX COMMITTED IN THIS CHANGE / UNIT + REAL-QWEN RETEST PENDING. Production prompt не менялся.
 
 ## E-065 — GUI Recording keyboard-submit path не вызывает Bridge
 
@@ -299,3 +299,11 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Предотвращение:** до правки сопоставить точный workflow script, последовательность focus/Tab/Enter, DOM activeElement и bridge diagnostics; добавить отдельную детерминированную проверку фокуса/submit. Не менять production UI на основании одного неразобранного harness failure.
 - **Статус:** FAILURE CONFIRMED / ROOT CAUSE INVESTIGATION PENDING.
 
+
+
+## E-066 — Полные спецификации не должны попадать в диагностический system prompt
+
+- **Симптом:** #361 reference-policy A/B превысил контекст из-за 4,809-символьного prompt; все 8 вызовов были корректно отклонены fail-closed до inference.
+- **Исправление:** отдельная короткая секция diagnostic A/B с лимитом 1,200 символов; loader читает только её, не склеивает полные документы. Transcript показывает размер policy и параметры context budget.
+- **Контроль:** unit test на лимит и обязательные правила; реальный token preflight остаётся обязательным через штатный llama-server endpoint. Не ослаблять provider guard.
+- **Статус:** CODE/TEST CHANGE COMMITTED IN CURRENT CHANGESET; UNIT + REAL-QWEN RETEST PENDING. Production path не затронут.

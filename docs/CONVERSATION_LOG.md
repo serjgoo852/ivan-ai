@@ -925,3 +925,12 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - GitHub connector не предоставляет workflow_dispatch; новый запуск в этой сессии не создавался. Пользователь нажмёт Run workflow после подготовки исправлений.
 - PRIZORA, Android и ASUS не затрагивались.
 
+
+
+## 2026-12-05 — Исправление диагностического A/B prompt
+
+- После разбора #361 найден дефект loader: он добавлял в system prompt полную языковую инструкцию и первые две секции справочника (4,809 символов), что вызывало fail-closed context rejection.
+- Подготовлено исправление только smoke harness: короткая отдельная секция A/B ≤1,200 символов; transcript дополнен context budget и prompt length; contract test закрепляет ограничение и запрет ложных заявлений о dictionary lookup.
+- Это не production spellchecker и не изменение production prompt. Unit suite и Qwen3 retest ожидают новый manual Learning Lab; старые SHA не rerun-ить.
+- Проведён предварительный source/license audit: LibreOffice Russian Hunspell dictionary имеет отдельные BSD-style terms; Spylls upstream — MPL 2.0; Lightproof grammar checker — MPL 1.1/GPL/LGPL. Ничего не скачивалось и не включалось в installer.
+- GUI Recording #289 остаётся отдельной незакрытой проблемой; PR #3 не merge.

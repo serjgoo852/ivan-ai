@@ -26,29 +26,22 @@ def _normalize_diagnostic_answer(answer: str) -> str:
 
 
 def _load_russian_language_policy() -> str:
-    """Load the checked-in Russian policy and concise rule reference for diagnostic A/B only."""
+    """Load only the bounded diagnostic A/B policy, never the full specification."""
     policy_path = ROOT / "docs" / "RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md"
-    reference_path = ROOT / "docs" / "RUSSIAN_LANGUAGE_REFERENCE.md"
     policy_document = policy_path.read_text(encoding="utf-8")
-    reference_document = reference_path.read_text(encoding="utf-8")
-
-    policy_start = policy_document.find("## Текст инструкции для модели")
-    policy_end = policy_document.find("## Требование к приложению", policy_start)
-    if policy_start < 0 or policy_end < 0:
-        raise RuntimeError("Russian language system instruction has an invalid section structure.")
+    section_marker = "## Краткая инструкция для диагностического A/B"
+    policy_start = policy_document.find(section_marker)
+    if policy_start < 0:
+        raise RuntimeError("Russian language instruction is missing the bounded diagnostic A/B section.")
+    policy_end = policy_document.find("\n## ", policy_start + len(section_marker))
+    if policy_end < 0:
+        raise RuntimeError("Russian language diagnostic A/B section has no closing heading.")
     policy_text = policy_document[policy_start:policy_end].strip()
-
-    reference_end = reference_document.find("## 3. Орфоэпия")
-    if reference_end < 0:
-        raise RuntimeError("Russian language reference is missing the spelling/morphology baseline.")
-    reference_text = reference_document[:reference_end].strip()
-
-    return (
-        policy_text
-        + "\n\nКРАТКИЙ СПРАВОЧНИК ПРАВИЛ:\n"
-        + reference_text
-        + "\n\nПроверяй правила до ответа. Не заявляй о словарной проверке, если lookup не выполнялся."
-    )
+    if len(policy_text) > 1200:
+        raise RuntimeError(
+            f"Russian language diagnostic A/B policy exceeds 1,200 characters ({len(policy_text)})."
+        )
+    return policy_text
 
 
 class DiagnosticChatProvider:
@@ -438,6 +431,13 @@ def main() -> int:
                         "test": case_name,
                         "repetition": repetition,
                         "system_prompt": system_text,
+                        "system_prompt_characters": len(system_text),
+                        "provider_context_size": provider._chat_provider._context_size,
+                        "provider_input_budget": (
+                            provider._chat_provider._context_size
+                            - provider._chat_provider._max_output_tokens
+                        ),
+                        "token_preflight": "llama-server input_tokens endpoint; fail closed",
                         "messages": case_messages,
                         "assistant": answer,
                         "normalized_answer": normalized_answer,

@@ -4343,3 +4343,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Следующие действия: сократить diagnostic A/B policy до явного ограниченного набора правил, добавить token-budget test/preflight и повторить только после ручного запуска на новом SHA; отдельно исследовать keyboard navigation в GUI workflow. Параллельно — pinned-source/license/compatibility audit для Hunspell dictionary/engine, затем отдельная архитектура semantic-preserving post-generation checker. Не ослаблять grading patterns; не менять production prompt/model/sampling до отдельного решения; grade-three knowledge exam заблокирован.
 - PR #3 OPEN / DRAFT / NOT MERGED; main не изменён. В этой сессии новые workflow не запускались: доступный GitHub connector не предоставляет workflow_dispatch.
 
+
+
+## 2026-12-05 — Контрольная точка 0246, дополнение: ограничение Russian A/B prompt
+
+- Выполнен read-only аудит официального источника `LibreOffice/dictionaries`. Текущий upstream master на момент проверки: `79195b017e6d70151337856c59e7d13d311d6630`; `ru_RU/ru_RU.aff` blob `b6bef6d261914c579542b59c89dd03b83ae5927c`; `ru_RU/ru_RU.dic` blob `e5cfd3614c2303be12da481198b5d914e592da9c`. README русского словаря указывает BSD-style terms: сохранить copyright/conditions/disclaimer, воспроизвести уведомление в бинарном распространении, помечать модифицированные версии, не использовать имя автора для endorsement без разрешения. SHA-256 локально не вычислялся; источник пока candidate, не bundled.
+- Отдельный файл Russian Lightproof grammar checker указывает MPL 1.1 / GPL / LGPL; это отдельный компонент и отдельная лицензия, не смешивать его с лицензией spelling dictionary.
+- Upstream `zverok/spylls` позиционируется как pure-Python port of Hunspell и указывает MPL 2.0. PyPI metadata показывает противоречивый MIT classifier; для оценки использовать upstream LICENSE, не metadata. Нужна отдельная проверка лицензии и совместимости pinned source.
+- Изменён только диагностический A/B loader: он больше не склеивает полную политику и справочник; читает отдельную короткую секцию с пределом 1,200 символов. Transcript теперь включает длину system prompt, context size, input budget и отметку о tokenizer preflight.
+- Добавлен/обновлён unit contract test на лимит, правила и запрет заявлять словарную проверку без lookup. Полный suite и real-Qwen retest ещё не запускались; не считать fix подтверждённым до нового manual Learning Lab.
+- Production `IvanBridge`, prompt, модель, sampling, manifest, installer и workflows не менялись. GUI Recording #289 failure остаётся отдельной незакрытой задачей.
