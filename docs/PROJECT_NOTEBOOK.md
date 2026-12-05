@@ -4051,3 +4051,14 @@ User reported that run #332 appeared not to start and no step activity was visib
 - На #366 активен единственный job; уже завершены setup, pinned dictionary provisioning/parser smoke, orthography contract tests, llama.cpp build, Qwen3-4B metadata/inference и HTTP/auth/shutdown. В момент проверки выполнялся LocalLlamaServerProvider E2E; GUI/recording и final report ещё pending.
 - #366 собран на `bf4d589` без UTF-8 console fix. Его результаты полезны для диагностики, но финальным принимается #367 на `660d25e`, где UTF-8 fix присутствует. Не отменять и не перезапускать эти runs.
 - После освобождения concurrency group GitHub должен начать #367 автоматически. Следующий контроль — run #367 jobs/steps/logs/artifacts и реальный 22-turn GUI answer gate.
+
+
+### Новое требование — GitHub Watcher для фонового контроля, 2026-12-05
+
+- Пользователь утвердил отдельный постоянный модуль Ivan AI GitHub Watcher: самостоятельно отслеживать выбранные репозитории/ветки и GitHub Actions без ручного запроса пользователя.
+- Функции: получать новые workflow runs; сверять branch HEAD и run.head_sha; отслеживать queued/pending/in_progress/completed и conclusion; читать jobs/steps; при failure собирать релевантные логи и artifacts; выдавать краткую диагностику/root cause и следующий безопасный шаг; уведомлять пользователя только о значимых изменениях, без повторных уведомлений об одном событии.
+- Архитектурный приоритет: webhook/event-driven (GitHub webhook или GitHub App) как основной механизм; polling API — резервный вариант с настраиваемым интервалом и backoff/rate-limit handling. Фоновая работа должна переживать закрытие окна приложения, иметь понятный статус соединения и безопасно восстанавливаться после перезапуска.
+- Безопасность: минимальные read-only permissions по умолчанию; токены хранить в защищённом хранилище ОС, не писать секреты в логи; никакого rerun/cancel/push/merge/edit без отдельного явного разрешения пользователя.
+- Надёжность: хранить checkpoint (repo, branch, run ID, head SHA, last observed state), дедуплицировать события, учитывать concurrency queue и отличать pending-without-jobs от зависшего job; проверять jobs/steps, а не только общий conclusion.
+- Проверки модуля: webhook signature/auth; API pagination/rate limits; restart recovery; offline/reconnect; duplicate event idempotency; branch/SHA mismatch; queued/no-jobs; failure log parsing; уведомления; отсутствие write side effects.
+- Статус: APPROVED / PLANNED, NOT IMPLEMENTED. Не считать фоновый мониторинг уже работающим. Реализацию включить в план после закрытия текущего критического тестового цикла локальной модели либо отдельным согласованным этапом без вмешательства в текущие runs.
