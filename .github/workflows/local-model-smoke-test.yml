@@ -2,6 +2,17 @@ name: Ivan AI local model smoke test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - integration/pr1-plus-ci-diagnostics
+    paths:
+      - 'app/**'
+      - 'tests/**'
+      - 'requirements.txt'
+      - 'data/dictionaries/**'
+      - 'tools/**'
+      - 'installer/**'
+      - '.github/workflows/**'
 permissions:
   contents: read
 
