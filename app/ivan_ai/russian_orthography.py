@@ -71,7 +71,8 @@ class RussianOrthographyChecker:
                     if isinstance(item,str) and _distance_one(word,str(item))
                 ))
             except Exception: options=[]
-            if word[:1].isupper() and len(options) != 1: return word\n            if len(options)==1 and dictionary.lookup(options[0]):
+            if word[:1].isupper() and len(options) != 1: return word
+            if len(options)==1 and dictionary.lookup(options[0]):
                 replacement=options[0]
                 if word[:1].isupper():
                     replacement=replacement[:1].upper()+replacement[1:]
