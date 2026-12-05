@@ -4388,3 +4388,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Следующие этапы: pin и bundle словаря с notices + SHA-256; compatibility test Spylls/ru_RU pair на Windows; lazy Russian-only checker в production response path; unit/contract tests; затем same-prompt baseline vs checker real Qwen3-4B A/B. Никакой model training не заявлять; grade-three exam заблокирован до held-out orthography PASS.
 - Production code/dependencies/model/sampling/manifest/installer не менялись. PRIZORA, Android, ASUS не затрагивались.
 
+
+
+## 2026-12-05 — Контрольная точка 0248: подключение русского словаря к production Bridge (PENDING verification)
+
+- Production path изменён: `IvanBridge.chat()` добавляет русскую proofreading policy в system prompt и прогоняет русский ответ через новый `RussianOrthographyChecker` до возврата в UI.
+- Checker использует Spylls, pinned upstream commit `9a0d201c4c375ef02205164013c1650980f7dad1`, и Hunspell `ru_RU.aff/.dic` из LibreOffice revision `79195b017e6d70151337856c59e7d13d311d6630`. Словарь загружается лениво из `APP_ROOT/data/dictionaries`.
+- Исправления применяются только если найден ровно один вариант на расстоянии одной правки и этот вариант сам подтверждён словарём. Возможные имена сохраняются; неоднозначные строчные слова запускают одну repair generation; если остаются — ответ блокируется.
+- Package workflow и real-model GUI script скачивают pinned dictionary, сверяют Git blob IDs, включают словарь в PyInstaller bundle и включают LibreOffice README + Spylls MPL-2.0 license notice. Requirements pin Spylls на конкретный commit.
+- Добавлены unit/Bridge contract tests: known typos, valid word pairs, ambiguous words, proper names, missing dictionary fail-closed, checker call before response delivery, unresolved word blocks response.
+- Read-back выполнен; найденные source-level дефекты (literal newline escape и ошибочный .aff blob constant) исправлены. Последний code HEAD: `a46faf2952f6885d1e82943c197035cc74796649`.
+- Изолированная локальная компиляция/проверка алгоритма на fake dictionary прошла; реальные Spylls + LibreOffice files не запускались. Actions runs для нового HEAD отсутствуют. Полный Windows тест, dictionary parser compatibility, packaged GUI и Qwen3 orthography gate — PENDING.
+- Важно: Hunspell не обнаруживает контекстно неверные, но валидные слова и не является полноценным grammar checker. Policy/model repair есть, независимый semantic/grammar gate пока не готов. Не обещать безошибочность.
+- Следующий шаг: новый Windows Learning Lab/Local Model Smoke на этом HEAD; затем устранить все реальные runtime failures и повторить 22-turn orthography GUI gate. Не выдавать пользовательскую сборку до PASS.
