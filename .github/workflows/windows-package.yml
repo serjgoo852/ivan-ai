@@ -22,6 +22,22 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install "pyinstaller>=6.10,<7"
+      - name: Fetch and verify pinned Russian Hunspell dictionary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $revision = "79195b017e6d70151337856c59e7d13d311d6630"
+          $base = "https://raw.githubusercontent.com/LibreOffice/dictionaries/$revision/ru_RU"
+          $target = "data/dictionaries"
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Invoke-WebRequest "$base/ru_RU.aff" -OutFile "$target/ru_RU.aff"
+          Invoke-WebRequest "$base/ru_RU.dic" -OutFile "$target/ru_RU.dic"
+          $affBlob = (git hash-object "$target/ru_RU.aff").Trim()
+          $dicBlob = (git hash-object "$target/ru_RU.dic").Trim()
+          if ($affBlob -ne "b6bef6d261914c579542b59c89dd03b83ae5927c") { throw "Russian .aff Git blob mismatch: $affBlob" }
+          if ($dicBlob -ne "e5cfd3614c2303be12da481198b5d914e592da9c") { throw "Russian .dic Git blob mismatch: $dicBlob" }
+          Invoke-WebRequest "$base/README_ru_RU.txt" -OutFile "$target/README_ru_RU.txt"
+          "PASS: pinned Russian Hunspell dictionary source and Git blob IDs verified."
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
       - name: Fetch pinned llama.cpp source
@@ -42,7 +58,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "llama-server build failed" }
       - name: Build Windows application folder
         run: |
-          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview run_ivan_ai.py
+          pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "data/dictionaries;data/dictionaries" --collect-all spylls --collect-all webview run_ivan_ai.py
       - name: Build and bundle DXGI GPU probe
         uses: ilammy/msvc-dev-cmd@v1
       - name: Compile DXGI GPU probe into application bundle
@@ -84,6 +100,8 @@ jobs:
         run: |
           if (!(Test-Path "dist/IvanAI/IvanAI.exe")) { throw "IvanAI.exe was not produced" }
           if (!(Test-Path "dist/IvanAI/_internal/ui/index.html")) { throw "Bundled UI index.html is missing from PyInstaller data directory" }
+          if (!(Test-Path "dist/IvanAI/_internal/data/dictionaries/ru_RU.aff")) { throw "Bundled Russian Hunspell .aff file is missing" }
+          if (!(Test-Path "dist/IvanAI/_internal/data/dictionaries/ru_RU.dic")) { throw "Bundled Russian Hunspell .dic file is missing" }
           if (!(Test-Path "dist/IvanAI/_internal/ui/app.js")) { throw "Bundled UI app.js is missing from PyInstaller data directory" }
           if (!(Test-Path "dist/IvanAI/_internal/tools/gpu_probe/gpu_probe.exe")) { throw "Bundled DXGI GPU probe is missing" }
           Get-ChildItem "dist/IvanAI" -Recurse | Measure-Object
