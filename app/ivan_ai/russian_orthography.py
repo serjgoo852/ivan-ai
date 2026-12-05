@@ -73,7 +73,7 @@ class RussianOrthographyChecker:
                 factory = Dictionary.from_files
             else:
                 factory = self._dictionary_factory
-            self._dictionary = factory(str(aff), str(dic))
+            # Spylls Dictionary.from_files() accepts one filename stem and\n            # appends .aff/.dic itself; passing both files raises TypeError.\n            self._dictionary = factory(str(dic.with_suffix("")))
         except Exception as exc:
             raise RussianOrthographyError(
                 "Не удалось загрузить русский словарь Hunspell."
