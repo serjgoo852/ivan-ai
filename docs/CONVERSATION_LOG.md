@@ -1002,3 +1002,10 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - При полном read-back обнаружен пропуск в тестировании: checker неправильно обрабатывал неизвестные слова с заглавной буквы в начале предложения, потенциально блокируя ответы с именами. Код исправлен, добавлены sentence-initial regression tests.
 - На HEAD a197767d4a9f88453512799f96d49ace2f5265f7 GitHub Actions подтвердил Local Model Smoke #362 / 47475036294 и Windows Package #337 / 47475036308. Первый IN_PROGRESS, второй PENDING на момент записи.
 - Пока не получены реальные PASS по Spylls parser, Windows package и Qwen3 GUI, сборку пользователю не передавать. PR #3 не мержить; main не затрагивать.
+
+### 2026-12-05 — два CI прогона завершились ошибкой; Spylls API исправлен
+
+- Проверил Local Model Smoke #362 и Windows Package #337: оба завершились FAILURE, а не остались в очереди. Никакой готовой сборки нет.
+- Реальные `.aff/.dic` успешно скачались и совпали с pinned Git blob IDs. Parser smoke обнаружил несовместимый вызов `Dictionary.from_files`: передавались два пути, хотя Spylls принимает один stem path. Из-за той же ошибки IvanBridge трижды возвращал fail-closed вместо арифметического ответа; низкоуровневые арифметические пробы и local provider E2E прошли.
+- Исправлен загрузчик: `factory(str(dic.with_suffix("")))`; добавлен отдельный regression test на один аргумент. Fix `f475ecb81e20b67758bde347f2507e6e84e53bf4`, test `558e3020219074c54663549109e91c7d8a16dfdc`.
+- Новые бесплатные push-trigger runs: Local Model Smoke `47475874911`; Windows Package `47475874893`; оба PENDING при записи. Дальше проверять jobs и логи. Не выдавать сборку до всех обязательных PASS; main не менять.
