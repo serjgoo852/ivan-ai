@@ -465,3 +465,12 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Безопасность: read-only permissions по умолчанию; секреты — только в защищённом хранилище ОС; rerun/cancel/push/merge/write запрещены без отдельного явного согласия пользователя.
 - Тестирование: подпись webhook, повторные/потерянные события, рестарт, offline/reconnect, rate limits, queued без jobs, разные SHA, failure logs, notification deduplication и проверка отсутствия write side effects.
 - Статус: APPROVED / PLANNED; реализация не начата.
+
+
+## E-077 — UTF-8 env из одного PowerShell step не наследуется соседним workflow step/script
+
+- **Симптом:** packaged GUI parser smoke на Windows runner падает с `UnicodeEncodeError: 'charmap' codec can't encode characters` при печати русских слов, хотя pinned `.aff/.dic` файлы скачаны и их Git blob hashes совпадают.
+- **Root cause:** `PYTHONIOENCODING=utf-8`, заданный в одном PowerShell процессе workflow, не гарантирует настройку отдельного PowerShell процесса, который позднее исполняет `tools/real_model_gui_recording.ps1`. Внутри этого script Python наследовал CP1252 stdout/stderr.
+- **Исправление:** задавать `PYTHONIOENCODING=utf-8` и `PYTHONUTF8=1` внутри самого script до любого запуска Python; дополнительно запускать чувствительный к кодировке smoke как `python -X utf8 -c ...`.
+- **Предотвращение:** конфигурацию окружения задавать в том же процессе/скрипте, где запускается дочерняя программа. Проверять stdout и stderr на кириллице, а не только успешное чтение файлов. После commit делать read-back и подтверждать CI на новом SHA.
+- **Статус:** FIX COMMITTED + READ-BACK VERIFIED в `0a5905b231d4e44741602815efdbe38dc9bba378`; новый Local Model Smoke ожидает проверки. Не считать #367 на старом SHA валидацией этого исправления.
