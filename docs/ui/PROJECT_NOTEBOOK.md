@@ -172,3 +172,11 @@ UI-003 реализует утверждённую основу на ветке 
 - Обновлён .github/workflows/windows-ui-prototype.yml: ветка ui/approved-mockup-polished-static включена в push trigger; добавлена установка Playwright/Chromium, screenshot smoke, проверка упаковки ui/assets/ivan-approved-mascot.webp и публикация screenshot artifact.
 - Workflow run #9: ID 47507060301, commit 017af4dfaaab91bef646d6e59d1e2301f7414057, status in_progress. Результат тестов/скриншотов пока неизвестен.
 - Текущая задача: дождаться результата run #9; при FAIL прочитать логи и исправить причину, при PASS проверить screenshot artifact визуально. Установщик пока не считать готовым, пока не выполнен screenshot audit и установочный smoke.
+
+
+### UI-008d — Результат CI #9: один тестовый селектор исправлен
+
+- Workflow #9 (run ID 47507060301, commit 017af4dfaaab91bef646d6e59d1e2301f7414057) завершился failure на этапе UI/frontend tests. JS syntax check прошёл PASS.
+- Из 29 frontend contract tests провалился только новый test_speech_module_is_not_part_of_the_visual_prototype: проверка ожидала class="voice-placeholder", но реальный HTML корректно использует два класса class="icon-button voice-placeholder". Это ошибка тестового селектора, не runtime/JS/визуального поведения.
+- Исправлены assertions в tests/test_ui_structure.py и tests/test_frontend_contract.py на точную строку class="icon-button voice-placeholder". Commits: da0c76eabc2eb63e0e03fe5364a8e1159bd3a1dd и c8eaea3fb6d471186a5d77dc6da73a9793e9991f.
+- Так как workflow остановился на тестах, Playwright, screenshot smoke, Windows build и installer ещё не запускались. Исправление тестов автоматически должно запустить следующий CI push run; ждать нового результата, затем при необходимости исправлять по фактическим логам.
