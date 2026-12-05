@@ -441,3 +441,18 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Предотвращение: каждый раз сверять точный branch HEAD и PR head, затем run.head_sha, run.status/conclusion, jobs и шаги. Docs-only commits можно признать не меняющими runtime code только после проверки commit chain; CI PASS на предыдущем code SHA не распространять на иной code SHA без compare.
 - Отдельно различать Windows Package PASS и Local Model Smoke/real GUI PASS. Не выдавать сборку до всех обязательных gate.
 - Статус: RULE RECORDED; текущий #342 PASS, #367 PENDING, полный real-model gate не пройден.
+
+
+### Дополнение — причина очереди Local Model Smoke установлена, 2026-12-05
+
+- Проверена настройка workflow: concurrency group `ivan-ai-local-model-smoke-test`, `cancel-in-progress: false`. Поэтому новый run #367 / `47477024750` ожидает освобождения группы, пока более ранний #366 / `47477022839` выполняется; это штатная сериализация, а не повод запускать дубликат.
+- На #366 активен единственный job; уже завершены setup, pinned dictionary provisioning/parser smoke, orthography contract tests, llama.cpp build, Qwen3-4B metadata/inference и HTTP/auth/shutdown. В момент проверки выполнялся LocalLlamaServerProvider E2E; GUI/recording и final report ещё pending.
+- #366 собран на `bf4d589` без UTF-8 console fix. Его результаты полезны для диагностики, но финальным принимается #367 на `660d25e`, где UTF-8 fix присутствует. Не отменять и не перезапускать эти runs.
+- После освобождения concurrency group GitHub должен начать #367 автоматически. Следующий контроль — run #367 jobs/steps/logs/artifacts и реальный 22-turn GUI answer gate.
+
+## E-075 — Workflow concurrency queue нельзя принимать за зависший тест
+
+- **Симптом:** новый workflow run остаётся pending без jobs, хотя его commit уже запушен.
+- **Причина:** у workflow задан общий concurrency group и `cancel-in-progress: false`; предыдущий run удерживает группу до завершения.
+- **Предотвращение:** проверить concurrency config и jobs активного run. Не запускать повторный workflow, пока queued run должен стартовать автоматически.
+- **Статус:** ROOT CAUSE CONFIRMED; #367 queued behind #366.
