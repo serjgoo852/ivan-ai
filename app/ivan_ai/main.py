@@ -355,12 +355,12 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
 
 
 class IvanBridge:
-    def __init__(self, chat_provider=None, model_manager=None, speech_provider=None, system_prompt=None, chat_history_store=None):
+    def __init__(self, chat_provider=None, model_manager=None, speech_provider=None, system_prompt=None, chat_history_store=None, orthography_checker=None):
         self.chat_provider = (
             chat_provider if chat_provider is not None else create_chat_provider()
         )
         self._custom_system_prompt = system_prompt.strip() if isinstance(system_prompt, str) and system_prompt.strip() else None
-        self._orthography_checker = None
+        self._orthography_checker = orthography_checker
         # Kept as a readable default-policy description; the effective prompt is
         # selected per user turn by _system_prompt_for_message().
         self.system_prompt = self._custom_system_prompt or (
