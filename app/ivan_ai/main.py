@@ -14,6 +14,7 @@ from .localization import get_ui_locale, set_ui_locale
 from .voice_settings import get_voice_settings, set_voice_settings
 from .model_manager import ModelManager
 from .model_manifest import MODEL_CANDIDATES
+from .russian_orthography import RussianOrthographyChecker, RussianOrthographyError, RUSSIAN_PROOFREADING_POLICY
 
 from .providers import (
     ChatProviderError,
@@ -359,6 +360,7 @@ class IvanBridge:
             chat_provider if chat_provider is not None else create_chat_provider()
         )
         self._custom_system_prompt = system_prompt.strip() if isinstance(system_prompt, str) and system_prompt.strip() else None
+        self._orthography_checker = None
         # Kept as a readable default-policy description; the effective prompt is
         # selected per user turn by _system_prompt_for_message().
         self.system_prompt = self._custom_system_prompt or (
@@ -933,6 +935,8 @@ class IvanBridge:
                     prior_user_messages=prior_user_messages,
                     fallback_language_instruction=prior_language_instruction,
                 )
+                if language_instruction == "Отвечай по-русски.":
+                    system_prompt += "\n\n" + RUSSIAN_PROOFREADING_POLICY
                 fact_suffix = self._authoritative_fact_reminder(system_prompt)
                 # Keep the original transcript untouched, but place the active
                 # language requirement beside the latest user turn. In very long
@@ -977,7 +981,40 @@ class IvanBridge:
                     "role": "system",
                     "content": system_prompt,
                 })
+
             answer = self.chat_provider.complete(prepared_messages)
+            if last_user_index is not None and language_instruction == "Отвечай по-русски.":
+                if self._orthography_checker is None:
+                    self._orthography_checker = RussianOrthographyChecker(
+                        APP_ROOT / "data" / "dictionaries"
+                    )
+                try:
+                    review = self._orthography_checker.review(answer)
+                except RussianOrthographyError as exc:
+                    raise ChatProviderError(
+                        "Не удалось выполнить обязательную проверку русского текста по словарю. Ответ не отправлен."
+                    ) from exc
+                if review.unresolved:
+                    repair_messages = list(prepared_messages)
+                    repair_messages.extend([
+                        {"role": "assistant", "content": answer},
+                        {"role": "user", "content": (
+                            "Полностью перепиши предыдущий ответ по-русски. Исправь каждую "
+                            "орфографическую ошибку, пропуск букв и неверное окончание. "
+                            "Сохрани смысл, факты, числа, имена и структуру. Не подменяй "
+                            "правильные слова и не угадывай имена. Верни только полный текст. "
+                            "Словарь не распознал: " + ", ".join(review.unresolved)
+                        )},
+                    ])
+                    repaired = self.chat_provider.complete(repair_messages)
+                    review = self._orthography_checker.review(repaired)
+                    if review.unresolved:
+                        raise ChatProviderError(
+                            "После повторной проверки в русском ответе остались слова, "
+                            "не подтверждённые словарём. Ответ не отправлен."
+                        )
+                    answer = repaired
+                answer = review.corrected_text
             expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()
             verbose_ci = os.environ.get("IVAN_AI_CI_VERBOSE_DIAGNOSTICS", "").strip() == "1"
             if expected_answer or verbose_ci:
