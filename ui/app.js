@@ -9,6 +9,44 @@
   let modelRefreshTimer = null;
   const historyList = $("chatHistory"), titleNode = $("topTitle");
   const STORAGE_KEY = "ivan-ai.chat-state.v1";
+  const PANEL_STATE_KEY = "ivan-ai.panel-state.v1";
+  const leftSidebar = $("leftSidebar"), characterPanel = $("characterPanel");
+  const leftToggle = $("toggleLeftSidebar"), rightToggle = $("toggleRightSidebar");
+  function readPanelState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PANEL_STATE_KEY) || "{}");
+      return { leftCollapsed: saved.leftCollapsed === true, rightCollapsed: saved.rightCollapsed !== false };
+    } catch (_) { return { leftCollapsed: false, rightCollapsed: true }; }
+  }
+  let panelState = readPanelState();
+  function applyPanelState() {
+    leftSidebar?.classList.toggle("is-collapsed", panelState.leftCollapsed);
+    characterPanel?.classList.toggle("is-collapsed", panelState.rightCollapsed);
+    characterPanel?.setAttribute("aria-hidden", String(panelState.rightCollapsed));
+    if (leftToggle) {
+      leftToggle.setAttribute("aria-expanded", String(!panelState.leftCollapsed));
+      leftToggle.setAttribute("aria-label", panelState.leftCollapsed ? "Показать левую панель" : "Свернуть левую панель");
+      leftToggle.title = panelState.leftCollapsed ? "Развернуть левую панель" : "Свернуть левую панель";
+    }
+    if (rightToggle) {
+      rightToggle.setAttribute("aria-expanded", String(!panelState.rightCollapsed));
+      rightToggle.setAttribute("aria-label", panelState.rightCollapsed ? "Показать Ивана" : "Скрыть Ивана");
+      rightToggle.title = panelState.rightCollapsed ? "Показать Ивана" : "Скрыть Ивана";
+    }
+  }
+  function savePanelState() {
+    try { localStorage.setItem(PANEL_STATE_KEY, JSON.stringify(panelState)); } catch (_) {}
+    applyPanelState();
+  }
+  function dismissStartupSplash() {
+    const splash = $("startupSplash");
+    if (splash) {
+      splash.classList.add("is-hidden");
+      window.setTimeout(() => splash.remove(), 500);
+    }
+  }
+  leftToggle?.addEventListener("click", () => { panelState.leftCollapsed = !panelState.leftCollapsed; savePanelState(); });
+  rightToggle?.addEventListener("click", () => { panelState.rightCollapsed = !panelState.rightCollapsed; savePanelState(); });
   // Keep the new SQLite adapter dormant until all platform and GUI gates pass.
   const SQLITE_HISTORY_ENABLED = false;
   const TRANSLATIONS = {
@@ -241,7 +279,7 @@
     conversation.replaceChildren();
     const chat = activeChat();
     titleNode.textContent = chat?.title || "Новый диалог";
-    if (!chat || !chat.messages.length) { conversation.innerHTML = welcomeMarkup(); return; }
+    if (!chat || !chat.messages.length) return;
     chat.messages.forEach(message => addMessage(message.text, message.role, false));
     conversation.scrollTop = conversation.scrollHeight;
   }
@@ -532,6 +570,8 @@
   $("newChat").addEventListener("click", createChat);
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
   applyLocale("ru");
+  applyPanelState();
+  window.setTimeout(dismissStartupSplash, 1150);
   setStatus("Подключение к Ивану…");
   if (SQLITE_HISTORY_ENABLED) {
     if (bridgeReady) initializeHistory();
