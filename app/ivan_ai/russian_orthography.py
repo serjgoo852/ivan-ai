@@ -62,7 +62,8 @@ class RussianOrthographyChecker:
         def replace(match):
             word=match.group(0)
             if dictionary.lookup(word): return word
-            prefix = text[:match.start()].rstrip()\n            sentence_initial = not prefix or prefix[-1] in ".!?\\n"
+            prefix = text[:match.start()].rstrip()
+            sentence_initial = not prefix or prefix[-1] in ".!?\n"
             if word[:1].isupper() and not sentence_initial: return word
             try:
                 options=list(dict.fromkeys(
