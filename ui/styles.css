@@ -59,7 +59,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px sol
 .robot-smile{fill:none;stroke:#9fe9ff;stroke-width:3;stroke-linecap:round}.robot-core{fill:#53b9ff;filter:drop-shadow(0 0 7px #58baff)}
 .robot-arm{fill:none;stroke:#a9c9eb;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;transform-box:fill-box;transform-origin:top center}
 .robot-hand{fill:#d9efff;stroke:#8cb9e6;stroke-width:2}
-.robot-arm-left{animation:ivan-wave-left 2.8s ease-in-out infinite;transform-origin:31px 148px}.robot-arm-right{animation:ivan-wave-right 3.2s ease-in-out infinite;transform-origin:149px 148px}
+.robot-arm-left{transform-origin:31px 148px}.robot-arm-right{transform-origin:149px 148px}.character-stage.is-speaking .robot-arm-left{animation:ivan-wave-left 1.15s ease-in-out infinite}.character-stage.is-speaking .robot-arm-right{animation:ivan-wave-right 1.35s ease-in-out infinite}
 .character-caption{margin:0;color:#7187a2;font-size:12px;text-align:center;line-height:1.6}
 @keyframes ivan-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes ivan-blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
 @keyframes ivan-wave-left{0%,100%{transform:rotate(0)}45%{transform:rotate(-9deg)}65%{transform:rotate(5deg)}}@keyframes ivan-wave-right{0%,100%{transform:rotate(0)}35%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
