@@ -162,3 +162,13 @@ UI-003 реализует утверждённую основу на ветке 
 - Commits: index.html e62208a8e4954d3d79409ede7da1fe762fcf2c97; styles.css a5c4ebb23701b622450cb48a0e732af8ee4fa773; app.js 606bef96b3a5b766fd9b656572512181a4db1b8b.
 - Пока НЕ проверено: JS syntax, frontend contract tests, визуальные screenshots, Windows installer, установленный GUI. Никакой сборки пользователю ещё не выдавать.
 - Следующий шаг: проверить тестовые контракты, дополнить проверку наличия локального изображения в workflow, устранить обнаруженные регрессии, затем получить screenshot заставки и экрана чата до создания installer.
+
+
+### UI-008c — Добавлены контракты нового макета и screenshot smoke; CI #9 выполняется
+
+- Обновлены tests/test_ui_structure.py: проверяются локальный WebP-актив, структура заставки/чата/панелей, статичный персонаж, disabled voice controls, адаптивность и reduced-motion. Удалены прежние тестовые ожидания плоской темы и анимации персонажа.
+- Обновлены tests/test_frontend_contract.py: контракты соответствуют синему макету, пустому чату, статичному персонажу и отсутствию речевых настроек; сохранены тесты истории, чата, модели и demo controls.
+- Добавлен tools/ui_visual_smoke.py: Chromium открывает локальную страницу и сохраняет 5 скриншотов (заставка, чистый чат, чат со статичным персонажем, обе панели свёрнуты, DEMO-диалог); проверяет загрузку локального изображения, отсутствие JS page errors, панельные переключатели и отсутствие речевых настроек.
+- Обновлён .github/workflows/windows-ui-prototype.yml: ветка ui/approved-mockup-polished-static включена в push trigger; добавлена установка Playwright/Chromium, screenshot smoke, проверка упаковки ui/assets/ivan-approved-mascot.webp и публикация screenshot artifact.
+- Workflow run #9: ID 47507060301, commit 017af4dfaaab91bef646d6e59d1e2301f7414057, status in_progress. Результат тестов/скриншотов пока неизвестен.
+- Текущая задача: дождаться результата run #9; при FAIL прочитать логи и исправить причину, при PASS проверить screenshot artifact визуально. Установщик пока не считать готовым, пока не выполнен screenshot audit и установочный smoke.
