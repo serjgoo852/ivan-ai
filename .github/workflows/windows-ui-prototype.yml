@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - ui/collapsible-panels-startup-splash
+      - ui/approved-mockup-polished-static
     paths:
       - 'ui/**'
       - 'app/**'
@@ -44,6 +45,12 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_ui_structure.py" -v
           python -m unittest discover -s tests -p "test_frontend_contract.py" -v
+      - name: Install Chromium for visual UI checks
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium
+      - name: Run visual UI and interaction smoke
+        run: python tools/ui_visual_smoke.py
       - name: Build Windows desktop application
         run: |
           pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --collect-all webview run_ivan_ai.py
@@ -51,10 +58,17 @@ jobs:
         shell: pwsh
         run: |
           $base = "dist/IvanAI/_internal/ui"
-          foreach ($file in @("index.html", "styles.css", "app.js")) {
+          foreach ($file in @("index.html", "styles.css", "app.js", "assets/ivan-approved-mascot.webp")) {
             if (!(Test-Path (Join-Path $base $file) -PathType Leaf)) { throw "Packaged UI asset missing: $file" }
           }
           if (!(Test-Path "dist/IvanAI/IvanAI.exe" -PathType Leaf)) { throw "IvanAI.exe missing" }
+      - name: Upload visual UI screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-UI-Screenshots-${{ github.sha }}
+          path: dist/ui-screenshots/
+          if-no-files-found: error
+          retention-days: 14
       - name: Install Inno Setup
         shell: pwsh
         run: |
