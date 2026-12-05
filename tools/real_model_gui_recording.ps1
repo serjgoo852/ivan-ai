@@ -6,6 +6,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Keep every child Python process on UTF-8, independent of the runner console code page.
+$env:PYTHONIOENCODING = "utf-8"
+$env:PYTHONUTF8 = "1"
 $root = (Get-Location).Path
 $evidence = Join-Path $root "real-model-gui-evidence"
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
@@ -45,7 +48,7 @@ try {
   $spyllsLicenseBlob = (git hash-object $spyllsLicensePath).Trim()
   if ($spyllsLicenseBlob -ne "a612ad9813b006ce81d1ee438dd784da99a54007") { throw "Spylls license blob mismatch: $spyllsLicenseBlob" }
   Write-Report "Pinned Russian Hunspell dictionary fetched and verified."
-  python -c "from app.ivan_ai.russian_orthography import RussianOrthographyChecker; c=RussianOrthographyChecker('data/dictionaries'); d=c._load(); words=['вода','трава','солнце','сердце','лестница','семя','семья']; missing=[w for w in words if not d.lookup(w)]; print('Russian Hunspell parser coverage:', words); assert not missing, missing"
+  python -X utf8 -c "from app.ivan_ai.russian_orthography import RussianOrthographyChecker; c=RussianOrthographyChecker('data/dictionaries'); d=c._load(); words=['вода','трава','солнце','сердце','лестница','семя','семья']; missing=[w for w in words if not d.lookup(w)]; print('Russian Hunspell parser coverage:', words); assert not missing, missing"
   if ($LASTEXITCODE -ne 0) { throw "Spylls failed to load or validate the pinned Russian dictionary." }
   pyinstaller --noconfirm --clean --windowed --name IvanAI --add-data "ui;ui" --add-data "data/dictionaries;data/dictionaries" --collect-all spylls --collect-all webview run_ivan_ai.py
   if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
