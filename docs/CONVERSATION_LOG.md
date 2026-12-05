@@ -969,3 +969,11 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Следующий этап: закрепить source + license + SHA-256; прогнать parser compatibility; реализовать Russian-only post-generation checker; unit/contract tests; затем real Qwen3-4B A/B с неизменными prompt/model/sampling. Не запускать grade-three exam до held-out orthography PASS.
 - Никаких production code/dependency/model/installer изменений не сделано. PRIZORA, Android и ASUS не затрагивались.
 
+
+
+## 2026-12-05 — Пользовательское требование: словари должны работать внутри мозга Ивана
+
+- Пользователь повторно уточнил, что требуется не UI и не список известных ограничений, а реальное подключение словарей/орфографии к production response path: русский ответ должен проверяться до отправки, с исправлением пропусков букв и ошибок.
+- В checkpoint 0248 сделано source-level подключение Hunspell-compatible checker в `IvanBridge.chat()`, pinned dictionary/engine download and verification в Windows package path, PyInstaller bundle integration, unit и Bridge contract tests.
+- Никаких утверждений о полной готовности не делать: новый HEAD `a46faf2952f6885d1e82943c197035cc74796649`; GitHub Actions не запускались; фактическая совместимость Spylls и LibreOffice dictionary, packaged runtime и real Qwen3 GUI test остаются PENDING.
+- Пользовательский тест не разрешать до PASS. Контекстные пары вроде `семя/семья` требуют отдельной проверки: Hunspell сам по себе не определяет неверное употребление словарно корректного слова.
