@@ -4418,3 +4418,13 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Добавлены unit assertions для `Да` и `Нет` в `tests/test_russian_orthography.py`.
 - Code commits: `59f1828127ce733babdff06ef6878d60c15603d8`; test commit: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`.
 - Последний code/test SHA: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`. Runtime/Windows/real-model checks всё ещё PENDING; никаких пользовательских тестов пока не запускать.
+
+
+### Контрольная точка 0249 — исправление sentence-initial слов и бесплатный запуск CI, 2026-12-05
+
+- При повторном полном read-back файла russian_orthography.py найден production-дефект: неизвестное слово с заглавной буквы в начале предложения трактовалось как обычное неизвестное и могло блокировать нормальный ответ («Серёга…», имя города и т. п.). Ранее тест имён проверял только имя не в начале предложения и этот путь пропустил.
+- Исправлено: перед обработкой неизвестного capitalized token checker проверяет lowercase lexical form; уникальная словарно подтверждённая опечатка в начале предложения исправляется с сохранением заглавной буквы; неизвестные capitalized tokens сохраняются как возможные имена. Добавлены тесты sentence-initial correction, valid word и proper name.
+- Изолированный fake-dictionary probe показал корректную коррекцию «Сонце» → «Солнце» и сохранение «Серёга». Это не реальный Spylls test; полноценные unit tests выполняются в CI.
+- Чтобы не требовать платный браузер и не зависеть от ручного workflow dispatch, оба нужных workflow получили ограниченный push-trigger только для integration branch и релевантных путей. GitHub подтвердил автоматические Actions runs на HEAD a197767d4a9f88453512799f96d49ace2f5265f7: Local Model Smoke run #362 (ID 47475036294) и Windows Package run #337 (ID 47475036308).
+- Последний read-back статуса: Local Model Smoke #362 — IN_PROGRESS, checkout; Windows Package #337 — PENDING. PASS пока нет. Следующий шаг — читать статусы/jobs/logs этих runs, исправлять фактические ошибки и повторять.
+- Никакой пользовательской сборки не выдавать до успешной реальной проверки Spylls + pinned .aff/.dic, Windows packaging и реального Qwen3 GUI сценария. Hunspell не является независимым semantic/grammar checker.
