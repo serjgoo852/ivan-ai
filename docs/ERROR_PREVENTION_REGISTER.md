@@ -14,7 +14,7 @@
 
 ## Текущая сводка
 
-Последнее исполнение — Ivan AI Learning Lab #892, run `47456778039`, job `145472115634`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: **FAILURE** на unit gate. Исправления тестов committed; текущий branch/PR HEAD после docs-only sync: `a2bf0fd5bfe2c7b038b565409df562af118796a1`. Нового run на этом SHA нет. Выполнено 305 тестов: 302 PASS, 1 FAIL, 2 ERROR. Setup, dependencies, JS syntax, DXGI probe и Windows host import прошли; дочерние package/GUI/real-model workflows не запускались.
+Последнее исполнение — Ivan AI Learning Lab #892, run `47456778039`, job `145472115634`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: **FAILURE** на unit gate. Исправления тестов committed; перед синхронизацией журналов branch/PR HEAD был `a2bf0fd5bfe2c7b038b565409df562af118796a1`; после первой docs-only синхронизации появился `69f4d1cccd351cfe4f16ce44381d6c49e641c479`. Нового run на исправленном code SHA и на текущей ветке нет. Выполнено 305 тестов: 302 PASS, 1 FAIL, 2 ERROR. Setup, dependencies, JS syntax, DXGI probe и Windows host import прошли; дочерние package/GUI/real-model workflows не запускались.
 
 Причина #892: устаревшие tests в `tests/test_main.py` и `tests/test_model_assets.py` ссылались на Qwen3-0.6B/1.7B, хотя действующий контракт `tests/test_model_manifest.py` и production manifest допускают только Qwen3-4B. Test-only исправления committed `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`; ретест ещё не выполнен.
 

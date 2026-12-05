@@ -13,7 +13,7 @@
 ## Актуальное состояние — 2026-12-05
 
 - Последняя завершённая контрольная точка: 0243 — model catalog contract restored to Qwen3-4B only.
-- Текущая контрольная точка: 0244 — #892 выявил устаревшие тестовые ссылки на снятые Qwen3-0.6B/1.7B; test-only fixes committed as `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Retest PENDING. Фактический branch/PR HEAD после docs-only синхронизации: `a2bf0fd5bfe2c7b038b565409df562af118796a1`.
+- Текущая контрольная точка: 0244 — #892 выявил устаревшие тестовые ссылки на снятые Qwen3-0.6B/1.7B; test-only fixes committed as `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Retest PENDING. Фактический branch/PR HEAD перед первой синхронизацией журналов: `a2bf0fd5bfe2c7b038b565409df562af118796a1`; первая синхронизация создала docs-only commit `69f4d1cccd351cfe4f16ce44381d6c49e641c479`; эта запись — финальная синхронизация после read-back.
 - Последний подтверждённый code fix: `735d065e4315d47e0980ad57c5a0a7c9f887044c` добавляет отсутствующий `import re` после #360. Run #360 (run `47438789873`, job `145410762688`, SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) остаётся FAILURE на старом SHA; новый preflight ещё не подтверждён.
 - Завершён docs/data этап 0240: создан русский языковой справочник, модельная политика, словарный data contract и небольшой seed ударений.
 - Текущий этап 0241: diagnostic-only A/B variant в `tools/local_provider_smoke.py` загружает модельную инструкцию и начальный орфографический справочник; добавлены два provider contract tests. Production prompt/runtime не изменены; выполнение тестов и реальный Qwen3 A/B PENDING.

@@ -16,12 +16,12 @@
 
 ---
 
-## Актуальное состояние — 2026-12-05 (сверено с GitHub HEAD `a2bf0fd5bfe2c7b038b565409df562af118796a1`)
+## Актуальное состояние — 2026-12-05 (сверено перед journal sync commit `69f4d1cccd351cfe4f16ce44381d6c49e641c479`; после этого выполнена финальная синхронизация журналов)
 
 - Последняя завершённая контрольная точка: 0243 — восстановлен действующий контракт каталога моделей: только Qwen3-4B.
 - Текущая контрольная точка: **0244 — диагностика Learning Lab #892 и устранение рассинхронизации устаревших тестов**. Run #892 (ID `47456778039`), job `145472115634`, artifact `15904619191`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`, FAILURE: 305 тестов — 302 PASS, 1 FAIL, 2 ERROR. Все три сбоя вызваны устаревшими тестовыми фикстурами/ожиданиями Qwen3-0.6B/1.7B, которые противоречили явному контракту `tests/test_model_manifest.py` (только Qwen3-4B). Production manifest был корректен; его не менять.
 - Test-only исправления: `tests/test_main.py` обновлён на ID/filename Qwen3-4B (commit `811be27d2b7d829b9cd3f22e5276c96004f692a6`); `tests/test_model_assets.py` теперь проверяет единственный Qwen3-4B и его pinned metadata (commit `a39c14962a180c881d406ada8e9ad975f1ac7510`). Эти изменения ещё НЕ ПРОВЕРЕНЫ тестовым запуском.
-- Фактический branch HEAD и PR #3 head на 2026-12-05: `a2bf0fd5bfe2c7b038b565409df562af118796a1`; после code fix `a39c149...` выполнены только docs-only sync commits. PR #3 OPEN / DRAFT / NOT MERGED, base `main`, main не изменён. Исправления тестов ещё не проверены. Следующий шаг — read-back diff двух test files и один новый manual Learning Lab на актуальном HEAD; до unit PASS child workflows не запускать.
+- Перед финальной синхронизацией журналов фактический branch/PR head был `a2bf0fd5bfe2c7b038b565409df562af118796a1`; первый docs-only sync commit — `69f4d1cccd351cfe4f16ce44381d6c49e641c479`. Текущая версия журналов является следующим docs-only commit; точный HEAD подтверждён read-back после записи и приводится в отчёте сеанса. PR #3 OPEN / DRAFT / NOT MERGED, base `main`, main не изменён. Исправления тестов ещё не проверены. Следующий шаг — read-back diff двух test files и один новый manual Learning Lab на актуальном HEAD; до unit PASS child workflows не запускать.
 - Этапы 0240 (Russian Language Reference Foundation) и 0241 (diagnostic A/B wiring + два provider contract tests) сохранены. Реальный Qwen3 A/B всё ещё не выполнялся.
 - Уже существовавшие активы сохранены: `data/training/ru_orthography_seed.jsonl` — 24 примера; `tests/fixtures/russian_orthography_training_22.json` — 22-turn practice scenario; `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` — план обучения и held-out gate.
 - Новые файлы: `docs/RUSSIAN_LANGUAGE_REFERENCE.md`, `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md`, `data/dictionaries/README.md`, `data/dictionaries/ru_pronunciation_seed.jsonl`.
