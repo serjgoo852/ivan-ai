@@ -2,6 +2,7 @@ import io
 import json
 import threading
 import time
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -14,7 +15,35 @@ from app.ivan_ai.providers import (
     SpeechSynthesizer,
     UnconfiguredSpeechProvider,
 )
+from tools.local_provider_smoke import _load_russian_language_policy
 
+
+
+
+class RussianLanguageReferenceContractTests(unittest.TestCase):
+    def test_diagnostic_probe_loads_policy_and_spelling_reference(self):
+        policy = _load_russian_language_policy()
+        self.assertIn("жи–ши", policy)
+        self.assertIn("пунктуа", policy.lower())
+        self.assertIn("ударени", policy.lower())
+        self.assertNotIn("SPECIFICATION ONLY", policy)
+
+    def test_pronunciation_seed_records_are_explicitly_unverified(self):
+        seed_path = (
+            Path(__file__).resolve().parents[1]
+            / "data"
+            / "dictionaries"
+            / "ru_pronunciation_seed.jsonl"
+        )
+        records = [
+            json.loads(line)
+            for line in seed_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(len(records), 7)
+        self.assertTrue(
+            all(record["stress"]["status"] == "seed_unverified" for record in records)
+        )
 
 class ProviderContractTests(unittest.TestCase):
     def test_unconfigured_tts_reports_unavailable_without_claiming_to_speak(self):
