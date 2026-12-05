@@ -4278,3 +4278,17 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Workflow `windows-checks.yml` использует `workflow_dispatch`. В доступных GitHub tools нет dispatch action; новый запуск из этого сеанса не выполнен. Не заявлять, что тест запущен. Следующее действие — запустить один manual Learning Lab на свежем branch HEAD через GitHub Actions UI; unit gate первым, child workflows только после PASS.
 - Последняя запись предыдущего чата дополнительно подтверждает, что уже просмотрены архив и expected test results. Не повторять это расследование, если следующий run не покажет новые симптомы.
 - PRIZORA, Android и ASUS не затрагивались. PR #3 не merge.
+
+## 2026-12-05 — Checkpoint 0245: аудит повторных CI ошибок и русских ресурсов
+
+- Сверены фактические branch ref и PR #3: `integration/pr1-plus-ci-diagnostics` / `b823a4e7a87279d7d4a30e26d7a691be02ca6a6c`; PR OPEN / DRAFT / NOT MERGED.
+- Проверены Actions run list, job logs, Learning Lab #892 artifact и Local Model Smoke #357/#359/#360 logs/artifacts. Установлено, что повторные падения относятся к разным старым SHA, каждый из которых предшествовал соответствующему fix:
+  - #357 / `e781c608...`: `NameError: DiagnosticChatProvider is not defined` в `tools/local_provider_smoke.py:1006`; текущий wrapper определён на уровне модуля.
+  - #359 / `d37ad386...`: 28/29 GUI turns PASS; последняя проверка recall «СЕВЕР» провалилась из-за прежнего pruning, который выбросил memory request. Позже добавлены memory anchors и tests.
+  - #360 / `f65ecd1...`: 7 errors из-за отсутствующего `import re` перед вызовом `re.compile` в `providers.py`; fix commit `735d065e...`, текущий файл содержит import.
+  - #892 / `972651db...`: 302/305 PASS, 1 FAIL, 2 ERROR; три test failures ссылались на снятые Qwen3-0.6B/1.7B. Исправления в `tests/test_main.py` и `tests/test_model_assets.py`, commits `811be27d...` и `a39c1496...`.
+- Важно: ни один из этих runs не проверяет все последующие исправления. Новый run на HEAD `b823a4e7...` отсутствует. Re-run старого workflow/job не обновит SHA; нужен новый manual Run workflow.
+- Проведён целевой аудит русских материалов: 24 пары в `ru_orthography_seed.jsonl`, 7 pronunciation seed records со статусом `seed_unverified`, справочник и системная инструкция — документы спецификации. Полного словаря, runtime lookup и production proofreader нет. System instruction помечена NOT WIRED INTO PRODUCTION; local smoke загружает её только для диагностического A/B.
+- Проверен путь хранения истории: `ui/app.js` держит `SQLITE_HISTORY_ENABLED = false` и сохраняет state в localStorage `ivan-ai.chat-state.v1`. Это история диалогов, а не кэш ответов; CI runs работают на чистом checkout и не читают localStorage пользователя.
+- Папка `GIPSY_AUDIT_2026-12-04` — архивная копия файлов на старом PR head `0f52b4f...`; не использовать её вместо live-файлов ветки.
+- Код и production настройки не менялись; Actions не запускался из этого сеанса, поскольку GitHub connector не предоставляет workflow_dispatch. Retest PENDING. Следующий шаг — один новый manual Learning Lab на ветке integration; child workflows только после unit PASS.

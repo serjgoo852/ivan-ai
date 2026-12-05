@@ -3827,3 +3827,39 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Workflow `windows-checks.yml` использует `workflow_dispatch`. В доступных GitHub tools нет dispatch action; новый запуск из этого сеанса не выполнен. Не заявлять, что тест запущен. Следующее действие — запустить один manual Learning Lab на свежем branch HEAD через GitHub Actions UI; unit gate первым, child workflows только после PASS.
 - Последняя запись предыдущего чата дополнительно подтверждает, что уже просмотрены архив и expected test results. Не повторять это расследование, если следующий run не покажет новые симптомы.
 - PRIZORA, Android и ASUS не затрагивались. PR #3 не merge.
+
+## Контрольная точка 0245 — 2026-12-05: аудит повторных ошибок, SHA тестов и русскоязычных ресурсов
+
+### Подтверждённый вывод
+Повторные ошибки не вызваны единым «кэшем тестов». Основной процессный дефект — результаты запусков неоднократно интерпретировались без достаточного сопоставления tested SHA с SHA исправленного кода. Каждый исторический запуск ниже проверял состояние ДО соответствующего исправления:
+- Local Model Smoke #357, SHA `e781c608...`: реальный `NameError: DiagnosticChatProvider is not defined` в `tools/local_provider_smoke.py:1006`. Текущий исходник уже содержит module-level класс, но #357 его не проверял.
+- Local Model Smoke #359, SHA `d37ad386...`: GUI дошёл до 29-го шага; 28/29 ответов прошли. Последний запрос возврата к русскому и воспоминания кодового слова провалился, потому что старое окно истории исключило исходную просьбу «Запомни СЕВЕР». Позже добавлены memory anchors и регрессионные тесты; #359 не проверяет эти изменения.
+- Local Model Smoke #360, SHA `f65ecd1...`: 7 unit errors из-за отсутствующего `import re` в `app/ivan_ai/providers.py`; все падения указывали на `re.compile` около строки 184. Исправление добавлено в commit `735d065e4315d47e0980ad57c5a0a7c9f887044c`; текущий файл импортирует `re`. #360 не проверяет исправление.
+- Learning Lab #892, SHA `972651db...`: 305 tests, 302 PASS, 1 FAIL, 2 ERROR. Три ошибки вызваны старыми тестовыми ссылками на Qwen3-0.6B/1.7B при контракте единственной модели Qwen3-4B. Тестовые исправления находятся в commits `811be27d...` и `a39c1496...`; #892 был запущен до них.
+
+### Русский язык и справочники
+- `docs/RUSSIAN_LANGUAGE_REFERENCE.md` — нормативная спецификация, не словарь.
+- `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` прямо помечен SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION.
+- `data/dictionaries/README.md` описывает будущий формат и правила лицензирования; сам README подтверждает, что полного словаря в комплекте нет.
+- `data/dictionaries/ru_pronunciation_seed.jsonl` содержит 7 вручную внесённых записей, все `seed_unverified`; это не авторитетный словарь и не spellchecker.
+- `data/training/ru_orthography_seed.jsonl` содержит 24 учебных пары. SFT не проводился, веса Qwen3-4B не менялись.
+- `tools/local_provider_smoke.py` загружает русскую инструкцию и справочник только для диагностического A/B. Production `IvanBridge` их не загружает. `tests/test_providers.py` проверяет контракт загрузки и метки seed, а не полноту словаря или грамотность модели.
+- Следовательно, реальная runtime-проверка русской орфографии и словарный lookup пока НЕ реализованы. Не называть справочники установленным/подключённым корректором.
+
+### История и «кэш»
+- В `ui/app.js` `SQLITE_HISTORY_ENABLED = false`; текущий UI сохраняет переписки в browser `localStorage` под ключом `ivan-ai.chat-state.v1`.
+- Это сохранённая история диалогов, не кэш готовых ответов модели. Сообщения старого диалога могут снова отправляться модели как контекст. Новый чат создаёт пустую историю; удаление диалога удаляет его из UI state.
+- GitHub Actions проверяет checkout точного commit SHA на чистом runner. Browser localStorage пользователя не может вызвать эти CI ошибки. GitHub **Re-run jobs** повторяет тот же SHA; для проверки исправлений нужен новый **Run workflow** на актуальной ветке.
+
+### Текущее состояние GitHub
+- Branch и PR #3 head на момент аудита: `b823a4e7a87279d7d4a30e26d7a691be02ca6a6c`; PR #3 OPEN / DRAFT / NOT MERGED, base `main`.
+- Ветка содержит исправления `import re`, memory-anchor, диагностического wrapper и Qwen3-4B-only тестов. Новый Actions run на этом HEAD не найден. Все эти исправления остаются RETEST PENDING; PASS не заявлять.
+- В `GIPSY_AUDIT_2026-12-04/` лежит архивный снимок исходников/документов с указанным в его README старым PR head `0f52b4f...`; это статическая копия для аудита, не текущие исходники и не runtime-ресурс.
+
+### Следующий безопасный порядок
+1. Не очищать пользовательскую историю и не менять production prompt/model/manifest наугад.
+2. Запустить ровно один новый manual Learning Lab через Actions → Ivan AI Learning Lab → Run workflow на `integration/pr1-plus-ci-diagnostics`; не использовать Re-run для #892/#360/#359/#357.
+3. Сверить tested SHA нового run с branch HEAD. Unit gate должен пройти первым; child package/GUI/local-model-smoke проверять только если parent их dispatch-нул после PASS.
+4. После технического gate отдельно планировать runtime dictionary lookup и post-generation proofreader с semantic-preservation tests. Не допускать grade-three exam до held-out orthography PASS.
+
+Код, модель, manifest, PR merge state и другие проекты в рамках аудита не менялись.

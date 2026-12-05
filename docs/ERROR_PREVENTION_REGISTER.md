@@ -246,3 +246,15 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Workflow `windows-checks.yml` использует `workflow_dispatch`. В доступных GitHub tools нет dispatch action; новый запуск из этого сеанса не выполнен. Не заявлять, что тест запущен. Следующее действие — запустить один manual Learning Lab на свежем branch HEAD через GitHub Actions UI; unit gate первым, child workflows только после PASS.
 - Последняя запись предыдущего чата дополнительно подтверждает, что уже просмотрены архив и expected test results. Не повторять это расследование, если следующий run не покажет новые симптомы.
 - PRIZORA, Android и ASUS не затрагивались. PR #3 не merge.
+
+## E-058 — Повторный запуск workflow на старом tested SHA вместо проверки исправленного кода
+- **Симптом:** исправление внесено, но очередной красный run снова показывает прежнюю ошибку; команда считает, что код не изменился или GitHub вернул старый кэш.
+- **Подтверждённый механизм:** GitHub Actions checkout фиксирует commit SHA, указанный в run. **Re-run jobs** повторяет тот же SHA. В истории проекта #357 (`e781c608...`), #360 (`f65ecd1...`) и #892 (`972651db...`) были запущены до соответствующих исправлений; #359 также проверял код до memory-anchor fix.
+- **Предотвращение:** перед анализом любого run сверять `head_sha` run с текущим branch ref и commit, содержащим fix. Для проверки нового кода запускать новый **Run workflow** на актуальной ветке; не считать Re-run доказательством исправления. В отчёте всегда писать отдельно tested SHA и current HEAD.
+- **Статус:** процессная причина установлена; исправления присутствуют в текущей ветке, но общий ретест на HEAD `b823a4e7...` PENDING.
+
+## E-059 — Русская инструкция и seed ошибочно воспринимаются как подключённый словарь/корректор
+- **Симптом:** ожидается, что Иван сверяется со справочником и автоматически исправляет орфографию, но реальные ответы модели продолжают содержать ошибки.
+- **Подтверждение:** `RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md` имеет статус SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION; `data/dictionaries/README.md` описывает контракт будущего импорта и подтверждает отсутствие полного словаря; 7 pronunciation seed entries имеют `seed_unverified`; 24 training examples — только seed, SFT не выполнялся. `tools/local_provider_smoke.py` использует документ только в диагностическом A/B, а production `IvanBridge` его не загружает.
+- **Предотвращение:** не называть документы/seed установленным словарём или корректором. Перед production claim должны существовать проверяемый runtime lookup, provenance/license/hash, schema validation, unit tests на known/unknown/ambiguous outcomes, post-generation checker и real-Qwen A/B с semantic-preservation gates.
+- **Статус:** GAP CONFIRMED / IMPLEMENTATION NOT STARTED. Не менять модельные веса и не включать grade-three exam до отдельного held-out orthography PASS.
