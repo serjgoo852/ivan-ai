@@ -148,3 +148,12 @@ ID / дата / проявление / первопричина / доказат
 - Из 29 frontend contract tests провалился только новый test_speech_module_is_not_part_of_the_visual_prototype: проверка ожидала class="voice-placeholder", но реальный HTML корректно использует два класса class="icon-button voice-placeholder". Это ошибка тестового селектора, не runtime/JS/визуального поведения.
 - Исправлены assertions в tests/test_ui_structure.py и tests/test_frontend_contract.py на точную строку class="icon-button voice-placeholder". Commits: da0c76eabc2eb63e0e03fe5364a8e1159bd3a1dd и c8eaea3fb6d471186a5d77dc6da73a9793e9991f.
 - Так как workflow остановился на тестах, Playwright, screenshot smoke, Windows build и installer ещё не запускались. Исправление тестов автоматически должно запустить следующий CI push run; ждать нового результата, затем при необходимости исправлять по фактическим логам.
+
+
+### UI-008e — Исправленный CI #11: статические проверки PASS, screenshot smoke выполняется
+
+- Run #11 ID 47507236907, commit c8eaea3fb6d471186a5d77dc6da73a9793e9991f.
+- PASS: установка зависимостей; node --check ui/app.js; оба набора тестов (test_ui_structure.py и test_frontend_contract.py). Исправленный тест статичных/отключённых voice controls прошёл.
+- PASS: установка Playwright и Chromium.
+- В данный момент выполняется tools/ui_visual_smoke.py. Его итог и screenshots ещё не подтверждены. После этого должны идти PyInstaller build, asset verification, screenshot artifact upload, Inno Setup, install/launch/uninstall smoke и installer artifact upload.
+- Следующий шаг: дождаться полного результата run #11; при PASS получить и просмотреть PNG screenshots, при FAIL изучить logs и исправить точную причину.
