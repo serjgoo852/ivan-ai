@@ -836,3 +836,13 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Причина: я неверно интерпретировал остаточные тестовые ожидания как доказательство, что Qwen3-0.6B и 1.7B входят в актуальный catalog. При этом manifest contract и явный тест требовали только Qwen3-4B. Я допустил ошибку, добавив модели и не сверив весь контракт. Признал это пользователю.
 - Исправлен `app/ivan_ai/model_manifest.py`: удалены две лишние записи, оставлен Qwen3-4B. Commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Тест не переписывался; исправление памяти и provider из #890 сохранено.
 - Обновлены Notebook, Work Log и Error Prevention Register: зафиксированы run/job/artifact/SHA, единственный упавший тест, root cause и правило проверки authoritative contract. Новая проверка на исправленном HEAD ещё не запускалась; требуется один ручной workflow_dispatch после read-back verification. Не rerun-ить #891.
+
+
+## 2026-12-05 — Learning Lab #892: причина повторного провала и исправление
+
+- Пользователь сообщил о повторном провале и потребовал тщательной проверки причины. Проверен завершённый run #892 (`47456778039`), job `145472115634`, artifact `15904619191`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`.
+- Итог: 305 unit tests — 302 PASS, 1 FAIL, 2 ERROR. Подготовка Windows runner, установка зависимостей, JS syntax, DXGI и host import успешны. Child workflows не запущены.
+- Причина: production model catalog и authoritative contract ограничены Qwen3-4B, но два старых test file всё ещё ссылались на 0.6B/1.7B. Это неполный аудит после предыдущего восстановления manifest; ответственность за пропуск проверки — на ассистенте. Возвращать 0.6B/1.7B нельзя.
+- Выполнены только test-only исправления: `tests/test_main.py` — saved model ID/filename и symlink fixture приведены к Qwen3-4B; `tests/test_model_assets.py` — metadata test теперь утверждает единственный candidate и его pinned metadata. Commits `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`.
+- Проверен полный перечень 18 Python test files: иных старых ID 0.6B/1.7B не осталось. Ни production runtime, ни model manifest, ни модель не менялись.
+- Ретест ещё не запускался; новый PASS не заявлен. Следующий шаг — read-back исправленных тестов и один новый manual Learning Lab на текущем HEAD. До unit PASS не запускать package/GUI/model child workflows. PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён.
