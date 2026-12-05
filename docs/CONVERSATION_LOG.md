@@ -816,3 +816,14 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - В `tests/test_providers.py` добавлены два contract tests: загрузка policy/reference для A/B и явная проверка, что все 7 stress seed записей остаются `seed_unverified`.
 - Commits: smoke loader/A-B variant `2aedb2ce69678ea7e37acf07d446d902abea0eb1`; provider contract tests `8f961880a748f1186aef516bcc5b16fbe32f5a6f`.
 - **Проверки на новом SHA пока не запускались.** Нужен следующий manual Local Model Smoke после готовности dispatch; старый #360 не rerun-ить. Runtime dictionary lookup и post-generation validator остаются отдельной будущей задачей.
+
+
+## 2026-12-05 — Разбор провала Ivan Learning Lab #890 и исправление регрессий
+
+- Проверен полный job log и скачан отчёт Learning Lab. Run #890: ID 47451938192, job 145455670740, artifact 15902960973, tested SHA b05f72c04820a87c9b29573a5a43b49cf1a9e639.
+- Run завершился FAILURE на unit gate: 305 тестов, 295 PASS, 7 FAIL, 3 ERROR. Windows child workflows не запускались. Два новых contract tests русского справочника прошли; реальный Qwen3 A/B не выполнялся.
+- Ветка потеряла кандидаты Qwen3-0.6B и 1.7B в manifest, хотя тесты и механизм выбора модели всё ещё их поддерживали. Оба кандидата восстановлены рядом с 4B.
+- Provider test не учитывал новый endpoint /chat/completions/input_tokens; mock теперь обслуживает token-count и completion endpoints.
+- Устаревшие тестовые ожидания по имени города приведены к действующей политике: латинский ответ — Kazan, native-script язык сохраняет исходную запись факта. Обнаружен реальный пропуск: Запомни не удерживалось как memory anchor при последующем переключении языка. Добавлена обработка явных remember-команд и формы даты «дата 15 июля».
+- Code/test commit 7ba566739c019f12c19ae7fbf50e7a7b00a976db; тестовый сценарий уточнён отдельным последующим commit. Проверка нового SHA ещё не выполнена.
+- Следующий шаг: один ручной запуск Ivan Learning Lab на актуальном HEAD; после PASS unit gate должны стартовать package, GUI recording и local-model-smoke child workflows. Старый #890 не rerun-ить.

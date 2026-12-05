@@ -478,7 +478,7 @@ class IvanBridge:
         """Recognize explicit requests to retain user-provided facts across turns."""
         normalized = str(message or "").casefold()
         return bool(re.search(
-            r"\b(?:запомни|запомнить|сохрани|сохранить|remember|memorize|save)\b",
+            r"\b(?:запомни|запомнить|remember|memorize|save)\b",
             normalized,
         ))
 

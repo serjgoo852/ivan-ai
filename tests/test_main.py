@@ -525,7 +525,7 @@ class DesktopLifecycleTests(unittest.TestCase):
         provider.complete.return_value = "Kazan, 18 July."
         bridge = main_module.IvanBridge(chat_provider=provider)
         messages = [
-            {"role": "user", "content": "Запомни поездку: Казань, 15 июля, бюджет 30 000 рублей."},
+            {"role": "user", "content": "Запомни поездку: город Казань, дата 15 июля, бюджет 30 000 рублей."},
             {"role": "assistant", "content": "ПРИНЯТО"},
             {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет сохрани."},
             {"role": "assistant", "content": "Казань, 18 июля, 30 000 рублей."},

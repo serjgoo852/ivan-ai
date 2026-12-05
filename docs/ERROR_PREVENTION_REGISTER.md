@@ -211,3 +211,11 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Предотвращение:** явно маркировать вариант как diagnostic-only; сохранять baseline и сравнивать одинаковые prompts/повторы. Не менять production Bridge prompt, sampling или model settings на основании одного A/B результата.
 - **Ограничение:** передаваемый текст справочника — контекстная подсказка, а не машинный словарный lookup. Ударения из seed со статусом `seed_unverified` не использовать как подтверждённые нормы.
 - **Статус:** diagnostic A/B code committed (`2aedb2ce69678ea7e37acf07d446d902abea0eb1)); contract tests committed (`8f961880a748f1186aef516bcc5b16fbe32f5a6f`); test execution and real-Qwen3 A/B PENDING.
+
+
+## E-055 — Синхронизация Learning Lab unit contracts с runtime и manifest
+
+- **Риск:** branch-only изменения model catalog, token-count API и memory handling могут расходиться с тестами; unit gate останавливает всю Learning Lab до Windows/package/GUI/local-model проверок.
+- **Предотвращение:** сохранять все поддерживаемые модели в manifest и тестировать metadata + saved-selection для каждого кандидата; при изменении local provider API обновлять mock для каждого endpoint (/chat/completions/input_tokens и /chat/completions); отдельно тестировать explicit remember anchors, correction persistence и script-aware fact rendering.
+- **Языковой контракт:** Latin-script replies use a stable Latin transliteration for Russian proper names; native-script language fact reminders retain source-script values. Explicit Запомни/Remember requests must remain available as user-fact anchors across later turns without treating ordinary unrelated dialogue as a memory command.
+- **Статус:** fixes committed in 7ba566739c019f12c19ae7fbf50e7a7b00a976db; retest on new Learning Lab SHA PENDING. Run #890 is historical evidence only and must not be rerun against its old SHA.

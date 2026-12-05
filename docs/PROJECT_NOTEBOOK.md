@@ -18,10 +18,10 @@
 
 ## Актуальное состояние — 2026-12-05
 
-- Последняя завершённая контрольная точка: 0237 — Ivan Learning Lab подготовлена в исходниках и контрактных тестах; runtime-работоспособность Lab отдельно не подтверждена.
-- Последняя подтверждённая диагностика: checkpoint 0239 — Local Model Smoke #360 (run `47438789873`, job `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) завершился FAILURE: 7 ERROR из 41 provider tests из-за отсутствующего `import re`. Исправление committed как code SHA `735d065e4315d47e0980ad57c5a0a7c9f887044c`; retest PENDING. Не rerun-ить старый #360.
+- Последняя завершённая контрольная точка: 0241 — diagnostic A/B wiring и два provider contract tests добавлены; реальный Qwen3 A/B ещё не выполнен.
+- Предыдущая подтверждённая диагностика: checkpoint 0239 — Local Model Smoke #360 (run `47438789873`, job `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`) завершился FAILURE: 7 ERROR из 41 provider tests из-за отсутствующего `import re`. Исправление committed как code SHA `735d065e4315d47e0980ad57c5a0a7c9f887044c`; retest PENDING. Не rerun-ить старый #360.
 - Завершён этап **0240 — Russian Language Reference Foundation**. Созданы справочник правил, отдельная обязательная инструкция модели, контракт словарных данных и маленький набор ударений; обновлена спецификация подготовки орфографии.
-- Текущий этап: **0241 — Diagnostic A/B wiring**. `tools/local_provider_smoke.py` теперь загружает модельную инструкцию и начальный орфографический раздел справочника в отдельный `reference_policy_temp_0` вариант A/B. Это действует только в диагностическом smoke, не в production Bridge. В `tests/test_providers.py` добавлены два contract tests: загрузка policy/reference и проверка статуса seed-записей.
+- Текущий этап: **0242 — разбор провала Ivan Learning Lab #890 и исправление регрессий**. Исправления кода и тестов committed в 7ba566739c019f12c19ae7fbf50e7a7b00a976db; дополнительная синхронизация тестового сценария и журналов выполняется отдельным docs commit. Ретест PENDING.
 - Уже существовавшие активы сохранены: `data/training/ru_orthography_seed.jsonl` — 24 примера; `tests/fixtures/russian_orthography_training_22.json` — 22-turn practice scenario; `docs/RUSSIAN_ORTHOGRAPHY_TRAINING.md` — план обучения и held-out gate.
 - Новые файлы: `docs/RUSSIAN_LANGUAGE_REFERENCE.md`, `docs/RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md`, `data/dictionaries/README.md`, `data/dictionaries/ru_pronunciation_seed.jsonl`.
 - Словарный seed содержит 7 записей и каждая имеет статус `seed_unverified`; JSONL успешно разобран. Существующий training seed содержит 24 корректно разбираемые JSONL-записи. Это не полный словарь и не подтверждение орфоэпической нормы.
@@ -29,7 +29,7 @@
 - PR #3 подтверждён как OPEN / DRAFT / NOT MERGED, base `main`; последний read-back PR head на момент записи — `5e8830ac7765372d3e7ee4e389b38d9be30f0c9d`. Main не изменён.
 - Commits этапа 0241: diagnostic A/B wiring `2aedb2ce69678ea7e37acf07d446d902abea0eb1`; provider contract tests `8f961880a748f1186aef516bcc5b16fbe32f5a6f`. Тесты на этих SHA пока не запускались.
 - Production prompt, model, sampling, production provider behavior, TTS/ASR и Windows UI не менялись. Новая инструкция помечена **SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION**. В диагностическом A/B используется справочник как текстовый контекст; настоящий runtime dictionary lookup пока не реализован. Qwen3 не обучалась; словарные ресурсы не загружались извне.
-- Следующий шаг: после закрытия #360 preflight blocker и получения реального Local Model Smoke на актуальном code SHA спроектировать безопасное подключение словарного lookup и post-generation checker. Сначала unit/contract tests и диагностический A/B на Qwen3; production prompt менять только отдельным подтверждённым code этапом. Grade-three exam остаётся заблокированным до held-out orthography PASS и отдельного разрешения.
+- Следующий шаг: запустить один новый manual windows-checks.yml на актуальном HEAD после docs sync. Unit gate должен пройти; затем Lab сама dispatch-ит windows-package.yml, windows-gui-recording.yml и local-model-smoke-test.yml. Проверить все три child runs, артефакты и A/B transcript. Не rerun-ить #890: он закреплён за старым SHA. Grade-three exam остаётся заблокирован.
 
 **Технические ограничения русского языкового слоя:**
 - Не заявлять, что Иван сверился со словарём, если runtime lookup реально не выполнен.
@@ -38,6 +38,10 @@
 - Текущий Q4_K_M GGUF сам по себе не является исходником для стандартного LoRA/SFT. Никакой fine-tuning, платная инфраструктура или работа на ASUS не разрешены этим этапом.
 
 ---
+
+- Ivan Learning Lab #890: run 47451938192, job 145455670740, artifact 15902960973, tested SHA b05f72c04820a87c9b29573a5a43b49cf1a9e639; итог FAILURE. Unit gate: 305 тестов, 295 PASS, 7 FAIL, 3 ERROR. Windows child workflows не запускались, поскольку unit gate остановил orchestration. Оба новых RussianLanguageReference contract tests прошли; реальный Qwen3 A/B не запускался.
+- Основные причины #890: branch manifest содержал только Qwen3-4B, потеряв поддерживаемые 0.6B/1.7B; provider test не подменял новый /chat/completions/input_tokens endpoint; несколько тестов ожидали кириллический city value для Latin-script ответа; явная команда «Запомни» не становилась memory anchor при последующем переключении языка.
+- Code fix 7ba566739c019f12c19ae7fbf50e7a7b00a976db: восстановлены 0.6B/1.7B alongside 4B; explicit remember requests теперь удерживают user facts, включая дату в форме «дата 15 июля»; tests обновлены для transliteration and token-count API contract. Follow-up test fixture now states city explicitly. Всё ещё требуется новый CI retest.
 
 ## Контрольная точка 0187 — 2026-12-03: разбор полного экзамена Qwen3 и исправление диагностики
 
