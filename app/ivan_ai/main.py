@@ -109,17 +109,16 @@ def _detect_language_code(message: str) -> str | None:
     """Detect the language of a sufficiently informative latest user message."""
     text = str(message or "")
     letters = [char for char in text if char.isalpha()]
-    if len(letters) < 4:
+    if not letters:
         return None
 
-    # Resolve Cyrillic script before statistical classification. The optional
-    # langid model has repeatedly mislabeled ordinary Russian prompts as
-    # Macedonian or Ukrainian (for example, the grade-three exam prompts).
+    # Resolve Cyrillic script before statistical classification, including
+    # short replies such as "Да" and "Нет"; do not inherit an older language.
     cyrillic_letters = [
         char for char in letters
         if "\u0400" <= char <= "\u04ff"
     ]
-    if len(cyrillic_letters) >= max(2, len(letters) // 3):
+    if cyrillic_letters and len(cyrillic_letters) >= max(1, len(letters) // 3):
         cyrillic_text = "".join(cyrillic_letters).casefold()
         if any(char in cyrillic_text for char in "іїєґ"):
             return "uk"
@@ -130,6 +129,9 @@ def _detect_language_code(message: str) -> str | None:
         if "ў" in cyrillic_text:
             return "be"
         return "ru"
+
+    if len(letters) < 4:
+        return None
 
     # Statistical classification is unreliable for very short phrases
     # (for example, "Hello again" can be mistaken for another Latin language).
