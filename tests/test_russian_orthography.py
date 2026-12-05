@@ -32,3 +32,34 @@ class RussianOrthographyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(RussianOrthographyError):
                 RussianOrthographyChecker(d).review("Проверка")
+
+
+class BridgeOrthographyWiringTests(unittest.TestCase):
+    def test_russian_response_is_checked_and_corrected_before_return(self):
+        from unittest.mock import Mock
+        from app.ivan_ai import main as main_module
+        from app.ivan_ai.russian_orthography import OrthographyReview
+        checker = Mock()
+        checker.review.return_value = OrthographyReview('Исправленный ответ.', (), (('ошбка', 'ошибка'),))
+        provider = Mock()
+        provider.complete.return_value = 'Ответ с ошбкой.'
+        bridge = main_module.IvanBridge(chat_provider=provider, orthography_checker=checker)
+        result = bridge.chat([{'role': 'user', 'content': 'Проверь русский текст.'}])
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['answer'], 'Исправленный ответ.')
+        checker.review.assert_called_once_with('Ответ с ошбкой.')
+        self.assertIn('орфографическому словарю', provider.complete.call_args.args[0][0]['content'])
+
+    def test_unresolved_dictionary_words_block_delivery_after_one_repair(self):
+        from unittest.mock import Mock
+        from app.ivan_ai import main as main_module
+        from app.ivan_ai.russian_orthography import OrthographyReview
+        checker = Mock()
+        checker.review.return_value = OrthographyReview('текст с непонятнымсловом', ('непонятнымсловом',), ())
+        provider = Mock()
+        provider.complete.side_effect = ['текст с непонятнымсловом', 'текст с непонятнымсловом']
+        bridge = main_module.IvanBridge(chat_provider=provider, orthography_checker=checker)
+        result = bridge.chat([{'role': 'user', 'content': 'Ответь по-русски.'}])
+        self.assertFalse(result['ok'])
+        self.assertIn('не подтверждённые словарём', result['error'])
+        self.assertEqual(provider.complete.call_count, 2)
