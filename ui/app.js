@@ -639,7 +639,10 @@
     const utterance = new SpeechSynthesisUtterance(lastAnswer);
     utterance.lang = uiLocale === "ru" ? "ru-RU" : "en-US";
     utterance.rate = 1;
-    const characterStage = document.querySelector(".character-stage");\n    utterance.onstart = () => characterStage?.classList.add("is-speaking");\n    utterance.onend = utterance.onerror = () => characterStage?.classList.remove("is-speaking");\n    window.speechSynthesis.speak(utterance);
+    const characterStage = document.querySelector(".character-stage");
+    utterance.onstart = () => characterStage?.classList.add("is-speaking");
+    utterance.onend = utterance.onerror = () => characterStage?.classList.remove("is-speaking");
+    window.speechSynthesis.speak(utterance);
   });
   $("newChat").addEventListener("click", createChat);
   document.querySelectorAll(".nav-item[data-panel]").forEach(item => item.addEventListener("click", () => activatePanel(item.dataset.panel)));
