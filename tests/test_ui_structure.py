@@ -77,7 +77,7 @@ class InterfaceStructureTests(unittest.TestCase):
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
         self.assertIn('alt="Статичный образ Ивана"', html)
-        self.assertIn('class="voice-placeholder" type="button" disabled', html)
+        self.assertIn('class="icon-button voice-placeholder" type="button" disabled', html)
         self.assertNotIn("get_speech_capabilities", js)
         self.assertNotIn("set_voice_settings", js)
         self.assertNotIn("loadVoiceSettings", js)
