@@ -3982,3 +3982,11 @@ User reported that run #332 appeared not to start and no step activity was visib
 - На этом SHA workflow runs отсутствуют (0). Это только статическая read-back проверка; unit tests, GUI Recording, Local Model Smoke и новый Learning Lab ещё не запускались.
 - Никаких дополнительных production изменений нет. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 
+
+
+### Дополнение — short Russian turns не обходят proofreading gate
+
+- Исправлен язык-detector: кириллический текст классифицируется до короткофразового fallback, поэтому короткие сообщения `Да`, `Нет`, `Я` тоже выбирают русский policy, а не наследуют язык старой переписки.
+- Добавлены unit assertions для `Да` и `Нет` в `tests/test_russian_orthography.py`.
+- Code commits: `59f1828127ce733babdff06ef6878d60c15603d8`; test commit: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`.
+- Последний code/test SHA: `ec7c760e4aa4cbc69595f08cdbbf731420cb8547`. Runtime/Windows/real-model checks всё ещё PENDING; никаких пользовательских тестов пока не запускать.
