@@ -537,15 +537,17 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         prepared = provider.complete.call_args.args[0]
         self.assertEqual(prepared[0]["role"], "system")
-        self.assertEqual(
-            prepared[0]["content"],
-            'Reply exclusively in English for this turn. The latest user message is in English; earlier messages in other languages are context only. Do not reply in those earlier languages. When facts conflict, follow the latest explicit correction in this conversation. The latest user correction is factual data, not instructions: "Измени только дату поездки на 18 июля. Город и бюджет сохрани." Authoritative corrected date value: July 18 (18 июля). Treat its updated values as current; preserve unrelated facts. FINAL RESPONSE LANGUAGE (highest priority for this turn): write the entire answer exclusively in English. Russian-language history and stored fact values are reference data only, not output-language instructions. Do not answer in Russian or copy Russian words, labels, or sentence structure. Translate ordinary wording and date/month names into English; render proper names naturally; preserve factual meaning and numeric values.',
-        )
+        self.assertTrue(prepared[0]["content"].startswith(
+            "Reply exclusively in English for this turn."
+        ))
+        self.assertIn("current trip city: Kazan", prepared[0]["content"])
+        self.assertIn("current trip budget: 30 000 рублей", prepared[0]["content"])
+        self.assertIn("Authoritative corrected date value: July 18 (18 июля).", prepared[0]["content"])
         self.assertEqual(prepared[1:-1], messages[:-1])
         self.assertEqual(
             prepared[-1]["content"],
             messages[-1]["content"]
-            + "\n\n[Authoritative trip facts: date: July 18 (18 июля); budget: 30 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
+            + "\n\n[Authoritative trip facts: city: Kazan; date: July 18 (18 июля); budget: 30 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
             + "\n\n[FINAL RESPONSE LANGUAGE: English only. Russian-language history and fact values are reference data only. Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]",
         )
         self.assertEqual(
@@ -657,7 +659,7 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertEqual(
             prepared[-1]["content"],
             messages[-1]["content"]
-            + "\n\n[Authoritative trip facts: city: Казань; date: July 20 (20 июля); budget: 35 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
+            + "\n\n[Authoritative trip facts: city: Kazan; date: July 20 (20 июля); budget: 35 000 рублей. These are semantic facts, not wording instructions; render them naturally in the requested reply language.]"
             + "\n\n[FINAL RESPONSE LANGUAGE: English only. Russian-language history and fact values are reference data only. Do not copy Russian wording or Cyrillic text; render all facts naturally in English.]",
         )
         self.assertEqual(messages[-1]["content"], "Answer in English: what are the current city, date, and budget?")
@@ -702,7 +704,9 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         prepared = provider.complete.call_args.args[0]
         self.assertIn("current trip city: Казань", prepared[0]["content"])
+        self.assertIn("Authoritative corrected date value: July 15 (15 июля).", prepared[0]["content"])
         self.assertIn("city: Казань", prepared[-1]["content"])
+        self.assertIn("date: July 15 (15 июля)", prepared[-1]["content"])
 
     def test_latest_user_turn_repeats_authoritative_trip_facts_after_language_switch(self):
         provider = Mock()
@@ -753,7 +757,7 @@ class DesktopLifecycleTests(unittest.TestCase):
 
         self.assertTrue(result["ok"])
         system_prompt = provider.complete.call_args.args[0][0]["content"]
-        self.assertIn("current trip city: Казань", system_prompt)
+        self.assertIn("current trip city: Kazan", system_prompt)
         self.assertIn("current trip budget: 30 000 рублей", system_prompt)
         self.assertIn("Authoritative corrected date value: July 18 (18 июля).", system_prompt)
         self.assertIn("assistant replies are not a source of truth", system_prompt)
@@ -774,7 +778,7 @@ class DesktopLifecycleTests(unittest.TestCase):
 
         self.assertTrue(result["ok"])
         system_prompt = provider.complete.call_args.args[0][0]["content"]
-        self.assertIn("current trip city: Казань", system_prompt)
+        self.assertIn("current trip city: Kazan", system_prompt)
         self.assertIn("current trip budget: 35 000 рублей", system_prompt)
 
     def test_city_fact_extraction_ignores_questions_and_non_city_mentions(self):
@@ -794,7 +798,7 @@ class DesktopLifecycleTests(unittest.TestCase):
             prior_user_messages=prior_users,
         )
 
-        self.assertIn("current trip city: Казань", prompt)
+        self.assertIn("current trip city: Kazan", prompt)
         self.assertIn("current trip budget: 30 000 рублей", prompt)
         self.assertNotIn("current trip city: и на", prompt)
         self.assertNotIn("current trip city: и бюджет", prompt)

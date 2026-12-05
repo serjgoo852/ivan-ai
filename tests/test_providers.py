@@ -150,10 +150,19 @@ class ChatProviderTests(unittest.TestCase):
     @patch("urllib.request.urlopen")
     def test_local_history_window_preserves_all_user_facts_before_old_assistant_replies(self, urlopen):
         body = {"choices": [{"message": {"content": "Kazan, July 18."}}]}
-        response = io.BytesIO(json.dumps(body).encode("utf-8"))
-        response.__enter__ = lambda: response
-        response.__exit__ = lambda *args: False
-        urlopen.return_value = response
+
+        def response(payload):
+            item = io.BytesIO(json.dumps(payload).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def route(request, timeout):
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                return response({"input_tokens": 128})
+            return response(body)
+
+        urlopen.side_effect = route
         provider = OpenAICompatibleChatProvider(
             environ={
                 "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",

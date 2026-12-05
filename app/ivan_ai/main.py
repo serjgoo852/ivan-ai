@@ -474,6 +474,15 @@ class IvanBridge:
         ))
 
     @staticmethod
+    def _is_memory_save_request(message: str) -> bool:
+        """Recognize explicit requests to retain user-provided facts across turns."""
+        normalized = str(message or "").casefold()
+        return bool(re.search(
+            r"\b(?:запомни|запомнить|сохрани|сохранить|remember|memorize|save)\b",
+            normalized,
+        ))
+
+    @staticmethod
     def _authoritative_fact_reminder(system_prompt: str) -> str:
         """Repeat verified user facts beside the latest turn for small local models."""
         import re
@@ -535,7 +544,8 @@ class IvanBridge:
             message, fallback_instruction=fallback_language_instruction
         )
         current_is_correction = self._is_context_update_request(message)
-        if not prior_correction and not current_is_correction:
+        current_is_memory_request = self._is_memory_save_request(message)
+        if not prior_correction and not current_is_correction and not current_is_memory_request:
             # Keep ordinary turns minimal: real Qwen3 regresses on arithmetic
             # when chronology guidance is added to unrelated conversations.
             return instruction
@@ -547,7 +557,7 @@ class IvanBridge:
         ]
         if not correction_messages and prior_correction_message:
             correction_messages = [str(prior_correction_message).strip()]
-        if current_is_correction and (
+        if (current_is_correction or current_is_memory_request) and (
             not correction_messages or correction_messages[-1] != str(message).strip()
         ):
             correction_messages.append(str(message).strip())
@@ -560,6 +570,8 @@ class IvanBridge:
             str(item).strip() for item in (prior_user_messages or [])
             if str(item).strip()
         ]
+        if current_is_memory_request:
+            fact_messages.append(str(message).strip())
         current_city = ""
         current_budget = ""
         invalid_city_terms = {
@@ -638,7 +650,7 @@ class IvanBridge:
         # model should not have to infer the new value from a long transcript that
         # still contains the superseded value several times.
         date_pattern = (
-            r"(?:\bна\s+|\bдата\s*(?:=|—|-)\s*|\bto\s+|\bdate\s*(?:=|—|-)\s*)"
+            r"(?:\bна\s+|\bдата\s+|\bдата\s*(?:=|—|-)\s*|\bto\s+|\bdate\s*(?:=|—|-)\s*)"
             r"(\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|"
             r"сентября|октября|ноября|декабря)|"
             r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2})"
@@ -883,7 +895,10 @@ class IvanBridge:
                     for item in prepared_messages[:last_user_index]
                     if isinstance(item, dict)
                     and item.get("role") == "user"
-                    and self._is_context_update_request(str(item.get("content", "")))
+                    and (
+                        self._is_context_update_request(str(item.get("content", "")))
+                        or self._is_memory_save_request(str(item.get("content", "")))
+                    )
                 ]
                 prior_correction_message = (
                     prior_correction_messages[-1] if prior_correction_messages else None
