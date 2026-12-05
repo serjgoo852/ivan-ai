@@ -295,9 +295,10 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 ## E-065 — GUI Recording keyboard-submit path не вызывает Bridge
 
 - **Симптом:** Windows GUI Recording #289 (run `47460920226`), job `145485980514`, после 15 ожиданий не обнаружил `IvanBridge.chat invoked`; workflow завершился сообщением `Keyboard navigation did not submit the chat form to IvanBridge.`
-- **Причина:** пока не изолирована. Лог доказывает отсутствие bridge invocation в этом сценарии, но не устанавливает, ошибочен ли tab/focus sequence, состояние webview или submit handler.
-- **Предотвращение:** до правки сопоставить точный workflow script, последовательность focus/Tab/Enter, DOM activeElement и bridge diagnostics; добавить отдельную детерминированную проверку фокуса/submit. Не менять production UI на основании одного неразобранного harness failure.
-- **Статус:** FAILURE CONFIRMED / ROOT CAUSE INVESTIGATION PENDING.
+- **Подтверждённая причина:** ui/app.js вызывает input.focus() после инициализации. Workflow #289 ошибочно считал, что focus находится на document body, и отправлял шесть Tab до ввода; focus уходил с textarea. Последующие Tab+Enter не могли отправить исходное сообщение.
+- **Исправление:** workflow harness теперь использует уже установленный focus composer, печатает напрямую и затем отправляет два Tab к Attach/Send. Production UI и bridge не менялись.
+- **Предотвращение:** GUI test должен синхронизировать начальное состояние с реальным focus-контрактом приложения; при keyboard tests проверять focus path до отправки и подтверждать IvanBridge.chat invoked. Не использовать устаревшие предположения о tab order.
+- **Статус:** ROOT CAUSE CONFIRMED / HARNESS FIX COMMITTED / RETEST PENDING.
 
 
 

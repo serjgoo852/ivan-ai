@@ -934,3 +934,12 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - Это не production spellchecker и не изменение production prompt. Unit suite и Qwen3 retest ожидают новый manual Learning Lab; старые SHA не rerun-ить.
 - Проведён предварительный source/license audit: LibreOffice Russian Hunspell dictionary имеет отдельные BSD-style terms; Spylls upstream — MPL 2.0; Lightproof grammar checker — MPL 1.1/GPL/LGPL. Ничего не скачивалось и не включалось в installer.
 - GUI Recording #289 остаётся отдельной незакрытой проблемой; PR #3 не merge.
+
+
+## 2026-12-05 — Установлена причина GUI Recording #289
+
+- Сверка ui/app.js с inline PowerShell в windows-gui-recording.yml показала расхождение: приложение само фокусирует textarea через input.focus(), а recorder перед вводом делал шесть Tab, исходя из неверного предположения о focus на document body.
+- Из-за этого тест уходил с поля сообщения и не отправлял запрос; отсутствие IvanBridge.chat invoked после 15 ожиданий объяснено.
+- Изменён только GUI workflow: печатать в уже сфокусированный composer, затем Tab дважды к Send. Production UI не затронут.
+- GUI retest и новый Learning Lab ещё не запускались; ждать новый ручной запуск на свежем SHA.
+

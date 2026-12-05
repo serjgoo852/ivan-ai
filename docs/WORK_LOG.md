@@ -4353,3 +4353,12 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Изменён только диагностический A/B loader: он больше не склеивает полную политику и справочник; читает отдельную короткую секцию с пределом 1,200 символов. Transcript теперь включает длину system prompt, context size, input budget и отметку о tokenizer preflight.
 - Добавлен/обновлён unit contract test на лимит, правила и запрет заявлять словарную проверку без lookup. Полный suite и real-Qwen retest ещё не запускались; не считать fix подтверждённым до нового manual Learning Lab.
 - Production `IvanBridge`, prompt, модель, sampling, manifest, installer и workflows не менялись. GUI Recording #289 failure остаётся отдельной незакрытой задачей.
+
+
+## 2026-12-05 — Контрольная точка 0246, дополнение: root cause GUI Recording #289
+
+- Сопоставлены точный workflow .github/workflows/windows-gui-recording.yml, ui/app.js и job log #289. ui/app.js в конце инициализации вызывает input.focus(). Workflow после handshake ошибочно считал, что focus на document body, и отправлял шесть Tab, прежде чем печатать сообщение.
+- Шесть Tab переводили focus с textarea на другой элемент; после набора текста ещё два Tab и Enter уже не могли отправить исходное сообщение. Это объясняет отсутствие IvanBridge.chat invoked после 15 ожиданий.
+- Исправлен только workflow harness: использовать существующий focus composer, печатать напрямую, затем Tab дважды к кнопке Send. Production UI/bridge не менялись.
+- Статус: ROOT CAUSE CONFIRMED / HARNESS FIX COMMITTED / RETEST PENDING. Нужен новый manual Learning Lab на свежем SHA.
+

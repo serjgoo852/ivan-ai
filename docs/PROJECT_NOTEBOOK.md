@@ -1,3 +1,11 @@
+## Дополнение к контрольной точке 0246 — исправление GUI Recording #289
+
+- Root cause подтверждён по exact-HEAD ui/app.js и .github/workflows/windows-gui-recording.yml: input.focus() вызывается после инициализации приложения, но workflow ошибочно предполагал, что начальный focus находится на body, и отправлял шесть Tab до ввода текста. Эти Tab уводили focus с textarea; дальнейший Enter не отправлял форму.
+- Исправлен только GUI test harness: использовать установленный приложением focus, печатать сразу в composer, затем двумя Tab переходить через Attach к Send и нажимать Enter. Production UI не менялся.
+- Retest PENDING: нужен новый manual Learning Lab после текущего changeset. Старый #289 не rerun-ить.
+
+---
+
 ## Дополнение к контрольной точке 0246 — исправление diagnostic A/B policy
 
 - По результатам #361 установлен точный дефект: loader загружал 4,809-символьную комбинацию двух полных спецификаций. Создана ограниченная диагностическая секция (лимит 1,200 символов); production prompt и runtime не затрагиваются.

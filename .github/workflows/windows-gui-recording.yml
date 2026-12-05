@@ -178,10 +178,9 @@ jobs:
           $bitmap.Dispose()
           "Packaged UI completed app_status handshake; screenshot captured." | Add-Content evidence/run-details.txt
           Start-Sleep -Seconds 2
-          # With an empty history, the deterministic tab order is:
-          # New chat, Chats, Plugins, Tools, Settings, then the chat composer.
+          # ui/app.js focuses the composer after initialization; preserve that focus.
+          # Type directly into the textarea, then tab through Attach to the Send button.
           [void][IvanWindow]::SetForegroundWindow($window)
-          [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}{TAB}{TAB}{TAB}{TAB}")
           Start-Sleep -Milliseconds 250
           [System.Windows.Forms.SendKeys]::SendWait("GUI test 123")
           Start-Sleep -Milliseconds 250
