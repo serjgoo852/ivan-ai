@@ -422,3 +422,22 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Защита от ложного решения:** не менять модель по одному неудачному workflow или из-за ошибки инфраструктуры/словаря. Сначала установить root cause и отделить сбой модели от сбоя runtime, checker, тестового harness или CI.
 - **Обязательное условие:** словарь и независимая постгенерационная проверка остаются обязательными независимо от модели. Не обещать абсолютную безошибочность.
 - **Статус:** решение пользователя зафиксировано; текущий прогон Qwen3-4B не отменять и не объявлять проваленным до завершения.
+
+
+### Дополнение к контрольной точке 0250 — восстановление контекста и актуальная CI-сверка, 2026-12-05
+
+- По запросу пользователя заново прочитаны четыре рабочих документа на ветке `integration/pr1-plus-ci-diagnostics`: PROJECT_NOTEBOOK, WORK_LOG, ERROR_PREVENTION_REGISTER, CONVERSATION_LOG. Проверены branch ref, PR #3, последние commits, workflow runs, job steps и package artifacts.
+- Фактический branch/PR HEAD: `fa3d1d8e94f2ae49a3d1b00b7dfc3b764fe8641b`; PR #3 OPEN / DRAFT / NOT MERGED, base `e1d91a4db563a71ade87758d878324ca0b9995c2`. Main не менялся.
+- Кодовый changeset, реально проверяемый последними workflow, — `660d25e5a563fa3671f3a0c399a3a57775cdf0b5`. Все commits от него до текущего HEAD `fa3d1d8` — docs-only; production/test code не менялся. Следовательно, CI-результаты на 660d25 применимы к текущему коду, но не означают, что проверена документация как часть runtime.
+- Windows Package #342 / run `47477024794` на SHA `660d25e` — SUCCESS. Все шаги пройдены: pinned dictionary/blob/license verification, Spylls parser smoke, Windows app folder, llama.cpp CPU server, DXGI probe, Inno Setup installer, clean-user install/uninstall. Артефакты: installer ID `15914996502` (32,589,925 bytes), app folder ID `15915040959` (41,416,430 bytes).
+- Самый новый Local Model Smoke #367 / run `47477024750` на том же SHA — PENDING, GitHub пока не создал job. Более ранний #366 / run `47477022839` на SHA `bf4d589` — IN_PROGRESS; его job прошёл setup, provision pinned dictionary, orthography contract tests, llama.cpp build, Qwen3-4B metadata/inference, HTTP/auth/shutdown; сейчас выполняется LocalLlamaServerProvider E2E, GUI/recording steps ещё не начались. #366 — старый SHA без UTF-8 fix; не считать его заменой #367.
+- Предыдущий package #341 на SHA `bf4d589` — FAILURE; более ранние failures #339/#340/#365 также не считать текущим PASS. Причины зафиксированы выше: CP1252 stdout и отсутствие словаря в Local Model Smoke, а также API/форматирование loader failures на более ранних SHA.
+- Следующий шаг: дождаться старта/результата #367 и получить полный Local Model Smoke PASS, включая real IvanBridge + packaged Qwen3-4B GUI orthography dialogue, видеозапись и отчет. Проверить jobs/logs/artifacts, а не только общий conclusion. Если #367 застрянет, диагностировать queue/concurrency по фактическому run state; не запускать дубликат и не rerun старые SHA.
+- Пользовательская сборка ещё NOT READY: Windows Package PASS — необходимый, но недостаточный gate; Local Model Smoke #367 и real GUI/answer gate ещё не завершены. PR #3 не мержить. PRIZORA, Android и ASUS не затрагивались.
+
+## E-074 — Нельзя переносить статус старого CI на текущий HEAD
+
+- Симптом: заметки о checkpoint могут называть workflow pending, когда он уже завершился, либо CI для более раннего SHA ошибочно воспринимается как проверка текущего кода.
+- Предотвращение: каждый раз сверять точный branch HEAD и PR head, затем run.head_sha, run.status/conclusion, jobs и шаги. Docs-only commits можно признать не меняющими runtime code только после проверки commit chain; CI PASS на предыдущем code SHA не распространять на иной code SHA без compare.
+- Отдельно различать Windows Package PASS и Local Model Smoke/real GUI PASS. Не выдавать сборку до всех обязательных gate.
+- Статус: RULE RECORDED; текущий #342 PASS, #367 PENDING, полный real-model gate не пройден.
