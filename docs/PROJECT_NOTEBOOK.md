@@ -4007,3 +4007,8 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Fix commit `f475ecb81e20b67758bde347f2507e6e84e53bf4`; test commit `558e3020219074c54663549109e91c7d8a16dfdc`.
 - Новые push runs: Local Model Smoke ID `47475874911`, Windows Package ID `47475874893`; оба PENDING при записи. Проверить статусы/jobs/logs.
 - User build NOT READY. Нужны успешные реальные Spylls parser tests, Windows packaging/installer, IvanBridge + Qwen3 real model, GUI scenario. `main` не трогать; PR #3 OPEN/DRAFT.
+
+### Дополнение к 0250 — исправлена ошибка, найденная новым unit run
+
+- CI на `558e302...` выявил, что в первом исправлении Spylls assignment оказался внутри комментария из-за буквальных `\\n`; 7 unit tests завершились ERROR. Это исправлено commit `d453589fe34dacec1b48aec3b3676aab143454b1` и подтверждено read-back.
+- Новые прогоны на этом SHA: Local Model Smoke `47476020400` и Windows Package `47476020391`, оба IN_PROGRESS. Следить за завершением и логами.
