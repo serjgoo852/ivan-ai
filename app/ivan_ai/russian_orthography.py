@@ -1,0 +1,78 @@
+"""Russian Hunspell runtime gate. It checks spelling, not complete semantics."""
+from __future__ import annotations
+from dataclasses import dataclass
+from pathlib import Path
+import re
+
+RUSSIAN_PROOFREADING_POLICY = """Перед отправкой русского ответа обязательно проверь весь текст по встроенному русскому орфографическому словарю.
+Пиши слова полностью: не пропускай буквы, слоги и окончания. Проверь грамматику, согласование,
+падежи, управление, пунктуацию и связность. Не заменяй корректное слово другим только из-за
+сходства написания. Сохраняй смысл, имена, числа, даты и факты. После исправлений перечитай
+ответ целиком. Словарная проверка обязательна до отправки."""
+
+_TOKEN = re.compile(r"(?<![A-Za-zА-Яа-яЁё])[А-Яа-яЁё]+(?:-[А-Яа-яЁё]+)*(?![A-Za-zА-Яа-яЁё])")
+
+class RussianOrthographyError(RuntimeError):
+    """The bundled Russian dictionary is missing or cannot be loaded."""
+
+@dataclass(frozen=True)
+class OrthographyReview:
+    corrected_text: str
+    unresolved: tuple[str, ...]
+    corrected_words: tuple[tuple[str, str], ...]
+
+def _distance_one(a: str, b: str) -> bool:
+    a, b = a.casefold(), b.casefold()
+    if abs(len(a)-len(b)) > 1: return False
+    i=j=errors=0
+    while i<len(a) and j<len(b):
+        if a[i]==b[j]: i+=1; j+=1; continue
+        errors+=1
+        if errors>1: return False
+        if len(a)>len(b): i+=1
+        elif len(b)>len(a): j+=1
+        else: i+=1; j+=1
+    if i<len(a) or j<len(b): errors+=1
+    return errors<=1
+
+class RussianOrthographyChecker:
+    def __init__(self, dictionary_dir: str | Path, dictionary_factory=None):
+        self.dictionary_dir=Path(dictionary_dir)
+        self._dictionary_factory=dictionary_factory
+        self._dictionary=None
+
+    def _load(self):
+        if self._dictionary is not None: return self._dictionary
+        aff=self.dictionary_dir/"ru_RU.aff"; dic=self.dictionary_dir/"ru_RU.dic"
+        if not aff.is_file() or not dic.is_file():
+            raise RussianOrthographyError("В комплекте приложения отсутствует русский словарь Hunspell.")
+        try:
+            if self._dictionary_factory is None:
+                from spylls.hunspell import Dictionary
+                factory=Dictionary.from_files
+            else: factory=self._dictionary_factory
+            self._dictionary=factory(str(aff),str(dic))
+        except Exception as exc:
+            raise RussianOrthographyError("Не удалось загрузить русский словарь Hunspell.") from exc
+        return self._dictionary
+
+    def review(self, text: str) -> OrthographyReview:
+        if not isinstance(text,str): raise TypeError("text must be str")
+        dictionary=self._load(); unresolved=[]; changes=[]
+        def replace(match):
+            word=match.group(0)
+            if dictionary.lookup(word) or word[:1].isupper(): return word
+            try:
+                options=list(dict.fromkeys(
+                    str(item) for item in dictionary.suggest(word)
+                    if isinstance(item,str) and _distance_one(word,str(item))
+                ))
+            except Exception: options=[]
+            if len(options)==1:
+                replacement=options[0]
+                changes.append((word,replacement))
+                return replacement
+            unresolved.append(word)
+            return word
+        corrected=_TOKEN.sub(replace,text)
+        return OrthographyReview(corrected,tuple(dict.fromkeys(unresolved)),tuple(changes))
