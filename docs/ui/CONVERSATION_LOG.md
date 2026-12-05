@@ -171,3 +171,10 @@ Run #9 ID 47507060301 на commit 017af4dfaaab91bef646d6e59d1e2301f7414057 — i
 - Исправлен tools/ui_visual_smoke.py: после скриншота с персонажем он теперь нажимает toggleRightSidebar и дожидается ширины 0, затем закрывает левую панель и делает screenshot 04 с обеими действительно скрытыми панелями.
 - Коммиты: обновлённый mascot asset 178dd00fa093aa81e4a1242a2b9f18b2ed815d67; UI + visual smoke ca912e6fca6e4fe3b0f914de86506ea0b3e4de74.
 - Запущены/поставлены в очередь workflow #12 (head 178dd00f) и #13 (head ca912e6f); #13 включает все исправления. Не выдавать старый installer #11. Ожидается новый screenshot audit на #13 и повторная проверка installer.
+
+
+### UI-008h — Workflow #12 PASS, исправленная ветка #13 выполняется
+
+- Run #12 ID 47507790990, head 178dd00fa093aa81e4a1242a2b9f18b2ed815d67 завершился SUCCESS: тесты, screenshot smoke, Windows build, asset verification, Inno Setup и install/launch/uninstall. Это промежуточный run с новым чистым mascot, но до обновлённого CSS/status и исправленного screenshot sequence.
+- Run #13 ID 47507857853, head ca912e6fca6e4fe3b0f914de86506ea0b3e4de74 выполняется. Он включает все последние визуальные исправления и правильное закрытие обеих панелей перед screenshot 04.
+- Следующий шаг: дождаться #13, скачать его screenshot artifact и визуально открыть 01, 02, 03 и 04. Только после этого подтвердить финальный installer artifact и его идентификатор.
