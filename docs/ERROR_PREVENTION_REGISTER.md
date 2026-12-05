@@ -308,3 +308,14 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Исправление:** отдельная короткая секция diagnostic A/B с лимитом 1,200 символов; loader читает только её, не склеивает полные документы. Transcript показывает размер policy и параметры context budget.
 - **Контроль:** unit test на лимит и обязательные правила; реальный token preflight остаётся обязательным через штатный llama-server endpoint. Не ослаблять provider guard.
 - **Статус:** CODE/TEST CHANGE COMMITTED IN CURRENT CHANGESET; UNIT + REAL-QWEN RETEST PENDING. Production path не затронут.
+
+
+## Статическая read-back проверка changeset — 2026-12-05
+
+- На exact HEAD 83373f451f3bb3692130eb599bc6c62bf2e34bd1 повторно прочитаны изменённые smoke loader, test contract, diagnostic policy и GUI workflow.
+- Извлечённая diagnostic A/B policy = 820 символов (лимит 1,200); содержит обязательные правила жи–ши, пунктуации, ударения и запрет заявлять о словарной проверке без lookup.
+- Loader читает только отдельную bounded section и содержит fail-fast проверку лимита; unit test закрепляет ≤1,200 символов и ключевые правила.
+- GUI workflow больше не отправляет шесть Tab перед вводом; использует startup focus composer и два Tab после ввода. Trigger остаётся только workflow_dispatch.
+- На этом SHA workflow runs отсутствуют (0). Это только статическая read-back проверка; unit tests, GUI Recording, Local Model Smoke и новый Learning Lab ещё не запускались.
+- Никаких дополнительных production изменений нет. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+
