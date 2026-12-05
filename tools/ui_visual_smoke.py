@@ -64,6 +64,10 @@ def main() -> None:
                 raise AssertionError("Static character image did not load in the optional right panel")
             page.screenshot(path=str(OUTPUT / "03-chat-with-static-character.png"), full_page=True)
 
+            page.locator("#toggleRightSidebar").click()
+            page.wait_for_function(
+                "parseFloat(getComputedStyle(document.getElementById('characterPanel')).width) === 0"
+            )
             page.locator("#toggleLeftSidebar").click()
             page.wait_for_function(
                 "parseFloat(getComputedStyle(document.getElementById('leftSidebar')).width) === 0"

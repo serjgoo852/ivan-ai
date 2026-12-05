@@ -572,7 +572,7 @@
   applyLocale("ru");
   applyPanelState();
   window.setTimeout(dismissStartupSplash, 1700);
-  setStatus("Подключение к Ивану…");
+  setStatus("Ожидает подключения");
   if (SQLITE_HISTORY_ENABLED) {
     if (bridgeReady) initializeHistory();
   } else {
