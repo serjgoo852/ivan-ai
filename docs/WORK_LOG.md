@@ -4526,3 +4526,16 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 
 Критерий успеха: устойчивое доказанное качество на реальных задачах, а не число коммитов и зелёных статусов. Ответственность за ошибки проектирования и процесса несёт ассистент.
 
+
+
+## Дополнение к контрольной точке — актуальная проверка Local Model Smoke #367/#368, 2026-12-05
+
+- Повторно проверены актуальные branch ref, четыре рабочих журнала, Actions runs, jobs/steps и доступные job logs/artifacts.
+- Текущий branch/PR head: `9806b69089f01584d6791b3e81408336d736d164`. Изменения после code SHA `0a5905b231d4e44741602815efdbe38dc9bba378` — только документация (обязательная директива ассистенту); runtime/test code для текущего smoke не менялся. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- **Local Model Smoke #367**, run `47477024750`, tested SHA `660d25e5a563fa3671f3a0c399a3a57775cdf0b5`: завершился FAILURE. Шаги 1–13 прошли, включая Qwen3-4B inference/resource checks, локальный HTTP/API, LocalLlamaServerProvider E2E и FFmpeg. Шаг 14 завершился на предварительном parser smoke внутри `tools/real_model_gui_recording.ps1`: дочерний Python использовал CP1252 и получил `UnicodeEncodeError` при печати кириллицы. До реального запуска packaged GUI и записи видео тест не дошёл. Это старый SHA без исправления UTF-8; не считать доказательством отказа Qwen3 или Spylls parser.
+- В #367 лог явно показывает Qwen3-4B низкоуровневые probes PASS; provider E2E PASS. Сбой произошёл на кодировке вывода parser smoke, после чего workflow корректно загрузил диагностические artifacts.
+- **Local Model Smoke #368**, run `47484478533`, tested SHA `0a5905b231d4e44741602815efdbe38dc9bba378`: на последней проверке status `in_progress`, job `Windows x64 CPU local inference`; шаги 1–11 SUCCESS, шаг 12 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; шаги 13–16 PENDING. Вызов job logs во время выполнения вернул 404 BlobNotFound, поэтому подробности текущего шага недоступны; не делать вывод о зависании. Run API показывал последнее обновление `2026-12-05T06:25:14Z`.
+- Read-back точного файла `tools/real_model_gui_recording.ps1` на SHA `0a5905b` подтвердил UTF-8 fix: строки 10–11 задают `PYTHONIOENCODING=utf-8` и `PYTHONUTF8=1`; строка 51 запускает parser smoke с `python -X utf8`. Исправление пока не подтверждено исполнением: соответствующий parser smoke находится внутри шага 14, который в #368 ещё не начался.
+- **Windows Package #343**, run `47484478451`, SHA `0a5905b`: SUCCESS, включая сборку, установку/удаление на чистом профиле. Installer artifact `15917852703` (~31 MiB), app-folder artifact `15917901890` (~39.5 MiB). Не выдавать артефакты пользователю до полного Local Model Smoke PASS.
+- **Следующий шаг:** не запускать дубликат и не отменять #368. При следующем обращении проверить run/jobs снова; если завершился — прочитать итоговый log/report/artifacts. Особое внимание шагу 14: подтвердить, что UTF-8 parser smoke проходит, затем packaged GUI действительно запускается с Qwen3-4B, выполняет сценарий и сохраняет видео. Только полный PASS допускает выдачу сборки на пользовательское тестирование.
+- **Пользовательская сборка NOT READY.** Успешная упаковка не доказывает пользовательскую установку или запуск. PR #3 не мержить. PRIZORA, Android и ASUS не затрагивались.
