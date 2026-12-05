@@ -997,6 +997,16 @@ class IvanBridge:
                         "Не удалось выполнить обязательную проверку русского текста по словарю. Ответ не отправлен."
                     ) from exc
                 if review.unresolved:
+                    # Opt-in CI/troubleshooting evidence: preserve the exact synthetic
+                    # model output and dictionary misses so a failed GUI turn is diagnosable.
+                    _write_diagnostic(
+                        "IvanBridge.chat orthography initial unresolved: "
+                        + json.dumps(review.unresolved, ensure_ascii=False)
+                    )
+                    _write_diagnostic(
+                        "IvanBridge.chat orthography initial answer: "
+                        + json.dumps(answer, ensure_ascii=False)
+                    )
                     repair_messages = list(prepared_messages)
                     repair_messages.extend([
                         {"role": "assistant", "content": answer},
@@ -1011,6 +1021,14 @@ class IvanBridge:
                     repaired = self.chat_provider.complete(repair_messages)
                     review = self._orthography_checker.review(repaired)
                     if review.unresolved:
+                        _write_diagnostic(
+                            "IvanBridge.chat orthography repair unresolved: "
+                            + json.dumps(review.unresolved, ensure_ascii=False)
+                        )
+                        _write_diagnostic(
+                            "IvanBridge.chat orthography repair answer: "
+                            + json.dumps(repaired, ensure_ascii=False)
+                        )
                         raise ChatProviderError(
                             "После повторной проверки в русском ответе остались слова, "
                             "не подтверждённые словарём. Ответ не отправлен."
