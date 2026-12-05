@@ -14,9 +14,9 @@
 
 ## Текущая сводка
 
-Последнее исполнение — Local Model Smoke #360, run `47438789873`, job `145410762688`, tested SHA `f65ecd1bd7b8da874bbfd1ecae1bcd0a66d58885`: **FAILURE** на первом focused provider test step. Выполнено 41 тест, 7 ERROR; все ошибки имеют одну причину — `NameError: name 're' is not defined` в `app/ivan_ai/providers.py:184`. Поздние шаги модели и GUI были SKIPPED; artifacts отсутствуют. Это не результат проверки Qwen3 и не опровержение/подтверждение исправления памяти.
+Последнее исполнение — Ivan AI Learning Lab #892, run `47456778039`, job `145472115634`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: **FAILURE** на unit gate. Выполнено 305 тестов: 302 PASS, 1 FAIL, 2 ERROR. Setup, dependencies, JS syntax, DXGI probe и Windows host import прошли; дочерние package/GUI/real-model workflows не запускались.
 
-Подтверждённый code fix: добавлен `import re`, commit `735d065e4315d47e0980ad57c5a0a7c9f887044c`; это code fix в рабочей ветке. **FIX COMMITTED / RETEST PENDING**. Следующий тест должен быть новым manual workflow_dispatch на этом SHA; rerun #360 недопустим как проверка нового кода.
+Причина #892: устаревшие tests в `tests/test_main.py` и `tests/test_model_assets.py` ссылались на Qwen3-0.6B/1.7B, хотя действующий контракт `tests/test_model_manifest.py` и production manifest допускают только Qwen3-4B. Test-only исправления committed `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`; ретест ещё не выполнен.
 
 PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workflows manual-only. Grade-three exam остаётся заблокированным.
 
@@ -220,3 +220,11 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Предотвращение:** перед изменением каталога читать module docstring, manifest, все contract tests, saved-selection tests и актуальные проектные решения. Если код и тесты расходятся, сначала определить authoritative contract; не подгонять тест под новую реализацию и не восстанавливать модели по остаточным assertions без подтверждения.
 - **Исправление:** `app/ivan_ai/model_manifest.py` возвращён к единственному кандидату Qwen3-4B; commit `ce4b828f97cbbab9863532e2e6b0720325d199c5`. Сопутствующие memory/provider исправления #890 сохранены.
 - **Статус:** SOURCE FIX COMMITTED / NEW LEARNING LAB RETEST PENDING. #891 — исторический запуск на старом SHA; не rerun-ить.
+
+
+## E-056 — Устаревшие тестовые ссылки на снятые model catalog candidates
+- **Симптом:** Learning Lab #892 (run `47456778039`, job `145472115634`, artifact `15904619191`, SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`) упал на unit gate: 305 tests, 302 PASS, 1 FAIL, 2 ERROR.
+- **Подтверждённая причина:** `tests/test_model_manifest.py` явно закрепляет единственный candidate `qwen3-4b-q4_k_m`; production `model_manifest.py` этому соответствует. Но `tests/test_main.py` использовал старый `qwen3-0.6b-q4_0` в saved-selection fixtures, а `tests/test_model_assets.py` требовал metadata для 0.6B/1.7B. Один тест runtime-missing также не доходил до ожидаемой ветки, потому что сохранённый ID уже был неизвестным.
+- **Ошибка процесса:** после изменения каталога не был выполнен поиск всех тестовых ссылок на старые IDs; локально согласованный manifest был ошибочно принят за достаточную проверку.
+- **Предотвращение:** при изменении model catalog сверять module docstring, authoritative manifest contract, saved-selection tests, asset metadata tests и полный поиск по всем `tests/` файлам. Проверять порядок ошибок: тест должен достигать именно ту ветку, которую заявляет его имя/assertion. Не возвращать снятые модели только ради устаревших тестов.
+- **Исправление:** только test fixtures/assertions обновлены под Qwen3-4B в commits `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`. Production model catalog не менялся. **SOURCE FIX COMMITTED / RETEST PENDING**.
