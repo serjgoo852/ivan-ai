@@ -4438,3 +4438,9 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Commits: loader fix `f475ecb81e20b67758bde347f2507e6e84e53bf4`; regression test `558e3020219074c54663549109e91c7d8a16dfdc`.
 - Push автоматически поставил новые прогоны в очередь: Local Model Smoke ID 47475874911; Windows Package ID 47475874893. На момент записи оба PENDING. Следующий шаг — дождаться их результатов и читать фактические логи.
 - Не выдавать сборку пользователю: parser, Windows package, Qwen3 IvanBridge и GUI ещё не подтверждены. `main` не менялся; PR #3 остаётся OPEN/DRAFT.
+
+### Дополнение к контрольной точке 0250 — CI поймал ошибку форматирования исправления
+
+- Первый loader-fix commit `f475ecb...` содержал ошибку при записи комментария: последовательности `\\n` попали в Python comment как буквальный текст, поэтому следующая строка присваивания тоже стала комментарием. Новый regression test и полный orthography suite это обнаружили (7 ошибок); Windows parser run для этого SHA также не прошёл.
+- Исправлено отдельным commit `d453589fe34dacec1b48aec3b3676aab143454b1`: комментарий записан реальными переносами строк, присваивание снова исполняется. Это проверено read-back исходника.
+- На исправленном SHA `d453589...` автоматически идут Local Model Smoke ID `47476020400` и Windows Package ID `47476020391`. Оба IN_PROGRESS; unit tests / dependency install ещё выполняются. Не считать исправление подтверждённым до PASS.
