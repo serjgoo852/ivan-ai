@@ -300,10 +300,10 @@
     const dialog = document.createElement("dialog");
     dialog.id = "demoDialog";
     dialog.className = "demo-dialog";
-    const heading = document.createElement("h2"); heading.textContent = titleText;
-    const body = document.createElement("p"); body.textContent = bodyText;
-    const note = document.createElement("p"); note.className = "demo-dialog-note"; note.textContent = "Демонстрационный режим — реальные действия пока не подключены.";
-    const close = document.createElement("button"); close.type = "button"; close.className = "demo-action"; close.textContent = "Понятно";
+    const heading = document.createElement("h2"); heading.textContent = t(titleText);
+    const body = document.createElement("p"); body.textContent = t(bodyText);
+    const note = document.createElement("p"); note.className = "demo-dialog-note"; note.textContent = t("Демонстрационный режим — реальные действия пока не подключены.");
+    const close = document.createElement("button"); close.type = "button"; close.className = "demo-action"; close.textContent = t("Понятно");
     close.addEventListener("click", () => dialog.close());
     dialog.append(heading, body, note, close);
     dialog.addEventListener("close", () => dialog.remove(), { once: true });
@@ -541,9 +541,9 @@
       const grid = document.createElement("div"); grid.className = "demo-card-grid";
       cards.forEach(([title, detail, action, dialogTitle]) => {
         const card = document.createElement("section"); card.className = "demo-feature-card";
-        const cardTitle = document.createElement("h2"); cardTitle.textContent = title;
-        const cardDetail = document.createElement("p"); cardDetail.textContent = detail;
-        const button = document.createElement("button"); button.type = "button"; button.className = "demo-action"; button.textContent = action;
+        const cardTitle = document.createElement("h2"); cardTitle.textContent = t(title);
+        const cardDetail = document.createElement("p"); cardDetail.textContent = t(detail);
+        const button = document.createElement("button"); button.type = "button"; button.className = "demo-action"; button.textContent = t(action);
         button.addEventListener("click", () => showDemoDialog(dialogTitle, detail));
         card.append(cardTitle, cardDetail, button); grid.appendChild(card);
       });
