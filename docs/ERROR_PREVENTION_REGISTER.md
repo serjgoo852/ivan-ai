@@ -271,3 +271,9 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Предотвращение:** обязательный цикл exact-HEAD read → root cause/impact analysis → минимальная production-правка → полный diff review → позитивные/негативные/граничные/регрессионные проверки → GitHub read-back. Проверять, что новая инструкция/ресурс реально подключены в runtime. Не ослаблять тесты ради PASS. При неполных данных остановиться.
 - **Статус:** обязательное правило принято по прямому требованию пользователя 2026-12-05; применять перед каждой правкой.
 
+
+
+## E-062 — Непроверенный словарь/движок или отсутствие production output validation
+- **Симптом:** русская policy существует только в документации/диагностическом A/B; production bridge возвращает сырой ответ модели. Выбор dictionary/engine без проверки происхождения, лицензии, формата и packaging создаёт ложную уверенность или ломает offline installer.
+- **Предотвращение:** проверить весь bridge→provider→output path; закрепить upstream commit и SHA-256; проверить лицензию самого словаря и движка; прогнать compatibility и false-positive suites; включить ресурсы в PyInstaller/installer и проверить offline startup; только после этого включать validator в production.
+- **Статус:** gap confirmed на HEAD `c440e8e`; candidate evaluation in progress, production implementation not started.
