@@ -775,6 +775,28 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertIn("Authoritative corrected date value: July 18 (18 июля).", system_prompt)
         self.assertIn("assistant replies are not a source of truth", system_prompt)
 
+    def test_current_budget_correction_is_authoritative_in_the_same_turn(self):
+        provider = Mock()
+        provider.complete.return_value = "Казань, 18 июля, 35 000 рублей."
+        bridge = main_module.IvanBridge(chat_provider=provider)
+        messages = [
+            {"role": "user", "content": "Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей."},
+            {"role": "assistant", "content": "План записан."},
+            {"role": "user", "content": "Измени только дату поездки на 18 июля. Город и бюджет не меняй."},
+            {"role": "assistant", "content": "Казань, 18 июля, 30 000 рублей."},
+            {"role": "user", "content": "Измени только бюджет поездки на 35 000 рублей. Город и дату 18 июля не меняй. Назови все три актуальных факта."},
+        ]
+
+        result = bridge.chat(messages)
+
+        self.assertTrue(result["ok"])
+        prepared = provider.complete.call_args.args[0]
+        system_prompt = prepared[0]["content"]
+        self.assertIn("current trip city: Казань", system_prompt)
+        self.assertIn("current trip budget: 35 000 рублей", system_prompt)
+        self.assertIn("Authoritative corrected date value: July 18 (18 июля).", system_prompt)
+        self.assertIn("бюджет: 35 000 рублей", prepared[-1]["content"])
+
     def test_latest_user_budget_correction_updates_authoritative_fact_record(self):
         provider = Mock()
         provider.complete.return_value = "Kazan, July 18, 35,000 rubles."
