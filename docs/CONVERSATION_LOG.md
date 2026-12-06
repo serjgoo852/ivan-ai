@@ -1479,3 +1479,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Runs #413 и #414 были созданы до этой коррекции старым push trigger. Их не отменять: #413 уже выполняется, #414 ожидает в очереди. Новых автоматических запусков не должно быть.
 - GitHub connector не предоставляет действие workflow_dispatch. После завершения уже запущенных #413/#414 для проверки нового manual-only regression test потребуется один ручной запуск из GitHub Actions на ветке integration/pr1-plus-ci-diagnostics. Не использовать rerun старого SHA как замену.
 - Текущий кодовый commit с исправленным сбором логов: d84b437...; regression commit: 86d061e...; восстановление manual-only workflow: 132253e...; проверка manual-only: a64e932.... Документационные commits следуют отдельно.
+
+### Progress #413 — 2026-12-07
+
+- Run #413 (47697008554), tested SHA d84b437daac0ecd40897681b7ead2426266e8554: steps 1–7 PASS, включая сборку llama.cpp CPU; step 8 Download and verify the sole Qwen3-4B model остаётся IN_PROGRESS; шаги 9–16 PENDING.
+- Step 8 начался 2026-12-06 20:28:12 UTC. В #412 аналогичный step 8 завершился за 8 секунд; в #413 загрузка заметно дольше, но пока это RUNNING, не FAIL. Не запускать повтор и не менять download logic без итогового лога.
+- #414 (47697016648, SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf) остаётся в очереди; job ещё не создан. Дождаться #413, затем #414.
+- Manual-only trigger policy уже восстановлена отдельными commits; #413/#414 — ранее созданные runs старого push-trigger, их не отменять.
