@@ -899,3 +899,12 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Runs #413 и #414 были созданы до этой коррекции старым push trigger. Их не отменять: #413 уже выполняется, #414 ожидает в очереди. Новых автоматических запусков не должно быть.
 - GitHub connector не предоставляет действие workflow_dispatch. После завершения уже запущенных #413/#414 для проверки нового manual-only regression test потребуется один ручной запуск из GitHub Actions на ветке integration/pr1-plus-ci-diagnostics. Не использовать rerun старого SHA как замену.
 - Текущий кодовый commit с исправленным сбором логов: d84b437...; regression commit: 86d061e...; восстановление manual-only workflow: 132253e...; проверка manual-only: a64e932.... Документационные commits следуют отдельно.
+
+## E-104 — Неавторизованный автоматический push-trigger в manual-only workflow (2026-12-07)
+
+- **Симптом:** local-model-smoke-test.yml имел workflow_dispatch и дополнительный push trigger, хотя пользовательское решение 2026-12-04 прямо запрещает автоматические события без отдельного разрешения.
+- **Причина:** прежнее изменение workflow добавило push-trigger для ускорения CI; проверка всех шести workflow перед новым изменением не была выполнена.
+- **Последствие:** commits d84b437... и 86d061e... автоматически создали runs #413 (47697008554) и #414 (47697016648). Их нельзя отменять; они выполняются/ожидают по прежней конфигурации.
+- **Исправление:** push block удалён в commit 132253e8cfaa946040ac40638542786293fe822d; добавлен test_local_model_workflow_has_manual_trigger_only в commit a64e9321d862e8e1b6ccbdf6ab09b9cb6250f473. Read-back всех шести workflow подтверждает единственный trigger workflow_dispatch.
+- **Предотвращение:** до любого изменения workflow перечитать пользовательское решение в CONVERSATION_LOG, проверить ВСЕ шесть файлов, сохранить manual-only, не считать разрешение на ручные тесты разрешением на push automation. Новые тесты запускаются только workflow_dispatch.
+- **Статус:** SOURCE FIX + REGRESSION COMMITTED; trigger audit PASS; #413/#414 уже запущены по старому событию; новый manual dispatch для проверки test_manual_only пока не выполнен. Не rerun-ить старый SHA.
