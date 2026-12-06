@@ -54,7 +54,7 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("Self-assessment rejects headings without section answers", script)
         self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "4096"', script)
         self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "1024"', script)
-        self.assertIn("Self-assessment has no total word/character cap", script)
+        self.assertIn("self-assessment has no total word/character cap", script)
         fixture = (ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json").read_text(encoding="utf-8")
         self.assertNotIn("не более чем на 1000 слов", fixture)
         self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\s*\d+\s*(?:слов|символ)")
