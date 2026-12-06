@@ -11,6 +11,8 @@ on:
       - "tests/test_main.py"
       - "tests/test_providers.py"
       - "tests/test_learning_lab_workflow.py"
+      - "tests/test_self_assessment_validator.py"
+      - "tools/self_assessment_validator.py"
       - "tests/fixtures/ivan_self_assessment_9_sections.json"
       - "tools/real_model_gui_recording.ps1"
       - "tools/local_provider_smoke.py"
@@ -70,8 +72,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }
           python -m unittest discover -s tests -p "test_russian_orthography.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }
+          python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Nine-section self-assessment validator tests failed." }
           python -m unittest discover -s tests -p "test_learning_lab_workflow.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Orthography workflow contract tests failed." }
+          if ($LASTEXITCODE -ne 0) { throw "Workflow contract tests failed." }
 
       - name: Build llama.cpp CPU CLI and server
         shell: pwsh

@@ -643,7 +643,7 @@ class LocalLlamaServerProvider:
                         }
                         self._chat_provider = OpenAICompatibleChatProvider(
                             environ=env,
-                            timeout=120.0,
+                            timeout=300.0,
                             temperature=0.0,
                             context_size=self._context_size,
                             max_output_tokens=self._max_output_tokens,

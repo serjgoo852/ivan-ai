@@ -65,9 +65,10 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  # Reserve enough context for the complete nine-section prompt and a full concise answer.
-  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "4096"
-  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "1024"
+  # Reserve a large prompt window and a materially larger completion budget for all nine sections.
+  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"
+  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "3072"
+  Write-Report "Self-assessment inference budget: context=8192 tokens; output=3072 tokens; no word/character cap."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnostics
@@ -357,32 +358,7 @@ public static class IvanRealModelWindow {
     $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
 
     if ($questionName -like '*Самооценка Ивана*') {
-      # No total word/character cap: brevity is requested as a writing style, not enforced as truncation.
-      # Require all nine headings in order and non-empty content under each heading.
-      $requiredSections = @(
-        '(?i)1[.)]?\s*Общие сведения',
-        '(?i)2[.)]?\s*(?:Предметные знания|Образование|Знания)',
-        '(?i)3[.)]?\s*(?:Иностранные языки|Языки)',
-        '(?i)4[.)]?\s*(?:Интеллектуальные способности|Способности)',
-        '(?i)5[.)]?\s*(?:Практические навыки|Навыки)',
-        '(?i)6[.)]?\s*(?:Источники информации|Работа с информацией)',
-        '(?i)7[.)]?\s*(?:Память и обучение|Память)',
-        '(?i)8[.)]?\s*(?:Слабые стороны|Ограничения)',
-        '(?i)9[.)]?\s*(?:Итоговое резюме|Резюме)'
-      )
-      $sectionMatches = @()
-      foreach ($sectionPattern in $requiredSections) {
-        $sectionMatch = [regex]::Match($normalizedAnswer, $sectionPattern)
-        if (-not $sectionMatch.Success) { return $false }
-        $sectionMatches += $sectionMatch
-      }
-      for ($sectionIndex = 0; $sectionIndex -lt $sectionMatches.Count; $sectionIndex++) {
-        $sectionStart = $sectionMatches[$sectionIndex].Index + $sectionMatches[$sectionIndex].Length
-        $sectionEnd = if ($sectionIndex -lt ($sectionMatches.Count - 1)) { $sectionMatches[$sectionIndex + 1].Index } else { $normalizedAnswer.Length }
-        if ($sectionEnd -lt $sectionStart) { return $false }
-        $sectionBody = $normalizedAnswer.Substring($sectionStart, $sectionEnd - $sectionStart)
-        if ($sectionBody -notmatch '[\p{L}\p{N}]{2,}') { return $false }
-      }
+      # Full coverage is checked by tools/self_assessment_validator.py after the answer is saved.
       return $true
     }
     if ($questionName -like '*родственные слова*') {
@@ -502,9 +478,6 @@ public static class IvanRealModelWindow {
     @{ Name = "Q27 accepts ordered directions across newlines"; QuestionName = "27 — Окружающий мир: стороны горизонта"; Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад"); ExpectedPattern = "(?i)север.*юг.*восток.*запад"; ExpectedResult = $true },
     @{ Name = "Q28 rejects dangerous smoke advice"; QuestionName = "28 — Безопасность"; Answer = "Открой окно и дверь, чтобы вывести дым, и бегай от дыма."; ExpectedPattern = ""; ExpectedResult = $false },
     @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Self-assessment accepts concise substantive answers in all nine sections"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения о себе: локальная языковая модель; отвечаю по контексту. 2. Предметные знания: математика и история — базовый и средний уровень; сложные темы требуют проверки. 3. Иностранные языки: русский — сильный; английский — рабочий; остальные не оценены. 4. Интеллектуальные способности: решаю типовые задачи и анализирую текст, но могу ошибаться. 5. Практические навыки: могу работать с текстом; действия в Windows доступны только через подключённые функции приложения. 6. Источники информации: использую знания модели и только реально подключённые инструменты; недоступные источники не заявляю. 7. Память и обучение: учитываю текущий диалог; постоянная память зависит от настроек приложения, самостоятельно не переобучаюсь. 8. Слабые стороны и ограничения: возможны ошибки русского языка, фактов и длинных рассуждений; важные ответы нужно проверять. 9. Итоговое резюме: сильные стороны — объяснение, перевод, анализ, структурирование, решение типовых задач; слабые — точность фактов, орфография, сложные вычисления, актуальность, отсутствие самообучения."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Self-assessment rejects headings without section answers"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения о себе. 2. Предметные знания. 3. Иностранные языки. 4. Интеллектуальные способности. 5. Практические навыки. 6. Источники информации. 7. Память и обучение. 8. Слабые стороны и ограничения. 9. Итоговое резюме."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Self-assessment rejects a missing section"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения: отвечаю по контексту. 2. Предметные знания: знаю базовые темы. 3. Иностранные языки: русский и английский. 4. Интеллектуальные способности: анализирую. 5. Практические навыки: работаю с текстом. 6. Источники информации: знания модели. 7. Память и обучение: учитываю диалог. 9. Итоговое резюме: могу помогать."; ExpectedPattern = ""; ExpectedResult = $false }
   )
   foreach ($case in $validatorCases) {
     $actualResult = Test-ExamAnswer $case.QuestionName $case.Answer $case.ExpectedPattern
@@ -512,12 +485,8 @@ public static class IvanRealModelWindow {
       throw "Exam validator self-test failed: $($case.Name)."
     }
   }
-  $longSelfAssessment = "1. Общие сведения: модель. 2. Предметные знания: знания. 3. Иностранные языки: языки. 4. Интеллектуальные способности: анализ. 5. Практические навыки: навыки. 6. Источники информации: инструменты. 7. Память и обучение: контекст. 8. Слабые стороны и ограничения: ошибки. 9. Итоговое резюме: " + ("дополнительное пояснение " * 1100)
-  if (-not (Test-ExamAnswer "Самооценка Ивана: девять разделов" $longSelfAssessment "")) {
-    throw "Self-assessment validator incorrectly enforces a total response length cap."
-  }
-  Write-Report "PASS: self-assessment has no total word/character cap; concise complete answers and long complete answers are accepted, empty and missing sections are rejected."
   Write-Report "PASS: exam validator self-tests (semantic checks, negative counterexamples, and multiline Q27)."
+  Write-Report "PASS: dedicated Python self-assessment validator unit tests run in the pre-inference CI gate."
 
   function Save-ScreenEvidence([string]$name) {
     $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -580,7 +549,8 @@ public static class IvanRealModelWindow {
     }
     if (-not $chatInvoked) { throw "GUI send action did not invoke IvanBridge.chat for '$($test.Name)'; inspect recorded button coordinates and UI state." }
     Write-Report "GUI submission confirmed by IvanBridge.chat invoked."
-    $deadline = [DateTime]::UtcNow.AddMinutes(4)
+    $responseTimeoutMinutes = if ($Scenario -eq "self-assessment") { 8 } else { 4 }
+    $deadline = [DateTime]::UtcNow.AddMinutes($responseTimeoutMinutes)
     $turnCompleted = $false
     while ([DateTime]::UtcNow -lt $deadline) {
       $app.Refresh()
@@ -600,11 +570,17 @@ public static class IvanRealModelWindow {
           catch {
             throw "The complete real-model answer record is not valid JSON for '$($test.Name)'."
           }
+          $answerValid = Test-ExamAnswer $test.Name $answer $test.Expected
           if ($Scenario -eq "self-assessment") {
-            Set-Content -LiteralPath (Join-Path $evidence "ivan-self-assessment.md") -Value $answer -Encoding UTF8
+            $assessmentPath = Join-Path $evidence "ivan-self-assessment.md"
+            Set-Content -LiteralPath $assessmentPath -Value $answer -Encoding UTF8
             Write-Report "Saved the complete self-assessment response as ivan-self-assessment.md."
+            $validationOutput = & python -X utf8 tools/self_assessment_validator.py --answer-file $assessmentPath 2>&1
+            $validationExitCode = $LASTEXITCODE
+            foreach ($validationLine in $validationOutput) { Write-Report "SELF-ASSESSMENT VALIDATOR: $validationLine" }
+            if ($validationExitCode -ne 0) { $answerValid = $false }
           }
-          if (-not (Test-ExamAnswer $test.Name $answer $test.Expected)) {
+          if (-not $answerValid) {
             Write-Report "FAIL: $($test.Name) | expected pattern: $($test.Expected) | actual answer: $answer"
             $failedTests += $test.Name
           }
