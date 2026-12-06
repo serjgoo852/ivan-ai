@@ -97,6 +97,7 @@ class OpenAICompatibleChatProvider:
         self._context_size = context_size
         self._max_output_tokens = int(max_output_tokens)
         self._last_request_diagnostics = None
+        self._last_response_diagnostics = None
         if not 0.0 <= self._temperature <= 2.0:
             raise ValueError("temperature must be between 0.0 and 2.0")
         if context_size is not None:
@@ -368,9 +369,21 @@ class OpenAICompatibleChatProvider:
         except (json.JSONDecodeError, UnicodeDecodeError):
             raise ChatProviderError("ИИ-сервер вернул некорректный ответ.") from None
         try:
-            answer = result["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError):
+            choice = result["choices"][0]
+            answer = choice["message"]["content"]
+            finish_reason = choice.get("finish_reason")
+        except (KeyError, IndexError, TypeError, AttributeError):
             raise ChatProviderError("Ответ сервера не содержит текста сообщения.") from None
+        usage = result.get("usage")
+        self._last_response_diagnostics = {
+            "finish_reason": finish_reason,
+            "usage": usage if isinstance(usage, dict) else None,
+        }
+        if finish_reason == "length":
+            raise ChatProviderError(
+                "Модель остановила генерацию по техническому лимиту токенов до завершения ответа. "
+                "Увеличьте лимит вывода или попросите более короткий ответ."
+            )
         if not isinstance(answer, str) or not answer.strip():
             raise ChatProviderError("ИИ-сервер вернул пустой ответ.")
         return answer.strip()
@@ -391,6 +404,7 @@ class LocalLlamaServerProvider:
         managed_root,
         model_sha256: str,
         context_size: int = 2048,
+        max_output_tokens: int = 512,
         startup_timeout: float = 180.0,
         process_factory=None,
         urlopen_fn=None,
@@ -421,7 +435,10 @@ class LocalLlamaServerProvider:
             raise ValueError("A valid model SHA-256 is required")
         if context_size < 512 or context_size > 40960:
             raise ValueError("context_size must be between 512 and 40960")
+        if max_output_tokens < 1 or max_output_tokens >= context_size:
+            raise ValueError("max_output_tokens must be positive and smaller than context_size")
         self._context_size = context_size
+        self._max_output_tokens = int(max_output_tokens)
         self._startup_timeout = startup_timeout
         self._process_factory = process_factory or subprocess.Popen
         self._urlopen = urlopen_fn or urllib.request.urlopen
@@ -627,7 +644,7 @@ class LocalLlamaServerProvider:
                             timeout=120.0,
                             temperature=0.0,
                             context_size=self._context_size,
-                            max_output_tokens=512,
+                            max_output_tokens=self._max_output_tokens,
                         )
                         return
             except Exception:
