@@ -4386,3 +4386,10 @@ User reported that run #332 appeared not to start and no step activity was visib
 - GitHub read-back подтвердил изменение main.py и новый тест test_main.py. Unit test execution пока не выполнен. Эта правка должна устранить именно источник stale 30 000, но реальный Qwen3 inference ещё не подтверждён.
 - Общий status self-assessment: prompt без общего лимита; краткость по разделам; runner context 4096/output 1024; finish_reason=length fail-closed. Исторический run #395 всё равно остаётся failed на старом SHA; он не проверяет эти изменения и не достиг GUI.
 - Следующий шаг: выполнить локально provider/context-memory suite, включая новый same-turn correction test, затем Qwen3-4B через llama.cpp. Только после локального PASS запускать один manual GitHub Actions run. Не считать source read-back эквивалентом выполнения тестов.
+
+
+## 2026-12-06 — post-fix source read-back
+
+- После последнего изменения same-turn correction повторно прочитаны все затронутые исходники/fixtures: main.py, providers.py, test_main.py, test_providers.py, real_model_gui_recording.ps1, ivan_self_assessment_9_sections.json и test_learning_lab_workflow.py.
+- 17/17 source assertions PASS: нет общего 1000-word cap; все девять разделов и компактный формат запрошены; evaluator не считает слова и проверяет непустые разделы; self-assessment получает context 4096/output 1024; finish_reason=length отклоняется; same-turn correction включается в authoritative fact extraction; соответствующие regression tests присутствуют.
+- Это read-back и проверки условий в исходниках, не запуск Python unittest, PowerShell или реального Qwen3-4B. Тестовый статус остаётся NOT RUN на исправленном HEAD. PR #3 остаётся OPEN/DRAFT/NOT MERGED; run #395 — FAILURE на старом SHA до GUI.
