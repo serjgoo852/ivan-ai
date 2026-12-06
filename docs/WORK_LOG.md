@@ -5071,5 +5071,5 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - `tests/test_providers.py`: проверка timeout обновлена на 2700 s.
 - `tests/test_learning_lab_workflow.py`: проверяет output budget 4096 и deadline 47 min.
 - Сохранены fail-closed проверки: `finish_reason=length` остаётся ошибкой; self-assessment validator не ослаблен; prompt по-прежнему требует все девять разделов без общего лимита слов/символов.
-- Commits: `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`, `21cbe83a9e2fb90b36f34a132b03699806fdc297`, `57ec9e627cbdb0a6285e0632cf1336cfe6ffd980`, `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6` (latest code HEAD; subsequent documentation commits advanced branch HEAD to `010ff23b528263f3e7208a82b772aacacb5712e5`).
+- Commits: `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`, `21cbe83a9e2fb90b36f34a132b03699806fdc297`, `57ec9e627cbdb0a6285e0632cf1336cfe6ffd980`, `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6` (latest code HEAD; subsequent commits update documentation only).
 - GitHub read-back изменённых файлов подтверждён. Исполнение тестов ещё не подтверждено; новый full run **NOT RUN**. Workflow manual-only, автоматический запуск от push не используется. Требуется один ручной `workflow_dispatch` на latest HEAD. Не rerun #414: он проверяет старый SHA.
