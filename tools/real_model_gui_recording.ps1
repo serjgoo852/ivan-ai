@@ -66,10 +66,10 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  # Reserve enough context for the complete nine-section prompt and a full concise answer.
+  # Keep enough input context and a generous output budget for all nine sections.
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"
-  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "2048"
-  Write-Report "Self-assessment generation budget: context=8192 tokens, output=2048 tokens; pinned Qwen3-4B context capacity is checked as 40960 tokens by the workflow."
+  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
+  Write-Report "Self-assessment generation budget: context=8192 tokens, output=4096 tokens; pinned Qwen3-4B context capacity is checked as 40960 tokens by the workflow."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   # Capture the child runtime output only in this hosted CI diagnostic run.
@@ -557,9 +557,9 @@ public static class IvanRealModelWindow {
     }
     if (-not $chatInvoked) { throw "GUI send action did not invoke IvanBridge.chat for '$($test.Name)'; inspect recorded button coordinates and UI state." }
     Write-Report "GUI submission confirmed by IvanBridge.chat invoked."
-    # The local provider allows up to ten minutes for CPU inference; leave
-    # a small margin so the GUI harness does not cut off a valid long answer.
-    $deadline = [DateTime]::UtcNow.AddMinutes(11)
+    # The local provider allows up to 45 minutes for long CPU inference.
+    # The GUI harness waits 47 minutes, leaving a margin for full completion.
+    $deadline = [DateTime]::UtcNow.AddMinutes(47)
     $turnCompleted = $false
     while ([DateTime]::UtcNow -lt $deadline) {
       $app.Refresh()
