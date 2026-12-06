@@ -66,11 +66,11 @@ class LearningLabWorkflowTests(unittest.TestCase):
         provider = 'python -m unittest discover -s tests -p "test_providers.py" -v'
         orthography = 'python -m unittest discover -s tests -p "test_russian_orthography.py" -v'
         self.assertIn(
-            provider + '\\n          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }',
+            provider + '\n          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }',
             source,
         )
         self.assertIn(
-            orthography + '\\n          if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }',
+            orthography + '\n          if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }',
             source,
         )
 
