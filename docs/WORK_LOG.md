@@ -4619,3 +4619,14 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - #372 (`47581326359`, SHA `8613582fc3af2dde32383e79ce95289218c3ef0a`) — `failure` на unit test `test_repair_prompt_includes_dictionary_candidates_and_original_context`; падение произошло до сборки llama.cpp/запуска Qwen. Конкретное расхождение: mock `OrthographyReview.corrected_text` вернул `вода, трава, гора` без точки, а тест ожидал `вода, трава, гора.`. Это ошибка тестового fixture; не следует менять production punctuation behavior ради прохождения.
 - Следующее действие: обновить mock fixture, чтобы обе записи `corrected_text` сохраняли точку; затем запустить Local Model Smoke на актуальном HEAD. Не повторять Windows Package без отдельной причины. После нового Smoke проверить реальный GUI video/diagnostics artifact и все упражнения.
 - Статус: #370 GUI orthography FAIL (старый код); #372 test-fixture FAIL (новый candidate wiring ещё не прошёл полный smoke); пользовательская сборка NOT READY.
+
+
+## 2026-12-06 — аудит качества тестов и repair prompt перед выводом по Smoke #373
+
+- Изучен скачанный GUI artifact #370. Данные подтверждают: `вда, трва, гра.` на первом и repair ходе; все три токена unresolved; отправка заблокирована. Это не сбой GUI и не ошибка запуска модели.
+- Найдена неполнота regression test: Bridge mock-test для кандидатов начинает с уже «исправленных» `вода, трава, гра.` и проверяет только неоднозначный `гра`; он не моделирует три исходных unresolved токена. Fake dictionary отдельно даёт suggestions, но это не доказывает, что pinned LibreOffice Hunspell выдаёт такие suggestions в runtime.
+- Найдена неоднозначная формулировка repair prompt: текст говорит, что для каждого слова словарь предлагает кандидаты, хотя `candidate_lines` может содержать «нет безопасных вариантов». Нужно сделать prompt честным и условным; сохранять исходный запрос/историю и не угадывать.
+- Найдена ошибка CI-скрипта: `$LASTEXITCODE` от `test_providers.py` перезаписывается следующим запуском `test_russian_orthography.py` до проверки. Исправить проверку сразу после каждого unittest запуска, чтобы provider regression нельзя было скрыть.
+- Найден риск checker: неизвестные токены с заглавной буквы пропускаются как возможные имена, в том числе потенциальные опечатки в начале предложения. Нужна отдельная стратегия с тестами на имена и ошибочные слова; имена нельзя ломать.
+- Smoke #373: contract step отмечен success, но это пока не подтверждает качество реального Hunspell repair; run ещё на сборке llama.cpp, GUI exercise pending. Package #348 также выполняется.
+- Не менять код во время текущих run. После завершения #373/#348 собрать артефакты, внести единый проверенный diff с regression tests и поправкой workflow exit-code handling, обновить журналы и запустить один smoke на новом SHA.
