@@ -890,3 +890,12 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Run #413: ID 47697008554, job 146232169233, tested SHA d84b437daac0ecd40897681b7ead2426266e8554. На последнем read-back steps 1–6 PASS, step 7 Build llama.cpp RUNNING; шаги 8–14 PENDING. Это commit с исправленным путём копирования логов, без нового regression test.
 - Run #414: ID 47697016648, tested SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf. PENDING в concurrency queue; job ещё не опубликован. Включает отдельный regression test пути логов.
 - Оба запуска уже созданы автоматически из push-trigger. Не отменять активный #413 и не создавать новые запуски. Дождаться #413, затем #414; полный GUI evidence и stderr/stdout оценивать по #414.
+
+### Обязательная коррекция политики workflow (2026-12-07)
+
+- Повторная проверка всех шести файлов .github/workflows/*.yml выявила нарушение ранее установленного правила: local-model-smoke-test.yml содержал push trigger. Остальные пять workflows уже имели только workflow_dispatch.
+- Push trigger удалён; добавлен regression test test_local_model_workflow_has_manual_trigger_only. Commits: workflow 132253e8cfaa946040ac40638542786293fe822d; test a64e9321d862e8e1b6ccbdf6ab09b9cb6250f473.
+- Read-back всех шести workflow подтвердил, что каждый имеет только workflow_dispatch. Автоматические триггеры восстановлены в запрещённое состояние.
+- Runs #413 и #414 были созданы до этой коррекции старым push trigger. Их не отменять: #413 уже выполняется, #414 ожидает в очереди. Новых автоматических запусков не должно быть.
+- GitHub connector не предоставляет действие workflow_dispatch. После завершения уже запущенных #413/#414 для проверки нового manual-only regression test потребуется один ручной запуск из GitHub Actions на ветке integration/pr1-plus-ci-diagnostics. Не использовать rerun старого SHA как замену.
+- Текущий кодовый commit с исправленным сбором логов: d84b437...; regression commit: 86d061e...; восстановление manual-only workflow: 132253e...; проверка manual-only: a64e932.... Документационные commits следуют отдельно.
