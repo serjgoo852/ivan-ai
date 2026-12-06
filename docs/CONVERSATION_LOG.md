@@ -1496,3 +1496,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - #413/#414 созданы до исправления trigger policy. Все шесть workflows затем проверены как manual-only (`workflow_dispatch`); connector не предоставляет dispatch action. После завершения старой очереди для проверки последнего manual-only regression test потребуется ручной запуск из GitHub Actions, не rerun старого SHA.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED. PR не объединять. PRIZORA, Android и ASUS не затрагивались.
 - Изменения кода, тестов и workflow в этой сессии не выполнялись; новые CI runs не создавались. Следующий шаг — наблюдать #413 до terminal state, изучить полный log/report/artifacts; затем #414 и его регрессионный тест. По результатам server logs устанавливать причину GUI timeout, не угадывать и не ослаблять проверку ответа.
+
+### 2026-12-07 — Live progress #413
+
+- Повторный read-back после восстановления документации: run #413 `47697008554`, job `146232169233`, SHA `d84b437daac0ecd40897681b7ead2426266e8554` продвинулся: шаги 1–11 SUCCESS; шаг 12 `Exercise LocalLlamaServerProvider end to end` IN_PROGRESS; шаги 13–16 PENDING.
+- Step 10 Qwen3-4B inference/resource checks и step 11 HTTP/API-key/shutdown завершились SUCCESS. Step 12 ещё не завершён; реальный GUI шаг 14 не начинался. Artifacts отсутствуют.
+- Повторный запрос полного job log снова вернул GitHub `BlobNotFound`; это только ограничение доступности логов. #414 по-прежнему без опубликованного job, artifacts отсутствуют.
+- Никаких новых запусков/изменений кода не делалось. Продолжать наблюдение #413; после terminal state изучить полный отчёт и артефакты, затем #414. Не объявлять весь smoke успешным по шагам 1–11.
