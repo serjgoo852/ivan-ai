@@ -993,13 +993,12 @@ class IvanBridge:
                     self._orthography_checker = RussianOrthographyChecker(
                         APP_ROOT / "data" / "dictionaries"
                     )
-                complete_masks = getattr(
+                declared_mask_completion = getattr(
                     type(self._orthography_checker), "complete_masked_words", None
                 )
-                if callable(complete_masks):
-                    answer, mask_fixes = complete_masks(
-                        self._orthography_checker, answer, last_user_message
-                    )
+                if callable(declared_mask_completion):
+                    complete_masks = self._orthography_checker.complete_masked_words
+                    answer, mask_fixes = complete_masks(answer, last_user_message)
                     if mask_fixes:
                         _write_diagnostic(
                             "IvanBridge.chat orthography masked-word completions: "
