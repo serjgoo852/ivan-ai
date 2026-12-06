@@ -2,21 +2,6 @@ name: Ivan AI local model smoke test
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - integration/pr1-plus-ci-diagnostics
-    paths:
-      - "app/ivan_ai/main.py"
-      - "app/ivan_ai/providers.py"
-      - "tests/test_main.py"
-      - "tests/test_providers.py"
-      - "tests/test_learning_lab_workflow.py"
-      - "tests/test_self_assessment_validator.py"
-      - "tests/fixtures/ivan_self_assessment_9_sections.json"
-      - "tools/real_model_gui_recording.ps1"
-      - "tools/self_assessment_validator.py"
-      - "tools/local_provider_smoke.py"
-      - ".github/workflows/local-model-smoke-test.yml"
 permissions:
   contents: read
 
