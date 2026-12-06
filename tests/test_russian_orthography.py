@@ -171,7 +171,7 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
         self.assertEqual(result["answer"], "Исправленный ответ.")
         checker.review.assert_called_once_with("Ответ с ошбкой.")
         self.assertIn(
-            "орфографическому словарю",
+            "орфографический словарь",
             provider.complete.call_args.args[0][0]["content"],
         )
 
