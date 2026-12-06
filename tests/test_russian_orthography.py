@@ -213,14 +213,21 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
         from unittest.mock import Mock
         from app.ivan_ai import main as main_module
 
-        checker = Mock()
-        checker.complete_masked_words.return_value = (
-            "вода, трава, гора.",
-            (("в_да", "вода"), ("тр_ва", "трава"), ("г_ра", "гора")),
-        )
-        checker.review.return_value = __import__(
-            "app.ivan_ai.russian_orthography", fromlist=["OrthographyReview"]
-        ).OrthographyReview("вода, трава, гора.", (), (), ())
+        from app.ivan_ai.russian_orthography import OrthographyReview
+
+        class Checker:
+            def complete_masked_words(self, answer, prompt):
+                return (
+                    "вода, трава, гора.",
+                    (("в_да", "вода"), ("тр_ва", "трава"), ("г_ра", "гора")),
+                )
+
+            def review(self, text):
+                return OrthographyReview(text, (), (), ())
+
+        checker = Checker()
+        checker.complete_masked_words = Mock(wraps=checker.complete_masked_words)
+        checker.review = Mock(wraps=checker.review)
         provider = Mock()
         provider.complete.return_value = "вда, трва, гра."
         bridge = main_module.IvanBridge(
