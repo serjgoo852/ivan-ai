@@ -71,6 +71,8 @@ try {
   Write-Report "Self-assessment generation budget: context=8192 tokens, output=2048 tokens; pinned Qwen3-4B context capacity is checked as 40960 tokens by the workflow."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
+  # Capture the child runtime output only in this hosted CI diagnostic run.
+  $env:IVAN_AI_CI_CAPTURE_SERVER_OUTPUT = "1"
   $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnostics
   Remove-Item $diagnostics -Force -ErrorAction SilentlyContinue
 
@@ -554,7 +556,9 @@ public static class IvanRealModelWindow {
     }
     if (-not $chatInvoked) { throw "GUI send action did not invoke IvanBridge.chat for '$($test.Name)'; inspect recorded button coordinates and UI state." }
     Write-Report "GUI submission confirmed by IvanBridge.chat invoked."
-    $deadline = [DateTime]::UtcNow.AddMinutes(4)
+    # The local provider allows up to ten minutes for CPU inference; leave
+    # a small margin so the GUI harness does not cut off a valid long answer.
+    $deadline = [DateTime]::UtcNow.AddMinutes(11)
     $turnCompleted = $false
     while ([DateTime]::UtcNow -lt $deadline) {
       $app.Refresh()
@@ -658,6 +662,16 @@ finally {
   if ($childPid) {
     $remaining = Get-Process -Id $childPid -ErrorAction SilentlyContinue
     if ($remaining) { Stop-Process -Id $childPid -Force -ErrorAction SilentlyContinue }
+  }
+  # Preserve the actual llama-server diagnostics from the packaged GUI run,
+  # including when the chat request fails and the child must be terminated.
+  if ($managedDir) {
+    foreach ($logName in @("local-server-stdout.log", "local-server-stderr.log")) {
+      $sourceLog = Join-Path $managedDir $logName
+      if (Test-Path $sourceLog -PathType Leaf) {
+        Copy-Item -LiteralPath $sourceLog -Destination (Join-Path $evidence $logName) -Force
+      }
+    }
   }
   if ($recorder) {
     try {
