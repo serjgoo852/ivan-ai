@@ -4521,7 +4521,7 @@ User reported that run #332 appeared not to start and no step activity was visib
 
 ### Точная точка продолжения
 
-- Рабочая ветка на момент записи: `fix/self-assessment-quality-2026-12-06`, code/test HEAD `995393a516a75ee0001caa1f958a8b50820f98d9`; основание `33a623d3299109ba2bfa0a59e00ef68ac1a46af4`.
+- Рабочая ветка на момент записи: `fix/self-assessment-quality-2026-12-06`, code/test HEAD `33c4c0d415e5b89ff8bfac21848945c09a7dd40a`; основание `33a623d3299109ba2bfa0a59e00ef68ac1a46af4`.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 - Старый run #398 завершён FAILURE, его артефакты просмотрены; отменять его больше не требуется. После финального read-back fast-forward исправленной ветки в `integration/pr1-plus-ci-diagnostics`, чтобы новый run прошёл на исправленном SHA. Concurrency настроен `cancel-in-progress: false`.
 - В исправленной ветке дополнительно записывать безопасные request diagnostics на успехе и ошибке: input_tokens, input_budget, context_size, max_output_tokens, preflight_failed; текст пользовательских сообщений в диагностический JSON не включать. После нового run проверить каждый job/step, полный `ivan-self-assessment.md`, validator report, фактический token budget, `finish_reason`, видео и завершение процессов. Не считать PASS только по зелёному job; вручную оценить правдивость и качество всех девяти разделов.

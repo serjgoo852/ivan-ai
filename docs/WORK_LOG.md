@@ -4822,7 +4822,7 @@ Read-back / проверка:
 
 ### Состояние до изменений
 - Рабочая ветка: `fix/self-assessment-quality-2026-12-06`; основание — integration HEAD `33a623d3299109ba2bfa0a59e00ef68ac1a46af4`.
-- Старый run #398 `47605833136`, job `145944090501`, SHA `439072e0612dd5ec3a11dcba47d5506c0403c47f` завершился FAILURE. Provider E2E step 12 прошёл; GUI step 14 запустил приложение и отправил self-assessment prompt, но token preflight остановил запрос до inference: обязательные сообщения не помещались в input budget 3072 токена (context 4096 минус output reserve 1024). Шаги загрузки артефактов 15/16 прошли; artifacts: GUI/video `15971094288`, smoke report `15972141452`. В GUI artifact есть MP4, screenshot, diagnostics и run-details; файла готового ответа нет.
+- Старый run #398 `47605833136`, job `145944090501`, SHA `439072e0612dd5ec3a11dcba47d5506c0403c47f` завершился FAILURE. Provider E2E step 12 прошёл; GUI step 14 запустил приложение и отправил self-assessment prompt, но token preflight остановил запрос до inference: обязательные сообщения не помещались в input budget 3072 токена (context 4096 минус output reserve 1024). Шаги загрузки артефактов 15/16 прошли; artifacts: [GUI/video `15971094288`](https://github.com/serjgoo852/ivan-ai/actions/runs/47605833136/artifacts/15971094288), [smoke report `15972141452`](https://github.com/serjgoo852/ivan-ai/actions/runs/47605833136/artifacts/15972141452). В GUI artifact есть MP4, screenshot, diagnostics и run-details; файла готового ответа нет.
 - Найдено: GUI runner context=4096/output=1024; HTTP timeout local provider=120s; GUI deadline=4min; evaluator проверял только заголовки и непустые разделы, не содержательные подпункты.
 
 ### Изменения
