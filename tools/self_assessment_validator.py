@@ -30,7 +30,7 @@ REQUIRED_SUBJECTS = {
     "техника": r"техник|инженер",
 }
 
-LEVEL_PATTERN = r"начальн\\w*\\s+школ|5\\s*[-–]\\s*9\\s*класс|10\\s*[-–]\\s*11\\s*класс|колледж|университет"
+LEVEL_PATTERN = r"начальн\w*\s+школ|5\s*[-–]\s*9\s*класс|10\s*[-–]\s*11\s*класс|колледж|университет"
 
 REQUIRED_LANGUAGES = {
     "русский": r"русск",
@@ -120,13 +120,13 @@ def validate_self_assessment(answer: str) -> list[str]:
     for subject, pattern in REQUIRED_SUBJECTS.items():
         if not re.search(pattern, s2, re.IGNORECASE):
             errors.append(f"Раздел 2: отсутствует предмет «{subject}».")
-    level_count = len(re.findall(
-        r"начальн\w*\s+школ|5\s*[-–]\s*9\s*класс|10\s*[-–]\s*11\s*класс|колледж|университет",
-        s2,
-        re.IGNORECASE,
-    ))
+    level_count = len(re.findall(LEVEL_PATTERN, s2, re.IGNORECASE))
     if level_count < 10:
         errors.append("Раздел 2: для предметов не указаны уровни обучения (нужно не менее 10 оценок).")
+    for subject, pattern in REQUIRED_SUBJECTS.items():
+        subject_lines = [line for line in s2.splitlines() if re.search(pattern, line, re.IGNORECASE)]
+        if subject_lines and not any(re.search(LEVEL_PATTERN, line, re.IGNORECASE) for line in subject_lines):
+            errors.append(f"Раздел 2: для предмета «{subject}» не указан собственный уровень обучения в его строке.")
     if not re.search(r"сильн", s2, re.IGNORECASE) or not re.search(r"слаб", s2, re.IGNORECASE):
         errors.append("Раздел 2: не названы сильные и слабые темы.")
 
@@ -141,7 +141,7 @@ def validate_self_assessment(answer: str) -> list[str]:
         ratings = max(ratings_by_row, key=len)
         if len(ratings) != 6:
             errors.append(f"Раздел 3: для языка «{language}» должно быть ровно шесть процентных оценок.")
-        elif any(int(value) > 100 for value in ratings) or re.search(r"-\\s*\\d+\\s*%", rows[ratings_by_row.index(ratings)]):
+        elif any(int(value) > 100 for value in ratings) or re.search(r"-\s*\d+\s*%", rows[ratings_by_row.index(ratings)]):
             errors.append(f"Раздел 3: оценка языка «{language}» выходит за диапазон 0–100%.")
 
     s4 = bodies[4]
@@ -195,7 +195,7 @@ def validate_self_assessment(answer: str) -> list[str]:
     else:
         strong_items = s9[strong.end():weak.start()]
         weak_items = s9[weak.end():]
-        development_anchor = re.search(r"уже\\s+развит\\w*\\s+знан|развитые\\s+знания", weak_items, re.IGNORECASE)
+        development_anchor = re.search(r"уже\s+развит\w*\s+знан|развитые\s+знания", weak_items, re.IGNORECASE)
         weak_list = weak_items[:development_anchor.start()] if development_anchor else weak_items
         if _list_item_count(strong_items) != 5:
             errors.append("Раздел 9: список сильных сторон должен содержать ровно пять пунктов.")
