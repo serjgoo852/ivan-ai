@@ -664,3 +664,10 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Structural evaluator не должен считать слова или отклонять длинный ответ по общему порогу. Он проверяет наличие девяти разделов в порядке и непустое содержание каждого; self-tests обязаны принимать содержательный краткий ответ и ответ свыше 1000 слов, но отклонять одни заголовки и пропущенный раздел.
 - Фактическая точность, полнота подпунктов и достоверность заявлений о возможностях/инструментах всё ещё требуют отдельной оценки полного raw response. Наличие непустого текста не является полноценным quality PASS.
 - Статус: PROMPT CAP REMOVED; STRUCTURAL VALIDATOR UPDATED; SOURCE READ-BACK DONE; LOCAL POWERSHELL + QWEN3-4B EXECUTION PENDING.
+
+
+### Дополнение к E-096 — не скрывать техническое усечение ответа
+
+- В локальном провайдере подтверждён фиксированный max_output_tokens=512 (max_tokens=512 в запросе) при context_size=2048. complete() не проверяет finish_reason/usage; потенциально частичный ответ при finish_reason=length может быть возвращён как завершённый.
+- Не считать эту настройку доказанной причиной пользовательского результата до чтения raw response. Для каждого локального ответа сохранять finish_reason и usage; если finish_reason=length, не маркировать ответ завершённым и не пропускать self-assessment. Output budget выбирать с учётом длины полного задания и контекста; не сокращать исходные вопросы или системные инструкции ради резерва.
+- Статус: SOURCE DEFECT CONFIRMED; OBSERVED TRUNCATION NOT YET CONFIRMED; FIX + REGRESSION TEST PENDING ARTIFACT REVIEW.
