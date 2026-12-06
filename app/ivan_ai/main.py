@@ -1145,6 +1145,19 @@ class IvanBridge:
                     "IvanBridge.chat CI response metadata JSON: "
                     + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False)
                 )
+                request_diagnostics = getattr(local_chat_provider, "_last_request_diagnostics", None)
+                if isinstance(request_diagnostics, dict):
+                    safe_request_diagnostics = {
+                        key: request_diagnostics.get(key)
+                        for key in (
+                            "input_tokens", "input_budget", "context_size",
+                            "max_output_tokens", "preflight_failed",
+                        )
+                    }
+                    _write_diagnostic(
+                        "IvanBridge.chat CI request diagnostics JSON: "
+                        + json.dumps(safe_request_diagnostics, ensure_ascii=False)
+                    )
             _write_diagnostic(f"IvanBridge.chat provider error: {exc}")
             return {"ok": False, "error": str(exc)}
         except Exception as exc:

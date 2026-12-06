@@ -468,12 +468,22 @@ class ChatProviderTests(unittest.TestCase):
             context_size=512,
             max_output_tokens=8,
         )
-        with self.assertRaisesRegex(ChatProviderError, "не помещаются в контекст"):
+        with self.assertRaisesRegex(ChatProviderError, "Вход: 512 токенов; бюджет: 504"):
             provider.complete([
                 {"role": "system", "content": "ACTIVE POLICY"},
                 {"role": "user", "content": "INITIAL FACT"},
                 {"role": "user", "content": "LATEST MESSAGE"},
             ])
+        self.assertEqual(
+            provider._last_request_diagnostics,
+            {
+                "input_tokens": 512,
+                "input_budget": 504,
+                "context_size": 512,
+                "max_output_tokens": 8,
+                "preflight_failed": True,
+            },
+        )
         self.assertEqual(urlopen.call_count, 1)
         self.assertTrue(urlopen.call_args.args[0].full_url.endswith("/chat/completions/input_tokens"))
 

@@ -314,11 +314,21 @@ class OpenAICompatibleChatProvider:
                         None,
                     )
                 if removable_index is None:
+                    # Preserve exact, non-sensitive budget evidence when mandatory
+                    # system/user messages exceed the input window. Do not retain text.
+                    self._last_request_diagnostics = {
+                        "input_tokens": input_tokens,
+                        "input_budget": input_budget,
+                        "context_size": self._context_size,
+                        "max_output_tokens": self._max_output_tokens,
+                        "preflight_failed": True,
+                    }
                     raise ChatProviderError(
                         "Системные инструкции, исходные факты и последнее сообщение "
                         "не помещаются в контекст локальной модели. "
                         "Ничего не было обрезано и запрос не отправлен. "
-                        "Сократите последнее сообщение или начните новый диалог."
+                        f"Вход: {input_tokens} токенов; бюджет: {input_budget}; "
+                        f"контекст: {self._context_size}; резерв вывода: {self._max_output_tokens}."
                     )
 
                 # Remove one old assistant reply first. If user turns must be
