@@ -989,14 +989,17 @@ class IvanBridge:
                 # For explicit missing-letter exercises, use the task's exact
                 # blank positions plus a unique Hunspell match. This avoids
                 # asking a small model to infer a word it has already truncated.
-                complete_masks = getattr(self._orthography_checker, "complete_masked_words", None)
                 if self._orthography_checker is None:
                     self._orthography_checker = RussianOrthographyChecker(
                         APP_ROOT / "data" / "dictionaries"
                     )
-                    complete_masks = self._orthography_checker.complete_masked_words
+                complete_masks = getattr(
+                    type(self._orthography_checker), "complete_masked_words", None
+                )
                 if callable(complete_masks):
-                    answer, mask_fixes = complete_masks(answer, last_user_message)
+                    answer, mask_fixes = complete_masks(
+                        self._orthography_checker, answer, last_user_message
+                    )
                     if mask_fixes:
                         _write_diagnostic(
                             "IvanBridge.chat orthography masked-word completions: "
