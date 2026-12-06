@@ -1573,3 +1573,18 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 Зафиксированные изменения: local timeout 45 min; GUI deadline 47 min; output budget self-assessment увеличен 2048 → 4096 при сохранении context 8192; regression assertions обновлены. Prompt, validator и критерии полноты не ослаблены; finish_reason=length по-прежнему FAIL. Изменения прошли source read-back, но новый full run ещё не запускался.
 
 Workflow остаётся manual-only. Следующая проверка должна быть запущена вручную на current branch tip after documentation-only commits (latest code changes are in `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6`); старый #414 не rerun-ить, поскольку он проверяет прежний SHA. Успех фиксировать только после полного ответа, проверки всех девяти разделов, видео и корректного shutdown.
+
+
+## 2026-12-07 — Повторное восстановление контекста и проверка рекомендации Google
+
+Пользователь попросил восстановить проект по четырём документам, проверить GitHub и продолжить с актуальной точки. Также передал рекомендацию Google для сбоя длинного self-assessment: увеличить max_tokens до 4096, timeout до 180 s и включить streaming.
+
+Проверено:
+- `max_tokens=4096` уже реализован; context size остаётся 8192.
+- 180 s недостаточно: предыдущий реальный прогон измерил около 101.32 s prompt processing и 3.17 output tokens/s. Provider timeout уже увеличен до 2700 s, GUI deadline до 47 min, workflow job timeout — 150 min.
+- Streaming в текущем HTTP provider не используется. Он может показывать промежуточный текст и помочь с отменой/управлением длительным запросом, но не ускоряет CPU decode.
+- Уточнён последний code/test HEAD: `8c0cf99ae32345f22ea0b623d967b7f5acf8267d` (test-only обновление двух timeout assertions); production code HEAD `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6`; branch tip `b7d3f2e3b26b8dbafce1d59bf376eddcf2aeb777`. PR #3 OPEN / DRAFT / NOT MERGED.
+- Run #414 FAILURE на GUI шаге 14; #413 также не прошёл длинный ответ. Полный новый regression run не запускался. Workflow manual-only; доступного dispatch action у GitHub connector нет.
+- В prompt fixture замечена неоднозначная фраза «1–3 предложения на раздел» при множестве подпунктов. Требуется уточнить формулировку, не сокращая список требований. В этой сессии код и fixture не менялись; старые runs не перезапускались.
+
+Договорённость: не уменьшать содержательный объём, не вводить общий лимит слов/предложений, не считать upload artifacts PASS GUI шага. Следующий шаг — уточнить prompt wording и выполнить один ручной smoke run на актуальном branch tip; затем оценить полный ответ, все девять разделов, finish reason, video и shutdown. PR #3 не сливать.

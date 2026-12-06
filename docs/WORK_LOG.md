@@ -5073,3 +5073,15 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Сохранены fail-closed проверки: `finish_reason=length` остаётся ошибкой; self-assessment validator не ослаблен; prompt по-прежнему требует все девять разделов без общего лимита слов/символов.
 - Commits: `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`, `21cbe83a9e2fb90b36f34a132b03699806fdc297` and timeout-message assertion follow-up `8c0cf99ae32345f22ea0b623d967b7f5acf8267d`, `57ec9e627cbdb0a6285e0632cf1336cfe6ffd980`, `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6` (latest code HEAD; subsequent commits update documentation only).
 - GitHub read-back изменённых файлов подтверждён. Исполнение тестов ещё не подтверждено; новый full run **NOT RUN**. Workflow manual-only, автоматический запуск от push не используется. Требуется один ручной `workflow_dispatch` на latest HEAD. Не rerun #414: он проверяет старый SHA.
+
+
+## 2026-12-07 — Повторная сверка GitHub и контрольных SHA после восстановления контекста
+
+- Перечитаны актуальные Notebook, Work Log, Error Prevention Register и Conversation Log ветки `integration/pr1-plus-ci-diagnostics`; подтверждены последние записи о run #414 и увеличении времени/бюджета длинного self-assessment.
+- Текущий branch tip `b7d3f2e3b26b8dbafce1d59bf376eddcf2aeb777`. PR #3 OPEN / DRAFT / NOT MERGED.
+- Уточнена ошибка в прежней записи о code HEAD: commit `8c0cf99ae32345f22ea0b623d967b7f5acf8267d` — test-only follow-up, который меняет два ожидаемых timeout сообщения в `tests/test_providers.py`. Поэтому последний code/test HEAD — `8c0cf99...`; production code HEAD остаётся `61e29f0...`. 13 commits от `61e29f...` до branch tip затрагивают четыре документа и этот test file; production code после `61e29f...` не менялся.
+- Текущее содержимое проверено read-back: `app/ivan_ai/providers.py` задаёт managed local provider timeout 2700 s; `tools/real_model_gui_recording.ps1` — context 8192, output 4096 и GUI deadline 47 min; workflow job timeout 150 min. `finish_reason=length` по-прежнему считается неполным ответом.
+- Run #414 ID `47697016648`, job `146264432781`, tested SHA `86d061ecce7c69ee20a4720e9789b719a9fbacaf`: job FAILURE; шаги 1–13 SUCCESS, шаг 14 GUI FAIL, шаги 15–16 загрузили evidence. #413 также завершился FAIL на длинном GUI self-assessment. Текущий список runs не показывает активных запусков.
+- Проверка Google-рекомендации: 4096 output tokens уже выставлены; 180 s не покрывают measured inference (prompt processing ~101 s + decode ~3.17 tok/s). Streaming не включён; он не повышает tok/s, но может дать видимый прогресс и улучшить архитектуру отмены.
+- Выявлена неоднозначность prompt fixture «1–3 предложения на раздел» при множестве подпунктов. Это не общий hard cap, но рекомендуется уточнить трактовку до следующего прогона; fixture пока не менялся.
+- Новый полный workflow на code/test HEAD **NOT RUN**. Workflow manual-only; GitHub connector не предоставляет workflow_dispatch. Старый #414 не rerun-ить. Никаких новых CI запусков или изменений production code в этой сессии не выполнялось.

@@ -1008,3 +1008,16 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Regression checks:** provider timeout=2700; script output budget=4096; harness deadline=47 min; self-assessment validator требует все 9 разделов и подпункты; реальный GUI test обязан получить полный ответ и сохранить его до проверки. Не считать upload artifact success доказательством PASS шага 14.
 
 **Статус:** source changes и assertions закоммичены; GitHub read-back PASS. Полный новый manual workflow ещё не запущен, поэтому исправление **NOT VERIFIED**.
+
+
+## E-104 — Неверная трактовка общего тайм-аута и неоднозначность объёма self-assessment (2026-12-07)
+
+**Риск:** использовать универсальную рекомендацию вроде timeout 180 s без расчёта по фактической скорости CPU inference; либо трактовать «1–3 предложения на раздел» как требование уместить в 1–3 предложения целый раздел с множеством обязательных подпунктов.
+
+**Подтверждённые факты:** Google-рекомендация `max_tokens=4096` уже реализована в GUI self-assessment. Реальный run #414 показал prompt processing около 101.32 s и decode около 3.17 tokens/s; provider timeout 600 s был причиной прерывания. Текущий кодовый вариант увеличил local provider timeout до 2700 s, GUI deadline до 47 min и output budget до 4096 при context 8192. Это source-level change; полный новый run ещё NOT VERIFIED. Streaming не увеличивает скорость генерации.
+
+**Правило предотвращения:** выбирать timeout по измеренному времени prefill + ожидаемому количеству output tokens / измеренной decode speed + запас на системные колебания. Согласовывать socket timeout, GUI deadline и workflow timeout; не ставить произвольные 180 s. Не сокращать prompt/ответ ради прохождения CI. В fixture явно указывать, что каждый обязательный подпункт должен получить отдельное содержательное покрытие, а 1–3 предложения — ориентир для обычного подпункта, не потолок всего раздела.
+
+**Regression checks:** подтвердить конфигурацию timeout/budget/deadline на точном SHA; сохранить проверку всех девяти разделов и подпунктов; проверять, что ответ не завершён с `finish_reason=length`; проверить реальный полный GUI ответ и артефакт. Streaming, если внедряется, дополнительно тестировать на partial chunks, stream termination, transport errors, cancel и shutdown; не считать streaming доказательством ускорения модели.
+
+**Статус:** timeout/budget source changes и соответствующие assertions присутствуют в GitHub; code/test HEAD `8c0cf99...`; текущий branch tip `b7d3f2e...`. Полный manual workflow на актуальном branch tip не запускался — **NOT VERIFIED**.
