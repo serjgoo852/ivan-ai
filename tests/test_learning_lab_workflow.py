@@ -130,5 +130,13 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("artifacts/learning-lab/", source)
 
 
+    def test_local_model_workflow_parses_gui_recording_script_before_expensive_steps(self):
+        source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("[System.Management.Automation.Language.Parser]::ParseFile(", source)
+        self.assertIn('(Join-Path $PWD "tools/real_model_gui_recording.ps1")', source)
+        self.assertIn("[ref]$tokens", source)
+        self.assertIn("[ref]$parseErrors", source)
+        self.assertIn('throw "PowerShell GUI recording script contains syntax errors."', source)
+
 if __name__ == "__main__":
     unittest.main()
