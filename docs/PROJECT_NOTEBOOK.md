@@ -4257,3 +4257,8 @@ User reported that run #332 appeared not to start and no step activity was visib
 - CI исправлен: exit code `test_providers.py` и `test_russian_orthography.py` проверяется сразу после каждой команды. Добавлен workflow regression test.
 - Добавлены unit tests для `в_да → вода`, `тр_ва → трава`, `г_ра → гора`, ambiguous mask rejection и Bridge call order. Пока это только code/test change; реальный новый Smoke ещё не прошёл. Не объявлять исправление подтверждённым до diagnostics/video новой сборки и всех 20 упражнений.
 - Source commits: checker `6b43471eedd8ed5b47aa73e7fd53b8263fa6d03b`; Bridge `a710a1d11e708d30f1f04cbe3328fc172966bbb8`; tests `a4b1482f58326c22e4f4f1d23c569d8dad2992c8`; CI exit handling `dd69e869fff7f10b3480e55c038f4d717d4b979a`; workflow test `e5764386460fd3c1406414861bd531ff2d7d1181`.
+
+### 2026-12-06 — финальная корректировка Bridge mock и порядок проверки
+
+- Read-back обнаружил, что `Mock` динамически создаёт любой атрибут; первоначальный optional-method lookup мог вызвать фиктивный `complete_masked_words` у mock checker. Исправлено: Bridge проверяет метод на типе checker, а production `RussianOrthographyChecker` предоставляет его явно. Bridge regression использует конкретный интерфейс checker, обёрнутый Mock для проверки вызовов.
+- Последние corrective commits: `c3449d2b9aa8776c78b8b6b32ecee72560a19a61` (Bridge optional method dispatch), `19ce5949b93d3db1f8ef4aec052eb68627e36fb1` (Bridge regression fixture). Обязательно проверить финальные файлы и workflow на текущем HEAD до нового Smoke.
