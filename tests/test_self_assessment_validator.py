@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools.self_assessment_validator import validate_self_assessment
 
@@ -79,6 +83,32 @@ VALID_ANSWER = """1. Общие сведения о себе
 class SelfAssessmentValidatorTests(unittest.TestCase):
     def test_complete_nine_section_assessment_passes(self):
         self.assertEqual(validate_self_assessment(VALID_ANSWER), [])
+
+    def test_cli_accepts_complete_assessment(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        validator_path = repository_root / "tools" / "self_assessment_validator.py"
+        with tempfile.TemporaryDirectory() as folder:
+            answer_path = Path(folder) / "complete.md"
+            answer_path.write_text(VALID_ANSWER, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", str(validator_path), "--answer-file", str(answer_path)],
+                cwd=repository_root, capture_output=True, text=True, encoding="utf-8",
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS:", result.stdout)
+
+    def test_cli_rejects_incomplete_assessment(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        validator_path = repository_root / "tools" / "self_assessment_validator.py"
+        with tempfile.TemporaryDirectory() as folder:
+            answer_path = Path(folder) / "incomplete.md"
+            answer_path.write_text("1. Общие сведения о себе\\nТолько короткий фрагмент.", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", str(validator_path), "--answer-file", str(answer_path)],
+                cwd=repository_root, capture_output=True, text=True, encoding="utf-8",
+            )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("FAIL:", result.stdout)
 
     def test_complete_assessment_over_one_thousand_words_is_accepted(self):
         long_answer = VALID_ANSWER + ("\nДополнительное содержательное пояснение. " * 1100)
