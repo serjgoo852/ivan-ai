@@ -4638,3 +4638,8 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Внесено: детерминированное заполнение масок через Hunspell только при единственном кандидате, совпадающем с позицией пропуска; Bridge pre-review integration; более точный repair prompt; немедленная проверка exit code каждого CI suite; unit/Bridge/workflow regression tests.
 - Неоднозначные маски не исправляются автоматически. Fail-closed проверка сохранена.
 - Следующий шаг: read-back всех изменённых файлов, проверить локально синтаксис/тесты, затем один актуальный Local Model Smoke и изучить GUI artifact. Не выдавать installer до полного Smoke PASS и 20 упражнений + memory recall.
+
+### Follow-up audit — optional checker compatibility
+
+- Обнаружена и исправлена потенциальная ошибка в новом Bridge path: `unittest.mock.Mock` динамически создаёт отсутствующие атрибуты, поэтому проверка `getattr(instance, method)` недостаточно безопасна. Теперь optional method ищется на классе checker; production checker method вызывается явно. Bridge regression test использует concrete checker interface.
+- Commits: `c3449d2b9aa8776c78b8b6b32ecee72560a19a61`, `19ce5949b93d3db1f8ef4aec052eb68627e36fb1`. Реальная проверка CI ещё обязательна.
