@@ -638,3 +638,10 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Evaluator:** проверять наличие всех девяти секций и ограничение 1000 слов; структурная проверка не доказывает правдивость самооценки. Фактические заявления о модели, инструментах, памяти, уровнях и языках анализируются отдельно после получения ответа.
 - **Защита workflow:** в рабочей ветке запускать этот сценарий вручную через `workflow_dispatch`; передавать рабочую ветку, не `main`. Проверять все workflow после изменений и не оставлять непреднамеренные push triggers.
 - **Статус:** SOURCE + FIXTURE + WORKFLOW + CONTRACT TEST COMMITTED; GITHUB READ-BACK DONE; WINDOWS RUNTIME / FULL REAL-MODEL RUN PENDING.
+
+
+## E-095 — workflow contract tests must follow the selected real GUI scenario
+
+- **Дефект #394:** production workflow selected `self-assessment`, but `test_learning_lab_workflow.py` still asserted `orthography-training`; this stopped the gate before llama.cpp/model/GUI execution.
+- **Prevention:** a scenario change must update the workflow, runner, fixture contract, artifact contract and workflow tests in one reviewed change. Assert the exact selected scenario and explicitly reject stale scenario expectations. Keep separate scenario fixtures separate; do not silently substitute one for another.
+- **Status:** TEST SOURCE FIXED AND GITHUB READ-BACK VERIFIED; EXECUTION ON NEW HEAD PENDING.
