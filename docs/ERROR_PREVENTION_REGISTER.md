@@ -671,3 +671,11 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - В локальном провайдере подтверждён фиксированный max_output_tokens=512 (max_tokens=512 в запросе) при context_size=2048. complete() не проверяет finish_reason/usage; потенциально частичный ответ при finish_reason=length может быть возвращён как завершённый.
 - Не считать эту настройку доказанной причиной пользовательского результата до чтения raw response. Для каждого локального ответа сохранять finish_reason и usage; если finish_reason=length, не маркировать ответ завершённым и не пропускать self-assessment. Output budget выбирать с учётом длины полного задания и контекста; не сокращать исходные вопросы или системные инструкции ради резерва.
 - Статус: SOURCE DEFECT CONFIRMED; OBSERVED TRUNCATION NOT YET CONFIRMED; FIX + REGRESSION TEST PENDING ARTIFACT REVIEW.
+
+
+### Дополнение к E-096 — output-token truncation и подтверждение завершения
+
+- В локальном провайдере был скрытый предел 512 output tokens при context 2048; finish_reason ранее игнорировался, поэтому потенциальный partial answer мог выглядеть как завершённый. Исправлено: finish_reason/usage сохраняются; finish_reason=length приводит к явной ошибке; output budget конфигурируется отдельно от word/character limit. Self-assessment runner использует context 4096 и output budget 1024, не ограничивая ответ количеством слов.
+- Добавлены регрессионные тесты на `finish_reason=length`, env output budget и безопасный default для малых context sizes. Execution pending.
+- Run #395 остановился до GUI на отдельной подтверждённой model regression: после просьбы заменить бюджет 30 000 на 35 000 модель повторила старые 30 000. Не объяснять это форматным несовпадением; исправлять update/recency semantics отдельно.
+- Не считать задачу закрытой до локального Qwen3-4B run с обновлённым prompt, чтения finish_reason и полного self-assessment ответа; затем один manual GitHub Actions run.
