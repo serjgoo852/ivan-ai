@@ -4662,3 +4662,15 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - В этой сессии production code и настройки модели не менялись; новый тестовый запуск не инициировался. Доступный GitHub connector не предоставляет workflow-dispatch action; актуальный автоматический Smoke #384 уже создан push-событием.
 - Следующий шаг: следить только за существующим #384, после появления jobs читать шаги и полный лог; при завершении скачать report/diagnostics/video artifacts и проверить все орфографические упражнения и memory recall. Не запускать дубликат и не менять код до фактического результата.
 - Пользовательская сборка остаётся NOT READY до полного Local Model Smoke PASS. Экзамен за 3-й класс остаётся BLOCKED до независимого held-out орфографического gate PASS и отдельного разрешения пользователя. PRIZORA, Android и ASUS не затрагивались.
+
+
+## 2026-12-06 — расширение обязательной русской политики в production
+
+- По прямому требованию пользователя проверен реальный IvanBridge.chat() path, а не только документы. Подтверждено, что runtime уже добавляет RUSSIAN_PROOFREADING_POLICY в system prompt каждого русского хода и выполняет Hunspell pre-send review с одной repair-попыткой и fail-closed.
+- Выявлен недостаток: runtime policy была существенно короче полной утверждённой спецификации; документ RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md всё ещё ошибочно утверждал, что production не подключён.
+- Runtime policy расширена до 10 пунктов: полнота слов/букв/слогов, орфографические правила, грамматика/синтаксис, пунктуация, контекстное различение, реальный словарь, смешение алфавитов, сохранение смысла/фактов, повторная проверка, обязательность на каждом русском ходе.
+- Явно закреплён регрессионный пример: «стол» не превращать в «стл» или «ст». Добавлены fake-dictionary regression cases: правильное слово сохраняется; «стл» корректируется в единственный словарный вариант «стол»; «ст» остаётся unresolved и не выдаётся как проверенный ответ.
+- Repair prompt уточнён: неоднозначные варианты запрещено выбирать наугад. Добавлен тест на полноту runtime policy. Исправлен тестовый текстовый маркер под новую формулировку политики.
+- RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md обновлён: production prompt и словарный gate подключены; полноценная детерминированная grammar/punctuation/context validation пока не реализована.
+- Commits: ec9607144a85843effedb0b97a8f65d339beaf2c, 848a79bd638d46b8d3201e52c4627c69a3f97019, b5bc0b5f6b0b2e96d5ba70cbe3ff90c94a4af871, 404ce591a996816d5bf91c195a5690d53ff15a79, 97e90bb6317dd36462f94f65e19e4b25b9602ae7, d48bf9735cf054883768e8d18eaa7f917eed9793.
+- Test execution status: NOT YET VERIFIED. Workflow was not manually dispatched and no user retest was run in this task. Do not call this a test pass; next action is source read-back and inspection of any push-triggered CI runs.
