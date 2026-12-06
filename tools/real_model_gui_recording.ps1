@@ -663,6 +663,15 @@ finally {
     $remaining = Get-Process -Id $childPid -ErrorAction SilentlyContinue
     if ($remaining) { Stop-Process -Id $childPid -Force -ErrorAction SilentlyContinue }
   }
+  # On a failed first turn childPid has not yet been assigned. Find only the
+  # llama-server instance launched from this test's private managed directory.
+  if ($managedDir -and (Test-Path $managedDir -PathType Container)) {
+    $ownedServers = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" |
+      Where-Object { $_.ExecutablePath -like "$managedDir*" })
+    foreach ($ownedServer in $ownedServers) {
+      Stop-Process -Id ([int]$ownedServer.ProcessId) -Force -ErrorAction SilentlyContinue
+    }
+  }
   # Preserve the actual llama-server diagnostics from the packaged GUI run,
   # including when the chat request fails and the child must be terminated.
   if ($managedDir) {
