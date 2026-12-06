@@ -119,6 +119,7 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn('throw "FFmpeg installation failed after $maxAttempts attempts', source)
         self.assertIn('Get-Command ffmpeg.exe -ErrorAction Stop', source)
         self.assertIn('Get-Command ffprobe.exe -ErrorAction Stop', source)
+        self.assertIn('$env:Path = "$env:Path;$machinePath;$userPath"', source)
         self.assertIn('& $ffmpeg.Source -hide_banner -version', source)
         self.assertIn('& $ffprobe.Source -hide_banner -version', source)
         self.assertIn("FFmpeg and FFprobe are installed and executable.", source)

@@ -393,7 +393,7 @@ jobs:
           } else {
             $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
             $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-            $env:Path = "$machinePath;$userPath"
+            $env:Path = "$env:Path;$machinePath;$userPath"
           }
 
           $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
