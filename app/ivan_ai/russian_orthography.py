@@ -85,6 +85,63 @@ class RussianOrthographyChecker:
             ) from exc
         return self._dictionary
 
+    def complete_masked_words(self, answer: str, prompt: str) -> tuple[str, tuple[tuple[str, str], ...]]:
+        """Complete explicit one-letter blanks only when Hunspell yields one mask match.
+
+        The original task supplies the missing-letter positions; the dictionary
+        supplies lexical candidates. Ambiguous or unsupported masks are untouched.
+        """
+        if not isinstance(answer, str) or not isinstance(prompt, str):
+            raise TypeError("answer and prompt must be str")
+        dictionary = self._load()
+        mask_pattern = re.compile(
+            r"(?<![A-Za-zА-Яа-яЁё])([А-Яа-яЁё]+_[А-Яа-яЁё]*|_[А-Яа-яЁё]+)(?![A-Za-zА-Яа-яЁё])"
+        )
+        replacements = []
+
+        for match in mask_pattern.finditer(prompt):
+            mask = match.group(1)
+            visible = mask.replace("_", "")
+            if not visible:
+                continue
+            try:
+                suggestions = dictionary.suggest(visible.casefold())
+            except Exception:
+                suggestions = []
+            mask_re = re.compile(
+                "^" + "".join(
+                    r"[а-яё]" if char == "_" else re.escape(char.casefold())
+                    for char in mask
+                ) + "$",
+                re.IGNORECASE,
+            )
+            candidates = tuple(dict.fromkeys(
+                str(item) for item in suggestions
+                if isinstance(item, str)
+                and dictionary.lookup(str(item))
+                and mask_re.fullmatch(str(item))
+            ))
+            if len(candidates) != 1:
+                continue
+
+            candidate = candidates[0]
+            token_re = re.compile(
+                rf"(?<![A-Za-zА-Яа-яЁё]){re.escape(visible)}(?![A-Za-zА-Яа-яЁё])",
+                re.IGNORECASE,
+            )
+            if token_re.search(answer):
+                answer = token_re.sub(
+                    lambda found: (
+                        candidate[:1].upper() + candidate[1:]
+                        if found.group(0)[:1].isupper()
+                        else candidate
+                    ),
+                    answer,
+                )
+                replacements.append((mask, candidate))
+
+        return answer, tuple(replacements)
+
     def review(self, text: str) -> OrthographyReview:
         if not isinstance(text, str):
             raise TypeError("text must be str")
