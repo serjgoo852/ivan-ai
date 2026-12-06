@@ -62,12 +62,14 @@ jobs:
           python -c "from app.ivan_ai.russian_orthography import RussianOrthographyChecker; c=RussianOrthographyChecker('data/dictionaries'); d=c._load(); words=['вода','трава','солнце','сердце','лестница','семя','семья']; missing=[w for w in words if not d.lookup(w)]; print('Russian Hunspell parser coverage:', words); assert not missing, missing"
           if ($LASTEXITCODE -ne 0) { throw "Spylls failed to load or validate the pinned Russian dictionary." }
 
-      - name: Run context-memory and Russian orthography contract tests
-        # Re-run against deterministic task-mask completion, bound checker hooks, and immediate suite exit checks.
+      - name: Run provider, configuration, orthography, and self-assessment contract tests
+        # Verify the environment-to-provider budget mapping before model build, alongside regression contracts.
         shell: pwsh
         run: |
           python -m compileall -q app tools tests
           if ($LASTEXITCODE -ne 0) { throw "Python compileall failed." }
+          python -m unittest discover -s tests -p "test_main.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Main provider configuration and Bridge tests failed." }
           python -m unittest discover -s tests -p "test_providers.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }
           python -m unittest discover -s tests -p "test_russian_orthography.py" -v

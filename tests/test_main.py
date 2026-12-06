@@ -55,7 +55,8 @@ class ProviderSelectionTests(unittest.TestCase):
                 data_root=root,
             )
             self.assertIsInstance(provider, LocalLlamaServerProvider)
-            self.assertEqual(provider._max_output_tokens, 1024)
+            self.assertEqual(provider._context_size, 8192)
+            self.assertEqual(provider._max_output_tokens, 3072)
             self.assertTrue(provider.configuration()["local"])
             self.assertTrue(provider.configuration()["configured"])
             self.assertEqual(provider.configuration()["model"], "qwen.gguf")

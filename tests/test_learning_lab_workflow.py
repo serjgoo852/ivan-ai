@@ -67,6 +67,7 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("арабский", fixture)
         self.assertIn("шестью явными оценками", fixture)
         self.assertIn("строго по порядку, без пропусков", fixture)
+        self.assertIn("уровень в той же строке", fixture)
         self.assertNotIn("$wordCount", script)
         self.assertNotIn("$wordCount -gt 1000", script)
         self.assertIn('[string]$Scenario = "technical-smoke"', script)
@@ -77,9 +78,14 @@ class LearningLabWorkflowTests(unittest.TestCase):
 
     def test_local_model_workflow_checks_each_test_exit_code_immediately(self):
         source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
+        main = 'python -m unittest discover -s tests -p "test_main.py" -v'
         provider = 'python -m unittest discover -s tests -p "test_providers.py" -v'
         orthography = 'python -m unittest discover -s tests -p "test_russian_orthography.py" -v'
         assessment = 'python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v'
+        self.assertIn(
+            main + '\n          if ($LASTEXITCODE -ne 0) { throw "Main provider configuration and Bridge tests failed." }',
+            source,
+        )
         self.assertIn(
             provider + '\n          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }',
             source,
