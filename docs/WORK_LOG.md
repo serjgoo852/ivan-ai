@@ -4829,7 +4829,7 @@ Read-back / проверка:
 - Fixture усилен: отдельные заголовки 1–9 по порядку; общий word/character cap отсутствует; шесть базовых языков и шесть процентных оценок на каждый; десять предметов с уровнем в строке предмета; отдельные списки пяти сильных и пяти слабых сторон.
 - Runner: context 8192, output 3072, self-assessment wait 8min; полный ответ сохраняется перед проверкой; dedicated Python validator вызывается после ответа; ошибки validator переводят тест в FAIL.
 - Local provider inference timeout: 120s → 300s.
-- Добавлен `tools/self_assessment_validator.py` и `tests/test_self_assessment_validator.py` с 14 позитивными/негативными unit cases.
+- Добавлен `tools/self_assessment_validator.py` и `tests/test_self_assessment_validator.py` с 16 позитивными/негативными unit cases.
 - Workflow path filter включает оба новых файла; до сборки llama.cpp/GUI выполняются compileall, PowerShell parser gate, test_main (включая проверку env context/output), provider, Russian orthography, validator и workflow contract suites.
 - `tests/test_learning_lab_workflow.py` проверяет новый контракт fixture, budget, timeout, validator integration и workflow invocation.
 
@@ -4845,7 +4845,7 @@ Read-back / проверка:
 ### Статусы
 - Анализ: PASS.
 - Исправление/source read-back: PASS.
-- Техническая проверка: PARTIAL (14/14 unit + CLI PASS; Windows/PowerShell/Python 3.11 CI PENDING).
+- Техническая проверка: PARTIAL (16/16 unit + CLI PASS; Windows/PowerShell/Python 3.11 CI PENDING).
 - Реальная функциональная проверка: PENDING.
 - Финальное подтверждение: PENDING.
 

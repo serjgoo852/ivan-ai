@@ -4515,7 +4515,7 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Реальный PowerShell runner, packaged Windows GUI, Qwen3-4B inference, MP4 и итоговый реальный ответ на этой ветке **ещё не запускались**. Это не PASS и не VERIFIED.
 - Ворота 1 Анализ: PASS по исследованию исходников и полного затронутого пути.
 - Ворота 2 Исправление: PASS по source read-back и контролю diff.
-- Ворота 3 Техническая проверка: PARTIAL — 14/14 изолированных unit tests и CLI smoke PASS; Windows/PowerShell и Python 3.11 CI ещё PENDING.
+- Ворота 3 Техническая проверка: PARTIAL — 16/16 изолированных unit tests и CLI smoke PASS; Windows/PowerShell и Python 3.11 CI ещё PENDING.
 - Ворота 4 Функциональная проверка: PENDING — реальный Qwen3-4B ответ, полнота, правдивость, отсутствие усечения и GUI evidence ещё не получены.
 - Ворота 5 Подтверждение: PENDING — нет полного CI результата и реального артефакта ответа.
 
