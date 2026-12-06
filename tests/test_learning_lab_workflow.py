@@ -109,6 +109,20 @@ class LearningLabWorkflowTests(unittest.TestCase):
             source,
         )
 
+    def test_ffmpeg_install_retries_transient_feed_failures_and_verifies_recorder_tools(self):
+        source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("$maxAttempts = 5", source)
+        self.assertIn("for ($attempt = 1; $attempt -le $maxAttempts; $attempt++)", source)
+        self.assertIn("choco install ffmpeg -y --no-progress", source)
+        self.assertIn("Chocolatey FFmpeg installation attempt", source)
+        self.assertIn("Start-Sleep -Seconds $delaySeconds", source)
+        self.assertIn('throw "FFmpeg installation failed after $maxAttempts attempts', source)
+        self.assertIn('Get-Command ffmpeg.exe -ErrorAction Stop', source)
+        self.assertIn('Get-Command ffprobe.exe -ErrorAction Stop', source)
+        self.assertIn('& $ffmpeg.Source -hide_banner -version', source)
+        self.assertIn('& $ffprobe.Source -hide_banner -version', source)
+        self.assertIn("FFmpeg and FFprobe are installed and executable.", source)
+
     def test_lab_workflow_always_uploads_its_reports(self):
         source = WORKFLOW.read_text(encoding="utf-8")
         self.assertRegex(source, r"(?s)name: Upload Learning Lab reports.*?if: always\(\).*?actions/upload-artifact@v4")

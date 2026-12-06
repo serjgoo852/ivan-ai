@@ -1376,3 +1376,8 @@ Fresh GitHub Actions read-back for run 47614408577 (tested SHA 5f0e5f97a797fb32d
 - Step 12: LocalLlamaServerProvider end-to-end smoke — RUNNING.
 - Steps 13–16, including packaged GUI self-assessment, response contract validation, video and report artifacts — PENDING.
 The real self-assessment request has not yet been executed. Do not mark the test VERIFIED until step 14 completes, the answer file passes the validator, app/server shutdown is clean, and video/report artifacts are inspected.
+
+
+## 2026-12-06 — Пользователь поручил исправить сбой шага 13 теста #402
+
+Пользователь уточнил: шаг 12 прошёл, сбой произошёл на шаге 13, связанном с видеозаписью; исправить строго по регламенту и запустить новый тест, затем продолжать работу самостоятельно. По полному GitHub job log установлено, что шаг 13 — установка FFmpeg recorder — упал из-за HTTP 503 Chocolatey feed; собственно GUI/video capture на шаге 14 не запускался. Шаг 12 не изменяется. Согласованный объём исправления: bounded retry/backoff установки, проверка ffmpeg/ffprobe и contract regression test; не ослаблять проверку и не обходить видеозапись. Новый run должен быть на новом SHA; все четыре документа вести синхронно.

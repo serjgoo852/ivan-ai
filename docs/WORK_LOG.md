@@ -4848,3 +4848,11 @@ Fresh GitHub Actions read-back for run 47614408577 (tested SHA 5f0e5f97a797fb32d
 - Step 12: LocalLlamaServerProvider end-to-end smoke — RUNNING.
 - Steps 13–16, including packaged GUI self-assessment, response contract validation, video and report artifacts — PENDING.
 The real self-assessment request has not yet been executed. Do not mark the test VERIFIED until step 14 completes, the answer file passes the validator, app/server shutdown is clean, and video/report artifacts are inspected.
+
+
+## 2026-12-06 — Run #402: диагностика отказа шага 13 и исправление
+
+- Проверен полный job log #402. Шаг 12 `Exercise LocalLlamaServerProvider end to end` завершился PASS: transcript сохранён, provider закрыл сервер. Шаг 13 завершился FAIL на Chocolatey HTTP 503 при запросе ffmpeg 9.1.0; package не установлен, `ffmpeg` не распознан. Шаг 14 `Run packaged desktop with real Qwen3-4B and record video` был SKIPPED. Нельзя называть это ошибкой GUI/video capture: до запуска recorder дело не дошло.
+- Шаги 6–11 также PASS. Реальный ответ self-assessment и video capture в #402 не выполнялись. Artifact #15973373880 — только smoke evidence/report, не GUI video.
+- В workflow добавляется bounded retry (5 попыток, 10/20/40/60 секунд), fail-closed после исчерпания, обновление PATH и отдельные version checks FFmpeg/FFprobe. В `tests/test_learning_lab_workflow.py` добавляется регрессионный контракт на retry/fail-closed/binary verification.
+- Повторный запуск должен идти только после аудита diff и на новом SHA. До его завершения результат: исправление подготовлено, runtime retest PENDING.

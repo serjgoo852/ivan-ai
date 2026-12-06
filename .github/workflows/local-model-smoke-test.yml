@@ -368,8 +368,41 @@ jobs:
       - name: Install FFmpeg recorder
         shell: pwsh
         run: |
-          choco install ffmpeg -y --no-progress
-          ffmpeg -hide_banner -version
+          $ErrorActionPreference = "Stop"
+          $installed = $false
+          $maxAttempts = 5
+          for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+            choco install ffmpeg -y --no-progress
+            $installExitCode = $LASTEXITCODE
+            if ($installExitCode -eq 0) {
+              $installed = $true
+              break
+            }
+            if ($attempt -lt $maxAttempts) {
+              $delaySeconds = [Math]::Min(60, [int](10 * [Math]::Pow(2, $attempt - 1)))
+              Write-Warning "Chocolatey FFmpeg installation attempt $attempt/$maxAttempts failed with exit code $installExitCode; retrying in $delaySeconds seconds."
+              Start-Sleep -Seconds $delaySeconds
+            }
+          }
+          if (-not $installed) {
+            throw "FFmpeg installation failed after $maxAttempts attempts; recorder stage cannot continue."
+          }
+
+          if (Get-Command refreshenv -ErrorAction SilentlyContinue) {
+            refreshenv
+          } else {
+            $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+            $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+            $env:Path = "$machinePath;$userPath"
+          }
+
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          $ffprobe = Get-Command ffprobe.exe -ErrorAction Stop
+          & $ffmpeg.Source -hide_banner -version
+          if ($LASTEXITCODE -ne 0) { throw "FFmpeg executable version check failed." }
+          & $ffprobe.Source -hide_banner -version
+          if ($LASTEXITCODE -ne 0) { throw "FFprobe executable version check failed." }
+          "PASS: FFmpeg and FFprobe are installed and executable." | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Run packaged desktop with real Qwen3-4B and record video
         shell: pwsh

@@ -786,3 +786,12 @@ Fresh GitHub Actions read-back for run 47614408577 (tested SHA 5f0e5f97a797fb32d
 - Step 12: LocalLlamaServerProvider end-to-end smoke — RUNNING.
 - Steps 13–16, including packaged GUI self-assessment, response contract validation, video and report artifacts — PENDING.
 The real self-assessment request has not yet been executed. Do not mark the test VERIFIED until step 14 completes, the answer file passes the validator, app/server shutdown is clean, and video/report artifacts are inspected.
+
+
+## E-098 — Recorder stage depended on a single Chocolatey feed response
+
+- **Симптом:** Local Model Smoke #402 прошёл provider E2E (step 12), затем упал на step 13 при установке FFmpeg; packaged GUI/video step 14 был skipped.
+- **Подтверждённая причина:** Chocolatey V2 feed вернул HTTP 503 при разрешении пакета ffmpeg 9.1.0. Это внешний временный package-feed failure; не ошибка provider, GUI или видеозахвата. Без FFmpeg/FFprobe recording не может стартовать.
+- **Предотвращение:** установка FFmpeg должна иметь ограниченные повторы с backoff, не бесконечные retries; после успешной установки явно обновить PATH и проверить оба исполняемых файла отдельными version checks. Исчерпание retries должно завершать step как FAIL; нельзя пропускать запись или объявлять video PASS.
+- **Регрессия:** workflow contract test проверяет retry count, delay, fail-closed и наличие проверок ffmpeg.exe/ffprobe.exe. Новый run должен пройти steps 13 и 14, создать видео; видео необходимо открыть/проверить, а не только увидеть upload artifact.
+- **Статус:** SOURCE CHANGE COMMITTED / RETEST PENDING. #402 остаётся FAILURE на SHA `5f0e5f97a797fb32d7d5b4a8a887370686c437c2`.
