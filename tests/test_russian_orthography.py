@@ -148,12 +148,12 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
         checker = Mock()
         checker.review.side_effect = [
             OrthographyReview(
-                "вода, трава, гра",
+                "вода, трава, гра.",
                 ("гра",),
                 (),
                 (("гра", ("гора", "игра")),),
             ),
-            OrthographyReview("вода, трава, гора", (), (), ()),
+            OrthographyReview("вода, трава, гора.", (), (), ()),
         ]
         provider = Mock()
         provider.complete.side_effect = [
