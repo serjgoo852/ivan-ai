@@ -112,7 +112,7 @@ class ChatProviderTests(unittest.TestCase):
             "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
             "IVAN_AI_MODEL": "local-model",
         })
-        with self.assertRaisesRegex(ChatProviderError, "не успел завершить ответ"):
+        with self.assertRaisesRegex(ChatProviderError, "не завершил ответ за установленное время ожидания"):
             provider.complete([{"role": "user", "content": "Составь подробный ответ."}])
 
     @patch("urllib.request.urlopen")
@@ -123,7 +123,7 @@ class ChatProviderTests(unittest.TestCase):
             "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
             "IVAN_AI_MODEL": "local-model",
         })
-        with self.assertRaisesRegex(ChatProviderError, "не успел завершить ответ"):
+        with self.assertRaisesRegex(ChatProviderError, "не завершил ответ за установленное время ожидания"):
             provider.complete([{"role": "user", "content": "Составь подробный ответ."}])
 
     @patch("urllib.request.urlopen")
