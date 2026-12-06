@@ -322,7 +322,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                 )
             except (OSError, TypeError, ValueError):
                 raise ChatProviderError(
-                    "Параметры локальной модели некорректны. Проверьте пути, SHA-256 и размер контекста."
+                    "Параметры локальной модели некорректны. Проверьте пути, SHA-256, размер контекста и лимит вывода."
                 ) from None
         return OpenAICompatibleChatProvider(environ=source)
     if not all(local_values.values()):
@@ -1128,6 +1128,12 @@ class IvanBridge:
             _write_diagnostic("IvanBridge.chat completed successfully.")
             return {"ok": True, "answer": answer}
         except ChatProviderError as exc:
+            local_chat_provider = getattr(self.chat_provider, "_chat_provider", None)
+            if os.environ.get("IVAN_AI_CI_VERBOSE_DIAGNOSTICS", "").strip() == "1":
+                _write_diagnostic(
+                    "IvanBridge.chat CI response metadata JSON: "
+                    + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False)
+                )
             _write_diagnostic(f"IvanBridge.chat provider error: {exc}")
             return {"ok": False, "error": str(exc)}
         except Exception as exc:
