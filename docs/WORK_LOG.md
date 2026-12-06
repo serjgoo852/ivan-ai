@@ -4835,3 +4835,16 @@ Read-back / проверка:
 - Run #401 (4691680c77811aeae4333ca9e20fb81c204f4c9a) failed in step 6 because the workflow contract test expected a different failure-message string than the workflow emitted.
 - Run #402 (47614408577, SHA 5f0e5f97a797fb32d7d5b4a8a887370686c437c2) passed the preliminary contract-test step 6 and was building llama.cpp at step 7 when this entry was written. All later model and GUI stages remain unverified.
 - No local user-PC action is required. Do not start another run while #402 is active. First inspect its full completion, logs, artifacts, answer file, and video; diagnose any failure before any further rerun.
+
+## 2026-12-06 — Run #402 progress update
+
+Fresh GitHub Actions read-back for run 47614408577 (tested SHA 5f0e5f97a797fb32d7d5b4a8a887370686c437c2):
+- Step 6: preliminary contract checks — PASS.
+- Step 7: build llama.cpp CPU CLI/server — PASS.
+- Step 8: download and SHA-256 verify sole Qwen3-4B model — PASS.
+- Step 9: validate Qwen3-4B GGUF metadata, including context_length=40960 — PASS.
+- Step 10: deterministic Qwen3-4B inference quality/resource checks — PASS.
+- Step 11: local server HTTP/API-key/loopback/shutdown checks — PASS.
+- Step 12: LocalLlamaServerProvider end-to-end smoke — RUNNING.
+- Steps 13–16, including packaged GUI self-assessment, response contract validation, video and report artifacts — PENDING.
+The real self-assessment request has not yet been executed. Do not mark the test VERIFIED until step 14 completes, the answer file passes the validator, app/server shutdown is clean, and video/report artifacts are inspected.

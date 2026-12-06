@@ -4492,3 +4492,16 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Intermediate CI failures were analyzed rather than hidden: runs #399 and #400 failed because tests/test_learning_lab_workflow.py still expected removed PowerShell validator messages; run #401 then exposed a mismatched workflow failure-message assertion. Those stale test expectations and the inaccurate workflow message were corrected. These failures did not reach the model or GUI stages.
 - Current real-model run #402: 47614408577, tested SHA 5f0e5f97a797fb32d7d5b4a8a887370686c437c2. At the time of this entry, preliminary contract checks (workflow step 6) passed and the Windows runner was building the pinned llama.cpp CPU runtime (step 7). Model download, metadata validation, provider smoke, packaged GUI self-assessment, answer validation, and video capture remain pending. Do not call the test successful until the complete run and required artifacts are available.
 - Current branch head at this documentation update advances with this docs-only commit; run #402 remains pinned to 5f0e5f97a797fb32d7d5b4a8a887370686c437c2. PR #3 remains open/draft and must not be merged without explicit authorization.
+
+## 2026-12-06 — Run #402 progress update
+
+Fresh GitHub Actions read-back for run 47614408577 (tested SHA 5f0e5f97a797fb32d7d5b4a8a887370686c437c2):
+- Step 6: preliminary contract checks — PASS.
+- Step 7: build llama.cpp CPU CLI/server — PASS.
+- Step 8: download and SHA-256 verify sole Qwen3-4B model — PASS.
+- Step 9: validate Qwen3-4B GGUF metadata, including context_length=40960 — PASS.
+- Step 10: deterministic Qwen3-4B inference quality/resource checks — PASS.
+- Step 11: local server HTTP/API-key/loopback/shutdown checks — PASS.
+- Step 12: LocalLlamaServerProvider end-to-end smoke — RUNNING.
+- Steps 13–16, including packaged GUI self-assessment, response contract validation, video and report artifacts — PENDING.
+The real self-assessment request has not yet been executed. Do not mark the test VERIFIED until step 14 completes, the answer file passes the validator, app/server shutdown is clean, and video/report artifacts are inspected.
