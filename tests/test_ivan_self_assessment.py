@@ -41,12 +41,11 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("Self-assessment accepts all nine sections", script)
         self.assertIn("Self-assessment rejects a missing section", script)
 
-    def test_manual_workflow_defaults_to_self_assessment(self):
+    def test_manual_workflow_launches_self_assessment_without_extra_choices(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("default: self-assessment", workflow)
-        self.assertIn("- self-assessment", workflow)
-        self.assertIn('-Scenario "${{ inputs.gui_scenario || \'orthography-training\' }}"', workflow)
+        self.assertNotIn("inputs:", workflow)
+        self.assertIn('-Scenario "self-assessment"', workflow)
 
 
 if __name__ == "__main__":
