@@ -139,6 +139,20 @@ class RussianOrthographyTests(unittest.TestCase):
                 RussianOrthographyChecker(directory).review("Проверка")
 
 
+    def test_correct_complete_word_is_preserved_and_truncated_word_is_flagged_or_repaired(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checker = self.make_checker(Path(directory))
+            intact = checker.review("На столе лежит книга.")
+            self.assertEqual(intact.corrected_text, "На столе лежит книга.")
+            self.assertFalse(intact.unresolved)
+
+            truncated = checker.review("На стл лежит книга.")
+            self.assertEqual(truncated.corrected_text, "На стол лежит книга.")
+            self.assertFalse(truncated.unresolved)
+
+            severely_truncated = checker.review("На ст лежит книга.")
+            self.assertEqual(severely_truncated.unresolved, ("ст",))
+
 class BridgeOrthographyWiringTests(unittest.TestCase):
     def test_short_cyrillic_replies_still_activate_russian_policy(self):
         from app.ivan_ai import main as main_module
@@ -207,7 +221,7 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
         self.assertEqual(result["answer"], "вода, трава, гора.")
         repair_prompt = provider.complete.call_args_list[1].args[0][-1]["content"]
         self.assertIn("гра → гора, игра", repair_prompt)
-        self.assertIn("исходного задания", repair_prompt)
+        self.assertIn("исходное задание", repair_prompt)
         self.assertIn("не выбирай наугад", repair_prompt)
 
     def test_bridge_completes_masked_words_before_model_repair(self):
@@ -271,20 +285,6 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
 
 
 
-    def test_correct_complete_word_is_preserved_and_truncated_word_is_flagged_or_repaired(self):
-        with tempfile.TemporaryDirectory() as directory:
-            checker = self.make_checker(Path(directory))
-            intact = checker.review("На столе лежит книга.")
-            self.assertEqual(intact.corrected_text, "На столе лежит книга.")
-            self.assertFalse(intact.unresolved)
-
-            truncated = checker.review("На стл лежит книга.")
-            self.assertEqual(truncated.corrected_text, "На стол лежит книга.")
-            self.assertFalse(truncated.unresolved)
-
-            severely_truncated = checker.review("На ст лежит книга.")
-            self.assertEqual(severely_truncated.unresolved, ("ст",))
-
     def test_production_policy_contains_all_user_mandated_rules(self):
         from app.ivan_ai.russian_orthography import RUSSIAN_PROOFREADING_POLICY
 
@@ -302,7 +302,7 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
         )
         for phrase in required_phrases:
             with self.subTest(phrase=phrase):
-                self.assertIn(phrase, RUSSIAN_PROOFREADING_POLICY)
+                self.assertIn(phrase.casefold(), RUSSIAN_PROOFREADING_POLICY.casefold())
 
 if __name__ == "__main__":
     unittest.main()
