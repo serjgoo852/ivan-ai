@@ -61,6 +61,19 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertRegex(questions[-1]["Expected"], "СЕВЕР")
         self.assertEqual(sum("Орфография" in item["Name"] for item in questions), 20)
 
+    def test_local_model_workflow_checks_each_test_exit_code_immediately(self):
+        source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
+        provider = 'python -m unittest discover -s tests -p "test_providers.py" -v'
+        orthography = 'python -m unittest discover -s tests -p "test_russian_orthography.py" -v'
+        self.assertIn(
+            provider + '\\n          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }',
+            source,
+        )
+        self.assertIn(
+            orthography + '\\n          if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }',
+            source,
+        )
+
     def test_lab_workflow_always_uploads_its_reports(self):
         source = WORKFLOW.read_text(encoding="utf-8")
         self.assertRegex(source, r"(?s)name: Upload Learning Lab reports.*?if: always\(\).*?actions/upload-artifact@v4")
