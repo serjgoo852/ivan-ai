@@ -830,6 +830,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             provider._start_locked()
             self.assertEqual(provider._chat_provider._temperature, 0.0)
             self.assertEqual(provider._chat_provider._max_output_tokens, 1024)
+            self.assertEqual(provider._chat_provider._timeout, 600.0)
             options = process_factory.call_args.kwargs
             command = options["args"]
             self.assertEqual(options["cwd"], str(root.resolve()))
