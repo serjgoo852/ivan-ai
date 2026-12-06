@@ -4755,3 +4755,10 @@ Read-back / проверка:
 - Добавлен тест `test_current_budget_correction_is_authoritative_in_the_same_turn` с последовательностью: исходные факты 30 000, исправление даты 18 июля, текущая замена бюджета 35 000; проверки требуют 35 000 в system prompt и последнем сообщении.
 - GitHub read-back main.py + test_main.py подтверждён. Python unittest не запускался; требуется локальный прогон.
 - Это прямой кодовый источник ошибки #395, а не только модельная неспособность помнить. Run #395 на старом SHA и без GUI остаётся FAILURE; self-assessment artifact отсутствует.
+
+
+## 2026-12-06 — post-fix source read-back
+
+- После последнего изменения same-turn correction повторно прочитаны все затронутые исходники/fixtures: main.py, providers.py, test_main.py, test_providers.py, real_model_gui_recording.ps1, ivan_self_assessment_9_sections.json и test_learning_lab_workflow.py.
+- 17/17 source assertions PASS: нет общего 1000-word cap; все девять разделов и компактный формат запрошены; evaluator не считает слова и проверяет непустые разделы; self-assessment получает context 4096/output 1024; finish_reason=length отклоняется; same-turn correction включается в authoritative fact extraction; соответствующие regression tests присутствуют.
+- Это read-back и проверки условий в исходниках, не запуск Python unittest, PowerShell или реального Qwen3-4B. Тестовый статус остаётся NOT RUN на исправленном HEAD. PR #3 остаётся OPEN/DRAFT/NOT MERGED; run #395 — FAILURE на старом SHA до GUI.
