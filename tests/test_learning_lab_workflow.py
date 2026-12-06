@@ -49,7 +49,7 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn('if ($Scenario -eq "self-assessment")', script)
         self.assertIn("ivan_self_assessment_9_sections.json", script)
         self.assertIn("ivan-self-assessment.md", script)
-        self.assertIn("Self-assessment accepts all nine sections", script)
+        self.assertIn("Self-assessment accepts concise substantive answers in all nine sections", script)
         self.assertIn("Self-assessment rejects a missing section", script)
         self.assertIn("Self-assessment rejects headings without section answers", script)
         self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "4096"', script)
