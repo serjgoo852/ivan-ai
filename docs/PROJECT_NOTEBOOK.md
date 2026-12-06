@@ -4610,7 +4610,7 @@ The user shared Google's recommendation for review and asked to retain useful id
 
 ## 2026-12-07 — Актуальная точка после GUI run #412
 
-- Актуальный branch HEAD после диагностического исправления: 86d061ecce7c69ee20a4720e9789b719a9fbacaf; предыдущий проверенный GUI SHA: eda9824f1a1d1d9278d9280b5f2404b1815f8979.
+- Последний code/test commit на момент первой синхронизации: 86d061ecce7c69ee20a4720e9789b719a9fbacaf; предыдущий проверенный GUI SHA: eda9824f1a1d1d9278d9280b5f2404b1815f8979. После этого branch head продвинут отдельными docs-only и manual-only policy commits, перечисленными ниже.
 - Run #412 (47672270495), job 146177477886, завершился FAILURE на step 14. Steps 1–13 PASS: contract tests, сборка llama.cpp, SHA/metadata Qwen3-4B, пять inference checks, server HTTP/API-key/shutdown, LocalLlamaServerProvider E2E, FFmpeg/FFprobe.
 - Реальный GUI handshake и отправка self-assessment подтверждены. Ответ Qwen3-4B не получен: provider вернул отдельную ошибку timeout после 600 секунд. Полный ответ, validator, чистое закрытие приложения/server и проверка видео не подтверждены. MP4 artifact 16003063499 создан, но само наличие файла не является PASS.
 - Установлена точная причина отсутствия GUI child-server logs: provider создаёт local-server-stdout.log и local-server-stderr.log в managed_root, заданном IVAN_AI_DATA_ROOT (dist/IvanAI/_internal); GUI script ошибочно искал их внутри вложенного local-model (managedDir). Это дефект сбора доказательств, не доказанная причина 600-секундного inference timeout.
