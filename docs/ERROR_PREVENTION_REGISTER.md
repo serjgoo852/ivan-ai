@@ -801,3 +801,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 
 - Source fix + contract regression test committed at `48a264384386164c31d0309ecfed8ab95159ddf9`; PATH fallback preserves existing runner paths.
 - Retest **#404 / 47618980342**, exact SHA `48a264384386164c31d0309ecfed8ab95159ddf9`, was created by push and is PENDING at last read. Keep E-098 open until step 13 succeeds and the real GUI/video artifact is inspected.
+
+
+### E-098 — execution queue status
+
+- Первый run #403 (SHA d550a9025e82dd8239b149f98beb9d657f9f6250) активен на step 7; он проверяет retry change до PATH-preservation refinement.
+- Run #404 (SHA 48a264384386164c31d0309ecfed8ab95159ddf9) ожидает в concurrency queue и содержит окончательное сохранение runner PATH. Не отменять #403 и не создавать ещё один run.
+- E-098 остаётся OPEN до подтверждённого FFmpeg/FFprobe installation, packaged GUI run, валидированного self-assessment и проверенного видео.

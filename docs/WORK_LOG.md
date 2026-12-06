@@ -4863,3 +4863,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Commit с исправлением и тестом: `48a264384386164c31d0309ecfed8ab95159ddf9`. GitHub read-back всех шести изменённых файлов первого commit и PATH-preservation refinement подтверждён.
 - Запущен автоматический GitHub Actions **#404 / 47618980342**, tested SHA `48a264384386164c31d0309ecfed8ab95159ddf9`, event push. На последнем опросе run был PENDING; job steps ещё не опубликованы.
 - Статусы: source diff audit PASS; documentation read-back PASS; #402 remains FAILURE; #404 runtime test PENDING; step 13 and GUI/video not yet verified.
+
+
+## 2026-12-06 — Контроль последовательных запусков #403/#404
+
+- Run #403 / 47618931318, SHA `d550a9025e82dd8239b149f98beb9d657f9f6250`: in_progress; шаги 1–6 PASS, step 7 llama.cpp build RUNNING, 8–16 PENDING.
+- Run #404 / 47618980342, SHA `48a264384386164c31d0309ecfed8ab95159ddf9`: pending из-за последовательного concurrency group; это SHA с PATH-preservation refinement. Активный #403 не отменять; дождаться обоих запусков по очереди.
+- Видео и self-assessment ещё не проверены. Не считать #403/#404 успешными до полного step 14 и проверки artifacts.

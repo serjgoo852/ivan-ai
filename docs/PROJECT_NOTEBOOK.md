@@ -4522,3 +4522,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - После source audit и read-back создан commit `48a264384386164c31d0309ecfed8ab95159ddf9`. Изменения: bounded retry Chocolatey, обновление PATH без удаления путей GitHub runner, обязательные проверки FFmpeg/FFprobe; добавлен contract test. Шаг 12 и production/runtime/UI код не изменялись.
 - GitHub автоматически создал run **#404 / 47618980342** на точном SHA `48a264384386164c31d0309ecfed8ab95159ddf9`; событие push, состояние при проверке PENDING. Не запускать дубликат.
 - Все четыре документа обновлены и GitHub read-back подтверждён. Следующий шаг — дождаться #404; подтвердить шаг 13, затем реальный packaged GUI/self-assessment и video step 14, проверить полный ответ, shutdown и видео артефакт.
+
+
+## 2026-12-06 — Контроль последовательных запусков #403/#404
+
+- Выяснено, что первый source commit `d550a9025e82dd8239b149f98beb9d657f9f6250` уже создал run **#403 / 47618931318**; он активен, выполняет step 7 (build llama.cpp). Не отменять.
+- PATH-preservation refinement находится в commit `48a264384386164c31d0309ecfed8ab95159ddf9`; он создал run **#404 / 47618980342**, который ожидает освобождения concurrency group. Оба run последовательны; #404 тестирует окончательный исправленный вариант. Не создавать дополнительные запуски.
+- #403: step 6 PASS, step 7 RUNNING; шаги 8–16 PENDING. #404 PENDING, jobs пока не созданы.
