@@ -122,6 +122,10 @@ class OpenAICompatibleChatProvider:
         from urllib.error import HTTPError, URLError
         from urllib.request import Request, urlopen
 
+        # A failed request must never report stale token/response diagnostics from
+        # the previous turn.
+        self._last_request_diagnostics = None
+        self._last_response_diagnostics = None
         config = self.configuration()
         if not config["configured"]:
             raise ChatProviderError(

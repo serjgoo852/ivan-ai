@@ -468,6 +468,8 @@ class ChatProviderTests(unittest.TestCase):
             context_size=512,
             max_output_tokens=8,
         )
+        provider._last_request_diagnostics = {"stale": True}
+        provider._last_response_diagnostics = {"finish_reason": "stop"}
         with self.assertRaisesRegex(ChatProviderError, "Вход: 512 токенов; бюджет: 504"):
             provider.complete([
                 {"role": "system", "content": "ACTIVE POLICY"},
@@ -484,6 +486,7 @@ class ChatProviderTests(unittest.TestCase):
                 "preflight_failed": True,
             },
         )
+        self.assertIsNone(provider._last_response_diagnostics)
         self.assertEqual(urlopen.call_count, 1)
         self.assertTrue(urlopen.call_args.args[0].full_url.endswith("/chat/completions/input_tokens"))
 
