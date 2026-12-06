@@ -4735,3 +4735,14 @@ Read-back / проверка:
 - В complete() ответ извлекается только из choices[0].message.content; finish_reason и usage не анализируются. Следовательно, ответ, остановленный сервером по length, может быть возвращён как будто он завершён. Это подтверждённая проблема наблюдаемости/обработки, но не доказанная причина конкретного ответа из 99 слов.
 - Не менять предел вслепую. Дождаться полного raw response/artifact активного run #395; он работает на старом SHA и старом prompt, inference smoke прошёл, LocalLlamaServerProvider E2E пока выполняется, GUI ещё pending. Проверить завершение и наличие evidence.
 - После получения evidence добавить тест finish_reason=length и корректную fail-closed обработку; отдельно решить подходящий output budget и размер контекста для полного девятираздельного резюме. Не объявлять тест успешным без проверки полного ответа.
+
+
+## 2026-12-06 — output-token cap, диагностика усечения и результат Local Model Smoke #395
+
+- Подтверждён фиксированный лимит 512 output tokens в LocalLlamaServerProvider и отсутствие проверки finish_reason. Реализовано: configurable max_output_tokens; безопасный default min(512, context_size // 2); env IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS; self-assessment runner использует context 4096/output 1024. finish_reason=length теперь возвращает явную ошибку вместо частичного ответа; usage/finish_reason пишутся в CI diagnostics.
+- Добавлены unit tests: отклонение finish_reason=length, корректная передача output budget из main env, безопасный default для context 512. Workflow contract test проверяет context 4096/output 1024.
+- Source read-back после коммитов: 19/19 независимых source assertions PASS. Фактические Python unittest/PowerShell execution не выполнены в текущем окружении.
+- Run #395 `47602142132` завершился FAILURE на `Exercise LocalLlamaServerProvider end to end`; предварительные setup/dictionary/contracts, llama.cpp build, Qwen3-4B download/hash/metadata, inference smoke и server round-trip — SUCCESS. Fail: repeat 2 `planning_update_budget_after_date`: ожидается бюджет 35 000 после пользовательского изменения, модель вернула прежние 30 000; город Казань и дата 18 июля сохранились. Это содержательная регрессия памяти/обновления фактов, а не просто различие форматирования.
+- GUI self-assessment и FFmpeg steps SKIPPED; нет self-assessment response/video. Загружен только `ivan-local-model-smoke-test` artifact, 60 250 bytes. Run использовал старый SHA `6a351503dc3d23a99df4c03f6c3ac3b692612231` и старый prompt с лимитом 1000 слов.
+- Исправление предыдущего предварительного сообщения: бюджет не был правильным — модель оставила 30 000 вместо 35 000. Не считать #395 тестом нового self-assessment.
+- Новый запуск не создавался: обязательный local Qwen3-4B/llama.cpp first; локальная Windows/PowerShell машина недоступна, GitHub connector не имеет workflow_dispatch. Не добавлять push trigger и не запускать дубликаты.
