@@ -4904,3 +4904,17 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Do not guess that this is a port, path, model, or memory defect. Next diagnostic work must preserve the real GUI path, opt-in capture sanitized child-server stdout/stderr for CI only, record child-process exit/return state and safe transport exception class/reason without API keys or user prompt contents, and compare the exact 8192-context GUI launch against the successful 2048-context provider smoke. Add a regression test for the diagnostic contract; do not weaken the real-model answer test.
 - Run **#407 / 47657233724** is the newer complete-head run (including PowerShell AST preflight and its contract test) and remains **IN_PROGRESS** at step 7, job `146131922711`, at the latest read-back. Do not cancel or duplicate it; monitor it to completion. Its source includes the same GUI/provider connection path, so step 14 remains unverified until its result and artifacts are inspected.
 - Current quality status: steps 5–13 of #405 PASS; step 14 FAIL; GUI self-assessment answer, answer validator, and clean GUI shutdown NOT VERIFIED. No production/provider fix has been made for this new failure yet.
+
+
+## 2026-12-07 — Зафиксирован план проверки рекомендаций Google по альтернативным моделям
+
+Пользователь попросил сохранить полезные идеи из рекомендации Google, чтобы использовать их в будущих тестах. Это запись плана, не поручение менять модель прямо сейчас.
+
+- Qwen3-4B остаётся baseline до завершения и разбора уже активного run #407 / 47657233724. Последняя проверка: steps 1–11 PASS, step 12 LocalLlamaServerProvider E2E RUNNING; GUI step 14 ещё PENDING. Дубликат не запускать.
+- Gemma 3 4B Instruct GGUF — первый fallback-кандидат при неудовлетворительном качестве русского языка. Начать сравнение с Q4_K_M; Q5_K_M рассматривать только при достаточном запасе RAM/скорости. Преимущество по русской морфологии пока гипотеза, не установленный факт.
+- YandexGPT-5-Lite-8B-Instruct Q4_K_M — отдельный исследовательский кандидат/конфигурация для ноутбука. До теста проверить точный GGUF, происхождение и лицензию, tokenizer/chat template, pinned llama.cpp compatibility, context/KV-cache, пиковую RAM и скорость.
+- Удаление словарного блока из system prompt — только после аудита всех его назначений. Не удалять связанные тестовые данные/валидаторы автоматически. Если словарь лишь расходует prompt context и не даёт измеримого эффекта, убрать именно prompt block.
+- temperature=0.2 — кандидат для контролируемого A/B-теста, пока не глобальный production default.
+- В системном промпте проверить жёсткое правило отвечать на языке последнего сообщения пользователя, не теряя историю. Тесты переключения RU→EN→DE→RU, смешанного языка и коротких фраз.
+- Сравнивать модели на одинаковом наборе задач: падежи, окончания, согласование, пунктуация, орфография, естественность, EN/DE, инструкции, факты, контекст, latency и peak RAM. Сохранять полные ответы и точные hashes модели/runtime.
+- Production replacement допускается только после доказанного стабильного выигрыша и приемлемых ресурсов. В этой записи код, конфиги, prompt и workflow не менялись.
