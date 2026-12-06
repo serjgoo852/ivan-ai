@@ -31,6 +31,7 @@ LOCAL_RUNTIME_ENV = "IVAN_AI_LOCAL_RUNTIME"
 LOCAL_MODEL_ENV = "IVAN_AI_LOCAL_MODEL"
 LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
 LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
+LOCAL_MAX_OUTPUT_TOKENS_ENV = "IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS"
 DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
 DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
 
@@ -317,6 +318,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                     model_sha256=spec.sha256,
                     runtime_root=runtime.parent,
                     context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048")),
+                    max_output_tokens=int(source.get(LOCAL_MAX_OUTPUT_TOKENS_ENV, "512")),
                 )
             except (OSError, TypeError, ValueError):
                 raise ChatProviderError(
@@ -349,6 +351,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
             runtime_root=runtime_root,
             context_size=context_size,
+            max_output_tokens=int(source.get(LOCAL_MAX_OUTPUT_TOKENS_ENV, "512")),
         )
     except (OSError, TypeError, ValueError):
         raise ChatProviderError(
@@ -1106,6 +1109,10 @@ class IvanBridge:
                 _write_diagnostic(
                     "IvanBridge.chat CI local sampling temperature: "
                     + str(getattr(local_chat_provider, "_temperature", "<unknown>"))
+                )
+                _write_diagnostic(
+                    "IvanBridge.chat CI response metadata JSON: "
+                    + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False)
                 )
                 # JSON keeps multiline model answers on one diagnostic record.
                 # The GUI recorder must validate the complete answer, not just line one.
