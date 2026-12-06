@@ -1290,3 +1290,10 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 ## 2026-12-06 — найдена кодовая причина сбоя обновления бюджета
 
 После чтения failure logs #395 и трассировки main.py обнаружена не просто модельная ошибка памяти, а конкретная ошибка формирования системного напоминания. Последнее сообщение пользователя не входило в `prior_user_messages`; код добавлял его в извлечение фактов только для просьб «запомни», но не для обычных исправлений. Поэтому при текущем запросе сменить бюджет на 35 000 в authoritative reminder мог повторно попасть прежний бюджет 30 000. Исправлено: current correction теперь включается в fact extraction немедленно. Добавлен тест на последовательность «30 000 → дата 18 июля → бюджет 35 000» с проверкой prompt/suffix в том же ходе. Read-back выполнен; выполнение unit test и реальный Qwen3 test ещё pending.
+
+
+## 2026-12-06 — post-fix source read-back
+
+- После последнего изменения same-turn correction повторно прочитаны все затронутые исходники/fixtures: main.py, providers.py, test_main.py, test_providers.py, real_model_gui_recording.ps1, ivan_self_assessment_9_sections.json и test_learning_lab_workflow.py.
+- 17/17 source assertions PASS: нет общего 1000-word cap; все девять разделов и компактный формат запрошены; evaluator не считает слова и проверяет непустые разделы; self-assessment получает context 4096/output 1024; finish_reason=length отклоняется; same-turn correction включается в authoritative fact extraction; соответствующие regression tests присутствуют.
+- Это read-back и проверки условий в исходниках, не запуск Python unittest, PowerShell или реального Qwen3-4B. Тестовый статус остаётся NOT RUN на исправленном HEAD. PR #3 остаётся OPEN/DRAFT/NOT MERGED; run #395 — FAILURE на старом SHA до GUI.
