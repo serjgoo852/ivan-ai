@@ -687,3 +687,10 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Исправление: добавлять текущий message в fact extraction при `current_is_memory_request OR current_is_correction`. Проверять сразу в том же ходе, а не только на следующем вопросе.
 - Обязательный regression: история с исходным бюджетом 30 000, последующим исправлением даты и текущим изменением бюджета на 35 000; authoritative system prompt и suffix должны содержать 35 000, сохранять Казань/18 июля и не повторять старый бюджет как актуальный.
 - Статус: SOURCE FIXED; SAME-TURN UNIT TEST ADDED; LOCAL EXECUTION PENDING; REAL QWEN3 CONFIRMATION PENDING.
+
+
+## 2026-12-06 — post-fix source read-back
+
+- После последнего изменения same-turn correction повторно прочитаны все затронутые исходники/fixtures: main.py, providers.py, test_main.py, test_providers.py, real_model_gui_recording.ps1, ivan_self_assessment_9_sections.json и test_learning_lab_workflow.py.
+- 17/17 source assertions PASS: нет общего 1000-word cap; все девять разделов и компактный формат запрошены; evaluator не считает слова и проверяет непустые разделы; self-assessment получает context 4096/output 1024; finish_reason=length отклоняется; same-turn correction включается в authoritative fact extraction; соответствующие regression tests присутствуют.
+- Это read-back и проверки условий в исходниках, не запуск Python unittest, PowerShell или реального Qwen3-4B. Тестовый статус остаётся NOT RUN на исправленном HEAD. PR #3 остаётся OPEN/DRAFT/NOT MERGED; run #395 — FAILURE на старом SHA до GUI.
