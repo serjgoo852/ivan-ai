@@ -4881,3 +4881,15 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Commits: script fix `30d7d7114f54439293e318ebe7572c93547c9fb9`; workflow parser gate `1dfb6ed9a38e81fb99af8d84895f2ac9b61091c1`; contract test `acbb56128a6283841fc7eec5628541178703caa4` (current source/test HEAD at this update). Intermediate run #406 was automatically cancelled while queued when the next push replaced it; do not treat as test evidence.
 - Run #405 / `47657224565` tests the script fix commit and is currently RUNNING at dependency/dictionary setup; it does not yet include the workflow parser gate. Run #407 / `47657233724` is queued for the complete HEAD including parser gate and contract test; no job has started yet. Do not start another run. Monitor #405 then #407 in order; the latest full verification must be #407.
 - Current statuses: #403 FAILURE (step 14 parser error); #404 FAILURE (same parser error); script correction SOURCE COMMITTED; syntax-preflight + contract test SOURCE COMMITTED; #405 RUNNING; #407 PENDING. Real GUI self-assessment, answer validation, clean GUI shutdown, and video remain NOT VERIFIED.
+
+## 2026-12-07 — Зафиксированы полезные направления улучшения качества модели
+
+По просьбе пользователя изучены рекомендации Google и отобраны только проверяемые идеи. В проектную документацию внесены критерии дальнейшей работы:
+- проверять автоматическое переключение языка по последней реплике, не теряя предыдущий контекст;
+- оценивать русскую орфографию/грамматику и естественность отдельно от логики и следования инструкциям;
+- добавить в оценку сохранение фактов диалога (имена, даты, числа, договорённости), устойчивость к противоречиям и корректное признание неопределённости;
+- измерять реальную RAM/скорость на целевом ноутбуке, учитывая KV-cache, контекст и runtime;
+- сравнить Gemma 3 4B Instruct Q4_K_M с текущей Qwen 3 4B на одинаковом наборе тестов до любого решения о замене.
+
+Это изменение документации и плана, не изменение кода приложения. Модель, prompt, параметры генерации и production-поведение не менялись. Новые тесты и workflow runs не создавались; сначала требуется закончить разбор уже существующих #405/#407. Неподтверждённые утверждения Google (гарантированная грамотность, гарантированное переключение языка, отсутствие задержек и универсальные параметры) не приняты как факты.
+
