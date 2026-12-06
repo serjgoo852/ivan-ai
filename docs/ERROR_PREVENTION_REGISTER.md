@@ -720,3 +720,12 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Commit исправления: `1558a4b32665fa5e3582b3c48baea84fa4b420f5`. GitHub автоматически создал новый run **#397 / 47605727202**, head SHA тот же commit, event `push`; на момент записи статус `queued`. Ссылка: https://github.com/serjgoo852/ivan-ai/actions/runs/47605727202
 - Run #396 остановился до сборки llama.cpp, загрузки Qwen3-4B, inference, provider E2E и GUI self-assessment. Поэтому эти проверки остаются НЕ ПРОВЕРЕНЫ. Не считать run #396 PASS и не делать выводов о качестве ответов модели.
 - Следующий шаг: дождаться run #397; проверить, что контрактный тест проходит, затем проследить весь pipeline до реального Qwen3-4B и прочитать self-assessment artifact, а не только зелёный статус job. Не запускать параллельный дубликат.
+
+
+## 2026-12-06 — run #397: второй устаревший текстовый assertion; исправлено
+
+- Run **#397 / 47605727202** подтвердил, что первый assertion теперь проходит. Остался второй сбой того же contract test: `tests/test_learning_lab_workflow.py:57` ожидал строку `Self-assessment has no total word/character cap` с заглавной буквы, а реальный PowerShell report содержит `self-assessment has no total word/character cap` со строчной буквы.
+- Это ещё одно несовпадение регистра в тесте, не runtime-дефект и не ошибка модели. Исправлен только assertion: теперь он ищет точную фактическую строку в `tools/real_model_gui_recording.ps1`. Приложение, prompt, правила оценки и лимиты не менялись.
+- Commit: `439072e0612dd5ec3a11dcba47d5506c0403c47f`. GitHub создал run **#398 / 47605833136** (`push`), head SHA совпадает с commit; последний read-back: `in_progress`. Ссылка: https://github.com/serjgoo852/ivan-ai/actions/runs/47605833136
+- В #397 все остальные 4 теста из набора `test_learning_lab_workflow.py` прошли; упал только один тест из-за регистра. Предыдущий шаг provider/context и Russian orthography ещё не позволил перейти к model build/inference.
+- Контроль качества процесса: после завершения #398 проверить все contract assertions целиком и не допускать исправления по одному несверенному литералу. Если contract suite пройдёт, продолжить весь pipeline; до Qwen3 inference и чтения полного ответа self-assessment PASS не объявлять.
