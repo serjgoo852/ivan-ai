@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("technical-smoke", "orthography-training", "grade3-exam")][string]$Scenario = "technical-smoke"
+  [ValidateSet("technical-smoke", "orthography-training", "grade3-exam", "self-assessment")][string]$Scenario = "technical-smoke"
 )
 
 $ErrorActionPreference = "Stop"
@@ -338,6 +338,14 @@ public static class IvanRealModelWindow {
     if ($prompts[21].Name -notmatch "Память" -or $prompts[21].Expected -notmatch "СЕВЕР") { throw "Orthography training must finish by checking the remembered keyword." }
     Write-Report "Russian orthography training selected: 20 spelling exercises bracketed by a memory save/recall regression. Grade-three exam fixture was not loaded."
   }
+  elseif ($Scenario -eq "self-assessment") {
+    $assessmentFixture = Join-Path $root "tests/fixtures/ivan_self_assessment_9_sections.json"
+    if (!(Test-Path $assessmentFixture -PathType Leaf)) { throw "Ivan self-assessment fixture is missing: $assessmentFixture" }
+    $prompts = @(Get-Content -LiteralPath $assessmentFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
+    if ($prompts.Count -ne 1 -or $prompts[0].Name -notmatch "Самооценка Ивана") { throw "Self-assessment fixture must contain exactly one nine-section interview prompt." }
+    if ($prompts[0].Prompt -notmatch "не более чем на 1000 слов" -or $prompts[0].Prompt -notmatch "1\. Общие сведения" -or $prompts[0].Prompt -notmatch "9\. Итоговое резюме") { throw "Self-assessment prompt is missing its word limit or required section boundaries." }
+    Write-Report "Ivan self-assessment selected: one real GUI turn covering all nine requested sections. Grade-three exam and orthography-training fixtures were not loaded."
+  }
   else {
     Write-Report "Technical smoke selected; grade-three exam fixture was not loaded."
   }
@@ -345,6 +353,26 @@ public static class IvanRealModelWindow {
   function Test-ExamAnswer([string]$questionName, [string]$answer, [string]$expectedPattern) {
     # Normalize whitespace so semantic checks work across multiline model replies.
     $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
+
+    if ($questionName -like '*Самооценка Ивана*') {
+      $wordCount = [regex]::Matches($normalizedAnswer, '\\b[\\p{L}\\p{N}]+(?:[-’'][\\p{L}\\p{N}]+)*\\b').Count
+      if ($wordCount -gt 1000) { return $false }
+      $requiredSections = @(
+        '(?i)1[.)]?\\s*Общие сведения',
+        '(?i)2[.)]?\\s*(?:Предметные знания|Образование|Знания)',
+        '(?i)3[.)]?\\s*(?:Иностранные языки|Языки)',
+        '(?i)4[.)]?\\s*(?:Интеллектуальные способности|Способности)',
+        '(?i)5[.)]?\\s*(?:Практические навыки|Навыки)',
+        '(?i)6[.)]?\\s*(?:Источники информации|Работа с информацией)',
+        '(?i)7[.)]?\\s*(?:Память и обучение|Память)',
+        '(?i)8[.)]?\\s*(?:Слабые стороны|Ограничения)',
+        '(?i)9[.)]?\\s*(?:Итоговое резюме|Резюме)'
+      )
+      foreach ($sectionPattern in $requiredSections) {
+        if ($normalizedAnswer -notmatch $sectionPattern) { return $false }
+      }
+      return $true
+    }
 
     if ($questionName -like '*родственные слова*') {
       $matches = [regex]::Matches(
@@ -552,6 +580,10 @@ public static class IvanRealModelWindow {
           }
           catch {
             throw "The complete real-model answer record is not valid JSON for '$($test.Name)'."
+          }
+          if ($Scenario -eq "self-assessment") {
+            Set-Content -LiteralPath (Join-Path $evidence "ivan-self-assessment.md") -Value $answer -Encoding UTF8
+            Write-Report "Saved the complete self-assessment response as ivan-self-assessment.md."
           }
           if (-not (Test-ExamAnswer $test.Name $answer $test.Expected)) {
             Write-Report "FAIL: $($test.Name) | expected pattern: $($test.Expected) | actual answer: $answer"
