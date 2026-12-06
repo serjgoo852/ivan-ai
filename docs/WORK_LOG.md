@@ -4936,3 +4936,23 @@ The real self-assessment request has not yet been executed. Do not mark the test
 ### Дополнение 2026-12-07 — финальная подготовка GUI evidence
 
 После первичной правки GUI harness дополнительно исправлен cleanup: при раннем падении, до присвоения child PID, скрипт находит и останавливает только llama-server.exe из собственного managedDir, затем копирует stdout/stderr в evidence. Это предотвращает потерю логов/осиротевший процесс при ошибке первого ответа. Новый полный run #412 (SHA eda9824f1a1d1d9278d9280b5f2404b1815f8979) поставлен в очередь; #411 отменён concurrency-механизмом, #408 ещё выполняется на промежуточном коммите. #412 — единственный актуальный полный кандидат на проверку всех изменений.
+
+## 2026-12-07 — Run #412: GUI timeout и исправление пути диагностических файлов
+
+Проверка GitHub Actions:
+- Run 47672270495 (#412), job 146177477886, tested SHA eda9824f1a1d1d9278d9280b5f2404b1815f8979: FAILURE на step 14 Run packaged desktop with real Qwen3-4B and record video.
+- Steps 1–13 завершились SUCCESS: PowerShell parse/contract gate, build llama.cpp CPU, download + SHA-256, Qwen3-4B metadata/context, пять детерминированных inference checks, local server HTTP/API-key/loopback/shutdown, LocalLlamaServerProvider E2E, FFmpeg/FFprobe.
+- GUI app запустилась, app_status завершился, отправка self-assessment дошла до IvanBridge.chat. Через 600 секунд provider вернул «Сервер не успел завершить ответ за отведённое время». Ответа модели нет; self-assessment validator не запускался; clean shutdown не доказан. GUI artifact 16003063499 содержит MP4, screenshot, diagnostics и run details, но не содержит child-server stdout/stderr. Smoke artifact 16002793892 подтверждает отдельный provider smoke и 5/5 коротких deterministic checks, но не доказывает GUI self-assessment.
+- Run #408 (47672010891, SHA f3a65d45c91812dbc2adaa5e12298af65a977bd5) также завершился на GUI step 14 после 11-минутного harness deadline; его GUI artifact 16000666245 не содержит child-server logs. Run #408 и #412 не считать успешными.
+
+Первопричина отсутствия логов:
+- Source read-back app/ivan_ai/providers.py: при IVAN_AI_CI_CAPTURE_SERVER_OUTPUT=1 provider открывает local-server-stdout.log и local-server-stderr.log под self._managed_root.
+- Source read-back app/ivan_ai/main.py + GUI harness: IVAN_AI_DATA_ROOT указывает на dist/IvanAI/_internal; runtime/model лежат в dist/IvanAI/_internal/local-model.
+- Ошибка harness: cleanup искал log files в $managedDir (…/_internal/local-model), а не в $dataRoot (…/_internal). Поэтому диагностические файлы не попадали в artifact. Это подтверждённая причина пропажи логов; она не объясняет сама по себе 600-секундный timeout.
+
+Исправление и regression:
+- tools/real_model_gui_recording.ps1: выделен $dataRoot, он используется для IVAN_AI_DATA_ROOT; $managedDir строится как $dataRoot/local-model; cleanup копирует оба server logs из $dataRoot.
+- tests/test_learning_lab_workflow.py: добавлен test_gui_server_logs_are_copied_from_provider_managed_root, проверяющий правильный путь и запрещающий прежний ошибочный путь.
+- Script fix commit d84b437daac0ecd40897681b7ead2426266e8554; regression-test commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf. Read-back обоих файлов PASS.
+- CI runs для обоих commit SHA не были возвращены fetch_commit_workflow_runs(event=push) на последнем опросе; статус NOT OBSERVED. Не объявлять тест PASS до run на полном HEAD и чтения полного job log/artifacts.
+- Не увеличивать timeout повторно и не уменьшать max_output_tokens=2048/context_size=8192 ради зелёного статуса. Сначала получить фактические stderr/stdout и установить, зависает ли prompt token counting, prompt evaluation или generation. Затем исправлять первопричину.
