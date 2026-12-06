@@ -4593,3 +4593,13 @@ The user shared Google's recommendation for review and asked to retain useful id
 - Use one fixed evaluation suite for Qwen3-4B vs Gemma 3 4B: Russian morphology (case endings, agreement, declension, conjugation), spelling, punctuation, naturalness, instruction following, factuality, context retention, EN/DE quality, latency and peak RAM. Save full outputs and exact model/runtime hashes.
 - Decision gate: switch to Gemma only if it demonstrates a repeatable overall quality improvement without unacceptable resource/function regression. Yandex 8B remains exploratory until it passes the same gate on actual target hardware.
 - No model/config/prompt/test/workflow code was changed as part of this research note.
+
+
+### 2026-12-07 — Диагностика провала GUI-теста #407 и исправление тайм-аута
+
+- Run #407: шаги 1–13 PASS; шаг 14 GUI FAIL. Приложение было упаковано и запущено, UI handshake и вызов IvanBridge.chat подтверждены; ошибка возникла при ожидании ответа LocalLlamaServerProvider.
+- Артефакт GUI содержал только обобщённое сообщение «Не удалось связаться с ИИ-сервером». Причина: OpenAICompatibleChatProvider сводил TimeoutError/URLError к одному сообщению о недоступности сервера; stdout/stderr дочернего llama-server в GUI-тесте не сохранялись.
+- Кодовый путь выявил несоответствие бюджетов: GUI-сценарий self-assessment задавал context=8192, max_output_tokens=2048, тогда как LocalLlamaServerProvider создавал OpenAICompatibleChatProvider с timeout=120 секунд. При CPU-скорости около 8–12 токенов/с один только вывод 2048 токенов может занять примерно 171–256 секунд, без учёта prompt evaluation. Это наиболее вероятная причина #407, но окончательное подтверждение требует нового захвата логов и успешного повторного GUI-прогона.
+- Исправления внесены: локальный inference timeout увеличен до ограниченных 600 секунд; прямой TimeoutError и URLError с timeout reason теперь дают отдельное корректное сообщение; добавлены regression tests.
+- GUI harness теперь ждёт до 11 минут (с запасом относительно 10-минутного provider timeout), включает CI-only захват stdout/stderr llama-server и копирует логи в evidence даже при ошибке.
+- Не менять проверку содержимого ответа и не уменьшать 2048-token output budget ради зелёного теста. Проверить #411 (полный HEAD с кодом, тестами и сбором логов); #408/#409/#410 — промежуточные триггеры после последовательных коммитов, не считать финальной проверкой.
