@@ -4611,3 +4611,11 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - Нельзя автоматически заменять словарно допустимое слово другим без контекстных оснований. Неоднозначные слова и ударения не угадывать.
 - Приёмка через A/B на одинаковых русскоязычных запросах, held-out наборы, проверки ошибок букв/слогов, грамматики, пунктуации, иностранных вставок, смешения алфавитов, сохранения смысла, имён/чисел/терминов и negative controls для корректного иностранного текста. Для голоса — эталонные произносительные тесты и ручная оценка.
 - Статус: USER-MANDATED / REQUIRED / NOT YET VERIFIED IN PRODUCTION. Сначала закрыть текущую стабилизацию Qwen3-4B/CI/GUI, затем внедрять этот стандарт и словарные ресурсы. Не подменять им текущую работу над стабилизацией.
+
+
+## 2026-12-06 — расследование Local Model Smoke #370 / #372
+
+- #370 (`47581298206`) — `failure` на GUI шаге 14, упражнение №2 «Гласные без ударения». Diagnostics artifact `15961147606`: initial answer `вда, трва, гра.`, repair answer тот же, словарь оставил `вда/трва/гра` unresolved, Bridge отказал в отправке. Первый memory turn прошёл. Run был на старом SHA `d1a20cf70e91e117e2efe41147c3cbb01b1fe8f1`, до фикса передачи dictionary candidates в repair prompt.
+- #372 (`47581326359`, SHA `8613582fc3af2dde32383e79ce95289218c3ef0a`) — `failure` на unit test `test_repair_prompt_includes_dictionary_candidates_and_original_context`; падение произошло до сборки llama.cpp/запуска Qwen. Конкретное расхождение: mock `OrthographyReview.corrected_text` вернул `вода, трава, гора` без точки, а тест ожидал `вода, трава, гора.`. Это ошибка тестового fixture; не следует менять production punctuation behavior ради прохождения.
+- Следующее действие: обновить mock fixture, чтобы обе записи `corrected_text` сохраняли точку; затем запустить Local Model Smoke на актуальном HEAD. Не повторять Windows Package без отдельной причины. После нового Smoke проверить реальный GUI video/diagnostics artifact и все упражнения.
+- Статус: #370 GUI orthography FAIL (старый код); #372 test-fixture FAIL (новый candidate wiring ещё не прошёл полный smoke); пользовательская сборка NOT READY.
