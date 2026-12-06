@@ -4227,3 +4227,12 @@ User reported that run #332 appeared not to start and no step activity was visib
 ### Очерёдность и статус
 
 Сначала завершить текущую стабилизацию Qwen3-4B repair и обязательные CI/GUI проверки. Затем внедрить системную инструкцию в production path, добавить pre-send checker/repair и подключить проверенные словари/ресурсы поэтапно. Не смешивать эту задачу с UI. На дату записи данное требование зафиксировано как обязательное, но сама инструкция и полный многоуровневый контроль ещё не подтверждены как реализованные в production.
+
+
+### 2026-12-06 — расследование орфографического отказа Local Model Smoke #370 и тестового блока #372
+
+- Run #370 (`47581298206`) завершился `failure` на GUI упражнении №2 «Гласные без ударения». Артефакт `IvanAI-Real-Qwen3-4B-GUI-47581298206` (artifact `15961147606`) подтверждает: Qwen3 выдала `вда, трва, гра.`, repair вернул те же токены, Hunspell оставил их unresolved, Bridge корректно заблокировал отправку. Первый ход памяти прошёл.
+- Важно: #370 проверял более ранний SHA `d1a20cf70e91e117e2efe41147c3cbb01b1fe8f1`, до фикса передачи Hunspell-кандидатов в repair prompt. Это не проверка исправленного кода.
+- Run #372 (`47581326359`, SHA `8613582fc3af2dde32383e79ce95289218c3ef0a`) остановился до запуска модели на unit test `test_repair_prompt_includes_dictionary_candidates_and_original_context`. Причина — тестовый mock `OrthographyReview.corrected_text` терял конечную точку, хотя ожидаемый ответ и ответ mock-provider содержали точку. Это дефект fixture, не доказательство сбоя production punctuation logic.
+- Исправление fixture: сохранять конечную точку в обоих mock `corrected_text`; production checker заменяет только буквенные токены и сохраняет исходную пунктуацию.
+- До повторного полного Smoke нельзя заявлять, что реальный GUI repair исправлен: нужен прогон актуального SHA и просмотр diagnostics/video artifact.
