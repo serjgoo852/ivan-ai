@@ -694,3 +694,11 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - После последнего изменения same-turn correction повторно прочитаны все затронутые исходники/fixtures: main.py, providers.py, test_main.py, test_providers.py, real_model_gui_recording.ps1, ivan_self_assessment_9_sections.json и test_learning_lab_workflow.py.
 - 17/17 source assertions PASS: нет общего 1000-word cap; все девять разделов и компактный формат запрошены; evaluator не считает слова и проверяет непустые разделы; self-assessment получает context 4096/output 1024; finish_reason=length отклоняется; same-turn correction включается в authoritative fact extraction; соответствующие regression tests присутствуют.
 - Это read-back и проверки условий в исходниках, не запуск Python unittest, PowerShell или реального Qwen3-4B. Тестовый статус остаётся NOT RUN на исправленном HEAD. PR #3 остаётся OPEN/DRAFT/NOT MERGED; run #395 — FAILURE на старом SHA до GUI.
+
+
+## 2026-12-06 — удалённый запуск теста без локального ПК
+
+- Пользователь подтвердил, что локального компьютера и браузера сейчас нет, и поручил найти обход для тестирования. Проверка показала: `.github/workflows/local-model-smoke-test.yml` содержит только `workflow_dispatch`, а GitHub connector не предоставляет dispatch action. Обход: добавить ограниченный `push` trigger только для `integration/pr1-plus-ci-diagnostics` и только при изменении файлов кода/тестов/самого workflow. Это запускает тот же удалённый Windows runner на текущем HEAD, без локального ПК и без ручного браузерного действия.
+- В workflow есть последовательность: compile/unit tests, сборка llama.cpp, загрузка/проверка Qwen3-4B, локальный inference, provider/context regression, packaged GUI self-assessment и upload artifacts/video. Ранее run #395 останавливался до GUI из-за stale budget regression; исправления same-turn correction и output cap должны быть включены в новый HEAD.
+- Сначала обновлены журналы; затем последним коммитом будет изменён workflow trigger, чтобы вызвать ровно один новый запуск и не создавать повторные прогоны из-за последующих doc commits.
+- После push отслеживать run ID, head SHA, шаги, результат и артефакты. Если запуск не сработает автоматически, проверить событие/permissions; не заявлять PASS до полного GUI self-assessment artifact и чтения полного ответа.
