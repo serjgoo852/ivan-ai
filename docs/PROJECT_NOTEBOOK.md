@@ -4607,3 +4607,14 @@ The user shared Google's recommendation for review and asked to retain useful id
 ### Дополнение 2026-12-07 — финальная подготовка GUI evidence
 
 После первичной правки GUI harness дополнительно исправлен cleanup: при раннем падении, до присвоения child PID, скрипт находит и останавливает только llama-server.exe из собственного managedDir, затем копирует stdout/stderr в evidence. Это предотвращает потерю логов/осиротевший процесс при ошибке первого ответа. Новый полный run #412 (SHA eda9824f1a1d1d9278d9280b5f2404b1815f8979) поставлен в очередь; #411 отменён concurrency-механизмом, #408 ещё выполняется на промежуточном коммите. #412 — единственный актуальный полный кандидат на проверку всех изменений.
+
+## 2026-12-07 — Актуальная точка после GUI run #412
+
+- Актуальный branch HEAD после диагностического исправления: 86d061ecce7c69ee20a4720e9789b719a9fbacaf; предыдущий проверенный GUI SHA: eda9824f1a1d1d9278d9280b5f2404b1815f8979.
+- Run #412 (47672270495), job 146177477886, завершился FAILURE на step 14. Steps 1–13 PASS: contract tests, сборка llama.cpp, SHA/metadata Qwen3-4B, пять inference checks, server HTTP/API-key/shutdown, LocalLlamaServerProvider E2E, FFmpeg/FFprobe.
+- Реальный GUI handshake и отправка self-assessment подтверждены. Ответ Qwen3-4B не получен: provider вернул отдельную ошибку timeout после 600 секунд. Полный ответ, validator, чистое закрытие приложения/server и проверка видео не подтверждены. MP4 artifact 16003063499 создан, но само наличие файла не является PASS.
+- Установлена точная причина отсутствия GUI child-server logs: provider создаёт local-server-stdout.log и local-server-stderr.log в managed_root, заданном IVAN_AI_DATA_ROOT (dist/IvanAI/_internal); GUI script ошибочно искал их внутри вложенного local-model (managedDir). Это дефект сбора доказательств, не доказанная причина 600-секундного inference timeout.
+- Аналогичный timeout был в #408 (47672010891, SHA f3a65d45c91812dbc2adaa5e12298af65a977bd5): harness завершил ожидание на 11-й минуте; серверные логи также отсутствовали.
+- Исправлен путь копирования логов: commit d84b437daac0ecd40897681b7ead2426266e8554. Добавлен regression test test_gui_server_logs_are_copied_from_provider_managed_root: commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf. GitHub read-back обоих файлов подтвердил изменения.
+- Для commits d84b437... и 86d061e... на последнем опросе Actions run records не возвращены; статус CI — NOT OBSERVED, не PASS. Не запускать повторный полный прогон вслепую. Следующий шаг — подтвердить наличие run на полном HEAD и получить фактические GUI local-server-stderr.log/stdout.log; по ним расследовать, почему запрос превысил 600 секунд.
+- PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён. PRIZORA, Android и ASUS не затрагивались.
