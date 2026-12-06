@@ -754,3 +754,22 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Профилактика:** соблюдать дополнительный регламент в начале docs/PROJECT_NOTEBOOK.md. Независимо проверять исходный дефект и регрессии; использовать дополнительные held-out сценарии; проверять повторяемость критичных функций; контролировать scope diff; проходить пять ворот качества; фиксировать точные SHA, run/job, выходы и артефакты.
 - **Регрессионный запрет:** не удалять проверки ради PASS, не подменять реальную функциональность заглушкой, не скрывать исключения, не объявлять стабильность по одному запуску и не ставить VERIFIED при обязательных PENDING/NOT RUN.
 - **Критерий:** постоянное правило процесса; закрытие одним зелёным запуском невозможно.
+
+## 2026-12-06 — Self-assessment output-contract and CI-harness regression
+
+**Failure observed**
+- The GUI self-assessment test reached the provider but the full prompt did not fit the configured input budget (context_size=4096, max_output_tokens=1024), so generation was rejected before an answer existed.
+- The original acceptance check was too shallow: presence of nine headings could pass despite missing requested subpoints.
+- Moving validation from PowerShell to a Python module left stale workflow-test assertions. Two intermediate runs failed on the obsolete PowerShell log-string expectations; a subsequent run failed on a mismatched workflow failure-message expectation.
+
+**Required prevention**
+1. Audit input context and output generation budgets separately. Confirm the configured context is within the actual GGUF model context metadata; never infer that removing a word-count phrase removes a lower-level token cap.
+2. Validate the complete saved model response, not merely section headings. Include explicit positive and negative counterexamples for every critical subpoint and prove that the validator itself has no total word/character ceiling.
+3. When moving a validator or test responsibility between languages/files, update every dependent contract test and workflow assertion in the same change. Search for obsolete log strings and old environment values before committing.
+4. Ensure new test and validator paths are included in workflow path filters; otherwise later edits to those files can bypass the intended CI gate.
+5. Keep workflow failure messages specific to the suite being run. A test failure must identify the actual suite rather than reusing a neighboring suite's message.
+6. Treat a passing preliminary unit-test gate as only a precondition. The real-model GUI stage, complete answer, validator result, clean application/server shutdown, and video artifact must all pass before this self-assessment test can be marked VERIFIED.
+
+**Current status**
+- These corrections are included in SHA 5f0e5f97a797fb32d7d5b4a8a887370686c437c2.
+- Run #402 (47614408577) passed preliminary contract checks and was still building the CPU runtime at the last status read. The full model/GUI result is pending.

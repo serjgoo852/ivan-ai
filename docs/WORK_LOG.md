@@ -4814,3 +4814,24 @@ Read-back / проверка:
 По поручению пользователя дополнительные правила качества добавлены в основной Notebook. Закреплены: запрет подгонки production под тесты; независимая проверка исправления и регрессий; запрет сокрытия ошибок/ослабления assertions; повторяемость критичных сценариев; контроль scope и побочных изменений; сквозные пользовательские сценарии; остановка при повторном дефекте; доказательная отчётность. Добавлены пять ворот качества от анализа до подтверждения с явными статусами PASS/FAIL/RUNNING/PENDING/NOT RUN.
 
 Это изменение только документации и процесса. Код, тесты, workflow и настройки не менялись; тесты не запускались. Запись не означает прохождение каких-либо CI-проверок.
+
+## 2026-12-06 — Self-assessment test repair and run #402
+
+### Root cause from run #398
+- Run #398 (47605833136) completed unsuccessfully at the packaged desktop GUI stage.
+- The artifact report showed that the self-assessment request was rejected before model generation: the full input exceeded the provider's available input budget under context_size=4096 with max_output_tokens=1024.
+- The answer was never generated; no self-assessment output or video can be treated as evidence from #398.
+
+### Changes made
+- tools/real_model_gui_recording.ps1: raised the self-assessment test context to 8192 and output-token budget to 2048; records the chosen budget in the report. The output cap is a generation safety budget, not a word-count rule; the prompt still requests concise 1–3 sentence sections and allows expansion when necessary.
+- .github/workflows/local-model-smoke-test.yml: added an explicit GGUF metadata assertion for Qwen3 context capacity 40960; added the new self-assessment validator unit-test suite to the pre-inference gate; added the new validator and test paths to the push filter; corrected the Learning Lab workflow test failure message.
+- tools/self_assessment_validator.py: added structural and subpoint validation for the exact saved model answer, replacing the former shallow heading-only acceptance logic.
+- tests/test_self_assessment_validator.py: added positive and negative contract tests for missing/duplicate sections, missing subject levels, incomplete language rows, missing proficiency labels, missing source categories, missing subject strengths/weaknesses, fewer than five strengths/weaknesses, and a long complete answer that must pass.
+- tests/test_learning_lab_workflow.py: updated its assertions to match the new validator architecture, context/output budgets, model metadata gate, workflow path filters, and separate validator test suite.
+
+### Verification and current status
+- Run #399 (1bb42ad7f352c77ec8555e400591f4422b504135) failed in step 6 because a workflow contract test still expected obsolete PowerShell validator log strings.
+- Run #400 (30c7b81a648030cf9ce5eeb20f2b9cb8e854d15b) failed for the same stale assertion; it did not build the runtime or run the model.
+- Run #401 (4691680c77811aeae4333ca9e20fb81c204f4c9a) failed in step 6 because the workflow contract test expected a different failure-message string than the workflow emitted.
+- Run #402 (47614408577, SHA 5f0e5f97a797fb32d7d5b4a8a887370686c437c2) passed the preliminary contract-test step 6 and was building llama.cpp at step 7 when this entry was written. All later model and GUI stages remain unverified.
+- No local user-PC action is required. Do not start another run while #402 is active. First inspect its full completion, logs, artifacts, answer file, and video; diagnose any failure before any further rerun.

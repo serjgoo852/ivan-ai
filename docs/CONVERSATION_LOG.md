@@ -1352,3 +1352,14 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 
 Введены пять обязательных ворот качества: анализ → исправление → техническая проверка → функциональная проверка → подтверждение. Каждые ворота имеют явный статус PASS/FAIL/RUNNING/PENDING/NOT RUN; непроверенное не считается пройденным. Зелёная галочка подтверждает только конкретный тестовый scope, а не автоматически готовность продукта.
 
+## 2026-12-06 — User instruction: repair and rerun self-assessment test under mandatory quality rules
+
+User explicitly instructed: repair all errors in the self-assessment test according to the newly recorded mandatory work rules; inspect and correct the complete execution path; verify the changes before rerunning.
+
+Assistant actions:
+- Re-read all four main project governance documents and all four UI governance documents before touching the test path.
+- Investigated run #398 and downloaded/read its evidence. Confirmed the provider rejected the full self-assessment input before generation because the 4096-token context/input budget was insufficient; the answer was not generated.
+- Increased only the GUI test's configured context/output budgets to 8192/2048 and added a check against the pinned model's 40960-token context metadata. No production prompt, model, sampling, application defaults, or UI implementation were changed.
+- Replaced the old heading-only PowerShell acceptance with a dedicated Python validator for the nine-section answer and its requested subpoints; added positive/negative unit tests and a long-answer acceptance case.
+- Fixed stale test assertions exposed by intermediate CI runs #399, #400, and #401 rather than suppressing or bypassing them.
+- Current run #402 (47614408577) is testing SHA 5f0e5f97a797fb32d7d5b4a8a887370686c437c2. Its preliminary contract-test gate passed; the Windows runtime build was in progress. Do not report completion until the real-model GUI self-assessment, saved answer validation, shutdown checks, and video/report artifacts have completed successfully.
