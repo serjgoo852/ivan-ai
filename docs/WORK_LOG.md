@@ -4674,3 +4674,25 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 - RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md обновлён: production prompt и словарный gate подключены; полноценная детерминированная grammar/punctuation/context validation пока не реализована.
 - Commits: ec9607144a85843effedb0b97a8f65d339beaf2c, 848a79bd638d46b8d3201e52c4627c69a3f97019, b5bc0b5f6b0b2e96d5ba70cbe3ff90c94a4af871, 404ce591a996816d5bf91c195a5690d53ff15a79, 97e90bb6317dd36462f94f65e19e4b25b9602ae7, d48bf9735cf054883768e8d18eaa7f917eed9793.
 - Test execution status: NOT YET VERIFIED. Workflow was not manually dispatched and no user retest was run in this task. Do not call this a test pass; next action is source read-back and inspection of any push-triggered CI runs.
+
+
+## 2026-12-06 — контрольная точка 0249: сценарий самооценки и ссылка на ручной запуск
+
+Запрос пользователя: подготовить в репозитории отдельный тест, который пользователь сможет запустить кнопкой GitHub Actions; тест должен передать Ивану подготовленный профессиональный опросник из девяти разделов и вернуть полный ответ для последующего анализа.
+
+Реализация:
+- Добавлен fixture `tests/fixtures/ivan_self_assessment_9_sections.json` с одним русскоязычным запросом: общие сведения; предметные знания с уровнями образования; иностранные языки с шестью процентными оценками; интеллектуальные способности; практические навыки; источники информации; память/обучение; слабые стороны; итоговое резюме. Ограничение ответа — до 1000 слов.
+- В `tools/real_model_gui_recording.ps1` добавлен сценарий `self-assessment` с проверкой fixture перед запуском. Запрос отправляется через реальное окно приложения и IvanBridge.
+- Полный ответ сохраняется в `real-model-gui-evidence/ivan-self-assessment.md`, а также в общем run report; GUI video/diagnostics сохраняются существующим harness.
+- Evaluator проверяет все девять разделов и лимит слов; self-tests проверяют положительный случай и отсутствие обязательного раздела. Он не подтверждает фактическую точность самооценки — это будет предметом последующего анализа ответа.
+- Добавлен `tests/test_ivan_self_assessment.py`, проверяющий fixture, наличие сценария, сохранение ответа и конфигурацию ручного запуска.
+- Local Model Smoke workflow в рабочей ветке теперь запускается только вручную и сразу выбирает `self-assessment`; дополнительных полей выбирать не требуется. Windows Package в рабочей ветке также переведён на `workflow_dispatch`. Проверены все шесть workflow рабочей ветки: автоматических push/pull_request/schedule triggers не осталось.
+
+Read-back / проверка:
+- GitHub read-back изменённых файлов выполнен.
+- Локальный PowerShell runtime недоступен; новый Python contract test и реальный Windows workflow на финальном SHA ещё не запускались.
+- Run #393 (`47600562769`, SHA `55490cde64eea6dd9753877794c26af04a2a0ca4`) упал на unit gate до сборки модели. По логу выявлены ошибки в старых orthography tests: тестовый метод находился в классе без `make_checker`; сравнение runtime policy было чувствительно к регистру; test ожидал формулировку, отличную от фактического repair prompt. Исправлено в `ef302c04e79eff8e814fae9197a78c69e83e4624` только на уровне тестов/проверок; критерии runtime gate не ослаблялись. Run #390 (`47600518362`) завершился теми же unit failures на более раннем SHA.
+- Текущий PR head при записи: `ef302c04e79eff8e814fae9197a78c69e83e4624`; PR #3 OPEN/DRAFT/NOT MERGED, main не менялся.
+- Тест самооценки ещё не запущен. Пользовательская ссылка ведёт на страницу workflow; при ручном запуске нужно выбрать ветку `integration/pr1-plus-ci-diagnostics`. Не запускать одновременно старые smoke повторно; текущий новый запуск будет первым на исправленном сценарии.
+
+Следующий шаг: пользователь запускает Local Model Smoke по ссылке из ответа; после завершения скачать artifact, извлечь `ivan-self-assessment.md`, проверить полный ответ и только затем составлять план развития Ивана.
