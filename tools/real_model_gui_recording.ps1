@@ -65,7 +65,9 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "2048"
+  # Reserve enough context for the complete nine-section prompt and a full concise answer.
+  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "4096"
+  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "1024"
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   $env:IVAN_AI_DIAGNOSTICS_FILE = $diagnostics
