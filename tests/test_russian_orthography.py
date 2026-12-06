@@ -12,7 +12,7 @@ class Dictionary:
     def lookup(self, word):
         return word in {
             "вода", "трава", "солнце", "сердце", "лестница",
-            "семя", "семья", "гора", "игра", "использует", "и", "светит",
+            "семя", "семья", "гора", "игра", "использует", "и", "светит", "стол",
         }
 
     def suggest(self, word):
@@ -23,6 +23,7 @@ class Dictionary:
             "серце": ["сердце"],
             "лесница": ["лестница"],
             "гра": ["гора", "игра"],
+            "стл": ["стол"],
         }.get(word, [])
 
 
@@ -268,6 +269,40 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
         self.assertIn("не подтверждённые словарём", result["error"])
         self.assertEqual(provider.complete.call_count, 2)
 
+
+
+    def test_correct_complete_word_is_preserved_and_truncated_word_is_flagged_or_repaired(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checker = self.make_checker(Path(directory))
+            intact = checker.review("На столе лежит книга.")
+            self.assertEqual(intact.corrected_text, "На столе лежит книга.")
+            self.assertFalse(intact.unresolved)
+
+            truncated = checker.review("На стл лежит книга.")
+            self.assertEqual(truncated.corrected_text, "На стол лежит книга.")
+            self.assertFalse(truncated.unresolved)
+
+            severely_truncated = checker.review("На ст лежит книга.")
+            self.assertEqual(severely_truncated.unresolved, ("ст",))
+
+    def test_production_policy_contains_all_user_mandated_rules(self):
+        from app.ivan_ai.russian_orthography import RUSSIAN_PROOFREADING_POLICY
+
+        required_phrases = (
+            "каждого русскоязычного ответа",
+            "не пропускай, не переставляй",
+            "«стол» в «стл» или «ст»",
+            "грамматику и синтаксис",
+            "пунктуацию",
+            "«семя/семья»",
+            "орфографический словарь",
+            "не смешивай кириллицу и латиницу",
+            "Сохраняй исходный смысл",
+            "проверь весь текст повторно",
+        )
+        for phrase in required_phrases:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, RUSSIAN_PROOFREADING_POLICY)
 
 if __name__ == "__main__":
     unittest.main()
