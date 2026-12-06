@@ -4648,3 +4648,17 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 
 - Дополнительная проверка тестовой обёртки выявила, что поиск optional hook на типе защищает от динамических Mock-атрибутов, но вызов unbound method обходил instance-level Mock wrapper. Исправлено: сначала подтверждается объявление метода на классе, затем вызывается bound instance method. Commit `60756372b6cfad9221cfdd93393bbe47c5919a9b`.
 - Предыдущий queued Smoke на SHA до этой корректировки не использовать как финальное подтверждение; нужен один прогон на итоговом SHA.
+
+
+## 2026-12-06 — восстановление контекста и сверка актуального HEAD / Smoke #384
+
+- По требованию пользователя повторно восстановлен рабочий контекст по четырём документам: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`, `docs/CONVERSATION_LOG.md`. Проверены их последние записи и правила начала работы.
+- Важно: документы до этой записи завершались commit `60756372b6cfad9221cfdd93393bbe47c5919a9b`, но фактический branch ref `integration/pr1-plus-ci-diagnostics` уже указывал на более новый HEAD `e07254033f3e6e6d867d934b4fbf4f0d49fb3dda` ("Run smoke on final bound checker integration"). Это подтверждено разрешением branch ref через GitHub, а не предположением по старому журналу.
+- PR #3: OPEN / DRAFT / NOT MERGED, base `main`; main не изменён. Не выполнять merge без отдельного разрешения.
+- Проверен последний code/test changeset: исправлен вызов объявленного optional hook через bound method экземпляра checker (commit `60756372...`); HEAD `e072540...` содержит только обновление комментария smoke workflow, production code в нём не менялся.
+- Windows Package #359, run `47594788022`, HEAD `e072540...`: SUCCESS. Все шаги сборки, проверки содержимого, создания установщика и чистой установки/удаления прошли. Артефакты: installer `15964841440` (32,586,773 bytes), app folder `15964966139` (41,411,504 bytes). Это подтверждает упаковку, но не прохождение реального Qwen3 GUI/орфографического сценария; сборку пользователю пока не выдавать.
+- Local Model Smoke #384, run `47594788059`, HEAD `e072540...`: PENDING, jobs ещё не опубликованы. Более ранние #383 и Package #358 на commit `6075637...` были CANCELLED; не считать их тестовыми результатами и не повторять.
+- Read-back текущих `app/ivan_ai/main.py`, `app/ivan_ai/russian_orthography.py`, `tests/test_russian_orthography.py`, `tests/test_main.py`, `.github/workflows/local-model-smoke-test.yml` выполнен. В коде присутствуют deterministic mask completion, bound checker method dispatch, dictionary review/fail-closed и немедленные проверки exit code независимых test suites.
+- В этой сессии production code и настройки модели не менялись; новый тестовый запуск не инициировался. Доступный GitHub connector не предоставляет workflow-dispatch action; актуальный автоматический Smoke #384 уже создан push-событием.
+- Следующий шаг: следить только за существующим #384, после появления jobs читать шаги и полный лог; при завершении скачать report/diagnostics/video artifacts и проверить все орфографические упражнения и memory recall. Не запускать дубликат и не менять код до фактического результата.
+- Пользовательская сборка остаётся NOT READY до полного Local Model Smoke PASS. Экзамен за 3-й класс остаётся BLOCKED до независимого held-out орфографического gate PASS и отдельного разрешения пользователя. PRIZORA, Android и ASUS не затрагивались.
