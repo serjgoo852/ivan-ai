@@ -986,6 +986,23 @@ class IvanBridge:
 
             answer = self.chat_provider.complete(prepared_messages)
             if last_user_index is not None and language_instruction == "Отвечай по-русски.":
+                # For explicit missing-letter exercises, use the task's exact
+                # blank positions plus a unique Hunspell match. This avoids
+                # asking a small model to infer a word it has already truncated.
+                complete_masks = getattr(self._orthography_checker, "complete_masked_words", None)
+                if self._orthography_checker is None:
+                    self._orthography_checker = RussianOrthographyChecker(
+                        APP_ROOT / "data" / "dictionaries"
+                    )
+                    complete_masks = self._orthography_checker.complete_masked_words
+                if callable(complete_masks):
+                    answer, mask_fixes = complete_masks(answer, last_user_message)
+                    if mask_fixes:
+                        _write_diagnostic(
+                            "IvanBridge.chat orthography masked-word completions: "
+                            + json.dumps(mask_fixes, ensure_ascii=False)
+                        )
+            if last_user_index is not None and language_instruction == "Отвечай по-русски.":
                 if self._orthography_checker is None:
                     self._orthography_checker = RussianOrthographyChecker(
                         APP_ROOT / "data" / "dictionaries"
@@ -1028,11 +1045,14 @@ class IvanBridge:
                             "Предыдущий ответ не прошёл словарную проверку. Полностью "
                             "перепиши его по-русски, не копируй неполные или нераспознанные "
                             "формы буквально. Используй исходное задание и историю беседы. "
-                            "Для каждого слова ниже словарь предлагает кандидаты: выбери "
-                            "только вариант, подходящий по смыслу исходного задания. "
-                            "Кандидаты не являются разрешением угадывать. Если контекста "
-                            "недостаточно для однозначного выбора, не выбирай наугад — "
-                            "задай уточняющий вопрос. Исправь пропуски букв и окончания; "
+                            "Список ниже содержит словарные варианты только для тех "
+                            "слов, где они действительно найдены; пометка «нет безопасных "
+                            "вариантов» означает, что подтверждённых кандидатов нет. "
+                            "Используй исходное задание и контекст. Не добавляй слова, "
+                            "которых не было в задании, и не подменяй смысл. Если есть "
+                            "несколько вариантов, выбери только тот, который однозначно "
+                            "подходит к исходному контексту; иначе задай уточняющий вопрос. "
+                            "Исправь пропуски букв и окончания; "
                             "сохрани факты, числа, имена и структуру. Верни полный "
                             "исправленный текст. Нераспознанные слова и варианты: "
                             + "; ".join(candidate_lines)
