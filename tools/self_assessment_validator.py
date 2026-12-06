@@ -30,6 +30,8 @@ REQUIRED_SUBJECTS = {
     "техника": r"техник|инженер",
 }
 
+LEVEL_PATTERN = r"начальн\\w*\\s+школ|5\\s*[-–]\\s*9\\s*класс|10\\s*[-–]\\s*11\\s*класс|колледж|университет"
+
 REQUIRED_LANGUAGES = {
     "русский": r"русск",
     "английский": r"англ",
@@ -137,14 +139,14 @@ def validate_self_assessment(answer: str) -> list[str]:
             continue
         ratings_by_row = [re.findall(r"(?<!\d)(\d{1,3})\s*%", row) for row in rows]
         ratings = max(ratings_by_row, key=len)
-        if len(ratings) < 6:
-            errors.append(f"Раздел 3: для языка «{language}» указано меньше шести процентных оценок.")
-        elif any(int(value) > 100 for value in ratings[:6]):
+        if len(ratings) != 6:
+            errors.append(f"Раздел 3: для языка «{language}» должно быть ровно шесть процентных оценок.")
+        elif any(int(value) > 100 for value in ratings) or re.search(r"-\\s*\\d+\\s*%", rows[ratings_by_row.index(ratings)]):
             errors.append(f"Раздел 3: оценка языка «{language}» выходит за диапазон 0–100%.")
 
     s4 = bodies[4]
     ability_count = sum(bool(re.search(pattern, s4, re.IGNORECASE)) for pattern in REQUIRED_ABILITIES)
-    if ability_count < 8:
+    if ability_count < 10:
         errors.append(f"Раздел 4: раскрыто только {ability_count} из 10 интеллектуальных способностей.")
     if not re.search(r"огранич|ошиб|не всегда|риск", s4, re.IGNORECASE):
         errors.append("Раздел 4: не указаны ограничения интеллектуальных способностей.")
@@ -182,7 +184,7 @@ def validate_self_assessment(answer: str) -> list[str]:
         r"огранич|недоступ|не\s+могу",
         r"язык",
     )
-    if sum(bool(re.search(pattern, s8, re.IGNORECASE)) for pattern in weakness_checks) < 4:
+    if sum(bool(re.search(pattern, s8, re.IGNORECASE)) for pattern in weakness_checks) < 5:
         errors.append("Раздел 8: недостаточно раскрыты правописание, грамматика, языки, ошибки и ограничения.")
 
     s9 = bodies[9]
@@ -193,10 +195,12 @@ def validate_self_assessment(answer: str) -> list[str]:
     else:
         strong_items = s9[strong.end():weak.start()]
         weak_items = s9[weak.end():]
-        if _list_item_count(strong_items) < 5:
-            errors.append("Раздел 9: перечислено меньше пяти сильных сторон.")
-        if _list_item_count(weak_items) < 5:
-            errors.append("Раздел 9: перечислено меньше пяти слабых сторон.")
+        development_anchor = re.search(r"уже\\s+развит\\w*\\s+знан|развитые\\s+знания", weak_items, re.IGNORECASE)
+        weak_list = weak_items[:development_anchor.start()] if development_anchor else weak_items
+        if _list_item_count(strong_items) != 5:
+            errors.append("Раздел 9: список сильных сторон должен содержать ровно пять пунктов.")
+        if _list_item_count(weak_list) != 5:
+            errors.append("Раздел 9: список слабых сторон должен содержать ровно пять пунктов.")
     if not re.search(r"язык\w*.{0,80}(?:улучш|разв)|(?:улучш|разв).{0,80}язык", s9, re.IGNORECASE | re.DOTALL):
         errors.append("Раздел 9: не указаны языки для улучшения.")
     if not re.search(r"приоритет\w*.{0,80}(?:обуч|развит)|(?:обуч|развит).{0,80}приоритет", s9, re.IGNORECASE | re.DOTALL):

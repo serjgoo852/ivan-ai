@@ -117,6 +117,22 @@ class SelfAssessmentValidatorTests(unittest.TestCase):
         self.assertTrue(any("химия" in error.lower() for error in errors))
         self.assertTrue(any("уровни обучения" in error.lower() for error in errors))
 
+    def test_rejects_subject_without_its_own_level_even_if_other_levels_are_present(self):
+        answer = VALID_ANSWER.replace("- Химия — 5–9 классы:", "- Химия — уровень не указан:")
+        answer = answer.replace("- Техника — колледж:", "- Техника — колледж, университет:")
+        self.assertTrue(any("химия" in error.lower() and "уровень" in error.lower()
+                            for error in validate_self_assessment(answer)))
+
+    def test_rejects_missing_intellectual_ability(self):
+        answer = VALID_ANSWER.replace("- Планирование и проверка достоверности.\n", "- Планирование.\n")
+        self.assertTrue(any("интеллектуальных способностей" in error.lower()
+                            for error in validate_self_assessment(answer)))
+
+    def test_rejects_missing_limitation_category(self):
+        answer = VALID_ANSWER.replace("русского правописания и грамматики", "русского правописания")
+        self.assertTrue(any("правописание, грамматика" in error.lower()
+                            for error in validate_self_assessment(answer)))
+
     def test_rejects_missing_practical_capability(self):
         answer = VALID_ANSWER.replace(
             "- Строительство и ремонт: могу давать рекомендации, но не выполнять физическую работу.\n",
