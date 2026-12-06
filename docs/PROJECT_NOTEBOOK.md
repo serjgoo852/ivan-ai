@@ -4618,3 +4618,9 @@ The user shared Google's recommendation for review and asked to retain useful id
 - Исправлен путь копирования логов: commit d84b437daac0ecd40897681b7ead2426266e8554. Добавлен regression test test_gui_server_logs_are_copied_from_provider_managed_root: commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf. GitHub read-back обоих файлов подтвердил изменения.
 - Для commits d84b437... и 86d061e... на последнем опросе Actions run records не возвращены; статус CI — NOT OBSERVED, не PASS. Не запускать повторный полный прогон вслепую. Следующий шаг — подтвердить наличие run на полном HEAD и получить фактические GUI local-server-stderr.log/stdout.log; по ним расследовать, почему запрос превысил 600 секунд.
 - PR #3 остаётся OPEN/DRAFT/NOT MERGED; main не изменён. PRIZORA, Android и ASUS не затрагивались.
+
+### Обновление CI очереди после фикса пути логов (2026-12-07)
+
+- Run #413: ID 47697008554, job 146232169233, tested SHA d84b437daac0ecd40897681b7ead2426266e8554. На последнем read-back steps 1–6 PASS, step 7 Build llama.cpp RUNNING; шаги 8–14 PENDING. Это commit с исправленным путём копирования логов, без нового regression test.
+- Run #414: ID 47697016648, tested SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf. PENDING в concurrency queue; job ещё не опубликован. Включает отдельный regression test пути логов.
+- Оба запуска уже созданы автоматически из push-trigger. Не отменять активный #413 и не создавать новые запуски. Дождаться #413, затем #414; полный GUI evidence и stderr/stdout оценивать по #414.
