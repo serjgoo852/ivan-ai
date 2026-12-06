@@ -150,6 +150,39 @@ class ChatProviderTests(unittest.TestCase):
         )
 
     @patch("urllib.request.urlopen")
+    def test_local_provider_rejects_response_truncated_by_output_token_limit(self, urlopen):
+        def response(payload):
+            item = io.BytesIO(json.dumps(payload).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def route(request, timeout):
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                return response({"input_tokens": 64})
+            return response({
+                "choices": [{
+                    "message": {"content": "Часть резюме"},
+                    "finish_reason": "length",
+                }],
+                "usage": {"completion_tokens": 512},
+            })
+
+        urlopen.side_effect = route
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            context_size=2048,
+            max_output_tokens=512,
+        )
+        with self.assertRaisesRegex(ChatProviderError, "техническому лимиту токенов"):
+            provider.complete([{"role": "user", "content": "Составь полное резюме по всем девяти разделам."}])
+        self.assertEqual(provider._last_response_diagnostics["finish_reason"], "length")
+        self.assertEqual(provider._last_response_diagnostics["usage"]["completion_tokens"], 512)
+
+    @patch("urllib.request.urlopen")
     def test_local_history_window_preserves_all_user_facts_before_old_assistant_replies(self, urlopen):
         body = {"choices": [{"message": {"content": "Kazan, July 18."}}]}
 
@@ -751,12 +784,14 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             response.__exit__ = lambda *args: False
             provider = LocalLlamaServerProvider(
                 runtime, model, root, hashlib.sha256(b"model").hexdigest(),
+                max_output_tokens=1024,
                 process_factory=process_factory,
                 urlopen_fn=lambda *args, **kwargs: response,
                 port_factory=lambda: 43123,
             )
             provider._start_locked()
             self.assertEqual(provider._chat_provider._temperature, 0.0)
+            self.assertEqual(provider._chat_provider._max_output_tokens, 1024)
             options = process_factory.call_args.kwargs
             command = options["args"]
             self.assertEqual(options["cwd"], str(root.resolve()))
