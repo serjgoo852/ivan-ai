@@ -10,6 +10,8 @@ WORKFLOW = ROOT / ".github" / "workflows" / "windows-checks.yml"
 LOCAL_MODEL_WORKFLOW = ROOT / ".github" / "workflows" / "local-model-smoke-test.yml"
 PACKAGE_WORKFLOW = ROOT / ".github" / "workflows" / "windows-package.yml"
 REAL_MODEL_SCRIPT = ROOT / "tools" / "real_model_gui_recording.ps1"
+SELF_ASSESSMENT_VALIDATOR = ROOT / "tools" / "self_assessment_validator.py"
+SELF_ASSESSMENT_TESTS = ROOT / "tests" / "test_self_assessment_validator.py"
 
 
 def top_level_trigger_keys(source: str) -> set[str]:
@@ -49,12 +51,22 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn('if ($Scenario -eq "self-assessment")', script)
         self.assertIn("ivan_self_assessment_9_sections.json", script)
         self.assertIn("ivan-self-assessment.md", script)
-        self.assertIn("Self-assessment accepts concise substantive answers in all nine sections", script)
-        self.assertIn("Self-assessment rejects a missing section", script)
-        self.assertIn("Self-assessment rejects headings without section answers", script)
-        self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "4096"', script)
-        self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "1024"', script)
-        self.assertIn("self-assessment has no total word/character cap", script)
+        self.assertIn("self_assessment_validator.py", script)
+        self.assertIn("& python -X utf8 $validatorPath $assessmentPath", script)
+        self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"', script)
+        self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "2048"', script)
+        self.assertNotIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "4096"', script)
+        self.assertNotIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "1024"', script)
+        validator = SELF_ASSESSMENT_VALIDATOR.read_text(encoding="utf-8")
+        validator_tests = SELF_ASSESSMENT_TESTS.read_text(encoding="utf-8")
+        self.assertIn("validate_self_assessment", validator)
+        self.assertIn("SUBJECTS", validator)
+        self.assertIn("PERCENT_PATTERN", validator)
+        self.assertIn("test_long_complete_answer_is_not_rejected_by_total_length", validator_tests)
+        self.assertIn("1100", validator_tests)
+        self.assertIn("test_missing_subject_level_fails", validator_tests)
+        self.assertIn("test_every_listed_language_row_must_have_six_ratings", validator_tests)
+        self.assertIn('"qwen3.context_length": 40960', workflow)
         fixture = (ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json").read_text(encoding="utf-8")
         self.assertNotIn("не более чем на 1000 слов", fixture)
         self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\s*\d+\s*(?:слов|символ)")
@@ -72,12 +84,22 @@ class LearningLabWorkflowTests(unittest.TestCase):
         source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
         provider = 'python -m unittest discover -s tests -p "test_providers.py" -v'
         orthography = 'python -m unittest discover -s tests -p "test_russian_orthography.py" -v'
+        learning_lab = 'python -m unittest discover -s tests -p "test_learning_lab_workflow.py" -v'
+        self_assessment = 'python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v'
         self.assertIn(
             provider + '\n          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }',
             source,
         )
         self.assertIn(
             orthography + '\n          if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }',
+            source,
+        )
+        self.assertIn(
+            learning_lab + '\n          if ($LASTEXITCODE -ne 0) { throw "Learning Lab workflow contract tests failed." }',
+            source,
+        )
+        self.assertIn(
+            self_assessment + '\n          if ($LASTEXITCODE -ne 0) { throw "Self-assessment completeness contract tests failed." }',
             source,
         )
 
