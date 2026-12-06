@@ -56,15 +56,17 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "3072"', script)
         self.assertIn("tools/self_assessment_validator.py", script)
         self.assertIn("SELF-ASSESSMENT VALIDATOR", script)
-        self.assertIn("AddMinutes(8)", script)
-        self.assertIn("self-assessment has no total word/character cap", script)
+        self.assertIn('$responseTimeoutMinutes = if ($Scenario -eq "self-assessment") { 8 } else { 4 }', script)
+        self.assertIn("no word/character cap", script)
+        providers = (ROOT / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
+        self.assertIn("timeout=300.0", providers)
         fixture = (ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json").read_text(encoding="utf-8")
         self.assertNotIn("не более чем на 1000 слов", fixture)
         self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\s*\d+\s*(?:слов|символ)")
         self.assertIn("Общего ограничения по количеству слов или символов нет", fixture)
         self.assertIn("Арабский", fixture)
-        self.assertIn("шесть процентных оценок", fixture)
-        self.assertIn("Ответь на все девять разделов без пропусков", fixture)
+        self.assertIn("шесть явных оценок", fixture)
+        self.assertIn("строго по порядку, без пропусков", fixture)
         self.assertNotIn("$wordCount", script)
         self.assertNotIn("$wordCount -gt 1000", script)
         self.assertIn('[string]$Scenario = "technical-smoke"', script)
@@ -77,12 +79,17 @@ class LearningLabWorkflowTests(unittest.TestCase):
         source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
         provider = 'python -m unittest discover -s tests -p "test_providers.py" -v'
         orthography = 'python -m unittest discover -s tests -p "test_russian_orthography.py" -v'
+        assessment = 'python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v'
         self.assertIn(
             provider + '\n          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }',
             source,
         )
         self.assertIn(
             orthography + '\n          if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }',
+            source,
+        )
+        self.assertIn(
+            assessment + '\n          if ($LASTEXITCODE -ne 0) { throw "Nine-section self-assessment validator tests failed." }',
             source,
         )
 

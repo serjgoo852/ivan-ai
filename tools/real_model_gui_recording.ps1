@@ -346,7 +346,7 @@ public static class IvanRealModelWindow {
     if (!(Test-Path $assessmentFixture -PathType Leaf)) { throw "Ivan self-assessment fixture is missing: $assessmentFixture" }
     $prompts = @(Get-Content -LiteralPath $assessmentFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
     if ($prompts.Count -ne 1 -or $prompts[0].Name -notmatch "Самооценка Ивана") { throw "Self-assessment fixture must contain exactly one nine-section interview prompt." }
-    if ($prompts[0].Prompt -match "(?i)(не более чем на|лимит|ограничение).{0,30}(?:слов|символ)" -or $prompts[0].Prompt -notmatch "без пропусков" -or $prompts[0].Prompt -notmatch "Общего ограничения по количеству слов или символов нет" -or $prompts[0].Prompt -notmatch "1\. Общие сведения" -or $prompts[0].Prompt -notmatch "9\. Итоговое резюме") { throw "Self-assessment prompt must request concise complete answers without a total word/character cap." }
+    if ($prompts[0].Prompt -match "(?i)(не более чем на|лимит|ограничение).{0,30}(?:слов|символ)" -or $prompts[0].Prompt -notmatch "без пропусков" -or $prompts[0].Prompt -notmatch "Общего ограничения по количеству слов или символов нет" -or $prompts[0].Prompt -notmatch "1\\. Общие сведения" -or $prompts[0].Prompt -notmatch "9\\. Итоговое резюме" -or $prompts[0].Prompt -notmatch "Арабский" -or $prompts[0].Prompt -notmatch "шесть явных оценок" -or $prompts[0].Prompt -notmatch "ровно пять сильнейших сторон") { throw "Self-assessment prompt does not satisfy the complete nine-section, six-language, and five-plus-five summary contract." }
     Write-Report "Ivan self-assessment selected: one real GUI turn covering all nine requested sections. Grade-three exam and orthography-training fixtures were not loaded."
   }
   else {
