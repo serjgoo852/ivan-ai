@@ -59,7 +59,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Spylls failed to load or validate the pinned Russian dictionary." }
 
       - name: Run context-memory and Russian orthography contract tests
-        # Re-run against deterministic task-mask completion and immediate suite exit checks.
+        # Re-run against deterministic task-mask completion, bound checker hooks, and immediate suite exit checks.
         shell: pwsh
         run: |
           python -m compileall -q app tools tests
