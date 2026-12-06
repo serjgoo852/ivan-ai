@@ -702,3 +702,11 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - В workflow есть последовательность: compile/unit tests, сборка llama.cpp, загрузка/проверка Qwen3-4B, локальный inference, provider/context regression, packaged GUI self-assessment и upload artifacts/video. Ранее run #395 останавливался до GUI из-за stale budget regression; исправления same-turn correction и output cap должны быть включены в новый HEAD.
 - Сначала обновлены журналы; затем последним коммитом будет изменён workflow trigger, чтобы вызвать ровно один новый запуск и не создавать повторные прогоны из-за последующих doc commits.
 - После push отслеживать run ID, head SHA, шаги, результат и артефакты. Если запуск не сработает автоматически, проверить событие/permissions; не заявлять PASS до полного GUI self-assessment artifact и чтения полного ответа.
+
+
+## 2026-12-06 — удалённый Qwen3-4B test запущен
+
+- Добавлен ограниченный push trigger в `.github/workflows/local-model-smoke-test.yml`: только ветка `integration/pr1-plus-ci-diagnostics` и только изменения целевых code/test/workflow файлов. Это устраняет необходимость в локальном ПК/браузере и не запускает тест на одни лишь изменения документации.
+- GitHub автоматически создал run **47605412803** (`Ivan AI local model smoke test`), event `push`, head SHA `93c015b9a0828f114b2286330e42bf791efd934e`, статус `in_progress`. Job `Windows x64 CPU local inference` стартовал; checkout выполнялся. Дальнейшие шаги ещё pending на последнем read-back.
+- Это первый запуск, который использует исправления same-turn correction, configurable output budget 1024/context 4096 и finish_reason handling, так как все эти изменения входят в текущий HEAD. Ждём фактический результат, особенно provider/context suite, Qwen3 provider E2E и GUI self-assessment artifact/video.
+- Никаких действий от пользователя сейчас не требуется. Не запускать второй экземпляр; мониторить run 47605412803 до завершения и анализировать все failure/response artifacts.
