@@ -64,7 +64,7 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertNotIn("не более чем на 1000 слов", fixture)
         self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\s*\d+\s*(?:слов|символ)")
         self.assertIn("Общего ограничения по количеству слов или символов нет", fixture)
-        self.assertIn("Арабский", fixture)
+        self.assertIn("арабский", fixture)
         self.assertIn("шесть явных оценок", fixture)
         self.assertIn("строго по порядку, без пропусков", fixture)
         self.assertNotIn("$wordCount", script)
