@@ -840,3 +840,16 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Do not guess that this is a port, path, model, or memory defect. Next diagnostic work must preserve the real GUI path, opt-in capture sanitized child-server stdout/stderr for CI only, record child-process exit/return state and safe transport exception class/reason without API keys or user prompt contents, and compare the exact 8192-context GUI launch against the successful 2048-context provider smoke. Add a regression test for the diagnostic contract; do not weaken the real-model answer test.
 - Run **#407 / 47657233724** is the newer complete-head run (including PowerShell AST preflight and its contract test) and remains **IN_PROGRESS** at step 7, job `146131922711`, at the latest read-back. Do not cancel or duplicate it; monitor it to completion. Its source includes the same GUI/provider connection path, so step 14 remains unverified until its result and artifacts are inspected.
 - Current quality status: steps 5–13 of #405 PASS; step 14 FAIL; GUI self-assessment answer, answer validator, and clean GUI shutdown NOT VERIFIED. No production/provider fix has been made for this new failure yet.
+
+
+## E-101 — Не принимать рекламное/внешнее заявление о качестве модели за подтверждённый результат (2026-12-07)
+
+**Риск:** преждевременная замена Qwen3-4B на Gemma/Yandex или удаление словаря из prompt может ухудшить ответы, память, совместимость либо runtime.
+
+**Правило предотвращения:** внешние рекомендации фиксировать как гипотезы и тест-кандидаты. Сохранять текущий baseline до завершения активных CI запусков. Перед заменой проверять точный GGUF/лицензию, tokenizer/chat template, llama.cpp compatibility, context/KV-cache, peak RAM, latency и полный набор реальных ответов. Не менять production prompt/config до контролируемого сравнения.
+
+**Обязательные проверки:** RU morphology/orthography (падежи, окончания, согласование, пунктуация), EN/DE, последнее сообщение определяет язык ответа, сохранение контекста, фактическая точность, latency и память. Q4_K_M — первый Gemma кандидат; Q5_K_M — только при наличии ресурсов. YandexGPT-5-Lite-8B Q4_K_M остаётся exploratory.
+
+**Словарь:** перед удалением prompt-блока определить все runtime/test uses; удалять только prompt padding при доказанном отсутствии пользы, сохраняя независимые тестовые и валидационные ресурсы.
+
+**Статус:** правило записано; production-код и конфигурации не менялись.
