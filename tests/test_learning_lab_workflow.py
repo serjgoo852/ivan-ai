@@ -42,24 +42,22 @@ class LearningLabWorkflowTests(unittest.TestCase):
         source = PACKAGE_WORKFLOW.read_text(encoding="utf-8")
         self.assertRegex(source, r"(?m)^  cancel-in-progress: false$")
 
-    def test_manual_real_model_run_uses_separate_orthography_training_and_keeps_grade_three_gated(self):
+    def test_manual_real_model_run_uses_self_assessment_and_keeps_grade_three_gated(self):
         workflow = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
         script = REAL_MODEL_SCRIPT.read_text(encoding="utf-8")
-        self.assertIn('-Scenario "orthography-training"', workflow)
-        self.assertIn('"orthography-training"', script)
+        self.assertIn('-Scenario "self-assessment"', workflow)
+        self.assertNotIn('-Scenario "orthography-training"', workflow)
+        self.assertIn('("technical-smoke", "orthography-training", "grade3-exam", "self-assessment")', script)
+        self.assertIn('if ($Scenario -eq "self-assessment")', script)
+        self.assertIn("ivan_self_assessment_9_sections.json", script)
+        self.assertIn("ivan-self-assessment.md", script)
+        self.assertIn("Self-assessment accepts all nine sections", script)
+        self.assertIn("Self-assessment rejects a missing section", script)
         self.assertIn('[string]$Scenario = "technical-smoke"', script)
         self.assertIn('if ($Scenario -eq "grade3-exam")', script)
         self.assertIn('$env:IVAN_AI_ORTHOGRAPHY_GATE_PASSED -ne "1"', script)
         self.assertIn('$env:IVAN_AI_GRADE3_EXAM_APPROVED -ne "1"', script)
         self.assertIn('Technical smoke selected; grade-three exam fixture was not loaded.', script)
-
-        questions = json.loads(ORTHOGRAPHY_FIXTURE.read_text(encoding="utf-8"))
-        self.assertEqual(len(questions), 22)
-        self.assertIn("Память", questions[0]["Name"])
-        self.assertRegex(questions[0]["Expected"], "СЕВЕР")
-        self.assertIn("Память", questions[-1]["Name"])
-        self.assertRegex(questions[-1]["Expected"], "СЕВЕР")
-        self.assertEqual(sum("Орфография" in item["Name"] for item in questions), 20)
 
     def test_local_model_workflow_checks_each_test_exit_code_immediately(self):
         source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
