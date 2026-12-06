@@ -1503,3 +1503,21 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Step 10 Qwen3-4B inference/resource checks и step 11 HTTP/API-key/shutdown завершились SUCCESS. Step 12 ещё не завершён; реальный GUI шаг 14 не начинался. Artifacts отсутствуют.
 - Повторный запрос полного job log снова вернул GitHub `BlobNotFound`; это только ограничение доступности логов. #414 по-прежнему без опубликованного job, artifacts отсутствуют.
 - Никаких новых запусков/изменений кода не делалось. Продолжать наблюдение #413; после terminal state изучить полный отчёт и артефакты, затем #414. Не объявлять весь smoke успешным по шагам 1–11.
+
+
+### 2026-12-07 — разбор фактического результата GUI шага 14 в run #413
+
+Проверен завершённый GitHub Actions run #413 (run ID 47697008554, job ID 146232169233, tested commit d84b437daac0ecd40897681b7ead2426266e8554) и скачан/прочитан artifact `IvanAI-Real-Qwen3-4B-GUI-47697008554` (ID 16011835969).
+
+Фактический результат:
+- Steps 1–13 SUCCESS.
+- Step 14 `Run packaged desktop with real Qwen3-4B and record video` FAILED.
+- Steps 15–16 SUCCESS только в загрузке evidence/report; это не PASS шага 14.
+- GUI действительно открылся, `IvanBridge.app_status` завершился, вызов `IvanBridge.chat` дошёл до `LocalLlamaServerProvider`, llama-server загрузил Qwen3-4B и начал inference.
+- Реальный сценарий был одним длинным self-assessment turn на девять разделов. Диагностика: `Сервер не успел завершить ответ за отведённое время`.
+- Код LocalLlamaServerProvider задаёт `OpenAICompatibleChatProvider(timeout=600.0)`; при этом HTTP-ответ не streaming, а GUI harness ждёт до 11 минут. Движок выполнял prompt processing около 101 секунды и генерировал примерно 3.2 токена/сек; лог зафиксировал более 1 200 сгенерированных токенов до срабатывания 600-секундного socket timeout. Следовательно, это реальная проблема тайм-аута длинного CPU inference, а не проблема старта окна/клавиатурной отправки/загрузки модели.
+- Не уменьшать 2048-token output budget, не ослаблять валидатор и не объявлять шаг успешным. Исправление должно согласовать транспортный timeout и GUI deadline либо внедрить корректное потоковое чтение/ожидание с тестами; сохранить отмену и корректное завершение процесса.
+
+Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) был push-triggered после коммита `test(ci): guard GUI server log collection path`. Этот коммит добавил regression test только на путь копирования логов; он НЕ исправляет 600-секундный timeout. Run #414 ещё выполняется; не считать его исправлением шага 14 и не запускать дополнительные дубликаты.
+
+Следующий порядок: дождаться уже идущего #414 без нового запуска; изучить его результат, затем исправить timeout/streaming design в provider и GUI harness, добавить regression tests на длинный ответ/timeout/cancel, прогнать целевые тесты, и только после read-back кода запускать один полный GUI smoke. PR #3 остаётся draft/unmerged.
