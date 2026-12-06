@@ -1464,3 +1464,9 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Исправление внесено в tools/real_model_gui_recording.ps1 (d84b437...); regression test добавлен в tests/test_learning_lab_workflow.py (86d061e...). Оба файла проверены read-back.
 - CI статус на момент записи для новых SHA не наблюдался; не объявлять PASS и не запускать дубликаты.
 - Следующий шаг: обнаружить CI run на полном HEAD, проверить тест пути логов и изучить GUI server stderr/stdout. Только после этого определять причину timeout и выбирать минимальное исправление.
+
+### Обновление CI очереди после фикса пути логов (2026-12-07)
+
+- Run #413: ID 47697008554, job 146232169233, tested SHA d84b437daac0ecd40897681b7ead2426266e8554. На последнем read-back steps 1–6 PASS, step 7 Build llama.cpp RUNNING; шаги 8–14 PENDING. Это commit с исправленным путём копирования логов, без нового regression test.
+- Run #414: ID 47697016648, tested SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf. PENDING в concurrency queue; job ещё не опубликован. Включает отдельный regression test пути логов.
+- Оба запуска уже созданы автоматически из push-trigger. Не отменять активный #413 и не создавать новые запуски. Дождаться #413, затем #414; полный GUI evidence и stderr/stdout оценивать по #414.
