@@ -604,3 +604,9 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - **Дефект:** `$LASTEXITCODE` от provider suite затирался последующим запуском orthography suite.
 - **Предотвращение:** проверять код немедленно после каждой команды и иметь workflow contract test на этот порядок.
 - **Статус:** IMPLEMENTED IN CODE / CI VERIFICATION PENDING.
+
+## E-091 — optional checker hooks нельзя определять через динамический Mock instance
+
+- **Дефект:** `unittest.mock.Mock` создаёт неизвестные атрибуты динамически; `getattr(mock, "optional_method")` может ложно показать наличие метода и сломать тестовый/плагинный путь.
+- **Предотвращение:** проверять optional hook на типе конкретного объекта/через явный Protocol или capability contract; тестировать production checker и mock integration раздельно.
+- **Статус:** ИСПРАВЛЕНО; ожидает полного CI подтверждения.
