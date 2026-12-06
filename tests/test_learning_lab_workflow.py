@@ -55,7 +55,7 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("Self-assessment has no total word/character cap", script)
         fixture = (ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json").read_text(encoding="utf-8")
         self.assertNotIn("не более чем на 1000 слов", fixture)
-        self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\\s*\\d+\\s*(?:слов|символ)")
+        self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\s*\d+\s*(?:слов|символ)")
         self.assertIn("Общего ограничения по количеству слов или символов нет", fixture)
         self.assertIn("Ответь на все девять разделов без пропусков", fixture)
         self.assertNotIn("$wordCount", script)
