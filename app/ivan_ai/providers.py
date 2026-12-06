@@ -404,7 +404,7 @@ class LocalLlamaServerProvider:
         managed_root,
         model_sha256: str,
         context_size: int = 2048,
-        max_output_tokens: int = 512,
+        max_output_tokens: int | None = None,
         startup_timeout: float = 180.0,
         process_factory=None,
         urlopen_fn=None,
@@ -435,6 +435,8 @@ class LocalLlamaServerProvider:
             raise ValueError("A valid model SHA-256 is required")
         if context_size < 512 or context_size > 40960:
             raise ValueError("context_size must be between 512 and 40960")
+        if max_output_tokens is None:
+            max_output_tokens = min(512, context_size // 2)
         if max_output_tokens < 1 or max_output_tokens >= context_size:
             raise ValueError("max_output_tokens must be positive and smaller than context_size")
         self._context_size = context_size
