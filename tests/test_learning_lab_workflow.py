@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import json
 import re
 import unittest
 
@@ -11,7 +10,6 @@ WORKFLOW = ROOT / ".github" / "workflows" / "windows-checks.yml"
 LOCAL_MODEL_WORKFLOW = ROOT / ".github" / "workflows" / "local-model-smoke-test.yml"
 PACKAGE_WORKFLOW = ROOT / ".github" / "workflows" / "windows-package.yml"
 REAL_MODEL_SCRIPT = ROOT / "tools" / "real_model_gui_recording.ps1"
-ORTHOGRAPHY_FIXTURE = ROOT / "tests" / "fixtures" / "russian_orthography_training_22.json"
 
 
 def top_level_trigger_keys(source: str) -> set[str]:
