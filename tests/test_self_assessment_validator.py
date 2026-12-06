@@ -125,6 +125,7 @@ class SelfAssessmentValidatorTests(unittest.TestCase):
 
     def test_rejects_missing_intellectual_ability(self):
         answer = VALID_ANSWER.replace("- Планирование и проверка достоверности.\n", "- Планирование.\n")
+        answer = answer.replace("не всегда проверяю факты", "не всегда знаю факты")
         self.assertTrue(any("интеллектуальных способностей" in error.lower()
                             for error in validate_self_assessment(answer)))
 
