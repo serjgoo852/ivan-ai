@@ -1225,3 +1225,12 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 - ручной workflow без дополнительных параметров выбора сценария: на рабочей ветке он сразу запускает самооценку.
 
 Важные границы: сценарий добавлен в integration branch, но не запускался на финальном SHA; GitHub Actions может сначала выполнить preflight, сборку llama.cpp/Qwen3-4B и упаковку приложения. Не говорить, что тест уже стартовал или прошёл. В GitHub при запуске выбрать `integration/pr1-plus-ci-diagnostics`. PR #3 не сливать; main не изменять.
+
+
+## 2026-12-06 — Исправление повторного Local Model Smoke после #394
+
+- Пользователь поручил устранить причины повторных провалов, проверить весь путь и повторить тест.
+- Read-back run #394: 43/43 provider/context-memory tests и 18/18 Russian orthography/Bridge tests прошли; один workflow contract test упал из-за устаревшего ожидания `orthography-training` при выбранном `self-assessment`. Qwen3-4B/GUI не запускались.
+- Исправлен workflow contract test на текущий отдельный self-assessment сценарий; удалены неиспользуемые ссылки на orthography fixture. Commit `1adc7416d6b0b3b8313148f64e8b7fc7951212b0`; cleanup commit `a9c60d8b6789843c4f05ab97e0c927756d952659`.
+- GitHub read-back и 11 source-contract assertions PASS. Это не execution Python/Windows suite. В доступном GitHub connector нет workflow_dispatch action; старый #394 нельзя считать повторным тестом на новом SHA. Новый manual run требуется на рабочей ветке; не включать автоматический push trigger.
+- Запреты прежние: PR #3 не merge, main не менять; PRIZORA/Android/ASUS не трогать. Не утверждать, что качество русского языка Qwen3 подтверждено до реального GUI результата.
