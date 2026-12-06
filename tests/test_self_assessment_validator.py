@@ -40,12 +40,20 @@ class SelfAssessmentValidatorTests(unittest.TestCase):
         answer = VALID_ANSWER.replace("7. Память и обучение", "7. Раздел пропущен")
         self.assertTrue(any("обязательные разделы" in e for e in validate_self_assessment(answer)))
 
+    def test_duplicate_section_fails(self):
+        answer = VALID_ANSWER.replace("2. Предметные знания", "1. Общие сведения о себе\nПовторный заголовок.\n2. Предметные знания")
+        self.assertTrue(any("Повторяются разделы" in e for e in validate_self_assessment(answer)))
+
     def test_missing_subject_level_fails(self):
         answer = VALID_ANSWER.replace("химия — начальная школа", "химия — знания есть")
         self.assertTrue(any("химия" in e and "уровень" in e for e in validate_self_assessment(answer)))
 
     def test_incomplete_language_rating_row_fails(self):
         answer = VALID_ANSWER.replace("| Английский | 80% | 85% | 75% | 60% | 90% | 85% |", "| Английский | 80% | 85% | 75% | 60% | 90% |")
+        self.assertTrue(any("меньше шести" in e for e in validate_self_assessment(answer)))
+
+    def test_every_listed_language_row_must_have_six_ratings(self):
+        answer = VALID_ANSWER.replace("4. Интеллектуальные способности", "| Французский | 90% | 90% | 90% | 90% | 90% |\n4. Интеллектуальные способности")
         self.assertTrue(any("меньше шести" in e for e in validate_self_assessment(answer)))
 
     def test_missing_requested_source_category_fails(self):
@@ -55,6 +63,10 @@ class SelfAssessmentValidatorTests(unittest.TestCase):
     def test_fewer_than_five_strengths_fails(self):
         answer = VALID_ANSWER.replace("анализ, объяснение, перевод, структурирование, решение задач", "анализ, объяснение, перевод")
         self.assertTrue(any("пяти сильных" in e for e in validate_self_assessment(answer)))
+
+    def test_fewer_than_five_weaknesses_fails(self):
+        answer = VALID_ANSWER.replace("фактические ошибки, сложные вычисления, орфография, актуальность, отсутствие самостоятельного обучения", "фактические ошибки, сложные вычисления, орфография")
+        self.assertTrue(any("пяти слабых" in e for e in validate_self_assessment(answer)))
 
 
 if __name__ == "__main__":
