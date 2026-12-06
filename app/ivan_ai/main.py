@@ -585,7 +585,10 @@ class IvanBridge:
             str(item).strip() for item in (prior_user_messages or [])
             if str(item).strip()
         ]
-        if current_is_memory_request:
+        if current_is_memory_request or current_is_correction:
+            # The current turn is not included in prior_user_messages. Include it
+            # explicitly so a just-issued correction supersedes the old fact now,
+            # not only on the following turn.
             fact_messages.append(str(message).strip())
         current_city = ""
         current_budget = ""
