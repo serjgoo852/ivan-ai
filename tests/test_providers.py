@@ -106,6 +106,27 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 45.0)
 
     @patch("urllib.request.urlopen")
+    def test_response_timeout_is_not_reported_as_connection_failure(self, urlopen):
+        urlopen.side_effect = TimeoutError("timed out")
+        provider = OpenAICompatibleChatProvider(environ={
+            "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+            "IVAN_AI_MODEL": "local-model",
+        })
+        with self.assertRaisesRegex(ChatProviderError, "не успел завершить ответ"):
+            provider.complete([{"role": "user", "content": "Составь подробный ответ."}])
+
+    @patch("urllib.request.urlopen")
+    def test_url_error_wrapped_socket_timeout_is_reported_as_timeout(self, urlopen):
+        from urllib.error import URLError
+        urlopen.side_effect = URLError(TimeoutError("timed out"))
+        provider = OpenAICompatibleChatProvider(environ={
+            "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+            "IVAN_AI_MODEL": "local-model",
+        })
+        with self.assertRaisesRegex(ChatProviderError, "не успел завершить ответ"):
+            provider.complete([{"role": "user", "content": "Составь подробный ответ."}])
+
+    @patch("urllib.request.urlopen")
     def test_history_window_preserves_system_policy_initial_facts_and_latest_turn(self, urlopen):
         body = {"choices": [{"message": {"content": "Kazan, July 20."}}]}
         response = io.BytesIO(json.dumps(body).encode("utf-8"))
