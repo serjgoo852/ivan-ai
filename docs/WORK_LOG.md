@@ -4746,3 +4746,12 @@ Read-back / проверка:
 - GUI self-assessment и FFmpeg steps SKIPPED; нет self-assessment response/video. Загружен только `ivan-local-model-smoke-test` artifact, 60 250 bytes. Run использовал старый SHA `6a351503dc3d23a99df4c03f6c3ac3b692612231` и старый prompt с лимитом 1000 слов.
 - Исправление предыдущего предварительного сообщения: бюджет не был правильным — модель оставила 30 000 вместо 35 000. Не считать #395 тестом нового self-assessment.
 - Новый запуск не создавался: обязательный local Qwen3-4B/llama.cpp first; локальная Windows/PowerShell машина недоступна, GitHub connector не имеет workflow_dispatch. Не добавлять push trigger и не запускать дубликаты.
+
+
+## 2026-12-06 — устранён источник stale budget в том же ходе коррекции
+
+- В run #395 модель при просьбе заменить 30 000 на 35 000 повторила старое значение. Source trace показал, что `prior_user_messages` не включает последний пользовательский ход; `_system_prompt_for_message()` добавлял текущий текст в `fact_messages` только при `current_is_memory_request`, а не при `current_is_correction`. В результате authoritative reminder мог повторно закрепить старый бюджет 30 000 и конфликтовать с новым запросом.
+- Исправлено условие: текущий текст добавляется в fact extraction и для memory-save, и для context correction. Это должно обновить authoritative fact record немедленно.
+- Добавлен тест `test_current_budget_correction_is_authoritative_in_the_same_turn` с последовательностью: исходные факты 30 000, исправление даты 18 июля, текущая замена бюджета 35 000; проверки требуют 35 000 в system prompt и последнем сообщении.
+- GitHub read-back main.py + test_main.py подтверждён. Python unittest не запускался; требуется локальный прогон.
+- Это прямой кодовый источник ошибки #395, а не только модельная неспособность помнить. Run #395 на старом SHA и без GUI остаётся FAILURE; self-assessment artifact отсутствует.
