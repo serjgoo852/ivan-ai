@@ -5055,3 +5055,21 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - При обнаружении сомнительного решения сначала остановиться и исследовать последствия, а не применять его автоматически.
 
 Это дополнение не меняет статус CI #413/#414 и не утверждает, что код уже изменён. Оно обязательно для проектирования и аудита следующих тестов и технических изменений.
+
+
+## 2026-12-07 — Run #414: повторный сбой шага 14 разобран по артефактам
+
+- Run **#414**: ID `47697016648`, job `146264432781`, tested SHA `86d061ecce7c69ee20a4720e9789b719a9fbacaf`; итог job **FAILURE**. Steps 1–13 PASS; step 14 GUI + real Qwen3-4B FAILED; steps 15–16 только загрузили artifacts.
+- Скачаны и изучены artifacts: GUI/video `16015436147` и smoke diagnostics `16015436148`.
+- GUI evidence: окно и bridge исправны; реальный `LocalLlamaServerProvider` запустил Qwen3-4B; отправлен один self-assessment prompt на девять разделов. Server log: prompt processing ~101.32 s; decode ~3.17 tokens/s; на момент отмены 1303 generated tokens; в 10:04.17 выполнен `cancel task`. Bridge записал timeout, полный ответ не вернулся.
+- Точная причина: non-streaming `response.read()` ожидал полный JSON при provider timeout 600 s; GUI harness deadline был 11 min. Модель продолжала генерацию, но транспорт/ожидание оборвали её. Это не доказательство слабости Qwen3-4B и не провал answer validator — валидатор не получил полного ответа.
+
+### Source changes committed; full verification pending
+
+- `app/ivan_ai/providers.py`: local provider timeout 2700 s (45 min), timeout message больше не советует сокращать запрос.
+- `tools/real_model_gui_recording.ps1`: context 8192 сохранён; output budget увеличен 2048 → 4096; GUI wait deadline увеличен 11 → 47 min.
+- `tests/test_providers.py`: проверка timeout обновлена на 2700 s.
+- `tests/test_learning_lab_workflow.py`: проверяет output budget 4096 и deadline 47 min.
+- Сохранены fail-closed проверки: `finish_reason=length` остаётся ошибкой; self-assessment validator не ослаблен; prompt по-прежнему требует все девять разделов без общего лимита слов/символов.
+- Commits: `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`, `21cbe83a9e2fb90b36f34a132b03699806fdc297`, `57ec9e627cbdb0a6285e0632cf1336cfe6ffd980`, `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6` (latest HEAD).
+- GitHub read-back изменённых файлов подтверждён. Исполнение тестов ещё не подтверждено; новый full run **NOT RUN**. Workflow manual-only, автоматический запуск от push не используется. Требуется один ручной `workflow_dispatch` на latest HEAD. Не rerun #414: он проверяет старый SHA.
