@@ -4830,11 +4830,11 @@ Read-back / проверка:
 - Runner: context 8192, output 3072, self-assessment wait 8min; полный ответ сохраняется перед проверкой; dedicated Python validator вызывается после ответа; ошибки validator переводят тест в FAIL.
 - Local provider inference timeout: 120s → 300s.
 - Добавлен `tools/self_assessment_validator.py` и `tests/test_self_assessment_validator.py` с 14 позитивными/негативными unit cases.
-- Workflow path filter включает оба новых файла; validator suite выполняется до сборки llama.cpp/GUI.
+- Workflow path filter включает оба новых файла; до сборки llama.cpp/GUI выполняются compileall, PowerShell parser gate, test_main (включая проверку env context/output), provider, Russian orthography, validator и workflow contract suites.
 - `tests/test_learning_lab_workflow.py` проверяет новый контракт fixture, budget, timeout, validator integration и workflow invocation.
 
 ### Результаты предварительных проверок
-- Изолированная Python unit suite: **14/14 PASS**.
+- Изолированная Python unit suite: **16/16 PASS**.
 - CLI positive case: полный синтетический ответ принят, exit code 0.
 - CLI negative case: неполный ответ отклонён, exit code 1, причины выведены.
 - Source assertions/read-back: все проверенные значения и связи присутствуют.

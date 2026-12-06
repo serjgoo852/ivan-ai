@@ -4503,12 +4503,12 @@ User reported that run #332 appeared not to start and no step activity was visib
 - Добавлен отдельный модуль `tools/self_assessment_validator.py`. Он проверяет наличие и порядок девяти разделов, минимальное содержимое, все предметы и отдельный уровень по каждому предмету, все десять интеллектуальных способностей, все восемь практических областей, шесть языковых строк с шестью валидными процентными оценками, разграничение знаний/источников, память и обучение, ограничения, а также ровно пять сильных и пять слабых сторон и итоговые приоритеты.
 - Validator сохраняет честную границу: он проверяет структурную полноту и coverage, но не доказывает фактическую истинность самооценки. Реальный ответ и фактические заявления о возможностях/источниках требуют ручной проверки по артефакту.
 - В GUI runner полный ответ сначала сохраняется в `ivan-self-assessment.md`, затем проверяется Python validator; диагностический вывод validator записывается в report. Ошибка validator делает GUI test FAIL.
-- Добавлены 14 unit tests: корректный ответ, ответ более 1000 слов, пустые заголовки, пропущенный/переставленный раздел, неполные и выходящие за диапазон языковые оценки, отсутствующий предмет/его собственный уровень, неполные интеллектуальные способности, ограничения, практические навыки, источники и списки 5+5.
-- Workflow включает новые validator-файлы в push path filter и запускает validator unit suite до сборки модели и GUI inference. Контрактные тесты обновлены под новые значения бюджета/тайм-аутов.
+- Добавлены 16 unit tests: корректный ответ, ответ более 1000 слов, пустые заголовки, пропущенный/переставленный раздел, неполные и выходящие за диапазон языковые оценки, отсутствующий предмет/его собственный уровень, неполные интеллектуальные способности, ограничения, практические навыки, источники и списки 5+5.
+- Workflow включает новые validator-файлы в push path filter; до сборки модели выполняет compileall, PowerShell parser gate, test_main provider configuration/Bridge suite, provider suite, Russian orthography suite, validator suite и workflow contract suite. test_main теперь проверяет, что env 8192/3072 действительно доходят до LocalLlamaServerProvider. Два CLI unit tests проверяют exit code 0 для полного ответа и exit code 1 для неполного.
 
 ### Проверки и статусы ворот
 
-- Локальная изолированная проверка validator: **14/14 PASS** на временной копии двух новых Python-файлов; импорт namespace package `tools.self_assessment_validator` проверен.
+- Локальная изолированная проверка validator: **16/16 PASS** на временной копии двух новых Python-файлов; импорт namespace package `tools.self_assessment_validator` проверен.
 - CLI smoke: полный синтетический ответ принят с exit code 0; неполный ответ отклонён с exit code 1 и диагностикой отсутствующих разделов.
 - Дополнительно выполнены source/read-back assertions по бюджету, тайм-аутам, вызову validator, fixture, workflow trigger paths и запуску unit suite — все проверенные условия совпали.
 - Python-проверка выполнена в локальной изолированной среде Python 3.13. GitHub workflow использует Python 3.11; совместимость в целевой версии и полная Windows/PowerShell проверка остаются ожидающими CI.
@@ -4521,7 +4521,7 @@ User reported that run #332 appeared not to start and no step activity was visib
 
 ### Точная точка продолжения
 
-- Рабочая ветка на момент записи: `fix/self-assessment-quality-2026-12-06`, code/test HEAD `2af43cfe690f5d034127fc627fd5794a0827839a`; основание `33a623d3299109ba2bfa0a59e00ef68ac1a46af4`.
+- Рабочая ветка на момент записи: `fix/self-assessment-quality-2026-12-06`, code/test HEAD `995393a516a75ee0001caa1f958a8b50820f98d9`; основание `33a623d3299109ba2bfa0a59e00ef68ac1a46af4`.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 - Не отменять старый run #398. После завершения #398 выполнить финальный read-back и fast-forward исправленной ветки в `integration/pr1-plus-ci-diagnostics`, чтобы необходимый новый run прошёл на исправленном SHA. Concurrency настроен `cancel-in-progress: false`; новый run может ожидать завершения старого.
 - После нового run проверить каждый job/step, полный `ivan-self-assessment.md`, validator report, диагностику `finish_reason`, видео и завершение процессов. Не считать PASS только по зелёному job; вручную оценить правдивость и качество всех девяти разделов.
