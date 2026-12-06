@@ -870,3 +870,17 @@ The real self-assessment request has not yet been executed. Do not mark the test
 ### Дополнение 2026-12-07 — финальная подготовка GUI evidence
 
 После первичной правки GUI harness дополнительно исправлен cleanup: при раннем падении, до присвоения child PID, скрипт находит и останавливает только llama-server.exe из собственного managedDir, затем копирует stdout/stderr в evidence. Это предотвращает потерю логов/осиротевший процесс при ошибке первого ответа. Новый полный run #412 (SHA eda9824f1a1d1d9278d9280b5f2404b1815f8979) поставлен в очередь; #411 отменён concurrency-механизмом, #408 ещё выполняется на промежуточном коммите. #412 — единственный актуальный полный кандидат на проверку всех изменений.
+
+## E-103 — GUI harness искал child-server logs не в каталоге provider managed_root (2026-12-07)
+
+- Симптом: #408 и #412 завершались на первом реальном GUI inference запросе, но artifact не содержал local-server-stdout.log и local-server-stderr.log, несмотря на включённый CI-only capture.
+- Подтверждённая причина: LocalLlamaServerProvider открывает эти файлы относительно self._managed_root. В packaged GUI IVAN_AI_DATA_ROOT/managed_root = dist/IvanAI/_internal; $managedDir = dist/IvanAI/_internal/local-model. Cleanup ошибочно искал логи внутри $managedDir.
+- Исправление: GUI script теперь задаёт единый $dataRoot, использует его для IVAN_AI_DATA_ROOT, строит $managedDir как $dataRoot/local-model и копирует logs из $dataRoot.
+- Regression: tests/test_learning_lab_workflow.py::test_gui_server_logs_are_copied_from_provider_managed_root проверяет согласованность каталогов и отсутствие прежнего пути.
+- Commits: script fix d84b437daac0ecd40897681b7ead2426266e8554; regression test 86d061ecce7c69ee20a4720e9789b719a9fbacaf.
+- Статус: SOURCE FIX COMMITTED + REGRESSION COMMITTED; GitHub read-back PASS; runtime/CI RETEST NOT OBSERVED. Не закрывать E-103 до реального artifact с обоими server logs.
+
+### Run #412 — timeout evidence (2026-12-07)
+- Run 47672270495, job 146177477886, SHA eda9824f1a1d1d9278d9280b5f2404b1815f8979: steps 1–13 PASS; step 14 FAILURE after provider timeout 600s. GUI prompt submitted; no answer or answer-validator result. MP4 artifact exists but is not accepted as a passing video test.
+- The 600s timeout itself remains an unresolved inference/runtime issue. Missing logs were a separate harness path defect; do not claim that E-103 fixes the timeout.
+- #408 (47672010891) also timed out at GUI harness deadline and had no child logs. Next diagnosis requires a completed run on HEAD 86d061ec... and inspection of captured stdout/stderr. Do not increase timeouts or lower the answer budget without evidence.
