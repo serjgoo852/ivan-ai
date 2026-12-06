@@ -628,3 +628,13 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Граница гарантий: Hunspell/Spylls обеспечивает орфографический словарный контроль, но не полноценную грамматическую, пунктуационную или контекстно-семантическую проверку. Не заявлять наличие такой детерминированной проверки без отдельного инструмента и тестов.
 - Проверка: policy-content unit test, Bridge integration test, dictionary parser/package test, real Qwen GUI и held-out набор; не запускать повторный пользовательский сценарий до готовности изменений и отдельного решения пользователя.
 - Статус: POLICY EXPANDED IN PRODUCTION CODE; AUTOMATED TESTS / REAL-MODEL VALIDATION PENDING.
+
+
+## E-094 — GUI self-assessment должен быть отдельным сценарием с проверяемым полным ответом
+
+- **Риск:** принять обычный local-model smoke, орфографическую тренировку или школьный экзамен за запрошенную пользователем самооценку Ивана; либо попросить пользователя вручную переносить большой prompt в приложение.
+- **Предотвращение:** хранить единый запрос в `tests/fixtures/ivan_self_assessment_9_sections.json`; запускать его отдельным сценарием `self-assessment` через реальное GUI/Bridge; не подменять fixture школьными вопросами и не запускать grade-three exam.
+- **Сохранение результата:** записывать полный ответ в `ivan-self-assessment.md` и run report, прикладывать GUI diagnostics/video. Без полного ответа artifact тест считается неполным.
+- **Evaluator:** проверять наличие всех девяти секций и ограничение 1000 слов; структурная проверка не доказывает правдивость самооценки. Фактические заявления о модели, инструментах, памяти, уровнях и языках анализируются отдельно после получения ответа.
+- **Защита workflow:** в рабочей ветке запускать этот сценарий вручную через `workflow_dispatch`; передавать рабочую ветку, не `main`. Проверять все workflow после изменений и не оставлять непреднамеренные push triggers.
+- **Статус:** SOURCE + FIXTURE + WORKFLOW + CONTRACT TEST COMMITTED; GITHUB READ-BACK DONE; WINDOWS RUNTIME / FULL REAL-MODEL RUN PENDING.
