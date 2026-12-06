@@ -11,8 +11,10 @@ on:
       - "tests/test_main.py"
       - "tests/test_providers.py"
       - "tests/test_learning_lab_workflow.py"
+      - "tests/test_self_assessment_validator.py"
       - "tests/fixtures/ivan_self_assessment_9_sections.json"
       - "tools/real_model_gui_recording.ps1"
+      - "tools/self_assessment_validator.py"
       - "tools/local_provider_smoke.py"
       - ".github/workflows/local-model-smoke-test.yml"
 permissions:
@@ -71,7 +73,7 @@ jobs:
           python -m unittest discover -s tests -p "test_russian_orthography.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }
           python -m unittest discover -s tests -p "test_learning_lab_workflow.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Orthography workflow contract tests failed." }
+          if ($LASTEXITCODE -ne 0) { throw "Learning Lab workflow contract tests failed." }
           python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Self-assessment completeness contract tests failed." }
 
@@ -123,7 +125,7 @@ jobs:
           fields = report["metadata"]
           expected = {
               "general.architecture": "qwen3",
-          "qwen3.context_length": 40960,
+              "qwen3.context_length": 40960,
               "qwen3.block_count": 36,
               "qwen3.attention.head_count": 32,
               "qwen3.attention.head_count_kv": 8,
