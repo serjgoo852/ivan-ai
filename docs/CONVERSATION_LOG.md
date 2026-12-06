@@ -1267,3 +1267,10 @@ PRIZORA, Android и ASUS не трогать. PR #3 не объединять. Q
 Изменённые файлы: tests/fixtures/ivan_self_assessment_9_sections.json, tools/real_model_gui_recording.ps1, tests/test_learning_lab_workflow.py. GitHub read-back подтвердил изменения; commits: 2a66fafc868a26dd63b8ef6acbd51566a259ce57, b653deeaaf298d236ef5998441920938d4e83de7, 727ed4e120a0ba21921e89fbe330593e5146bf7b.
 
 Проверка исполнения не состоялась: локальный PowerShell/Qwen3-4B стенд недоступен из текущей сессии; GitHub connector не умеет запускать workflow_dispatch. Не создавать push trigger в обход установленного порядка local Qwen3-4B first. Старый run #395 (47602142132) выполняется на SHA до этих изменений и не может проверить новый prompt. Следующий реальный тест — локальный Qwen3-4B/llama.cpp на обновлённом fixture, затем один ручной GitHub Actions запуск. После запуска обязательно прочитать весь ivan-self-assessment.md, а не только заголовки.
+
+
+## 2026-12-06 — обнаружено возможное техническое усечение генерации
+
+При проверке после удаления 1000-словного ограничения найден ещё один отдельный механизм: локальный provider жёстко ограничивает ответ 512 токенами при контексте 2048. Код не проверяет finish_reason и может вернуть ответ, который сервер остановил по лимиту, как обычный завершённый текст. Это может объяснить короткий/неполный ответ, но связь с наблюдавшимися 99 словами пока не доказана — нужен фактический ответ и finish_reason.
+
+Решение: не увеличивать лимиты наугад. Дождаться полного артефакта run #395 (он использует старый prompt и SHA, но может дать baseline), проверить ответ и затем изменить output budget/контекст и добавить fail-closed обработку finish_reason=length. Run #395 на последнем read-back: Qwen3-4B inference smoke прошёл; LocalLlamaServerProvider E2E ещё выполняется; GUI self-assessment и artifacts пока pending.
