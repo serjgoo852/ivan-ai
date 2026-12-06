@@ -4643,3 +4643,8 @@ CI: Basic Checks, Windows Checks и Local Model Smoke на `5c39d70a4727dfdd3214
 
 - Обнаружена и исправлена потенциальная ошибка в новом Bridge path: `unittest.mock.Mock` динамически создаёт отсутствующие атрибуты, поэтому проверка `getattr(instance, method)` недостаточно безопасна. Теперь optional method ищется на классе checker; production checker method вызывается явно. Bridge regression test использует concrete checker interface.
 - Commits: `c3449d2b9aa8776c78b8b6b32ecee72560a19a61`, `19ce5949b93d3db1f8ef4aec052eb68627e36fb1`. Реальная проверка CI ещё обязательна.
+
+### Final Bridge hook dispatch correction
+
+- Дополнительная проверка тестовой обёртки выявила, что поиск optional hook на типе защищает от динамических Mock-атрибутов, но вызов unbound method обходил instance-level Mock wrapper. Исправлено: сначала подтверждается объявление метода на классе, затем вызывается bound instance method. Commit `60756372b6cfad9221cfdd93393bbe47c5919a9b`.
+- Предыдущий queued Smoke на SHA до этой корректировки не использовать как финальное подтверждение; нужен один прогон на итоговом SHA.
