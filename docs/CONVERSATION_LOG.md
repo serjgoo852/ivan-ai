@@ -1486,3 +1486,13 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Step 8 начался 2026-12-06 20:28:12 UTC. В #412 аналогичный step 8 завершился за 8 секунд; в #413 загрузка заметно дольше, но пока это RUNNING, не FAIL. Не запускать повтор и не менять download logic без итогового лога.
 - #414 (47697016648, SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf) остаётся в очереди; job ещё не создан. Дождаться #413, затем #414.
 - Manual-only trigger policy уже восстановлена отдельными commits; #413/#414 — ранее созданные runs старого push-trigger, их не отменять.
+
+## 2026-12-07 — Восстановление контекста: повторная проверка CI #413/#414
+
+- По поручению пользователя повторно восстановлен рабочий контекст Иван AI для Windows по Notebook, Work Log, Error Prevention Register и Conversation Log; проверены ветка, открытые PR, история коммитов и доступные статусы Actions.
+- Актуальная незавершённая работа остаётся диагностикой реального Qwen3-4B GUI-пути после timeout в #412 и исправления пути сбора server logs.
+- Run #413: ID `47697008554`, job `146232169233`, tested SHA `d84b437daac0ecd40897681b7ead2426266e8554`. На read-back 2026-12-07 шаги 1–9 SUCCESS; шаг 10 `Test Qwen3-4B inference quality and resource use` IN_PROGRESS; шаги 11–16 PENDING. Артефактов пока нет. Job logs endpoint вернул `BlobNotFound`; это недоступность логов, не результат теста. Не отменять и не запускать дубликат.
+- Run #414: ID `47697016648`, tested SHA `86d061ecce7c69ee20a4720e9789b719a9fbacaf`; на повторном read-back job ещё не опубликован, статус очереди без изменений, artifacts отсутствуют. Не запускать повтор.
+- #413/#414 созданы до исправления trigger policy. Все шесть workflows затем проверены как manual-only (`workflow_dispatch`); connector не предоставляет dispatch action. После завершения старой очереди для проверки последнего manual-only regression test потребуется ручной запуск из GitHub Actions, не rerun старого SHA.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED. PR не объединять. PRIZORA, Android и ASUS не затрагивались.
+- Изменения кода, тестов и workflow в этой сессии не выполнялись; новые CI runs не создавались. Следующий шаг — наблюдать #413 до terminal state, изучить полный log/report/artifacts; затем #414 и его регрессионный тест. По результатам server logs устанавливать причину GUI timeout, не угадывать и не ослаблять проверку ответа.
