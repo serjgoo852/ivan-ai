@@ -950,3 +950,16 @@ The real self-assessment request has not yet been executed. Do not mark the test
 Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) был push-triggered после коммита `test(ci): guard GUI server log collection path`. Этот коммит добавил regression test только на путь копирования логов; он НЕ исправляет 600-секундный timeout. Run #414 ещё выполняется; не считать его исправлением шага 14 и не запускать дополнительные дубликаты.
 
 Следующий порядок: дождаться уже идущего #414 без нового запуска; изучить его результат, затем исправить timeout/streaming design в provider и GUI harness, добавить regression tests на длинный ответ/timeout/cancel, прогнать целевые тесты, и только после read-back кода запускать один полный GUI smoke. PR #3 остаётся draft/unmerged.
+
+
+## 2026-12-07 — Не путать скорость декодирования, output budget и timeout
+
+Наблюдение: реальный Qwen3-4B CPU run #413 генерировал около 3.2 токена/с; девятираздельный self-assessment завершился timeout при non-streaming ожидании полного JSON-ответа.
+
+Защита от повторения ошибки анализа:
+- Не называть max_tokens ограничителем скорости: это верхний предел количества выходных токенов.
+- Не считать низкую tokens/sec искусственным throttling без доказательства конфигурацией runtime.
+- Разделять три метрики: prompt processing time, decode tokens/sec и transport/socket timeout.
+- Не сокращать требования пользователя и не ослаблять валидатор только для прохождения CI.
+- Streaming даёт промежуточные фрагменты и прогресс, но не ускоряет сам decode; throughput улучшать только отдельным контролируемым измерением.
+- При изменении provider проверять завершение полного ответа, корректную обработку finish_reason, отмену, закрытие соединения и остановку дочернего процесса; сохранять full-response regression.

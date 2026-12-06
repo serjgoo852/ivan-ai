@@ -5013,3 +5013,14 @@ The real self-assessment request has not yet been executed. Do not mark the test
 Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) был push-triggered после коммита `test(ci): guard GUI server log collection path`. Этот коммит добавил regression test только на путь копирования логов; он НЕ исправляет 600-секундный timeout. Run #414 ещё выполняется; не считать его исправлением шага 14 и не запускать дополнительные дубликаты.
 
 Следующий порядок: дождаться уже идущего #414 без нового запуска; изучить его результат, затем исправить timeout/streaming design в provider и GUI harness, добавить regression tests на длинный ответ/timeout/cancel, прогнать целевые тесты, и только после read-back кода запускать один полный GUI smoke. PR #3 остаётся draft/unmerged.
+
+
+## 2026-12-07 — Диагностика пропускной способности и timeout девятираздельного ответа
+
+Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps1, fixture tests/fixtures/ivan_self_assessment_9_sections.json и workflow:
+- GUI сценарий задаёт IVAN_AI_LOCAL_CONTEXT_SIZE=8192, IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS=2048; prompt требует ответить на все девять разделов и подпункты, обычно 1–3 коротких предложения на раздел, без общего лимита слов.
+- Provider передаёт max_tokens=2048, затем синхронно читает полный ответ через urlopen(...).read(); local timeout — 600 секунд. Streaming не используется.
+- max_tokens является максимальным бюджетом генерации, не ограничителем скорости. Измеренные около 3.2 токена/с — реальная скорость CPU inference в run #413.
+- По artifact #413: prompt processing около 101 секунды; generation около 3.2 токена/с; более 1 200 токенов произведено до 600-секундного timeout; GUI step 14 FAIL. Steps 1–13 PASS; upload evidence/report steps 15–16 SUCCESS, но они не превращают GUI test в PASS.
+- Run #414 (47697016648), SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf, job 146264432781: на последнем read-back steps 1–10 SUCCESS, step 11 RUNNING, steps 12–16 PENDING. Артефактов пока нет. Не отменять/не дублировать.
+- Изменения кода и тестов в ходе этого аудита НЕ выполнялись. Следующий шаг — дождаться #414 и затем отдельно спроектировать streaming/длительное ожидание с тестами на completion, cancellation и cleanup. Не уменьшать требуемую полноту ответа и не ослаблять self-assessment validator.
