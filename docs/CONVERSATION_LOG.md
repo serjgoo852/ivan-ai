@@ -1426,3 +1426,12 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Do not guess that this is a port, path, model, or memory defect. Next diagnostic work must preserve the real GUI path, opt-in capture sanitized child-server stdout/stderr for CI only, record child-process exit/return state and safe transport exception class/reason without API keys or user prompt contents, and compare the exact 8192-context GUI launch against the successful 2048-context provider smoke. Add a regression test for the diagnostic contract; do not weaken the real-model answer test.
 - Run **#407 / 47657233724** is the newer complete-head run (including PowerShell AST preflight and its contract test) and remains **IN_PROGRESS** at step 7, job `146131922711`, at the latest read-back. Do not cancel or duplicate it; monitor it to completion. Its source includes the same GUI/provider connection path, so step 14 remains unverified until its result and artifacts are inspected.
 - Current quality status: steps 5–13 of #405 PASS; step 14 FAIL; GUI self-assessment answer, answer validator, and clean GUI shutdown NOT VERIFIED. No production/provider fix has been made for this new failure yet.
+
+
+## 2026-12-07 — Обсуждение рекомендации Google: Gemma 3 4B / YandexGPT 8B
+
+Пользователь уточнил, что сообщение с предложениями (убрать словарь из prompt, заменить Qwen3-4B на Gemma 3 4B Q4_K_M/Q5_K_M, подготовить YandexGPT-5-Lite-8B-Instruct Q4_K_M, temperature 0.2, правило языка последнего сообщения) является рекомендацией Google для критической оценки, а не командой немедленно внедрять изменения.
+
+Решение: сохранить полезные пункты как план сравнительных испытаний. Gemma 3 4B — первый fallback-кандидат, если Qwen3-4B не пройдёт проверку качества русского языка; YandexGPT 8B — отдельный эксперимент для ноутбука. Не утверждать преимущество моделей заранее. Удаление словарного блока допускается только после аудита его назначений; temperature=0.2 — тестовый параметр; language-last-message — требование к тестированию системного промпта.
+
+Пока не менять production model, prompt, configs, tests или workflow. Сначала завершить активный run #407 и затем при отдельном решении пользователя провести контролируемое сравнение. Сохранить полные ответы, hashes, скорость и peak RAM. Все четыре документа обновляются для фиксации плана; эти записи сами по себе не запускают тесты и не меняют приложение.
