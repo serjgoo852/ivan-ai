@@ -1,5 +1,4 @@
 import json
-import re
 import unittest
 from pathlib import Path
 
@@ -47,7 +46,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("default: self-assessment", workflow)
         self.assertIn("- self-assessment", workflow)
-        self.assertIn("-Scenario \"\${{ inputs.gui_scenario || 'orthography-training' }}\"", workflow)
+        self.assertIn('-Scenario "${{ inputs.gui_scenario || \'orthography-training\' }}"', workflow)
 
 
 if __name__ == "__main__":
