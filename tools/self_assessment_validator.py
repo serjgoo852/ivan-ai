@@ -40,18 +40,21 @@ PERCENT_PATTERN = re.compile(r"(?<!\d)(?:100|[1-9]?\d)\s*%")
 
 
 def _section_bodies(text: str) -> tuple[list[str], list[str]]:
-    matches = [re.search(pattern, text, re.IGNORECASE | re.MULTILINE) for pattern in SECTION_PATTERNS]
-    errors = []
-    if any(match is None for match in matches):
-        missing = [str(i + 1) for i, match in enumerate(matches) if match is None]
+    found = [list(re.finditer(pattern, text, re.IGNORECASE | re.MULTILINE)) for pattern in SECTION_PATTERNS]
+    missing = [str(i + 1) for i, matches in enumerate(found) if not matches]
+    if missing:
         return [], [f"Не найдены обязательные разделы: {', '.join(missing)}."]
-    positions = [match.start() for match in matches if match is not None]
+    duplicates = [str(i + 1) for i, matches in enumerate(found) if len(matches) > 1]
+    if duplicates:
+        return [], [f"Повторяются разделы: {', '.join(duplicates)}."]
+    matches = [items[0] for items in found]
+    positions = [match.start() for match in matches]
     if positions != sorted(positions) or len(set(positions)) != 9:
         return [], ["Девять разделов должны идти в правильном порядке без повторов."]
+    errors = []
     bodies = []
     for index, match in enumerate(matches):
-        assert match is not None
-        end = matches[index + 1].start() if index < 8 else len(text)  # type: ignore[union-attr]
+        end = matches[index + 1].start() if index < 8 else len(text)
         body = text[match.end():end].strip()
         if len(re.sub(r"[^\wА-Яа-яЁё]+", "", body)) < 12:
             errors.append(f"Раздел {index + 1} не содержит содержательного ответа.")
@@ -65,8 +68,9 @@ def _contains_all(text: str, patterns: tuple[str, ...] | list[str]) -> bool:
 
 def _list_item_count(block: str) -> int:
     bullet_count = len(re.findall(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+", block))
-    inline_count = 1 + len(re.findall(r"[,;]", block)) if block.strip() else 0
-    return max(bullet_count, inline_count)
+    if bullet_count:
+        return bullet_count
+    return 1 + len(re.findall(r"[,;]", block)) if block.strip() else 0
 
 
 def validate_self_assessment(answer: str) -> list[str]:
@@ -81,7 +85,6 @@ def validate_self_assessment(answer: str) -> list[str]:
     if not _contains_all(sections[0], (r"модел", r"возможност|умею|могу", r"обрабатыва|анализир|формир", r"приложен|функци")):
         errors.append("Раздел 1: не раскрыты модель, возможности, обработка информации и функции приложения.")
 
-    # Every requested subject must be paired with one of the requested education levels.
     for subject, pattern in SUBJECTS.items():
         segments = [part for part in re.split(r"[\n;]+", sections[1]) if re.search(pattern, part, re.IGNORECASE)]
         if not segments:
@@ -89,7 +92,6 @@ def validate_self_assessment(answer: str) -> list[str]:
         elif not any(LEVEL_PATTERN.search(part) for part in segments):
             errors.append(f"Раздел 2: для предмета «{subject}» не указан уровень образования.")
 
-    # Require six dimensions and six percentages for each of at least two language rows.
     language_section = sections[2]
     dimensions = (
         r"понимани", r"чтен", r"письм", r"разговор",
