@@ -364,8 +364,24 @@ class OpenAICompatibleChatProvider:
             if exc.code == 429:
                 raise ChatProviderError("Провайдер временно ограничил запросы. Попробуйте позже.") from None
             raise ChatProviderError(f"Ошибка ИИ-сервера: HTTP {exc.code}.") from None
-        except (URLError, TimeoutError, OSError):
-            raise ChatProviderError("Не удалось связаться с ИИ-сервером. Проверьте адрес и подключение.") from None
+        except TimeoutError:
+            raise ChatProviderError(
+                "Сервер не успел завершить ответ за отведённое время. "
+                "Сократите запрос или повторите попытку позже."
+            ) from None
+        except URLError as exc:
+            if isinstance(getattr(exc, "reason", None), TimeoutError):
+                raise ChatProviderError(
+                    "Сервер не успел завершить ответ за отведённое время. "
+                    "Сократите запрос или повторите попытку позже."
+                ) from None
+            raise ChatProviderError(
+                "Не удалось связаться с ИИ-сервером. Проверьте адрес и подключение."
+            ) from None
+        except OSError:
+            raise ChatProviderError(
+                "Не удалось связаться с ИИ-сервером. Проверьте адрес и подключение."
+            ) from None
         except (json.JSONDecodeError, UnicodeDecodeError):
             raise ChatProviderError("ИИ-сервер вернул некорректный ответ.") from None
         try:
@@ -643,7 +659,10 @@ class LocalLlamaServerProvider:
                         }
                         self._chat_provider = OpenAICompatibleChatProvider(
                             environ=env,
-                            timeout=120.0,
+                            # CPU inference for long local answers can exceed two minutes.
+                            # Keep a bounded ten-minute request window; distinguish an actual
+                            # timeout from a server that cannot be reached.
+                            timeout=600.0,
                             temperature=0.0,
                             context_size=self._context_size,
                             max_output_tokens=self._max_output_tokens,
