@@ -4918,3 +4918,17 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - В системном промпте проверить жёсткое правило отвечать на языке последнего сообщения пользователя, не теряя историю. Тесты переключения RU→EN→DE→RU, смешанного языка и коротких фраз.
 - Сравнивать модели на одинаковом наборе задач: падежи, окончания, согласование, пунктуация, орфография, естественность, EN/DE, инструкции, факты, контекст, latency и peak RAM. Сохранять полные ответы и точные hashes модели/runtime.
 - Production replacement допускается только после доказанного стабильного выигрыша и приемлемых ресурсов. В этой записи код, конфиги, prompt и workflow не менялись.
+
+
+## 2026-12-07 — Разбор GUI failure #407: timeout mismatch
+
+- Разобраны оба артефакта run #407: provider smoke report и GUI evidence. Шаги 1–13 PASS; step 14 FAIL на первом GUI-вызове self-assessment. Установлено, что окно и bridge работают, а общий текст ошибки генерируется при сбое HTTP completion.
+- В коде обнаружено: LocalLlamaServerProvider._start_locked() устанавливал timeout=120s, при этом GUI self-assessment запускался с context=8192 и max_output_tokens=2048. Измеренная ранее CPU-скорость Qwen3-4B — примерно 8–12 токенов/с; лимит ожидания мог обрывать нормальную длинную генерацию. Ошибка timeout ранее маскировалась под «не удалось связаться».
+- Внесены изменения:
+  1. локальный provider timeout — 600s;
+  2. timeout errors отделены от connection errors, включая URLError(TimeoutError(...));
+  3. tests на оба timeout-сценария и assertion 600s;
+  4. GUI harness deadline — 11 минут;
+  5. включён opt-in захват llama-server stdout/stderr; логи копируются в GUI evidence при любом исходе.
+- Не утверждать, что причина окончательно доказана: #407 не записал дочерний stderr. Подтверждение — повторный GUI run с сохранёнными логами и фактическим завершённым ответом.
+- Проверки после изменений: #408 запущен на промежуточном commit f3a65d45c91812dbc2adaa5e12298af65a977bd5 (до новых regression tests и GUI diagnostics); #409 и #410 отменены при следующих pushes; #411 pending на полном commit ec48acf8a12f2fabd66a59a4729255eda4e1cc4d. Не запускать дубликаты; дождаться #411 и разобрать все шаги и артефакты.
