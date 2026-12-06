@@ -1572,4 +1572,4 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 
 Зафиксированные изменения: local timeout 45 min; GUI deadline 47 min; output budget self-assessment увеличен 2048 → 4096 при сохранении context 8192; regression assertions обновлены. Prompt, validator и критерии полноты не ослаблены; finish_reason=length по-прежнему FAIL. Изменения прошли source read-back, но новый full run ещё не запускался.
 
-Workflow остаётся manual-only. Следующая проверка должна быть запущена вручную на latest branch HEAD `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6`; старый #414 не rerun-ить, поскольку он проверяет прежний SHA. Успех фиксировать только после полного ответа, проверки всех девяти разделов, видео и корректного shutdown.
+Workflow остаётся manual-only. Следующая проверка должна быть запущена вручную на latest branch HEAD `010ff23b528263f3e7208a82b772aacacb5712e5` (latest code HEAD `61e29f0ea0f48e2445b1eca665eecd5a6f9eb2a6`; following commits update documentation only); старый #414 не rerun-ить, поскольку он проверяет прежний SHA. Успех фиксировать только после полного ответа, проверки всех девяти разделов, видео и корректного shutdown.
