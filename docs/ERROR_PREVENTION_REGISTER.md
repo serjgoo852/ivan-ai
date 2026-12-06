@@ -679,3 +679,11 @@ PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workf
 - Добавлены регрессионные тесты на `finish_reason=length`, env output budget и безопасный default для малых context sizes. Execution pending.
 - Run #395 остановился до GUI на отдельной подтверждённой model regression: после просьбы заменить бюджет 30 000 на 35 000 модель повторила старые 30 000. Не объяснять это форматным несовпадением; исправлять update/recency semantics отдельно.
 - Не считать задачу закрытой до локального Qwen3-4B run с обновлённым prompt, чтения finish_reason и полного self-assessment ответа; затем один manual GitHub Actions run.
+
+
+## E-097 — текущая коррекция факта должна сразу обновлять authoritative state
+
+- Дефект: `_system_prompt_for_message()` получал `prior_user_messages` без текущего user turn, но добавлял текущий текст в `fact_messages` только для memory-save request. При обычной текущей коррекции (например, «измени бюджет с 30 000 на 35 000») extraction повторно использовал старый бюджет из предыдущего сообщения и мог добавить его в authoritative reminder рядом с новой просьбой. Это воспроизводимый источник stale fact.
+- Исправление: добавлять текущий message в fact extraction при `current_is_memory_request OR current_is_correction`. Проверять сразу в том же ходе, а не только на следующем вопросе.
+- Обязательный regression: история с исходным бюджетом 30 000, последующим исправлением даты и текущим изменением бюджета на 35 000; authoritative system prompt и suffix должны содержать 35 000, сохранять Казань/18 июля и не повторять старый бюджет как актуальный.
+- Статус: SOURCE FIXED; SAME-TURN UNIT TEST ADDED; LOCAL EXECUTION PENDING; REAL QWEN3 CONFIRMATION PENDING.
