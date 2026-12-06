@@ -54,14 +54,15 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
 
   $runtimeDir = Split-Path -Parent (Resolve-Path $Runtime)
-  $managedDir = Join-Path $root "dist/IvanAI/_internal/local-model"
+  $dataRoot = Join-Path $root "dist/IvanAI/_internal"
+  $managedDir = Join-Path $dataRoot "local-model"
   New-Item -ItemType Directory -Force -Path $managedDir | Out-Null
   Copy-Item -LiteralPath (Resolve-Path $Runtime) -Destination (Join-Path $managedDir "llama-server.exe") -Force
   Get-ChildItem -LiteralPath $runtimeDir -Filter "*.dll" -File | Copy-Item -Destination $managedDir -Force
   $modelFile = Split-Path -Leaf (Resolve-Path $Model)
   Copy-Item -LiteralPath (Resolve-Path $Model) -Destination (Join-Path $managedDir $modelFile) -Force
 
-  $env:IVAN_AI_DATA_ROOT = Join-Path $root "dist/IvanAI/_internal"
+  $env:IVAN_AI_DATA_ROOT = $dataRoot
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
@@ -676,7 +677,8 @@ finally {
   # including when the chat request fails and the child must be terminated.
   if ($managedDir) {
     foreach ($logName in @("local-server-stdout.log", "local-server-stderr.log")) {
-      $sourceLog = Join-Path $managedDir $logName
+      # The provider writes logs to managed_root ($dataRoot), not the nested asset directory.
+      $sourceLog = Join-Path $dataRoot $logName
       if (Test-Path $sourceLog -PathType Leaf) {
         Copy-Item -LiteralPath $sourceLog -Destination (Join-Path $evidence $logName) -Force
       }
