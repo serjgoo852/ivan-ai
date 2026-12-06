@@ -318,7 +318,11 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                     model_sha256=spec.sha256,
                     runtime_root=runtime.parent,
                     context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048")),
-                    max_output_tokens=int(source.get(LOCAL_MAX_OUTPUT_TOKENS_ENV, "512")),
+                    max_output_tokens=(
+                        int(source[LOCAL_MAX_OUTPUT_TOKENS_ENV])
+                        if source.get(LOCAL_MAX_OUTPUT_TOKENS_ENV, "").strip()
+                        else None
+                    ),
                 )
             except (OSError, TypeError, ValueError):
                 raise ChatProviderError(
@@ -351,7 +355,11 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
             runtime_root=runtime_root,
             context_size=context_size,
-            max_output_tokens=int(source.get(LOCAL_MAX_OUTPUT_TOKENS_ENV, "512")),
+            max_output_tokens=(
+                int(source[LOCAL_MAX_OUTPUT_TOKENS_ENV])
+                if source.get(LOCAL_MAX_OUTPUT_TOKENS_ENV, "").strip()
+                else None
+            ),
         )
     except (OSError, TypeError, ValueError):
         raise ChatProviderError(
