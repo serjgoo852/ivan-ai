@@ -50,10 +50,12 @@ class ProviderSelectionTests(unittest.TestCase):
                     main_module.LOCAL_MODEL_ENV: "models/qwen.gguf",
                     main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
                     main_module.LOCAL_CONTEXT_SIZE_ENV: "2048",
+                    main_module.LOCAL_MAX_OUTPUT_TOKENS_ENV: "1024",
                 },
                 data_root=root,
             )
             self.assertIsInstance(provider, LocalLlamaServerProvider)
+            self.assertEqual(provider._max_output_tokens, 1024)
             self.assertTrue(provider.configuration()["local"])
             self.assertTrue(provider.configuration()["configured"])
             self.assertEqual(provider.configuration()["model"], "qwen.gguf")
