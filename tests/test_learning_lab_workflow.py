@@ -38,6 +38,10 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("--ref \"${{ github.ref_name }}\"", source)
         self.assertIn("--sha \"${{ github.sha }}\"", source)
 
+    def test_local_model_workflow_has_manual_trigger_only(self):
+        source = LOCAL_MODEL_WORKFLOW.read_text(encoding="utf-8")
+        self.assertEqual(top_level_trigger_keys(source), {"workflow_dispatch"})
+
     def test_package_workflow_never_cancels_an_active_run(self):
         source = PACKAGE_WORKFLOW.read_text(encoding="utf-8")
         self.assertRegex(source, r"(?m)^  cancel-in-progress: false$")
