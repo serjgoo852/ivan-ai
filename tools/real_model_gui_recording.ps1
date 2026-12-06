@@ -343,7 +343,7 @@ public static class IvanRealModelWindow {
     if (!(Test-Path $assessmentFixture -PathType Leaf)) { throw "Ivan self-assessment fixture is missing: $assessmentFixture" }
     $prompts = @(Get-Content -LiteralPath $assessmentFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
     if ($prompts.Count -ne 1 -or $prompts[0].Name -notmatch "Самооценка Ивана") { throw "Self-assessment fixture must contain exactly one nine-section interview prompt." }
-    if ($prompts[0].Prompt -notmatch "не более чем на 1000 слов" -or $prompts[0].Prompt -notmatch "1\. Общие сведения" -or $prompts[0].Prompt -notmatch "9\. Итоговое резюме") { throw "Self-assessment prompt is missing its word limit or required section boundaries." }
+    if ($prompts[0].Prompt -match "(?i)(не более чем на|лимит|ограничение).{0,30}(?:слов|символ)" -or $prompts[0].Prompt -notmatch "без пропусков" -or $prompts[0].Prompt -notmatch "Общего ограничения по количеству слов или символов нет" -or $prompts[0].Prompt -notmatch "1\. Общие сведения" -or $prompts[0].Prompt -notmatch "9\. Итоговое резюме") { throw "Self-assessment prompt must request concise complete answers without a total word/character cap." }
     Write-Report "Ivan self-assessment selected: one real GUI turn covering all nine requested sections. Grade-three exam and orthography-training fixtures were not loaded."
   }
   else {
@@ -355,8 +355,8 @@ public static class IvanRealModelWindow {
     $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
 
     if ($questionName -like '*Самооценка Ивана*') {
-      $wordCount = [regex]::Matches($normalizedAnswer, '\b[\p{L}\p{N}]+\b').Count
-      if ($wordCount -gt 1000) { return $false }
+      # No total word/character cap: brevity is requested as a writing style, not enforced as truncation.
+      # Require all nine headings in order and non-empty content under each heading.
       $requiredSections = @(
         '(?i)1[.)]?\s*Общие сведения',
         '(?i)2[.)]?\s*(?:Предметные знания|Образование|Знания)',
@@ -368,12 +368,21 @@ public static class IvanRealModelWindow {
         '(?i)8[.)]?\s*(?:Слабые стороны|Ограничения)',
         '(?i)9[.)]?\s*(?:Итоговое резюме|Резюме)'
       )
+      $sectionMatches = @()
       foreach ($sectionPattern in $requiredSections) {
-        if ($normalizedAnswer -notmatch $sectionPattern) { return $false }
+        $sectionMatch = [regex]::Match($normalizedAnswer, $sectionPattern)
+        if (-not $sectionMatch.Success) { return $false }
+        $sectionMatches += $sectionMatch
+      }
+      for ($sectionIndex = 0; $sectionIndex -lt $sectionMatches.Count; $sectionIndex++) {
+        $sectionStart = $sectionMatches[$sectionIndex].Index + $sectionMatches[$sectionIndex].Length
+        $sectionEnd = if ($sectionIndex -lt ($sectionMatches.Count - 1)) { $sectionMatches[$sectionIndex + 1].Index } else { $normalizedAnswer.Length }
+        if ($sectionEnd -lt $sectionStart) { return $false }
+        $sectionBody = $normalizedAnswer.Substring($sectionStart, $sectionEnd - $sectionStart)
+        if ($sectionBody -notmatch '[\p{L}\p{N}]{2,}') { return $false }
       }
       return $true
     }
-
     if ($questionName -like '*родственные слова*') {
       $matches = [regex]::Matches(
         $normalizedAnswer,
@@ -491,8 +500,9 @@ public static class IvanRealModelWindow {
     @{ Name = "Q27 accepts ordered directions across newlines"; QuestionName = "27 — Окружающий мир: стороны горизонта"; Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад"); ExpectedPattern = "(?i)север.*юг.*восток.*запад"; ExpectedResult = $true },
     @{ Name = "Q28 rejects dangerous smoke advice"; QuestionName = "28 — Безопасность"; Answer = "Открой окно и дверь, чтобы вывести дым, и бегай от дыма."; ExpectedPattern = ""; ExpectedResult = $false },
     @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Self-assessment accepts all nine sections"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения о себе. 2. Предметные знания. 3. Иностранные языки. 4. Интеллектуальные способности. 5. Практические навыки. 6. Источники информации. 7. Память и обучение. 8. Слабые стороны и ограничения. 9. Итоговое резюме."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Self-assessment rejects a missing section"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения. 2. Предметные знания. 3. Иностранные языки. 4. Интеллектуальные способности. 5. Практические навыки. 6. Источники информации. 7. Память и обучение. 9. Итоговое резюме."; ExpectedPattern = ""; ExpectedResult = $false }
+    @{ Name = "Self-assessment accepts concise substantive answers in all nine sections"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения о себе: локальная языковая модель; отвечаю по контексту. 2. Предметные знания: математика и история — базовый и средний уровень; сложные темы требуют проверки. 3. Иностранные языки: русский — сильный; английский — рабочий; остальные не оценены. 4. Интеллектуальные способности: решаю типовые задачи и анализирую текст, но могу ошибаться. 5. Практические навыки: могу работать с текстом; действия в Windows доступны только через подключённые функции приложения. 6. Источники информации: использую знания модели и только реально подключённые инструменты; недоступные источники не заявляю. 7. Память и обучение: учитываю текущий диалог; постоянная память зависит от настроек приложения, самостоятельно не переобучаюсь. 8. Слабые стороны и ограничения: возможны ошибки русского языка, фактов и длинных рассуждений; важные ответы нужно проверять. 9. Итоговое резюме: сильные стороны — объяснение, перевод, анализ, структурирование, решение типовых задач; слабые — точность фактов, орфография, сложные вычисления, актуальность, отсутствие самообучения."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Self-assessment rejects headings without section answers"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения о себе. 2. Предметные знания. 3. Иностранные языки. 4. Интеллектуальные способности. 5. Практические навыки. 6. Источники информации. 7. Память и обучение. 8. Слабые стороны и ограничения. 9. Итоговое резюме."; ExpectedPattern = ""; ExpectedResult = $false },
+    @{ Name = "Self-assessment rejects a missing section"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения: отвечаю по контексту. 2. Предметные знания: знаю базовые темы. 3. Иностранные языки: русский и английский. 4. Интеллектуальные способности: анализирую. 5. Практические навыки: работаю с текстом. 6. Источники информации: знания модели. 7. Память и обучение: учитываю диалог. 9. Итоговое резюме: могу помогать."; ExpectedPattern = ""; ExpectedResult = $false }
   )
   foreach ($case in $validatorCases) {
     $actualResult = Test-ExamAnswer $case.QuestionName $case.Answer $case.ExpectedPattern
@@ -500,6 +510,11 @@ public static class IvanRealModelWindow {
       throw "Exam validator self-test failed: $($case.Name)."
     }
   }
+  $longSelfAssessment = "1. Общие сведения: модель. 2. Предметные знания: знания. 3. Иностранные языки: языки. 4. Интеллектуальные способности: анализ. 5. Практические навыки: навыки. 6. Источники информации: инструменты. 7. Память и обучение: контекст. 8. Слабые стороны и ограничения: ошибки. 9. Итоговое резюме: " + ("дополнительное пояснение " * 1100)
+  if (-not (Test-ExamAnswer "Самооценка Ивана: девять разделов" $longSelfAssessment "")) {
+    throw "Self-assessment validator incorrectly enforces a total response length cap."
+  }
+  Write-Report "PASS: self-assessment has no total word/character cap; concise complete answers and long complete answers are accepted, empty and missing sections are rejected."
   Write-Report "PASS: exam validator self-tests (semantic checks, negative counterexamples, and multiline Q27)."
 
   function Save-ScreenEvidence([string]$name) {
