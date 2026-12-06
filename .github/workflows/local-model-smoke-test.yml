@@ -2,6 +2,15 @@ name: Ivan AI local model smoke test
 
 on:
   workflow_dispatch:
+    inputs:
+      gui_scenario:
+        description: "GUI-тест: самооценка Ивана или отдельный тест орфографии"
+        required: true
+        type: choice
+        default: orthography-training
+        options:
+          - self-assessment
+          - orthography-training
   push:
     branches:
       - integration/pr1-plus-ci-diagnostics
@@ -371,7 +380,7 @@ jobs:
             -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
             -Model "Qwen3-4B-Q4_K_M.gguf" `
             -Sha256 "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5" `
-            -Scenario "orthography-training"
+            -Scenario "${{ inputs.gui_scenario || 'orthography-training' }}"
 
       - name: Upload real-model GUI evidence
         if: always()
