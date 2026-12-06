@@ -124,6 +124,14 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn('& $ffprobe.Source -hide_banner -version', source)
         self.assertIn("FFmpeg and FFprobe are installed and executable.", source)
 
+    def test_gui_server_logs_are_copied_from_provider_managed_root(self):
+        script = REAL_MODEL_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('$dataRoot = Join-Path $root "dist/IvanAI/_internal"', script)
+        self.assertIn('$env:IVAN_AI_DATA_ROOT = $dataRoot', script)
+        self.assertIn('$managedDir = Join-Path $dataRoot "local-model"', script)
+        self.assertIn('$sourceLog = Join-Path $dataRoot $logName', script)
+        self.assertNotIn('$sourceLog = Join-Path $managedDir $logName', script)
+
     def test_lab_workflow_always_uploads_its_reports(self):
         source = WORKFLOW.read_text(encoding="utf-8")
         self.assertRegex(source, r"(?s)name: Upload Learning Lab reports.*?if: always\(\).*?actions/upload-artifact@v4")
