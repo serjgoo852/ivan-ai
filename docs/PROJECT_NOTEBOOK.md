@@ -4515,3 +4515,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Исправление ограничено инфраструктурным шагом установки recorder: до пяти попыток Chocolatey с экспоненциальной задержкой 10/20/40/60 секунд; после установки PATH дополняется, не затирая runner PATH и отдельно проверяются исполняемые `ffmpeg.exe` и `ffprobe.exe`. При исчерпании попыток шаг остаётся FAIL, а не маскируется как PASS.
 - Добавлен contract test, проверяющий retry policy, fail-closed поведение и проверки обоих бинарников. Шаг 12, модель, provider, GUI script и критерии self-assessment не меняются.
 - Новый push-triggered run должен проверять исправление на новом SHA. Статус исправления до завершения нового run: SOURCE CHANGE COMMITTED / RETEST PENDING. Шаг 14/video и содержимое самооценки пока NOT VERIFIED.
+
+
+## 2026-12-06 — Новый прогон #404 после исправления recorder
+
+- После source audit и read-back создан commit `48a264384386164c31d0309ecfed8ab95159ddf9`. Изменения: bounded retry Chocolatey, обновление PATH без удаления путей GitHub runner, обязательные проверки FFmpeg/FFprobe; добавлен contract test. Шаг 12 и production/runtime/UI код не изменялись.
+- GitHub автоматически создал run **#404 / 47618980342** на точном SHA `48a264384386164c31d0309ecfed8ab95159ddf9`; событие push, состояние при проверке PENDING. Не запускать дубликат.
+- Все четыре документа обновлены и GitHub read-back подтверждён. Следующий шаг — дождаться #404; подтвердить шаг 13, затем реальный packaged GUI/self-assessment и video step 14, проверить полный ответ, shutdown и видео артефакт.

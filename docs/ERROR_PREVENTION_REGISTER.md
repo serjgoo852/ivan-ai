@@ -795,3 +795,9 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - **Предотвращение:** установка FFmpeg должна иметь ограниченные повторы с backoff, не бесконечные retries; после успешной установки явно обновить PATH и проверить оба исполняемых файла отдельными version checks. Исчерпание retries должно завершать step как FAIL; нельзя пропускать запись или объявлять video PASS.
 - **Регрессия:** workflow contract test проверяет retry count, delay, fail-closed и наличие проверок ffmpeg.exe/ffprobe.exe. Новый run должен пройти steps 13 и 14, создать видео; видео необходимо открыть/проверить, а не только увидеть upload artifact.
 - **Статус:** SOURCE CHANGE COMMITTED / RETEST PENDING. #402 остаётся FAILURE на SHA `5f0e5f97a797fb32d7d5b4a8a887370686c437c2`.
+
+
+### E-098 — execution update
+
+- Source fix + contract regression test committed at `48a264384386164c31d0309ecfed8ab95159ddf9`; PATH fallback preserves existing runner paths.
+- Retest **#404 / 47618980342**, exact SHA `48a264384386164c31d0309ecfed8ab95159ddf9`, was created by push and is PENDING at last read. Keep E-098 open until step 13 succeeds and the real GUI/video artifact is inspected.

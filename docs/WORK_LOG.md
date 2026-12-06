@@ -4856,3 +4856,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Шаги 6–11 также PASS. Реальный ответ self-assessment и video capture в #402 не выполнялись. Artifact #15973373880 — только smoke evidence/report, не GUI video.
 - В workflow добавляется bounded retry (5 попыток, 10/20/40/60 секунд), fail-closed после исчерпания, обновление PATH и отдельные version checks FFmpeg/FFprobe. В `tests/test_learning_lab_workflow.py` добавляется регрессионный контракт на retry/fail-closed/binary verification.
 - Повторный запуск должен идти только после аудита diff и на новом SHA. До его завершения результат: исправление подготовлено, runtime retest PENDING.
+
+
+## 2026-12-06 — Новый прогон #404 после исправления recorder
+
+- Commit с исправлением и тестом: `48a264384386164c31d0309ecfed8ab95159ddf9`. GitHub read-back всех шести изменённых файлов первого commit и PATH-preservation refinement подтверждён.
+- Запущен автоматический GitHub Actions **#404 / 47618980342**, tested SHA `48a264384386164c31d0309ecfed8ab95159ddf9`, event push. На последнем опросе run был PENDING; job steps ещё не опубликованы.
+- Статусы: source diff audit PASS; documentation read-back PASS; #402 remains FAILURE; #404 runtime test PENDING; step 13 and GUI/video not yet verified.
