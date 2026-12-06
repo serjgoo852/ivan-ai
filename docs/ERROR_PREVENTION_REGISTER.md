@@ -866,3 +866,7 @@ The real self-assessment request has not yet been executed. Do not mark the test
 **Обязательные regression checks:** прямой TimeoutError; URLError с timeout reason; локальный provider timeout=600s; GUI завершает запрос до harness deadline; фактические server logs подтверждают, что процесс жив/работает или объясняют остановку. Не ослаблять answer assertions и не уменьшать output budget для получения PASS.
 
 **Статус:** изменения внесены; ожидается полный результат run #411 и проверка его GUI evidence.
+
+### Дополнение 2026-12-07 — финальная подготовка GUI evidence
+
+После первичной правки GUI harness дополнительно исправлен cleanup: при раннем падении, до присвоения child PID, скрипт находит и останавливает только llama-server.exe из собственного managedDir, затем копирует stdout/stderr в evidence. Это предотвращает потерю логов/осиротевший процесс при ошибке первого ответа. Новый полный run #412 (SHA eda9824f1a1d1d9278d9280b5f2404b1815f8979) поставлен в очередь; #411 отменён concurrency-механизмом, #408 ещё выполняется на промежуточном коммите. #412 — единственный актуальный полный кандидат на проверку всех изменений.
