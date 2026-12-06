@@ -884,3 +884,9 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Run 47672270495, job 146177477886, SHA eda9824f1a1d1d9278d9280b5f2404b1815f8979: steps 1–13 PASS; step 14 FAILURE after provider timeout 600s. GUI prompt submitted; no answer or answer-validator result. MP4 artifact exists but is not accepted as a passing video test.
 - The 600s timeout itself remains an unresolved inference/runtime issue. Missing logs were a separate harness path defect; do not claim that E-103 fixes the timeout.
 - #408 (47672010891) also timed out at GUI harness deadline and had no child logs. Next diagnosis requires a completed run on HEAD 86d061ec... and inspection of captured stdout/stderr. Do not increase timeouts or lower the answer budget without evidence.
+
+### Обновление CI очереди после фикса пути логов (2026-12-07)
+
+- Run #413: ID 47697008554, job 146232169233, tested SHA d84b437daac0ecd40897681b7ead2426266e8554. На последнем read-back steps 1–6 PASS, step 7 Build llama.cpp RUNNING; шаги 8–14 PENDING. Это commit с исправленным путём копирования логов, без нового regression test.
+- Run #414: ID 47697016648, tested SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf. PENDING в concurrency queue; job ещё не опубликован. Включает отдельный regression test пути логов.
+- Оба запуска уже созданы автоматически из push-trigger. Не отменять активный #413 и не создавать новые запуски. Дождаться #413, затем #414; полный GUI evidence и stderr/stdout оценивать по #414.
