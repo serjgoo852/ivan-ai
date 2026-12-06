@@ -60,6 +60,9 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("no word/character cap", script)
         providers = (ROOT / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
         self.assertIn("timeout=300.0", providers)
+        main_test = (ROOT / "tests" / "test_main.py").read_text(encoding="utf-8")
+        self.assertIn('LOCAL_CONTEXT_SIZE_ENV: "8192"', main_test)
+        self.assertIn('LOCAL_MAX_OUTPUT_TOKENS_ENV: "3072"', main_test)
         fixture = (ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json").read_text(encoding="utf-8")
         self.assertNotIn("не более чем на 1000 слов", fixture)
         self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\s*\d+\s*(?:слов|символ)")
@@ -82,6 +85,8 @@ class LearningLabWorkflowTests(unittest.TestCase):
         provider = 'python -m unittest discover -s tests -p "test_providers.py" -v'
         orthography = 'python -m unittest discover -s tests -p "test_russian_orthography.py" -v'
         assessment = 'python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v'
+        self.assertIn("$parseErrors.Count -gt 0", source)
+        self.assertIn("Real-model GUI recording script has PowerShell parse errors.", source)
         self.assertIn(
             main + '\n          if ($LASTEXITCODE -ne 0) { throw "Main provider configuration and Bridge tests failed." }',
             source,
