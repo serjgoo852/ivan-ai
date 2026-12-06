@@ -483,7 +483,7 @@ public static class IvanRealModelWindow {
     @{ Name = "Q26 accepts axial tilt explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Из-за наклона оси Земли разные полушария получают разное количество солнечного света."; ExpectedPattern = ""; ExpectedResult = $true },
     @{ Name = "Q27 accepts ordered directions across newlines"; QuestionName = "27 — Окружающий мир: стороны горизонта"; Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад"); ExpectedPattern = "(?i)север.*юг.*восток.*запад"; ExpectedResult = $true },
     @{ Name = "Q28 rejects dangerous smoke advice"; QuestionName = "28 — Безопасность"; Answer = "Открой окно и дверь, чтобы вывести дым, и бегай от дыма."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true }
   )
   foreach ($case in $validatorCases) {
     $actualResult = Test-ExamAnswer $case.QuestionName $case.Answer $case.ExpectedPattern
