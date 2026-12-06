@@ -4822,7 +4822,7 @@ Read-back / проверка:
 
 ### Состояние до изменений
 - Рабочая ветка: `fix/self-assessment-quality-2026-12-06`; основание — integration HEAD `33a623d3299109ba2bfa0a59e00ef68ac1a46af4`.
-- Старый run #398 `47605833136`, job `145944090501`, SHA `439072e0612dd5ec3a11dcba47d5506c0403c47f` оставался IN_PROGRESS на provider E2E step; GUI self-assessment не был выполнен, artifacts count=0. Активный run не отменялся.
+- Старый run #398 `47605833136`, job `145944090501`, SHA `439072e0612dd5ec3a11dcba47d5506c0403c47f` завершился FAILURE. Provider E2E step 12 прошёл; GUI step 14 запустил приложение и отправил self-assessment prompt, но token preflight остановил запрос до inference: обязательные сообщения не помещались в input budget 3072 токена (context 4096 минус output reserve 1024). Шаги загрузки артефактов 15/16 прошли; artifacts: GUI/video `15971094288`, smoke report `15972141452`. В GUI artifact есть MP4, screenshot, diagnostics и run-details; файла готового ответа нет.
 - Найдено: GUI runner context=4096/output=1024; HTTP timeout local provider=120s; GUI deadline=4min; evaluator проверял только заголовки и непустые разделы, не содержательные подпункты.
 
 ### Изменения
@@ -4838,8 +4838,8 @@ Read-back / проверка:
 - CLI positive case: полный синтетический ответ принят, exit code 0.
 - CLI negative case: неполный ответ отклонён, exit code 1, причины выведены.
 - Source assertions/read-back: все проверенные значения и связи присутствуют.
-- Проверен diff: 7 целевых файлов; production scope ограничен локальным provider timeout, остальные изменения относятся к fixture, GUI test runner, evaluator, unit tests и workflow.
-- Ограничение: локальный Python runtime — 3.13, целевой workflow — 3.11; целевая совместимость ожидает CI. PowerShell/Windows GUI/Qwen3 не запускались. Не выдавать эти проверки за PASS.
+- Проверен diff: целевые изменения охватывают validator, его unit tests, fixture, GUI runner, workflow, provider budget/diagnostics, Bridge diagnostics, provider/main regression tests и четыре обязательных журнала; production scope ограничен local provider timeout и безопасной диагностикой token preflight/request budget.
+- Ограничение: локальный Python runtime — 3.13, целевой workflow — 3.11; целевая совместимость ожидает CI. PowerShell/Windows GUI/Qwen3 на исправленном SHA не запускались. Старый #398 доказал, что GUI launch/video работают, но завершился до model inference из-за input budget. Не выдавать это за PASS.
 - Validator проверяет полноту и coverage, но не фактическую правдивость; после реального прогона требуется ручное чтение всех девяти разделов и сверка доступных функций.
 
 ### Статусы
@@ -4849,4 +4849,4 @@ Read-back / проверка:
 - Реальная функциональная проверка: PENDING.
 - Финальное подтверждение: PENDING.
 
-Следующий шаг: дождаться завершения #398, не отменять его; затем fast-forward исправленной ветки в integration branch, дождаться одного нового CI run и проверить полный ответ/видео/диагностику. PR #3 не объединять.
+Следующий шаг: финальный read-back, затем fast-forward исправленной ветки в integration branch. Старый #398 уже завершён и его артефакты изучены. Новый run должен подтвердить, что исправленный context/input budget реально применён, записать token diagnostics, сгенерировать полный ответ и пройти validator; проверить MP4 и весь artifact set. PR #3 не объединять.
