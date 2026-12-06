@@ -73,6 +73,40 @@ class RussianOrthographyTests(unittest.TestCase):
             self.assertEqual(result.unresolved, ("гра",))
             self.assertEqual(result.suggestions, (("гра", ("гора", "игра")),))
 
+    def test_completes_explicit_missing_vowels_from_unique_mask_matches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checker = self.make_checker(Path(directory))
+            answer, fixes = checker.complete_masked_words(
+                "вда, трва, гра.",
+                "Вставь пропущенные гласные: в_да, тр_ва, г_ра.",
+            )
+            self.assertEqual(answer, "вода, трава, гора.")
+            self.assertEqual(
+                fixes,
+                (("в_да", "вода"), ("тр_ва", "трава"), ("г_ра", "гора")),
+            )
+            review = checker.review(answer)
+            self.assertFalse(review.unresolved)
+
+    def test_does_not_guess_when_a_mask_has_multiple_dictionary_matches(self):
+        class AmbiguousDictionary(Dictionary):
+            def suggest(self, word):
+                if word == "лк":
+                    return ["лак", "лук"]
+                return super().suggest(word)
+
+            def lookup(self, word):
+                return word in {"лак", "лук"} or super().lookup(word)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "ru_RU.aff").write_text("SET UTF-8\\n", encoding="utf-8")
+            (root / "ru_RU.dic").write_text("1\\nслово\\n", encoding="utf-8")
+            checker = RussianOrthographyChecker(root, lambda *_: AmbiguousDictionary())
+            answer, fixes = checker.complete_masked_words("лк", "Вставь букву: л_к.")
+            self.assertEqual(answer, "лк")
+            self.assertEqual(fixes, ())
+
     def test_preserves_proper_names_and_latin_product_names(self):
         with tempfile.TemporaryDirectory() as directory:
             result = self.make_checker(Path(directory)).review(
@@ -174,6 +208,36 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
         self.assertIn("гра → гора, игра", repair_prompt)
         self.assertIn("исходного задания", repair_prompt)
         self.assertIn("не выбирай наугад", repair_prompt)
+
+    def test_bridge_completes_masked_words_before_model_repair(self):
+        from unittest.mock import Mock
+        from app.ivan_ai import main as main_module
+
+        checker = Mock()
+        checker.complete_masked_words.return_value = (
+            "вода, трава, гора.",
+            (("в_да", "вода"), ("тр_ва", "трава"), ("г_ра", "гора")),
+        )
+        checker.review.return_value = __import__(
+            "app.ivan_ai.russian_orthography", fromlist=["OrthographyReview"]
+        ).OrthographyReview("вода, трава, гора.", (), (), ())
+        provider = Mock()
+        provider.complete.return_value = "вда, трва, гра."
+        bridge = main_module.IvanBridge(
+            chat_provider=provider, orthography_checker=checker
+        )
+        result = bridge.chat([{
+            "role": "user",
+            "content": "Вставь пропущенные гласные: в_да, тр_ва, г_ра.",
+        }])
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["answer"], "вода, трава, гора.")
+        checker.complete_masked_words.assert_called_once_with(
+            "вда, трва, гра.",
+            "Вставь пропущенные гласные: в_да, тр_ва, г_ра.",
+        )
+        checker.review.assert_called_once_with("вода, трава, гора.")
+        provider.complete.assert_called_once()
 
     def test_unresolved_dictionary_words_block_delivery_after_one_repair(self):
         from unittest.mock import Mock
