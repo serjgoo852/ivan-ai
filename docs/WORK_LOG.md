@@ -4956,3 +4956,9 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - Script fix commit d84b437daac0ecd40897681b7ead2426266e8554; regression-test commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf. Read-back обоих файлов PASS.
 - CI runs для обоих commit SHA не были возвращены fetch_commit_workflow_runs(event=push) на последнем опросе; статус NOT OBSERVED. Не объявлять тест PASS до run на полном HEAD и чтения полного job log/artifacts.
 - Не увеличивать timeout повторно и не уменьшать max_output_tokens=2048/context_size=8192 ради зелёного статуса. Сначала получить фактические stderr/stdout и установить, зависает ли prompt token counting, prompt evaluation или generation. Затем исправлять первопричину.
+
+### Обновление CI очереди после фикса пути логов (2026-12-07)
+
+- Run #413: ID 47697008554, job 146232169233, tested SHA d84b437daac0ecd40897681b7ead2426266e8554. На последнем read-back steps 1–6 PASS, step 7 Build llama.cpp RUNNING; шаги 8–14 PENDING. Это commit с исправленным путём копирования логов, без нового regression test.
+- Run #414: ID 47697016648, tested SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf. PENDING в concurrency queue; job ещё не опубликован. Включает отдельный regression test пути логов.
+- Оба запуска уже созданы автоматически из push-trigger. Не отменять активный #413 и не создавать новые запуски. Дождаться #413, затем #414; полный GUI evidence и stderr/stdout оценивать по #414.
