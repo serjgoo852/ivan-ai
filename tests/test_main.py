@@ -792,9 +792,9 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         prepared = provider.complete.call_args.args[0]
         system_prompt = prepared[0]["content"]
-        self.assertIn("current trip city: Казань", system_prompt)
-        self.assertIn("current trip budget: 35 000 рублей", system_prompt)
-        self.assertIn("Authoritative corrected date value: July 18 (18 июля).", system_prompt)
+        self.assertIn("город поездки: Казань", system_prompt)
+        self.assertIn("бюджет поездки: 35 000 рублей", system_prompt)
+        self.assertIn("Актуальное исправленное значение даты: 18 июля (July 18).", system_prompt)
         self.assertIn("бюджет: 35 000 рублей", prepared[-1]["content"])
 
     def test_latest_user_budget_correction_updates_authoritative_fact_record(self):
