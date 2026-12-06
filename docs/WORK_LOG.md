@@ -4778,3 +4778,13 @@ Read-back / проверка:
 - GitHub автоматически создал run **47605412803** (`Ivan AI local model smoke test`), event `push`, head SHA `93c015b9a0828f114b2286330e42bf791efd934e`, статус `in_progress`. Job `Windows x64 CPU local inference` стартовал; checkout выполнялся. Дальнейшие шаги ещё pending на последнем read-back.
 - Это первый запуск, который использует исправления same-turn correction, configurable output budget 1024/context 4096 и finish_reason handling, так как все эти изменения входят в текущий HEAD. Ждём фактический результат, особенно provider/context suite, Qwen3 provider E2E и GUI self-assessment artifact/video.
 - Никаких действий от пользователя сейчас не требуется. Не запускать второй экземпляр; мониторить run 47605412803 до завершения и анализировать все failure/response artifacts.
+
+
+## 2026-12-06 — run #396: false-red из-за устаревшего contract assertion; исправлено
+
+- Run **#396 / 47605412803** завершился failure на шаге `Run context-memory and Russian orthography contract tests`. Это НЕ была ошибка генерации Qwen3 и НЕ провал проверки орфографии самого приложения: pipeline остановился на Python unit test `test_manual_real_model_run_uses_self_assessment_and_keeps_grade_three_gated` в `tests/test_learning_lab_workflow.py:52`.
+- Точная причина: тест требовал буквальную строку `Self-assessment accepts all nine sections`, тогда как текущий скрипт корректно переименовал fixture в `Self-assessment accepts concise substantive answers in all nine sections`. Проверка теста устарела и не соответствовала реальному тексту скрипта. Это дефект тестового контракта, а не доказанная ошибка runtime/модели.
+- Исправлено минимально: в `tests/test_learning_lab_workflow.py` обновлено ожидаемое имя fixture на актуальную точную строку. Изменён только assertion; код приложения, prompt, модель и evaluator не ослаблялись.
+- Commit исправления: `1558a4b32665fa5e3582b3c48baea84fa4b420f5`. GitHub автоматически создал новый run **#397 / 47605727202**, head SHA тот же commit, event `push`; на момент записи статус `queued`. Ссылка: https://github.com/serjgoo852/ivan-ai/actions/runs/47605727202
+- Run #396 остановился до сборки llama.cpp, загрузки Qwen3-4B, inference, provider E2E и GUI self-assessment. Поэтому эти проверки остаются НЕ ПРОВЕРЕНЫ. Не считать run #396 PASS и не делать выводов о качестве ответов модели.
+- Следующий шаг: дождаться run #397; проверить, что контрактный тест проходит, затем проследить весь pipeline до реального Qwen3-4B и прочитать self-assessment artifact, а не только зелёный статус job. Не запускать параллельный дубликат.
