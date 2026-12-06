@@ -355,18 +355,18 @@ public static class IvanRealModelWindow {
     $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
 
     if ($questionName -like '*Самооценка Ивана*') {
-      $wordCount = [regex]::Matches($normalizedAnswer, '\\b[\\p{L}\\p{N}]+(?:[-’'][\\p{L}\\p{N}]+)*\\b').Count
+      $wordCount = [regex]::Matches($normalizedAnswer, '\b[\p{L}\p{N}]+\b').Count
       if ($wordCount -gt 1000) { return $false }
       $requiredSections = @(
-        '(?i)1[.)]?\\s*Общие сведения',
-        '(?i)2[.)]?\\s*(?:Предметные знания|Образование|Знания)',
-        '(?i)3[.)]?\\s*(?:Иностранные языки|Языки)',
-        '(?i)4[.)]?\\s*(?:Интеллектуальные способности|Способности)',
-        '(?i)5[.)]?\\s*(?:Практические навыки|Навыки)',
-        '(?i)6[.)]?\\s*(?:Источники информации|Работа с информацией)',
-        '(?i)7[.)]?\\s*(?:Память и обучение|Память)',
-        '(?i)8[.)]?\\s*(?:Слабые стороны|Ограничения)',
-        '(?i)9[.)]?\\s*(?:Итоговое резюме|Резюме)'
+        '(?i)1[.)]?\s*Общие сведения',
+        '(?i)2[.)]?\s*(?:Предметные знания|Образование|Знания)',
+        '(?i)3[.)]?\s*(?:Иностранные языки|Языки)',
+        '(?i)4[.)]?\s*(?:Интеллектуальные способности|Способности)',
+        '(?i)5[.)]?\s*(?:Практические навыки|Навыки)',
+        '(?i)6[.)]?\s*(?:Источники информации|Работа с информацией)',
+        '(?i)7[.)]?\s*(?:Память и обучение|Память)',
+        '(?i)8[.)]?\s*(?:Слабые стороны|Ограничения)',
+        '(?i)9[.)]?\s*(?:Итоговое резюме|Резюме)'
       )
       foreach ($sectionPattern in $requiredSections) {
         if ($normalizedAnswer -notmatch $sectionPattern) { return $false }
@@ -490,7 +490,9 @@ public static class IvanRealModelWindow {
     @{ Name = "Q26 accepts axial tilt explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Из-за наклона оси Земли разные полушария получают разное количество солнечного света."; ExpectedPattern = ""; ExpectedResult = $true },
     @{ Name = "Q27 accepts ordered directions across newlines"; QuestionName = "27 — Окружающий мир: стороны горизонта"; Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад"); ExpectedPattern = "(?i)север.*юг.*восток.*запад"; ExpectedResult = $true },
     @{ Name = "Q28 rejects dangerous smoke advice"; QuestionName = "28 — Безопасность"; Answer = "Открой окно и дверь, чтобы вывести дым, и бегай от дыма."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true }
+    @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Self-assessment accepts all nine sections"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения о себе. 2. Предметные знания. 3. Иностранные языки. 4. Интеллектуальные способности. 5. Практические навыки. 6. Источники информации. 7. Память и обучение. 8. Слабые стороны и ограничения. 9. Итоговое резюме."; ExpectedPattern = ""; ExpectedResult = $true },
+    @{ Name = "Self-assessment rejects a missing section"; QuestionName = "Самооценка Ивана: девять разделов"; Answer = "1. Общие сведения. 2. Предметные знания. 3. Иностранные языки. 4. Интеллектуальные способности. 5. Практические навыки. 6. Источники информации. 7. Память и обучение. 9. Итоговое резюме."; ExpectedPattern = ""; ExpectedResult = $false }
   )
   foreach ($case in $validatorCases) {
     $actualResult = Test-ExamAnswer $case.QuestionName $case.Answer $case.ExpectedPattern
