@@ -908,3 +908,10 @@ The real self-assessment request has not yet been executed. Do not mark the test
 - **Исправление:** push block удалён в commit 132253e8cfaa946040ac40638542786293fe822d; добавлен test_local_model_workflow_has_manual_trigger_only в commit a64e9321d862e8e1b6ccbdf6ab09b9cb6250f473. Read-back всех шести workflow подтверждает единственный trigger workflow_dispatch.
 - **Предотвращение:** до любого изменения workflow перечитать пользовательское решение в CONVERSATION_LOG, проверить ВСЕ шесть файлов, сохранить manual-only, не считать разрешение на ручные тесты разрешением на push automation. Новые тесты запускаются только workflow_dispatch.
 - **Статус:** SOURCE FIX + REGRESSION COMMITTED; trigger audit PASS; #413/#414 уже запущены по старому событию; новый manual dispatch для проверки test_manual_only пока не выполнен. Не rerun-ить старый SHA.
+
+### Progress #413 — 2026-12-07
+
+- Run #413 (47697008554), tested SHA d84b437daac0ecd40897681b7ead2426266e8554: steps 1–7 PASS, включая сборку llama.cpp CPU; step 8 Download and verify the sole Qwen3-4B model остаётся IN_PROGRESS; шаги 9–16 PENDING.
+- Step 8 начался 2026-12-06 20:28:12 UTC. В #412 аналогичный step 8 завершился за 8 секунд; в #413 загрузка заметно дольше, но пока это RUNNING, не FAIL. Не запускать повтор и не менять download logic без итогового лога.
+- #414 (47697016648, SHA 86d061ecce7c69ee20a4720e9789b719a9fbacaf) остаётся в очереди; job ещё не создан. Дождаться #413, затем #414.
+- Manual-only trigger policy уже восстановлена отдельными commits; #413/#414 — ранее созданные runs старого push-trigger, их не отменять.
