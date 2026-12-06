@@ -57,4 +57,4 @@
 
 ## Статус внедрения
 
-**SPECIFICATION ONLY / NOT WIRED INTO PRODUCTION.** Перед подключением к production prompt требуется отдельный code change, unit/contract tests и реальный Qwen3 A/B smoke на актуальном SHA. Не менять production model, sampling или prompt в рамках документационной подготовки.
+**PARTIALLY WIRED INTO PRODUCTION / REAL-MODEL VERIFICATION PENDING.** Краткая обязательная политика уже подключена к каждому русскоязычному ходу `IvanBridge.chat()`; Hunspell/Spylls checker выполняет pre-send spelling lookup, один repair pass и fail-closed при неустранённых словах. Полная спецификация здесь служит нормативным источником. Грамматика, пунктуация, контекстно-лексическая корректность и ударения пока не имеют отдельного полноценного детерминированного валидатора. Нельзя объявлять качество подтверждённым до unit/Windows/package/real-Qwen GUI и held-out проверок.
