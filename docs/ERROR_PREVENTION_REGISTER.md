@@ -1187,3 +1187,41 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Правило:** каждый внешний executable должен иметь немедленный exit-code gate до следующей команды, особенно на setup/package пути; PowerShell error preference не считать проверкой native exit status.
 
 **Статус:** source read-back PASS; PowerShell/Python execution и полный Windows workflow после изменений NOT RUN.
+
+
+
+### E-113 — Model-family migration must update the entire inference contract
+
+**Симптом:** Замена GGUF-файла и SHA сама по себе недостаточна. Новая модель может иметь другие metadata keys, chat template, допустимые роли, чередование turns, context profile, лицензию и способ запуска из packaged GUI. Если изменить только manifest, модель может не получить корректный prompt или остановиться до генерации.
+
+**Причина:** Вызовы provider, smoke harness и GUI recorder ранее были согласованы с одной конкретной моделью. В частности, Gemma 3 требует собственного шаблона диалога; несколько разрозненных system messages нельзя отправлять как будто это универсальный формат.
+
+**Исправление:** Для Gemma 3 4B зафиксированы immutable source revision, точные size/SHA, architecture metadata, Gemma license/policy URLs, 16K context profile и `chat_template_family=gemma3`. Provider объединяет system messages и нормализует последовательность user/assistant turns. Эта нормализация применяется как при manifest selection, так и при explicit model path в packaged GUI.
+
+**Правило:** Любая смена модели должна проверяться как полный контракт: файл/hash → GGUF metadata → runtime flags → chat template/roles → provider token preflight → UI/manual path → packaged GUI → licensing/redistribution → tests. Не переносить model-specific flags, metadata assumptions или prompt conventions без доказательства их применимости.
+
+**Статус:** Source changes/read-back completed; static audit 13/13 PASS. Gemma runtime and packaged GUI NOT RUN after migration.
+
+### E-114 — Diagnostic language mismatches must not remain non-gating, and model output must be separated from post-processing
+
+**Симптом:** #422 recorded Russian orthography A/B MISMATCH results while the contract step remained PASS. The missing-vowels final refusal came from the IvanBridge post-generation dictionary checker; the antonym «слабый» was a raw semantic error. Treating both as one model result obscures the responsible layer, while leaving them diagnostic-only can produce a green workflow despite bad answers.
+
+**Причина:** The smoke harness observed only the final Bridge result and did not fail the workflow for required Russian quality mismatches. A diagnostic reference-policy prompt was also easy to mistake for the production prompt.
+
+**Исправление:** The Gemma smoke now records raw model output and final IvanBridge output separately. The baseline Russian prompt has two independent repeated gates: raw model correctness and post-generation checker correctness, each 8/8. Reference-policy A/B remains diagnostic and is not described as production policy.
+
+**Правило:** For every language-quality case, preserve raw completion, final user-visible completion, expected semantics and checker decision. Fail the required gate on a mismatch; do not let a passing infrastructure/contract suite override a wrong or blocked answer. Label diagnostic prompts accurately.
+
+**Статус:** Source changes/read-back complete; runtime evidence pending.
+
+### E-115 — Context preflight failure is not a model answer
+
+**Симптом:** In #422 the nine-section self-assessment was rejected before inference because system instructions, authoritative facts and the latest message exceeded the 8,192-token context budget after reserving 4,096 output tokens. No model answer was generated, yet the failure could be incorrectly described as the model failing the nine sections.
+
+**Причина:** The GUI context profile was too small for the full self-assessment prompt and its surrounding instructions/history. The evidence report needed to distinguish preflight rejection from model generation and from answer validation.
+
+**Исправление:** Gemma's initial GUI profile is 16,384 context / 4,096 output tokens, below its 131,072 model context maximum. Diagnostics and acceptance criteria explicitly record whether generation started. The prompt must remain intact; never silently truncate it to force a pass.
+
+**Правило:** Before attributing a failure to model quality, confirm token preflight passed and generation actually began. If not, report a context/packing failure. Any context increase must be checked against process working set and target-device memory; a hosted-runner measurement is not a laptop guarantee.
+
+**Статус:** Source configuration/read-back complete; Gemma runtime memory and nine-section GUI response NOT RUN.
