@@ -1620,3 +1620,13 @@ Workflow остаётся manual-only. Следующая проверка до�
 - Полный Python/PowerShell execution и GitHub Actions на SHA `75cfc2a3a0c512adb98de27bf374e4f8b2c894b0` ещё NOT RUN. Combined commit status пока без checks. Старые #413/#414 не перезапускались. Workflow `Ivan AI local model smoke test` manual-only (`workflow_dispatch`), inputs отсутствуют; доступного dispatch action нет.
 - Следующий gate — один ручной запуск этого workflow на ветке `integration/pr1-plus-ci-diagnostics`; шаг 2 должен пройти contract tests, далее нужен полный GUI self-assessment, полный ответ, проверка всех девяти разделов/подпунктов, finish reason, MP4 и shutdown. Не считать подготовку или отдельный зелёный шаг VERIFIED.
 
+## 2026-12-07 — Ошибка #415 и исправление без расширения объёма работ
+
+Пользователь потребовал вернуться к исправлению #414: обеспечить достаточно выходных токенов и времени для полного ответа Ивана по всем девяти разделам; не добавлять несогласованные проверки и этапы.
+
+- Установленный факт #415: workflow остановился до сборки и запуска Qwen3-4B из-за двух неверных assertions в `tests/test_learning_lab_workflow.py`. Они искали validator и его test file как YAML path-list entries, которых в manual-only workflow нет.
+- Реальный маршрут: workflow запускает PowerShell GUI script; script вызывает `tools/self_assessment_validator.py` после сохранения полного ответа. Unit tests validator запускаются командой unittest discovery.
+- Исправление commit `e29ceb9938e2b6af074d3c54c46f981b4e084f2c`: assertions приведены к фактическому execution path. Новые тесты, этапы, лимиты или критерии не добавлялись.
+- Сохранить 4096 output tokens, 8192 context, 2700 s provider timeout, 47 min GUI deadline и 150 min workflow timeout. Не сокращать prompt и не ослаблять девятираздельный validator.
+- До нового manual workflow run результат исправления — source read-back PASS, runtime/GUI verification NOT RUN. Не выдавать #415 за проверку длинного ответа.
+
