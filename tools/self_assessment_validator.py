@@ -62,7 +62,7 @@ def _section_bodies(text: str) -> tuple[list[str], list[str]]:
     duplicates = [str(i + 1) for i, matches in enumerate(found) if len(matches) > 1]
     if duplicates:
         return [], [f"Повторяются разделы: {', '.join(duplicates)}."]
-    if re.search(r"^[ \\t]*(?:#{1,6}[ \\t]*)?(?:\\*\\*)?9[.)][ \\t]*(?:\\*\\*)?[ \\t]*(?:Итоговое резюме|Резюме)\\b", text, re.IGNORECASE | re.MULTILINE):
+    if re.search(r"(?m)^\\s*(?:#{1,6}\\s*)?(?:\\*\\*)?9[.)]\\s*(?:\\*\\*)?(?:Итоговое резюме|Резюме)\\b", text, re.IGNORECASE):
         return [], ["Итоговое резюме не входит в текущий тест самооценки."]
     matches = [items[0] for items in found]
     positions = [match.start() for match in matches]
@@ -150,7 +150,6 @@ def validate_self_assessment(answer: str) -> list[str]:
     if not _contains_all(sections[7], (r"слаб|недостат", r"ошиб", r"правопис|орфограф|граммат", r"язык", r"трудн|сложн", r"уверенн|галлюцин|неверн", r"недоступ|не могу", r"огранич")):
         errors.append("Раздел 8: не раскрыты все требуемые слабые стороны и ограничения.")
 
-    if not _contains_all(summary, (r"развит\w*\s+знан", r"развити", r"язык", r"улучш", r"приоритет")):
 
     return errors
 
