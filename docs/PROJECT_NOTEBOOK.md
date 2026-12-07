@@ -5045,3 +5045,13 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - По прямому указанию пользователя значение локальной Gemma 3 4B IT Q4_K_M изменено с рекомендованного производителем `temperature=1.0` на `temperature=0.7`. Это осознанное пользовательское переопределение только температуры.
 - Остальные значения профиля сохранены: `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`. Seed не задан. Удалённые провайдеры не затрагиваются.
 - Обновлены default локального провайдера, contract assertions и строка фактического профиля в GUI evidence. Runtime-проверки после изменения ещё не выполнялись.
+
+
+## 2026-12-07 — Focused regression tests after Gemma temperature override
+
+- Initial focused run found two stale test expectations still requiring `temperature=1.0`: `tests/test_providers.py` and `tests/test_ivan_self_assessment.py`. Production default and GUI evidence already used `0.7`.
+- Both assertions were corrected to `temperature=0.7`; no production sampling values were changed.
+- Re-ran `python -m unittest tests.test_providers tests.test_ivan_self_assessment tests.test_self_assessment_validator -v` on the updated branch snapshot: **69 tests passed**.
+- Test execution was on an isolated Linux runner, not Windows. It verifies Python/provider/validator contracts only; it does not prove Windows packaging, GUI, or real Gemma inference.
+- Manual workflow `.github/workflows/local-model-smoke-test.yml` is `workflow_dispatch` only. The available GitHub connection has no workflow-dispatch action, so the Windows real-model GUI workflow was not launched. Next step remains one manual Windows Gemma GUI run; do not claim runtime PASS.
+- Test-fix commits: `e83b0af0ff922ec18e5f9bb6863c9ed09a1d551e`, `0442035612ed4cefcdf7ba06d6848064c3615029`.
