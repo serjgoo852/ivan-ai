@@ -1462,3 +1462,12 @@ The lightweight ci.yml workflow now supports push and pull_request in addition t
 Состояние на этом checkpoint: новый школьный workflow подготовлен, но **реальный Windows/Gemma запуск ещё не выполнен**. Следующий и единственный необходимый пользовательский шаг — в GitHub Actions выбрать workflow `Иван AI — школьный тест (30 вопросов, видеозапись)`, ветку `integration/pr1-plus-ci-diagnostics` и один раз нажать Run workflow. Не запускать удалённые старые workflows; они удалены. После окончания скачать единственный MP4 artifact и проверить ответы по всем 30 вопросам. Не объявлять качество модели PASS до просмотра записи.
 
 PR #3 остаётся Draft/open, merge не выполнялся. Текущий кодовый checkpoint перед этим документальным обновлением: `c8a98a1befc67e173c429f893afb56b84fd85546`.
+
+
+## E-132 — Basic Checks PASS не подтверждает реальный школьный GUI/model test (2026-12-07)
+
+**Риск:** зелёный Basic Checks run #949 может быть ошибочно принят за доказательство работы Gemma, Windows GUI или правильности ответов школьного экзамена.
+
+**Защита:** Basic Checks #949 (run `47794789028`, job `146545732711`, SHA `6e0bce05999c7c2685e73d76b3b0cdd25011e8b9`) подтверждает только compileall, JavaScript syntax и 309 Python tests (1 skipped). Четыре contract tests подтверждают структуру fixture/workflow, но не выполняют inference. Реальный тест требует отдельного ручного workflow `local-model-smoke-test.yml`, фактического завершения 30 GUI turns, проверки MP4 и каждого ответа.
+
+**Статус:** школьный Windows/Gemma workflow NOT RUN. Workflow имеет только `workflow_dispatch`; текущий GitHub connector не предоставляет dispatch action. Не подменять отсутствие запуска source read-back или Basic Checks PASS; не rerun прежние CI runs и не объявлять model/GUI PASS.

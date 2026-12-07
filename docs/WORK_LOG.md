@@ -5452,3 +5452,13 @@ The lightweight ci.yml workflow now supports push and pull_request in addition t
 Состояние на этом checkpoint: новый школьный workflow подготовлен, но **реальный Windows/Gemma запуск ещё не выполнен**. Следующий и единственный необходимый пользовательский шаг — в GitHub Actions выбрать workflow `Иван AI — школьный тест (30 вопросов, видеозапись)`, ветку `integration/pr1-plus-ci-diagnostics` и один раз нажать Run workflow. Не запускать удалённые старые workflows; они удалены. После окончания скачать единственный MP4 artifact и проверить ответы по всем 30 вопросам. Не объявлять качество модели PASS до просмотра записи.
 
 PR #3 остаётся Draft/open, merge не выполнялся. Текущий кодовый checkpoint перед этим документальным обновлением: `c8a98a1befc67e173c429f893afb56b84fd85546`.
+
+
+## 2026-12-07 — восстановление контекста и проверка актуального GitHub состояния
+
+- Прочитаны актуальные на ветке `integration/pr1-plus-ci-diagnostics` четыре обязательных документа: PROJECT_NOTEBOOK, WORK_LOG, ERROR_PREVENTION_REGISTER и CONVERSATION_LOG.
+- Проверены GitHub repository/branch, последние commits, PR #3, последний Actions run и его job log. Branch HEAD `6e0bce05999c7c2685e73d76b3b0cdd25011e8b9`; последний commit `6e0bce0` — docs-only (PROJECT_NOTEBOOK, WORK_LOG, ERROR_PREVENTION_REGISTER, CONVERSATION_LOG, TEST_STRATEGY). Последний проверенный кодовый snapshot — `c8a98a1befc67e173c429f893afb56b84fd85546`.
+- Basic Checks #949: run `47794789028`, job `146545732711`, tested SHA `6e0bce05999c7c2685e73d76b3b0cdd25011e8b9`, SUCCESS. Полный log подтверждает compileall, JavaScript syntax и **309 unittest tests, 1 skipped, 0 failures**; четыре school-exam contract tests PASS. #948 на code SHA `c8a98a1` также SUCCESS; повторять его не требуется.
+- Повторно прочитаны fixture `school_exam_30.json`, contract tests, PowerShell recorder и workflow. Подтверждена конфигурация: 30 вопросов, 5 уровней, три предмета по 2 вопроса на класс; Gemma 3 4B IT Q4_K_M, llama.cpp v1.1.0, один реальный GUI цикл и один MP4 artifact.
+- PR #3 проверен: OPEN / DRAFT / NOT MERGED. Реальный Windows/Gemma школьный workflow ещё не запускался. Его trigger — только workflow_dispatch; текущий GitHub connector не предоставляет ручной dispatch action. Это блокер запуска, не PASS/FAIL теста.
+- Код не менялся, старые runs не перезапускались. Следующий шаг — один ручной запуск школьного workflow на текущей ветке; затем просмотр MP4 и проверка всех 30 ответов. PRIZORA, Android и ASUS не затрагивались.

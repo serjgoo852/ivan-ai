@@ -5156,3 +5156,15 @@ The lightweight ci.yml workflow now supports push and pull_request in addition t
 Состояние на этом checkpoint: новый школьный workflow подготовлен, но **реальный Windows/Gemma запуск ещё не выполнен**. Следующий и единственный необходимый пользовательский шаг — в GitHub Actions выбрать workflow `Иван AI — школьный тест (30 вопросов, видеозапись)`, ветку `integration/pr1-plus-ci-diagnostics` и один раз нажать Run workflow. Не запускать удалённые старые workflows; они удалены. После окончания скачать единственный MP4 artifact и проверить ответы по всем 30 вопросам. Не объявлять качество модели PASS до просмотра записи.
 
 PR #3 остаётся Draft/open, merge не выполнялся. Текущий кодовый checkpoint перед этим документальным обновлением: `c8a98a1befc67e173c429f893afb56b84fd85546`.
+
+
+
+## Актуальная рабочая точка — 2026-12-07, после Basic Checks #949
+
+- Рабочая ветка: `integration/pr1-plus-ci-diagnostics`. Проверенный branch HEAD на момент восстановления: `6e0bce05999c7c2685e73d76b3b0cdd25011e8b9`. Commit `6e0bce0` меняет только документацию; последний проверенный кодовый snapshot — `c8a98a1befc67e173c429f893afb56b84fd85546`.
+- Basic Checks #949: run `47794789028`, job `146545732711`, SHA `6e0bce05999c7c2685e73d76b3b0cdd25011e8b9` — SUCCESS. Полный job log подтверждает `compileall`, JavaScript syntax и unittest: **309 tests, 1 skipped, 0 failures**. Все четыре `test_school_exam_contract` проверки прошли. #948 на кодовом SHA `c8a98a1` также SUCCESS; #949 проверил тот же код после docs-only commit. Это не запуск реальной модели.
+- Действующий экзаменационный сценарий — только 30 вопросов из `tests/fixtures/school_exam_30.json`: классы 3/5/7/9/11, по 2 вопроса по русскому языку, математике и истории на каждый класс. Один Windows GUI запуск, одна MP4 запись. Старые 31-вопросный экзамен, self-assessment и дополнительные технические прогоны не возвращать.
+- Workflow `.github/workflows/local-model-smoke-test.yml` имеет только `workflow_dispatch`, использует Gemma 3 4B IT Q4_K_M и llama.cpp v1.1.0; timeout 6 часов; один MP4 artifact. Реальный Windows/Gemma школьный прогон на этой конфигурации ещё **NOT RUN**; видео и качество ответов не подтверждены.
+- Для текущего теста локальный Gemma sampling: temperature `0.8`, top_k `64`, top_p `0.95`, min_p `0.0`, repeat_penalty `1.0`, seed unset. Не менять без нового указания пользователя.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.
+- Следующий gate: один ручной запуск workflow **«Иван AI — школьный тест (30 вопросов, видеозапись)»** на этой ветке; после завершения проверить MP4 и все 30 ответов. Доступное GitHub-подключение предоставляет чтение Actions, но не действие ручного dispatch; не имитировать запуск и не повторять старые runs. До реального запуска не заявлять model/GUI PASS.
