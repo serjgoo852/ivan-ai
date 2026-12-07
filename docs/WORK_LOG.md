@@ -5263,3 +5263,9 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Steps 11–14 (HTTP server, provider integration, FFmpeg, packaged desktop/video) SKIPPED because the required inference gate failed. Smoke artifact uploaded: ID `16034528510`; GUI evidence folder had no files.
 - Verified the word-count prompt and regex at the tested SHA; expected answer is correct. Do not change the expected result or label this as infrastructure failure. No retry was launched.
 - Next: investigate whether the error is model behavior or CLI/template/prompt formatting; add semantically equivalent word-count probes and verify raw-vs-Bridge output on the production route. Preserve the failing gate until the model reliably answers. No acceptance, no PR merge.
+
+## 2026-12-07 — forensic check и минимальная корректировка word-count prompt
+
+- Проверен artifact #423 (`16034528510`): raw stdout показывает точный prompt, переданный llama-cli, и ответ `РЕЗУЛЬТАТ: 3`. Вопросительный знак и текст prompt не были потеряны; гипотеза о PowerShell argument quoting как причине не подтверждается этим evidence.
+- Не добавлял большой набор дополнительных задач и не менял параметры/ожидаемый ответ. Сделана одна точечная корректировка: целевое выражение выделено кавычками `«кот спит»`, чтобы убрать неоднозначность границ выражения. Исходный expected regex на `2` сохранён; остальные четыре теста не изменены.
+- Commit: `e35358f02ed3ba6e74133d44fab85bc87ce703a4`. Runtime verification нового prompt: NOT RUN. Следующий gate — один ручной Local Model Smoke на новом branch HEAD; повторно #423 не запускать.
