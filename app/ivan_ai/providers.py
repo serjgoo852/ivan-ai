@@ -269,31 +269,65 @@ class OpenAICompatibleChatProvider:
                     "Первое сообщение, запрос на запоминание и последнее сообщение "
                     "не помещаются в окно истории. Запрос не отправлен."
                 )
-            user_positions = [
-                index for index, item in enumerate(conversation_messages)
-                if item["role"] == "user"
-            ]
-            # Protect all required anchors first, then fill remaining slots
-            # with the newest user turns. This also preserves memory acknowledgements
-            # when all user turns fit exactly at the 24-message boundary.
-            selected_positions = set(mandatory_positions)
-            for index in reversed(user_positions):
-                if len(selected_positions) >= conversation_budget:
-                    break
-                selected_positions.add(index)
-            for index in range(len(conversation_messages) - 1, -1, -1):
-                if len(selected_positions) >= conversation_budget:
-                    break
-                if conversation_messages[index]["role"] == "assistant":
-                    selected_positions.add(index)
-            recent_messages = [
-                item for index, item in enumerate(conversation_messages)
-                if index in selected_positions
-            ]
             if self._chat_template_family == "gemma3":
-                # Selection can leave consecutive user turns when old assistant
-                # replies are omitted. Gemma's template rejects that role sequence.
-                recent_messages = _merge_adjacent_gemma3_turns(recent_messages)
+                # Keep complete user/assistant turns together. Selecting every user
+                # message first and dropping old assistant replies creates one huge
+                # merged user prompt; Gemma then tries to answer the entire backlog.
+                # Preserve the first exchange and explicit memory exchanges, then
+                # fill the remaining window with the newest complete exchanges.
+                mandatory_pair_starts = set()
+                if (
+                    len(conversation_messages) > 1
+                    and conversation_messages[1]["role"] == "assistant"
+                ):
+                    mandatory_pair_starts.add(0)
+                for index in memory_positions:
+                    if (
+                        index + 1 < len(conversation_messages)
+                        and conversation_messages[index + 1]["role"] == "assistant"
+                    ):
+                        mandatory_pair_starts.add(index)
+
+                minimum_messages = 2 * len(mandatory_pair_starts) + 1
+                if minimum_messages > conversation_budget:
+                    raise ChatProviderError(
+                        "Первое сообщение, запросы на запоминание и последнее сообщение "
+                        "не помещаются в окно истории. Запрос не отправлен."
+                    )
+
+                selected_pair_starts = set(mandatory_pair_starts)
+                pair_starts = range(len(conversation_messages) - 3, -1, -2)
+                for start in pair_starts:
+                    if start in selected_pair_starts:
+                        continue
+                    if 2 * (len(selected_pair_starts) + 1) + 1 > conversation_budget:
+                        break
+                    selected_pair_starts.add(start)
+
+                recent_messages = []
+                for start in sorted(selected_pair_starts):
+                    recent_messages.extend(conversation_messages[start:start + 2])
+                recent_messages.append(latest_message)
+            else:
+                user_positions = [
+                    index for index, item in enumerate(conversation_messages)
+                    if item["role"] == "user"
+                ]
+                # Preserve the established non-Gemma history policy.
+                selected_positions = set(mandatory_positions)
+                for index in reversed(user_positions):
+                    if len(selected_positions) >= conversation_budget:
+                        break
+                    selected_positions.add(index)
+                for index in range(len(conversation_messages) - 1, -1, -1):
+                    if len(selected_positions) >= conversation_budget:
+                        break
+                    if conversation_messages[index]["role"] == "assistant":
+                        selected_positions.add(index)
+                recent_messages = [
+                    item for index, item in enumerate(conversation_messages)
+                    if index in selected_positions
+                ]
         clean_messages = [*system_messages, *recent_messages]
 
         headers = {"Content-Type": "application/json"}
@@ -384,53 +418,74 @@ class OpenAICompatibleChatProvider:
                         index for index, item in enumerate(conversation_only)
                         if any(item is protected for protected in protected_messages)
                     }
-                # First discard old assistant wording, which must never outrank
-                # the user's source facts. Only if the user messages alone exceed
-                # the token budget may an optional user turn be removed.
-                removable_index = next(
-                    (
-                        index for index, item in enumerate(conversation_only)
-                        if item["role"] == "assistant"
-                        and index not in mandatory_indexes
-                    ),
-                    None,
-                )
-                if removable_index is None:
+                if self._chat_template_family == "gemma3":
+                    # The selected Gemma history is a sequence of complete
+                    # user/assistant pairs followed by the current user message.
+                    # Prune the oldest optional pair atomically; never leave its
+                    # user prompt detached from its answer or merge unrelated tasks.
+                    protected_user_contents = {
+                        anchor_message["content"],
+                        *(
+                            conversation_messages[index]["content"]
+                            for index in memory_positions
+                        ),
+                    }
+                    removable_pair_start = next(
+                        (
+                            index for index in range(0, len(conversation_only) - 1, 2)
+                            if conversation_only[index]["content"] not in protected_user_contents
+                        ),
+                        None,
+                    )
+                    if removable_pair_start is None:
+                        raise ChatProviderError(
+                            "Системные инструкции, исходные факты и последнее сообщение "
+                            "не помещаются в контекст локальной модели. "
+                            "Ничего не было обрезано и запрос не отправлен. "
+                            "Сократите последнее сообщение или начните новый диалог."
+                        )
+                    remove_indexes = {removable_pair_start, removable_pair_start + 1}
+                else:
+                    # For other provider families, retain the established pruning
+                    # policy and its existing role/turn handling.
                     removable_index = next(
                         (
                             index for index, item in enumerate(conversation_only)
-                            if item["role"] == "user"
+                            if item["role"] == "assistant"
                             and index not in mandatory_indexes
                         ),
                         None,
                     )
-                if removable_index is None:
-                    raise ChatProviderError(
-                        "Системные инструкции, исходные факты и последнее сообщение "
-                        "не помещаются в контекст локальной модели. "
-                        "Ничего не было обрезано и запрос не отправлен. "
-                        "Сократите последнее сообщение или начните новый диалог."
-                    )
+                    if removable_index is None:
+                        removable_index = next(
+                            (
+                                index for index, item in enumerate(conversation_only)
+                                if item["role"] == "user"
+                                and index not in mandatory_indexes
+                            ),
+                            None,
+                        )
+                    if removable_index is None:
+                        raise ChatProviderError(
+                            "Системные инструкции, исходные факты и последнее сообщение "
+                            "не помещаются в контекст локальной модели. "
+                            "Ничего не было обрезано и запрос не отправлен. "
+                            "Сократите последнее сообщение или начните новый диалог."
+                        )
+                    remove_indexes = {removable_index}
+                    if conversation_only[removable_index]["role"] == "user":
+                        next_index = removable_index + 1
+                        if (
+                            next_index < len(conversation_only)
+                            and conversation_only[next_index]["role"] == "assistant"
+                            and next_index not in mandatory_indexes
+                        ):
+                            remove_indexes.add(next_index)
 
-                # Remove one old assistant reply first. If user turns must be
-                # removed as a last resort, remove its adjacent assistant reply too.
-                remove_indexes = {removable_index}
-                if conversation_only[removable_index]["role"] == "user":
-                    next_index = removable_index + 1
-                    if (
-                        next_index < len(conversation_only)
-                        and conversation_only[next_index]["role"] == "assistant"
-                        and next_index not in mandatory_indexes
-                    ):
-                        remove_indexes.add(next_index)
                 remaining_conversation = [
                     item for index, item in enumerate(conversation_only)
                     if index not in remove_indexes
                 ]
-                if self._chat_template_family == "gemma3":
-                    remaining_conversation = _merge_adjacent_gemma3_turns(
-                        remaining_conversation
-                    )
                 clean_messages = [*system_messages, *remaining_conversation]
 
         payload = build_payload(clean_messages)
