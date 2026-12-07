@@ -37,6 +37,9 @@ class ModelAssetSpec:
     license_id: str
     source_url: str = ""
     allowed_hosts: tuple[str, ...] = ()
+    license_url: str = ""
+    use_policy_url: str = ""
+    recommended_context_size: int = 8192
 
     def __post_init__(self) -> None:
         if (
@@ -54,6 +57,13 @@ class ModelAssetSpec:
             raise ValueError("sha256 must contain exactly 64 hexadecimal characters")
         if not isinstance(self.license_id, str) or not self.license_id.strip():
             raise ValueError("license_id is required")
+        if isinstance(self.recommended_context_size, bool) or not isinstance(self.recommended_context_size, int) or not 512 <= self.recommended_context_size <= 40960:
+            raise ValueError("recommended_context_size must be between 512 and 40960")
+        for license_link in (self.license_url, self.use_policy_url):
+            if license_link:
+                parsed_license = urlsplit(license_link)
+                if parsed_license.scheme != "https" or not parsed_license.hostname or parsed_license.username is not None or parsed_license.password is not None:
+                    raise ValueError("license URLs must be absolute HTTPS URLs")
         if self.source_url or self.allowed_hosts:
             parsed = urlsplit(self.source_url)
             hosts = {host.lower() for host in self.allowed_hosts}
