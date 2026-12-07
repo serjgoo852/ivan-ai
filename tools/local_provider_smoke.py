@@ -116,6 +116,7 @@ def main() -> int:
         model_path=args.model,
         managed_root=args.managed_root,
         model_sha256=args.sha256,
+        chat_template_family="gemma3",
         context_size=2048,
         startup_timeout=240,
     )
