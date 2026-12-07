@@ -16,10 +16,41 @@ class ModelManager:
         reject_reparse_point(self.root)
         self.root.mkdir(parents=True, exist_ok=True)
         reject_reparse_point(self.root)
+        self._remove_retired_model_assets()
         self._lock = threading.RLock()
         self._cancel = threading.Event()
         self._thread: threading.Thread | None = None
         self._status: dict[str, Any] = {"state": "idle", "model_id": None, "downloaded": 0, "total": 0, "message": "Загрузка не запускалась."}
+
+    def _remove_retired_model_assets(self) -> None:
+        """Remove only known retired Qwen model files and stale selection state."""
+        retired_names = (
+            "Qwen3-4B-Q4_K_M.gguf",
+            "Qwen3-1.7B-Q4_K_M.gguf",
+            "Qwen3-0.6B-Q4_0.gguf",
+        )
+        for name in retired_names:
+            for candidate in (
+                self.root / name,
+                self.root / "downloads" / (name + ".part"),
+            ):
+                try:
+                    reject_reparse_point(candidate)
+                    if candidate.is_file():
+                        candidate.unlink()
+                except (OSError, ValueError):
+                    # Never follow or delete a reparse point during cleanup.
+                    continue
+        try:
+            reject_reparse_point(self.selection_path)
+            if self.selection_path.is_file():
+                value = json.loads(self.selection_path.read_text(encoding="utf-8"))
+                model_id = value.get("model_id") if isinstance(value, dict) else None
+                if isinstance(model_id, str) and model_id.casefold().startswith("qwen"):
+                    self.selection_path.unlink()
+        except (OSError, ValueError, AttributeError):
+            # Corrupt or unsafe selection state is handled by normal validation.
+            pass
 
     def _validate_managed_path(self, *paths: Path) -> None:
         reject_reparse_point(self.root)
@@ -49,6 +80,9 @@ class ModelManager:
             entries.append({
                 "id": model_id, "name": spec.filename,
                 "size_bytes": spec.size_bytes, "license": spec.license_id,
+                "license_url": spec.license_url,
+                "use_policy_url": spec.use_policy_url,
+                "recommended_context_size": spec.recommended_context_size,
                 "source": "Hugging Face",
                 "installed": bool(installed), "selected": model_id == selected,
             })
