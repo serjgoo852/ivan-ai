@@ -4936,3 +4936,13 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Relevant documentation: llama.cpp server option defines --reasoning [on|off|auto], with auto detecting from the template: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
 - Source changes: provider commit e8768411f096eb12ee1663d4d15906e4130506d6; workflow commit 476a138511b13ca1ec4fff253910b24b281047ca; test commit 4588527b357a83ddae833b25ae3d55709348be19.
 - Runtime validation remains pending.
+
+
+### Follow-up — response style is explicit in the default Bridge prompt
+
+- The default per-turn system instruction now asks for a direct, complete and proportionate answer; a short explanation of key reasons/steps when useful; no one-word replies when explanation is needed; no unnecessary verbosity; occasional light humor only when natural; and an honest statement when uncertain.
+- The guidance is provided in Russian for Russian turns and English for other detected languages. It does not request hidden chain-of-thought; it asks for a concise explanation of the answer's key rationale.
+- Explicit custom system prompts still override the default. Language selection and authoritative-fact handling remain separate and unchanged.
+- Added regression tests for Russian and English ordinary turns, correction turns, and absence of chronology overhead on unrelated questions.
+- Commits: main.py 0e96a0f6178b03fbb9b26b1902ae735df82b4e29; tests/test_main.py b545e23dee53cbbe7a63d6f7bf6f028cb6881aa0.
+- Runtime response quality is not yet validated against Gemma.
