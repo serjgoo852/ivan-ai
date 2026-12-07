@@ -119,6 +119,10 @@ class OpenAICompatibleChatProvider:
         max_output_tokens: int = 512,
         chat_template_family: str = "generic",
         seed: int | None = None,
+        top_k: int | None = None,
+        top_p: float | None = None,
+        min_p: float | None = None,
+        repeat_penalty: float | None = None,
     ):
         import os
         self._environ = os.environ if environ is None else environ
@@ -128,10 +132,22 @@ class OpenAICompatibleChatProvider:
         self._max_output_tokens = int(max_output_tokens)
         self._chat_template_family = chat_template_family
         self._seed = seed
+        self._top_k = None if top_k is None else int(top_k)
+        self._top_p = None if top_p is None else float(top_p)
+        self._min_p = None if min_p is None else float(min_p)
+        self._repeat_penalty = None if repeat_penalty is None else float(repeat_penalty)
         self._last_request_diagnostics = None
         self._last_response_diagnostics = None
         if not 0.0 <= self._temperature <= 2.0:
             raise ValueError("temperature must be between 0.0 and 2.0")
+        if self._top_k is not None and self._top_k < 1:
+            raise ValueError("top_k must be a positive integer")
+        if self._top_p is not None and not 0.0 <= self._top_p <= 1.0:
+            raise ValueError("top_p must be between 0.0 and 1.0")
+        if self._min_p is not None and not 0.0 <= self._min_p <= 1.0:
+            raise ValueError("min_p must be between 0.0 and 1.0")
+        if self._repeat_penalty is not None and self._repeat_penalty <= 0.0:
+            raise ValueError("repeat_penalty must be greater than 0.0")
         if context_size is not None:
             if context_size < 512 or context_size > 40960:
                 raise ValueError("context_size must be between 512 and 40960")
@@ -277,6 +293,14 @@ class OpenAICompatibleChatProvider:
                 "messages": selected_messages,
                 "temperature": self._temperature,
             }
+            if self._top_k is not None:
+                body["top_k"] = self._top_k
+            if self._top_p is not None:
+                body["top_p"] = self._top_p
+            if self._min_p is not None:
+                body["min_p"] = self._min_p
+            if self._repeat_penalty is not None:
+                body["repeat_penalty"] = self._repeat_penalty
             if self._context_size is not None:
                 body["max_tokens"] = self._max_output_tokens
                 # Normal chat leaves sampling stochastic, matching llama.cpp's
@@ -462,8 +486,12 @@ class LocalLlamaServerProvider:
         port_factory=None,
         runtime_root=None,
         chat_template_family: str = "generic",
-        temperature: float = 0.7,
+        temperature: float = 1.0,
         seed: int | None = None,
+        top_k: int = 64,
+        top_p: float = 0.95,
+        min_p: float = 0.0,
+        repeat_penalty: float = 1.0,
     ):
         import subprocess
         import time
@@ -500,6 +528,18 @@ class LocalLlamaServerProvider:
         self._temperature = float(temperature)
         if not 0.0 <= self._temperature <= 2.0:
             raise ValueError("temperature must be between 0.0 and 2.0")
+        self._top_k = int(top_k)
+        self._top_p = float(top_p)
+        self._min_p = float(min_p)
+        self._repeat_penalty = float(repeat_penalty)
+        if self._top_k < 1:
+            raise ValueError("top_k must be a positive integer")
+        if not 0.0 <= self._top_p <= 1.0:
+            raise ValueError("top_p must be between 0.0 and 1.0")
+        if not 0.0 <= self._min_p <= 1.0:
+            raise ValueError("min_p must be between 0.0 and 1.0")
+        if self._repeat_penalty <= 0.0:
+            raise ValueError("repeat_penalty must be greater than 0.0")
         self._seed = seed
         self._startup_timeout = startup_timeout
         self._process_factory = process_factory or subprocess.Popen
@@ -711,6 +751,10 @@ class LocalLlamaServerProvider:
                             max_output_tokens=self._max_output_tokens,
                             chat_template_family=self._chat_template_family,
                             seed=self._seed,
+                            top_k=self._top_k,
+                            top_p=self._top_p,
+                            min_p=self._min_p,
+                            repeat_penalty=self._repeat_penalty,
                         )
                         return
             except Exception:
