@@ -60,6 +60,28 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertTrue(provider.configuration()["configured"])
             self.assertEqual(provider.configuration()["model"], "model.gguf")
 
+    def test_explicit_pinned_gemma_path_selects_gemma3_chat_template(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "runtime" / "llama-server.exe"
+            model = root / "google_gemma-3-4b-it-Q4_K_M.gguf"
+            runtime.parent.mkdir()
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"placeholder until provider launch")
+            spec = main_module.MODEL_CANDIDATES["gemma-3-4b-it-q4_k_m"]
+            provider = main_module.create_chat_provider(
+                environ={
+                    main_module.LOCAL_RUNTIME_ENV: "runtime/llama-server.exe",
+                    main_module.LOCAL_MODEL_ENV: model.name,
+                    main_module.LOCAL_MODEL_SHA256_ENV: spec.sha256,
+                    main_module.LOCAL_CONTEXT_SIZE_ENV: "16384",
+                },
+                data_root=root,
+            )
+            self.assertIsInstance(provider, LocalLlamaServerProvider)
+            self.assertEqual(provider._chat_template_family, "gemma3")
+            self.assertEqual(provider._context_size, 16384)
+
     def test_explicit_data_root_rejects_symlink_parent_traversal_before_creation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
