@@ -135,3 +135,14 @@ The active model candidate is Gemma 3 4B IT Q4_K_M. Its immutable GGUF revision,
 7. Treat hosted-runner RAM/speed as CI evidence only. Target-device compatibility remains unverified.
 
 No Gemma runtime or packaged-GUI run has been executed after the migration. Source read-back/static consistency checks are not a runtime PASS. The next step is one user-launched manual Local Model Smoke run on the latest branch head; do not dispatch a duplicate.
+
+
+## 2026-12-07 — Simplified school exam video cycle (supersedes prior school-assessment scope)
+
+The user narrowed the real-model school check to one recorded GUI run only. The authoritative fixture is `tests/fixtures/school_exam_30.json`: exactly 30 Russian-language questions, in grade order 3, 5, 7, 9, 11; each grade has exactly two questions in Russian, mathematics, and history. No other subjects, multilingual tasks, memory probes, self-assessment, orthography training, or separate technical prompt suite are part of this school run.
+
+The only intended entry point is the manual GitHub Actions workflow **Ivan AI school exam video**. It provisions the pinned Gemma 3 4B model and llama.cpp runtime, packages the Windows app, runs all 30 questions in the real GUI, and uploads one MP4 artifact. The old 31-question grade-three fixture and broad multi-workflow Learning Lab are no longer the active school-assessment plan.
+
+Source changes committed on `integration/pr1-plus-ci-diagnostics`: fixture `49b218c`; recorder simplification `642bcb7` and recording-time adjustment `586d863`; single-video workflow `ed51bca`. Current code head at the time of this note: `586d863948b143c7ce4d9cd4ddd11891e2def392`.
+
+Read-back confirms the fixture contains 30 questions with the exact required distribution, the recorder accepts only `school-exam`, and the workflow contains only the provisioning/build steps needed for the real GUI recording plus one MP4 upload. No Windows workflow has yet been run for this new configuration. Do not mark the exam PASS until the run completes and the video is reviewed.
