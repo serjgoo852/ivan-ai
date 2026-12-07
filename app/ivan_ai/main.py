@@ -986,7 +986,6 @@ class IvanBridge:
                     prior_user_messages=prior_user_messages,
                     fallback_language_instruction=prior_language_instruction,
                 )
-                if language_instruction == "Отвечай по-русски.":
                 fact_suffix = self._authoritative_fact_reminder(system_prompt)
                 # Keep the original transcript untouched, but place the active
                 # language requirement beside the latest user turn. Some local models
