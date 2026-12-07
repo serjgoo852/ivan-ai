@@ -1364,3 +1364,14 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Защита:** При изменении sampling-параметра искать точные значения во всех provider tests, GUI contract tests и evidence/report assertions; после правки выполнять focused suite и проверять, что изменён только запрошенный параметр.
 
 **Результат:** Первичный focused run обнаружил две устаревшие проверки (`tests/test_providers.py`, `tests/test_ivan_self_assessment.py`). Обе синхронизированы с `temperature=0.7`. Повторный запуск: 69/69 Python tests PASS на Linux. Windows GUI и реальная Gemma inference не запускались; workflow ручной (`workflow_dispatch`) и dispatch action недоступен в текущем GitHub connection.
+
+
+## E-127 — Gemma manufacturer sampling profile must not be overwritten by stale override notes (2026-12-07)
+
+**Симптом:** После прежнего пользовательского изменения temperature на 0.7 код локального Gemma provider, GUI evidence и contract test остались на 0.7, хотя последнее указание пользователя уже требовало восстановить рекомендованный производителем профиль.
+
+**Причина:** Историческая запись о временном override была ошибочно воспринята как действующее решение. Не была выполнена повторная сверка последнего пользовательского указания с production default, payload assertions и GUI evidence.
+
+**Защита:** Для локальной Gemma 3 4B IT Q4_K_M действующий профиль — temperature=1.0, top_k=64, top_p=0.95, min_p=0.0, repeat_penalty=1.0, seed unset. Generic/remote OpenAI-compatible provider не менять без отдельного основания. При любом изменении сверять provider default, фактический request payload, provider default tests и GUI evidence assertion/report вместе. Исторические entries не считать текущими настройками без проверки последнего решения пользователя.
+
+**Статус:** Source, tests и GUI evidence synchronized in commits 2b92ed9, 18156b0, c3db5a2, 7cae1b6. Runtime tests NOT RUN after correction. Предыдущий 69/69 результат относится к старому профилю 0.7 и не закрывает этот риск.
