@@ -5038,3 +5038,10 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Source read-back подтверждает, что локальный провайдер использует именно пять значений выше и передаёт их в API request. Это статическая проверка.
 - Кодовый HEAD после изменений: `9ee70fc156094cb300fcb5645619d22e2e3c37ec` (ветка `integration/pr1-plus-ci-diagnostics`).
 - **Runtime tests NOT RUN:** доступный GitHub connector не имеет workflow_dispatch action; manual-only workflow не запускался. Не считать read-back PASS результатом исполнения. Следующий шаг — focused Python tests и затем один manual Gemma GUI run на этом HEAD. Не rerun старые runs и не менять sampling values без отдельного основания.
+
+
+## Актуальное уточнение параметра Gemma — 2026-12-07
+
+- По прямому указанию пользователя значение локальной Gemma 3 4B IT Q4_K_M изменено с рекомендованного производителем `temperature=1.0` на `temperature=0.7`. Это осознанное пользовательское переопределение только температуры.
+- Остальные значения профиля сохранены: `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`. Seed не задан. Удалённые провайдеры не затрагиваются.
+- Обновлены default локального провайдера, contract assertions и строка фактического профиля в GUI evidence. Runtime-проверки после изменения ещё не выполнялись.

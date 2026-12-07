@@ -1818,3 +1818,8 @@ Source read-back выполнен; статические проверки PASS.
 - Source read-back подтверждает, что локальный провайдер использует именно пять значений выше и передаёт их в API request. Это статическая проверка.
 - Кодовый HEAD после изменений: `9ee70fc156094cb300fcb5645619d22e2e3c37ec` (ветка `integration/pr1-plus-ci-diagnostics`).
 - **Runtime tests NOT RUN:** доступный GitHub connector не имеет workflow_dispatch action; manual-only workflow не запускался. Не считать read-back PASS результатом исполнения. Следующий шаг — focused Python tests и затем один manual Gemma GUI run на этом HEAD. Не rerun старые runs и не менять sampling values без отдельного основания.
+
+
+## 2026-12-07 — Температура Gemma изменена по указанию пользователя
+
+Пользователь распорядился установить температуру `0.7`. В локальном профиле Gemma 3 4B IT Q4_K_M изменён только `temperature`: с `1.0` на `0.7`. `top_k=64`, `top_p=0.95`, `min_p=0.0` и `repeat_penalty=1.0` оставлены без изменений. Удалённый provider не меняется. После коммита нужны focused provider tests, затем один ручной Gemma GUI run; не запускать повторно старые CI и не менять остальные sampling значения.

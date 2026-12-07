@@ -499,7 +499,7 @@ class ChatProviderTests(unittest.TestCase):
                 "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
                 "IVAN_AI_MODEL": "local-model",
             },
-            temperature=1.0,
+            temperature=0.7,
             context_size=512,
             max_output_tokens=8,
             seed=0,
@@ -857,7 +857,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 hashlib.sha256(b"model").hexdigest(),
                 context_size=16384,
             )
-            self.assertEqual(provider._temperature, 1.0)
+            self.assertEqual(provider._temperature, 0.7)
             self.assertEqual(provider._top_k, 64)
             self.assertEqual(provider._top_p, 0.95)
             self.assertEqual(provider._min_p, 0.0)
@@ -931,7 +931,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 port_factory=lambda: 43123,
             )
             provider._start_locked()
-            self.assertEqual(provider._chat_provider._temperature, 1.0)
+            self.assertEqual(provider._chat_provider._temperature, 0.7)
             self.assertEqual(provider._chat_provider._top_k, 64)
             self.assertEqual(provider._chat_provider._top_p, 0.95)
             self.assertEqual(provider._chat_provider._min_p, 0.0)
