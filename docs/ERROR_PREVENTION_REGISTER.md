@@ -1401,7 +1401,7 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 
 **Защита:** В каждом отчёте отдельно фиксировать фактический профиль packaged GUI и диагностического smoke. Сохранять raw output отдельно от application output. Не менять/ослаблять 8/8 quality gate и не пропускать последующие этапы ради зелёного статуса.
 
-**Статус:** Source read-back подтверждает production 0.8 и diagnostic 0.0/seed 0.0. #425 raw baseline дважды вернул `Сбака`; новый runtime после изменения Bridge и temperature 0.8 не запускался.
+**Статус:** Source read-back на последнем code SHA `111ec9e6ddbf45f200fe30f6f5d4642c3d9f1f39` подтверждает production 0.8 и diagnostic 0.0/seed 0.0. #425 raw baseline дважды вернул `Сбака`; новый runtime после изменения Bridge и temperature 0.8 не запускался.
 
 ## E-131 — Не считать workflow preflight полным unit suite (2026-12-07)
 
