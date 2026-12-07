@@ -14,7 +14,7 @@ from .localization import get_ui_locale, set_ui_locale
 from .voice_settings import get_voice_settings, set_voice_settings
 from .model_manager import ModelManager
 from .model_manifest import MODEL_CANDIDATES
-from .russian_orthography import RussianOrthographyChecker, RussianOrthographyError, RUSSIAN_PROOFREADING_POLICY
+from .russian_orthography import RussianOrthographyChecker, RussianOrthographyError
 
 from .providers import (
     ChatProviderError,
@@ -987,7 +987,6 @@ class IvanBridge:
                     fallback_language_instruction=prior_language_instruction,
                 )
                 if language_instruction == "Отвечай по-русски.":
-                    system_prompt += "\n\n" + RUSSIAN_PROOFREADING_POLICY
                 fact_suffix = self._authoritative_fact_reminder(system_prompt)
                 # Keep the original transcript untouched, but place the active
                 # language requirement beside the latest user turn. Some local models
@@ -1034,25 +1033,8 @@ class IvanBridge:
                 })
 
             answer = self.chat_provider.complete(prepared_messages)
-            if last_user_index is not None and language_instruction == "Отвечай по-русски.":
-                # For explicit missing-letter exercises, use the task's exact
-                # blank positions plus a unique Hunspell match. This avoids
-                # asking a small model to infer a word it has already truncated.
-                if self._orthography_checker is None:
-                    self._orthography_checker = RussianOrthographyChecker(
-                        APP_ROOT / "data" / "dictionaries"
-                    )
-                declared_mask_completion = getattr(
-                    type(self._orthography_checker), "complete_masked_words", None
-                )
-                if callable(declared_mask_completion):
-                    complete_masks = self._orthography_checker.complete_masked_words
-                    answer, mask_fixes = complete_masks(answer, last_user_message)
-                    if mask_fixes:
-                        _write_diagnostic(
-                            "IvanBridge.chat orthography masked-word completions: "
-                            + json.dumps(mask_fixes, ensure_ascii=False)
-                        )
+            # Orthography is observational diagnostics only. The checker must
+            # never rewrite, retry, reject, or otherwise constrain a model reply.
             if last_user_index is not None and language_instruction == "Отвечай по-русски.":
                 if self._orthography_checker is None:
                     self._orthography_checker = RussianOrthographyChecker(
@@ -1060,72 +1042,21 @@ class IvanBridge:
                     )
                 try:
                     review = self._orthography_checker.review(answer)
+                    if review.corrected_words or review.unresolved:
+                        _write_diagnostic(
+                            "IvanBridge.chat orthography diagnostic: "
+                            + json.dumps({
+                                "corrected_word_suggestions": review.corrected_words,
+                                "unresolved_words": review.unresolved,
+                            }, ensure_ascii=False)
+                        )
                 except RussianOrthographyError as exc:
-                    raise ChatProviderError(
-                        "Не удалось выполнить обязательную проверку русского текста по словарю. Ответ не отправлен."
-                    ) from exc
-                if review.unresolved:
-                    # Opt-in CI/troubleshooting evidence: preserve the exact synthetic
-                    # model output and dictionary misses so a failed GUI turn is diagnosable.
+                    # Missing/unavailable dictionary is a diagnostic issue,
+                    # not a reason to suppress a valid model completion.
                     _write_diagnostic(
-                        "IvanBridge.chat orthography initial unresolved: "
-                        + json.dumps(review.unresolved, ensure_ascii=False)
+                        "IvanBridge.chat orthography diagnostic unavailable: "
+                        + type(exc).__name__
                     )
-                    _write_diagnostic(
-                        "IvanBridge.chat orthography initial answer: "
-                        + json.dumps(answer, ensure_ascii=False)
-                    )
-                    suggestion_map = dict(review.suggestions)
-                    candidate_lines = []
-                    for token in review.unresolved:
-                        candidates = suggestion_map.get(token, ())
-                        if candidates:
-                            candidate_lines.append(
-                                f"{token} → {', '.join(candidates)}"
-                            )
-                        else:
-                            candidate_lines.append(f"{token} → нет безопасных вариантов")
-                    _write_diagnostic(
-                        "IvanBridge.chat orthography repair candidates: "
-                        + json.dumps(candidate_lines, ensure_ascii=False)
-                    )
-                    repair_messages = list(prepared_messages)
-                    repair_messages.extend([
-                        {"role": "assistant", "content": answer},
-                        {"role": "user", "content": (
-                            "Предыдущий ответ не прошёл словарную проверку. Полностью "
-                            "перепиши его по-русски, не копируй неполные или нераспознанные "
-                            "формы буквально. Используй исходное задание и историю беседы. "
-                            "Список ниже содержит словарные варианты только для тех "
-                            "слов, где они действительно найдены; пометка «нет безопасных "
-                            "вариантов» означает, что подтверждённых кандидатов нет. "
-                            "Используй исходное задание и контекст. Не добавляй слова, "
-                            "которых не было в задании, и не подменяй смысл. Если есть "
-                            "несколько вариантов, выбери только тот, который однозначно "
-                            "подходит к исходному контексту; не выбирай наугад; иначе задай уточняющий вопрос. "
-                            "Исправь пропуски букв и окончания; "
-                            "сохрани факты, числа, имена и структуру. Верни полный "
-                            "исправленный текст. Нераспознанные слова и варианты: "
-                            + "; ".join(candidate_lines)
-                        )},
-                    ])
-                    repaired = self.chat_provider.complete(repair_messages)
-                    review = self._orthography_checker.review(repaired)
-                    if review.unresolved:
-                        _write_diagnostic(
-                            "IvanBridge.chat orthography repair unresolved: "
-                            + json.dumps(review.unresolved, ensure_ascii=False)
-                        )
-                        _write_diagnostic(
-                            "IvanBridge.chat orthography repair answer: "
-                            + json.dumps(repaired, ensure_ascii=False)
-                        )
-                        raise ChatProviderError(
-                            "После повторной проверки в русском ответе остались слова, "
-                            "не подтверждённые словарём. Ответ не отправлен."
-                        )
-                    answer = repaired
-                answer = review.corrected_text
             expected_answer = os.environ.get("IVAN_AI_CI_EXPECTED_CHAT_ANSWER", "").strip()
             verbose_ci = os.environ.get("IVAN_AI_CI_VERBOSE_DIAGNOSTICS", "").strip() == "1"
             if expected_answer or verbose_ci:
