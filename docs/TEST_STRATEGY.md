@@ -111,3 +111,27 @@ python tools/learning_lab.py run --suite unit --baseline <previous-report.json>
 Для третьего класса источник вопросов — `tests/fixtures/grade3_exam_31.json`. GUI recorder `tools/real_model_gui_recording.ps1` обязан отправить все 31 вопрос и сохранить ответы/видео. Автоматический валидатор — предварительный фильтр; итог требует проверки объяснений, смысла, логики, безопасности и отсутствия противоречий. Provider smoke — отдельный технический gate, а не оценка школьных знаний.
 
 Порядок запуска: compileall → focused/full unit suite → provider technical smoke → packaged GUI grade-3 exam → ручная проверка полного transcript. К 5 классу переходить только после доказанного PASS третьего класса на текущей активной модели.
+
+
+## Current model transition — 2026-12-07
+
+The active model candidate is Gemma 3 4B IT Q4_K_M. Its immutable GGUF revision, file size, SHA-256, architecture metadata and license are recorded in `docs/MODEL_CATALOG.md`. The application starts with a 16,384-token context and 4,096-token output budget. Gemma-specific chat-template normalization is required for both managed-model selection and explicit model paths used by the packaged GUI.
+
+### Forensic result: Local Model Smoke #422
+
+- Run `47744940961`, job `146384489288`, tested SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`.
+- Steps 1–13 succeeded; step 14 packaged GUI failed; artifact/report uploads 15–16 succeeded.
+- The nine-section self-assessment did not reach inference. Context preflight rejected the full prompt at context 8,192 with 4,096 output reserved. Do not label this as a bad model answer.
+- Provider diagnostics recorded an incorrect antonym («смелый» → «слабый») and a separate post-generation dictionary-guard refusal for missing vowels. These had been logged as diagnostic mismatches without failing the workflow.
+
+### Required Gemma acceptance
+
+1. Verify exact model bytes/hash and actual GGUF metadata.
+2. Verify Gemma template rendering and system/turn normalization in provider and packaged GUI paths.
+3. Require 8/8 repeated baseline raw-model Russian spelling/meaning probes to pass.
+4. Separately require 8/8 final IvanBridge outputs to pass after the dictionary checker; preserve raw and final outputs in the transcript.
+5. Verify arithmetic, memory/fact correction, multilingual turns, long-context extraction and the full nine-section self-assessment at 16K context.
+6. Inspect the real GUI MP4 and both diagnostic/report artifacts; upload success alone is not content validation.
+7. Treat hosted-runner RAM/speed as CI evidence only. Target-device compatibility remains unverified.
+
+No Gemma runtime or packaged-GUI run has been executed after the migration. Source read-back/static consistency checks are not a runtime PASS. The next step is one user-launched manual Local Model Smoke run on the latest branch head; do not dispatch a duplicate.
