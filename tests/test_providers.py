@@ -106,6 +106,44 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(urlopen.call_args.kwargs["timeout"], 45.0)
 
     @patch("urllib.request.urlopen")
+    def test_gemma3_collapses_system_messages_and_enforces_alternating_turns(self, urlopen):
+        body = {"choices": [{"message": {"content": "Готово."}}]}
+        response = io.BytesIO(json.dumps(body).encode("utf-8"))
+        response.__enter__ = lambda: response
+        response.__exit__ = lambda *args: False
+        urlopen.return_value = response
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "local-model",
+            },
+            chat_template_family="gemma3",
+        )
+        messages = [
+            {"role": "system", "content": "Основная инструкция."},
+            {"role": "system", "content": "Дополнительная языковая политика."},
+            {"role": "user", "content": "Первый фрагмент запроса."},
+            {"role": "user", "content": "Продолжение запроса."},
+            {"role": "assistant", "content": "Промежуточный ответ."},
+            {"role": "user", "content": "Последний вопрос."},
+        ]
+
+        self.assertEqual(provider.complete(messages), "Готово.")
+        payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(payload["messages"], [
+            {
+                "role": "system",
+                "content": "Основная инструкция.\\n\\nДополнительная языковая политика.",
+            },
+            {
+                "role": "user",
+                "content": "Первый фрагмент запроса.\\n\\nПродолжение запроса.",
+            },
+            {"role": "assistant", "content": "Промежуточный ответ."},
+            {"role": "user", "content": "Последний вопрос."},
+        ])
+
+    @patch("urllib.request.urlopen")
     def test_response_timeout_is_not_reported_as_connection_failure(self, urlopen):
         urlopen.side_effect = TimeoutError("timed out")
         provider = OpenAICompatibleChatProvider(environ={
