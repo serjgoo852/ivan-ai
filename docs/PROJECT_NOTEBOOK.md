@@ -4914,3 +4914,15 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Повторный GitHub read-back: 11/11 source-level consistency checks PASS. Проверены pre-build test order, соответствие FFmpeg/FFprobe теста реальному workflow, отсутствие старых executable .Source путей, валидаторный ExitCode, оба GUI pip guards и always-upload артефакты. Это не runtime PASS.
 - В #421 suites `test_ivan_self_assessment.py` и `test_self_assessment_validator.py` не запускались из-за остановки после Learning Lab suite. Шаги 7–14 — сборка, Qwen3, inference, server/provider, FFmpeg install и GUI/video — SKIPPED. Их состояние NOT RUN, а не FAIL.
 - Текущий последний code/test commit: `239bf10b557d5212285b74c43a68d8f6523607eb`. Новый run после него не запускался. Следующий шаг — один ручной запуск workflow на branch tip после read-back всех четырёх журналов. Не запускать #421 повторно и не ослаблять требования self-assessment или budgets.
+
+
+## 2026-12-07 — Gemma 3 production sampling defaults: natural conversation
+
+- User explicitly requested normal, full answers with logical reasoning, modest humor where appropriate, and no artificial restriction to terse deterministic test behavior.
+- Production local provider defaults are now: Gemma context 16,384; output budget 4,096; temperature 0.7; no fixed seed (llama.cpp's normal stochastic seed behavior). This provides up to 12,288 input tokens before output reservation.
+- LocalLlamaServerProvider owns these defaults; the selected-model path in main.py uses manifest context 16,384 and provider default output/sampling. Explicit environment overrides remain supported.
+- Diagnostic Local Model Smoke deliberately opts into temperature 0.0, seed 0 and output 512 with its 2,048-token test context. These strict settings are test-only and must not leak into production chat.
+- Added provider regression coverage asserting the production 16K/4K/0.7/no-fixed-seed profile; small-context budget remains safely bounded. Updated server startup assertions to expect temperature 0.7.
+- Code/test updates: provider defaults were updated in the branch before this documentation pass; test update commit f5992260b0f4a78a94725d6b28cff777d49c62ae; smoke isolation commit 0978c5aa0a3bb3d11cccd8ee291801bb7cd858d2.
+- Runtime verification has NOT been performed in this change. Source read-back and test execution are separate gates. Do not claim Gemma quality or the new runtime profile passed until the manual Local Model Smoke completes and its transcript is inspected.
+- PR #3 remains OPEN/DRAFT and must not be merged without explicit user permission.
