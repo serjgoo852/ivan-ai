@@ -1647,3 +1647,7 @@ Workflow остаётся manual-only. Следующая проверка до�
 - После #415 обнаружен ещё один manual run #416: ID `47726285064`, job `146325204752`, tested SHA `4ce9ef611cf0643ee3feea08d24d3aa6eb18681e`, FAILURE на том же step 6 до сборки и inference. Полный log повторно показывает тот же assertion в строке 79 о несуществующем `push.paths` entry. Следовательно, #416 был повторным запуском того же старого SHA и не проверял исправление.
 - На текущем исправленном branch этот старый assertion удалён commit `305413dc3db2ae09a927181bfecc756123a371d7`; действующие проверки manual-only trigger и реального validator execution сохранены. #415 и #416 оба остаются историческими FAIL на SHA `4ce9ef6...`, не доказательством отказа модели.
 - В списке последних workflow runs активных запусков нет. Новый run на актуальном PR head `fbe5d89310eaa596570a8df65f06ad074f3252fa` ещё не создан; workflow manual-only, доступного dispatch действия нет.
+
+### Коррекция прежней трактовки состава workflow
+
+Сравнение исходного SHA #414 `86d061ecce7c69ee20a4720e9789b719a9fbacaf` подтвердило: команды suites `test_providers.py`, `test_russian_orthography.py`, `test_learning_lab_workflow.py` и `test_self_assessment_validator.py` уже присутствовали в workflow на #414. Между #414 и #415 не добавлялись новые pre-inference test suites; изменился trigger policy (удалён `push.paths`), а два assertions не были синхронизированы. Ранее я неверно назвал эти suites новыми для #415 — эту неточность также фиксирую.
