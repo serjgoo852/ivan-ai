@@ -13,6 +13,17 @@
 6. Не трогать PRIZORA, Android и ASUS без отдельного разрешения; не merge PR #3 без отдельного решения; не менять production model/prompt/sampling до разрешённого gate; не включать SQLite и voice UI/TTS/ASR преждевременно.
 7. Не заявлять, что модель проверила текст по словарю, если runtime lookup реально не выполнен.
 
+## 2026-12-07 — #422 result and migration from Qwen to Gemma 3 4B
+
+- Reviewed #422 (run `47744940961`, job `146384489288`, tested SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`). Steps 1–13 SUCCESS; step 14 packaged GUI FAILURE; steps 15–16 evidence/report upload SUCCESS. Download, SHA, GGUF metadata, inference/resource, HTTP/API-key, provider lifecycle and FFmpeg steps passed.
+- Inspected the real GUI diagnostics artifact. The nine-section self-assessment was not generated: preflight rejected the combined system instructions, facts and latest message at context 8192 / output 4096. No answer was produced. Do not record this as a bad model answer.
+- The provider transcript also exposed an antonym semantic error («смелый» → «слабый») and a separate post-generation dictionary-guard refusal on the missing-vowels task. Earlier diagnostic MISMATCH entries did not fail the workflow. The new smoke separates raw model output from IvanBridge final output and fails independently on either baseline model quality or post-generation guard behavior.
+- User explicitly decided to remove Qwen and move to Gemma 3 4B IT Q4_K_M. No Qwen candidate remains in the active manifest or workflows. The old TTS proof-of-concept and its test were deleted. ModelManager now purges Qwen model files/partials and stale Qwen selection only inside its managed data root on next application startup.
+- Pinned Gemma asset: `google_gemma-3-4b-it-Q4_K_M.gguf`, 2,489,758,112 bytes, SHA-256 `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94`, source revision `aacc4e309559a829f07b79687968a3a4b003b212`. App profile 16K context / 4K output. Gemma template normalization merges system messages and enforces alternating turns; explicit GUI model path is identified by exact filename + SHA.
+- UI download confirmation now exposes Gemma Terms and Prohibited Use Policy; license/Notice docs added. Model weights are not bundled in the installer.
+- Source read-back/static audit: 13/13 checks PASS. This is not a Python/PowerShell test or Gemma runtime pass. No CI run was started after migration. No files were downloaded to the user's computer.
+- Next: after the four journals are synchronized and read back, user starts one manual Local Model Smoke workflow on the latest branch tip. Inspect all 16 steps and actual artifacts; no duplicate run.
+
 ## Исторический снимок контрольной точки 0244 — 2026-12-05 (фактический HEAD перед этой записью `33b37c014e7f6c480104e06a6450f872010b6b95`)
 
 - Последняя завершённая контрольная точка: 0243 — model catalog contract restored to Qwen3-4B only.
