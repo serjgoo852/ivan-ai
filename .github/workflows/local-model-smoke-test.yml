@@ -1,4 +1,4 @@
-name: Ivan AI school exam video
+name: Иван AI — школьный тест (30 вопросов, видеозапись)
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   school-exam-video:
-    name: 30-question school exam with real local model
+    name: 30 вопросов на реальной локальной модели
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -78,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: IvanAI-School-Exam-Video-${{ github.run_id }}
+          name: IvanAI-Школьный-Тест-Видео-${{ github.run_id }}
           path: real-model-gui-evidence/ivan-ai-real-gemma3-4b-gui.mp4
           if-no-files-found: error
           retention-days: 7
