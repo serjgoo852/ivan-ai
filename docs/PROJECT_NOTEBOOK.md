@@ -5098,3 +5098,20 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Workflow имеет только `workflow_dispatch`; он запускает compileall и выбранные contract suites, но не полный unittest suite. `docs/TEST_STRATEGY.md` требует сначала targeted tests, затем полный `python tools/learning_lab.py run --suite unit`, и только после PASS — local real-model smoke, затем cloud/Windows run на том же SHA. Полный unit suite после temperature 0.8 не запускался.
 - На актуальном code SHA `111ec9e` и текущем docs HEAD `6af9add` нет workflow runs/statuses. В доступной среде нет клона исходников; GitHub connection предоставляет read-only workflow inspection и не имеет workflow_dispatch action. Поэтому ни один новый тест не запускался. Это blocker выполнения, а не PASS.
 - Решение по готовности: **НЕ ГОТОВО к полному Windows/Gemma прогону**. Следующий разрешённый этап — локально выполнить сначала `test_russian_orthography.py`, затем provider/learning-lab/self-assessment/validator focused suites, после них полный Learning Lab unit suite. При PASS отдельно оценить диагностический raw-model gate и только затем запускать один Windows workflow на текущем code SHA. Не rerun #425 и не запускать дубликаты. PR #3 OPEN/DRAFT; merge запрещён без разрешения. PRIZORA, Android и ASUS не затрагивать.
+
+
+## 2026-12-07 — Исправлено расхождение production и Gemma smoke sampling
+
+Сквозной разбор выявил ошибку тестового стенда: production LocalLlamaServerProvider имеет sampling defaults temperature 0.8, seed unset, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0, но tools/local_provider_smoke.py запускал сам сервер с temperature 0.0 и seed 0. Из-за этого smoke не проверял тот sampling-профиль, который используется приложением.
+
+Исправлено:
+- реальный Gemma smoke теперь передаёт единый GEMMA_PRODUCTION_SAMPLING, совпадающий с defaults LocalLlamaServerProvider;
+- обязательная baseline-проверка орфографии и её Bridge-ответы выполняются на production temperature 0.8, без фиксированного seed;
+- детерминированные prompt/history и дополнительные A/B-варианты оставлены отдельными диагностическими экспериментами; они не могут заменить обязательную baseline-проверку;
+- исходный ответ модели по-прежнему проверяется без словарного переписывания; критерии качества не ослаблены;
+- добавлен tests/test_local_provider_smoke_contract.py, который сверяет весь sampling-профиль smoke с defaults production provider;
+- в transcript записывается полный применённый sampling profile.
+
+Commits: 610b2da01d89a68183fc79b3e1e9ec68e53f6845; 8d73320cf1451a56ac89c67083c8762e348edad5; a29ac132bf330d35223dc839014b81d87433a4ec; 3403182b337b6f0ddf046e194f4fbaacce72cced.
+
+Проверка read-back подтвердила правки в smoke и новый contract test. Тесты не запускались: доступная среда не содержит clone/исполняемой копии репозитория; GitHub workflow для реальной модели manual-only (workflow_dispatch), а доступное GitHub-подключение не предоставляет dispatch. По SHA a29ac132... workflow runs отсутствуют; последняя правка кода после него — 3403182..., для неё также запуск не подтверждён. Не объявлять PASS и не просить пользователя запускать большой тест до выполнения focused suite и полного unit suite. Следующий шаг — focused test_local_provider_smoke_contract.py, test_russian_orthography.py, provider/Learning Lab/self-assessment tests, затем полный python tools/learning_lab.py run --suite unit; после PASS — один Windows/Gemma run на актуальном SHA.
