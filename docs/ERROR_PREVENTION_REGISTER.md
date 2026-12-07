@@ -1410,3 +1410,14 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Защита:** Перед Windows workflow выполнить targeted tests, затем `python tools/learning_lab.py run --suite unit`; проверять exit code и полный report на точном code SHA. Не заменять полный suite subset-командами workflow.
 
 **Статус:** После temperature 0.8 targeted и full unit suites NOT RUN; доступная среда не содержит repo clone, GitHub connector не предоставляет workflow_dispatch.
+
+
+## E-131 — smoke test проверял не production sampling profile
+
+Ошибка: tools/local_provider_smoke.py явно запускал Gemma с temperature 0.0 и seed 0, тогда как LocalLlamaServerProvider production defaults были temperature 0.8 и seed unset (остальные параметры: top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0). Орфографический acceptance gate тем самым оценивал иной режим генерации.
+
+Исправление/защита: smoke использует общий GEMMA_PRODUCTION_SAMPLING, сверяемый новым unit contract test с фактическими defaults provider. Raw orthography baseline и Bridge baseline используют production temperature 0.8 без фиксированного seed. Остальные sampling A/B остаются только диагностическими. Строгие проверки исходного ответа сохранены; автоматическая правка ответа запрещена.
+
+Regression rule: изменение production sampling defaults обязано обновлять/проходить contract test; smoke не должен иметь отдельные hard-coded production параметры. Полный transcript фиксирует применённый профиль.
+
+Статус: source read-back подтверждён; focused/unit/runtime tests NOT RUN. Не считать E-131 закрытым runtime-доказательством до прохождения focused и полного unit suite, затем Windows Gemma smoke на одном SHA. Изменения: 610b2da01d89a68183fc79b3e1e9ec68e53f6845, 8d73320cf1451a56ac89c67083c8762e348edad5, a29ac132bf330d35223dc839014b81d87433a4ec, 3403182b337b6f0ddf046e194f4fbaacce72cced.
