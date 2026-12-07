@@ -79,7 +79,7 @@ Packaged desktop с SHA-256 verified Qwen3-1.7B успешно ответил 42
 
 ## Required execution order for model/prompt regressions
 
-1. Run the existing local test stand first: targeted unit tests, then the full existing Python test suite and local-provider smoke where the Qwen3-4B runtime/model are available.
+1. Run the existing local test stand first: targeted unit tests, then the full existing Python test suite and local-provider smoke where the pinned Gemma 3 4B runtime/model are available.
 2. Only after local checks pass, run GitHub Actions cloud/Windows checks against the exact same commit SHA.
 3. Compare local and cloud transcripts, model hash, prompt, and environment. If local passes and cloud fails, investigate environment/model/runtime differences; do not relax validators to force a green result.
 4. A change is not verified until both local and cloud checks pass. Record the tested SHA and evidence in `PROJECT_NOTEBOOK.md`, `WORK_LOG.md`, `CONVERSATION_LOG.md`, and `ERROR_PREVENTION_REGISTER.md`.
@@ -91,7 +91,7 @@ Packaged desktop с SHA-256 verified Qwen3-1.7B успешно ответил 42
 
 ```powershell
 python tools/learning_lab.py run --suite unit
-python tools/learning_lab.py run --suite all --runtime <llama-server.exe> --model <Qwen3-4B.gguf> --managed-root <managed-data> --sha256 <verified-sha256>
+python tools/learning_lab.py run --suite all --runtime <llama-server.exe> --model <google_gemma-3-4b-it-Q4_K_M.gguf> --managed-root <managed-data> --sha256 <verified-sha256>
 python tools/learning_lab.py run --suite unit --baseline <previous-report.json>
 ```
 
