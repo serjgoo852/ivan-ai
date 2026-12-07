@@ -100,7 +100,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
             "if ($LASTEXITCODE -ne 0) { throw \"llama.cpp CMake configuration failed.\" }",
             "if ($LASTEXITCODE -ne 0) { throw \"llama.cpp CPU CLI/server build failed.\" }",
             "if ($LASTEXITCODE -ne 0) { throw \"GGUF metadata extraction failed.\" }",
-            "if ($LASTEXITCODE -ne 0) { throw \"Qwen3-4B architecture metadata validation failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"Gemma 3 4B architecture metadata validation failed.\" }",
             "if ($LASTEXITCODE -ne 0) { throw \"LocalLlamaServerProvider end-to-end smoke test failed.\" }",
             "if ($LASTEXITCODE -ne 0) { throw \"FFmpeg executable version check failed.\" }",
             "if ($LASTEXITCODE -ne 0) { throw \"FFprobe executable version check failed.\" }",
