@@ -2081,3 +2081,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Установленная причина: старый test contract требовал точную строку ValidateSet только с `gemma-acceptance`; общий recorder был расширен вторым разрешённым сценарием `phi4-mini-acceptance`, при этом Gemma остаётся сценарием по умолчанию. Ошибка в тестовом ожидании, не в runtime и не в модели.
 - Исправлено только устаревшее assertion: оно теперь ожидает оба разрешённых сценария. Код runtime, fixture, sampling и Gemma workflow не менялись.
 - Phi-4-mini workflow run #1 `47940828241` был запущен на том же SHA и выполняется независимо; он проверяет модель через общий сценарий с generic chat-template family и встроенным GGUF metadata. Его результат учитывается отдельно.
+
+
+## 2026-12-08 — Basic Checks #981 подтвердил исправление contract regression
+
+- Commit исправления: `5b745b1a9af50067a1ffa4b72beb3d138fc81888`; изменён только устаревший scenario assertion в `tests/test_school_exam_contract.py` и четыре журнала.
+- Basic Checks #981: run `47941054458`, job `147054364102`, tested SHA `5b745b1a9af50067a1ffa4b72beb3d138fc81888` — **SUCCESS**. Python compile PASS, JavaScript syntax PASS, consolidated suite **314 tests, 1 skipped, 0 failures**. Regression #980 устранён.
+- Phi-4-mini GUI workflow run #1 `47940828241` остаётся **IN_PROGRESS** на исходном подготовительном SHA `8e8fd2b7cbd380c68d16cbf4170b6150fd6f02f2`; в последней проверке ещё выполнялась сборка llama.cpp, загрузка GGUF и 34-turn inference не начались. Не объявлять установку или модельный PASS до завершения и review artifact.
