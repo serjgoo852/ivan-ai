@@ -1262,3 +1262,14 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Правило:** Define response style in the system instruction, not by shrinking max_tokens. Ask for concise rationale, not hidden chain-of-thought. Keep language detection and authoritative-fact logic independent from style guidance.
 
 **Статус:** Source and regression tests updated; real Gemma response quality NOT RUN.
+
+
+### E-119 — A successful inference process can still return a semantically wrong answer
+
+**Симптом:** Gemma Local Model Smoke #423 завершил CLI-процесс с exit code 0, но на простом вопросе о количестве слов в «кот спит» модель ответила `РЕЗУЛЬТАТ: 3` вместо `РЕЗУЛЬТАТ: 2`. Остальные четыре smoke-вопроса прошли.
+
+**Причина:** Успешная загрузка GGUF, завершение процесса и корректный формат ответа не гарантируют семантическую правильность. Один простой языковой/счётный промах блокирует дальнейшие server/provider/GUI проверки по правильной причине.
+
+**Правило:** Не приравнивать exit code 0 к качеству ответа. Сохранять raw completion и сравнивать его с независимым ожидаемым результатом. Не ослаблять expected regex и не переписывать вопрос так, чтобы скрыть уже обнаруженный дефект. Перед принятием модели проверить эквивалентные формулировки и production Bridge path; последующие инфраструктурные этапы запускать только после прохождения обязательного quality gate.
+
+**Статус:** #423 — FAIL по семантике; сервер/provider/GUI этапы SKIPPED. Требуется расследование поведения Gemma. Hosted runner peak working set ~3.88 GiB не является оценкой памяти целевого ноутбука.
