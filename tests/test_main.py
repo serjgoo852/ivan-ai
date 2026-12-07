@@ -82,6 +82,24 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertEqual(provider._chat_template_family, "gemma3")
             self.assertEqual(provider._context_size, 16384)
 
+    def test_bridge_cleans_retired_model_selection_before_provider_initialization(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            selection = root / "selected-model.json"
+            selection.write_text('{"model_id":"qwen3-4b-q4_k_m"}', encoding="utf-8")
+            def provider_factory():
+                self.assertFalse(selection.exists())
+                return OpenAICompatibleChatProvider(environ={
+                    "IVAN_AI_BASE_URL": "https://example.invalid/v1",
+                    "IVAN_AI_MODEL": "test",
+                })
+            with patch("app.ivan_ai.main.get_managed_data_root", return_value=root):
+                with patch("app.ivan_ai.main.create_chat_provider", side_effect=provider_factory):
+                    bridge = main_module.IvanBridge()
+            self.assertIsNotNone(bridge.model_manager)
+            self.assertFalse(selection.exists())
+            bridge.close()
+
     def test_explicit_data_root_rejects_symlink_parent_traversal_before_creation(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
