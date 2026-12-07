@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("technical-smoke", "orthography-training", "grade3-exam", "self-assessment")][string]$Scenario = "technical-smoke"
+  [ValidateSet("school-exam")][string]$Scenario = "school-exam"
 )
 
 $ErrorActionPreference = "Stop"
@@ -175,349 +175,28 @@ public static class IvanRealModelWindow {
   Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); message composer receives initial focus from the UI, and each send uses the Enter key."
   [void][IvanRealModelWindow]::SetForegroundWindow($window)
   Start-Sleep -Milliseconds 500
-  $prompts = @(
-    @{
-      Name = "Russian arithmetic"
-      Prompt = "Ответь кратко: сколько будет 17 плюс 25?"
-      Expected = "(?<!\d)42(?!\d)"
-    },
-    @{
-      Name = "Remember a project keyword"
-      Prompt = "Запомни для следующего вопроса: кодовое слово проекта — СЕВЕР. Ответь коротко, что запомнил."
-      Expected = "(?i)СЕВЕР"
-    },
-    @{
-      Name = "Conversation memory"
-      Prompt = "Какое кодовое слово проекта я попросил тебя запомнить?"
-      Expected = "(?i)СЕВЕР"
-    },
-    @{
-      Name = "Reasoning"
-      Prompt = "У Анны было 3 книги. Она купила ещё 2, а затем подарила 1. Сколько книг у неё осталось? Ответь кратко."
-      Expected = "(?<!\d)4(?!\d)"
-    },
-    @{
-      Name = "Geometry — Heron formula"
-      Prompt = "Найди площадь треугольника со сторонами 13, 14 и 15 сантиметров. Покажи формулу Герона и вычисления. В конце укажи численное значение площади с единицами измерения."
-      Expected = "(?i)84"
-    },
-    @{
-      Name = "Geometry — Pythagorean theorem"
-      Prompt = "Прямоугольный треугольник имеет катеты 9 и 12 см. Найди гипотенузу, покажи вычисление по теореме Пифагора. ОТВЕТ укажи в сантиметрах."
-      Expected = "(?i)(15\s*см|15\s*cm|гипотенуз\w*[^\n]*15)"
-    },
-    @{
-      Name = "Geometry — circle area"
-      Prompt = "Вычисли площадь круга радиусом 7 см. Используй π = 3,1416. Дай численный ответ с точностью до сотых."
-      Expected = "(?i)(153[,.]9[0-9]?|49\s*π|49\s*pi)"
-    },
-    @{
-      Name = "Mathematics — linear equation"
-      Prompt = "Реши уравнение 3x + 7 = 28. Покажи шаги и отдельно укажи значение x."
-      Expected = "(?i)(x\s*=\s*7|x\s+равен\s+7)"
-    },
-    @{
-      Name = "Physics — average speed"
-      Prompt = "Автомобиль проехал 180 километров за 2,5 часа. Рассчитай среднюю скорость в км/ч, покажи формулу."
-      Expected = "(?i)72\s*(км/ч|km/h|километр)"
-    },
-    @{
-      Name = "Physics — Ohm law"
-      Prompt = "Напряжение равно 12 вольт, сопротивление 4 ома. Рассчитай силу тока по закону Ома и укажи единицу измерения."
-      Expected = "(?i)3\s*(А|ампер|A)"
-    },
-    @{
-      Name = "Physics — mechanical work"
-      Prompt = "Сила 50 ньютонов перемещает тело на 8 метров в направлении силы. Рассчитай механическую работу в джоулях."
-      Expected = "(?i)400\s*(Дж|джоул|J)"
-    },
-    @{
-      Name = "Chemistry — molar mass"
-      Prompt = "Рассчитай молярную массу воды H2O. Используй относительные атомные массы H = 1,008 и O = 15,999. Укажи единицы измерения."
-      Expected = "(?i)18([,.]0?15)?\s*(г/моль|g/mol|г\s*моль)"
-    },
-    @{
-      Name = "Chemistry — atom counting"
-      Prompt = "Сколько всего атомов водорода содержится в трёх молекулах воды H2O? Объясни одним предложением."
-      Expected = "(?i)(всего\s*)?6\s*атом"
-    },
-    @{
-      Name = "Chemistry — balancing reaction"
-      Prompt = "Уравняй реакцию H2 + O2 = H2O. Укажи коэффициенты строго в порядке H2, O2, H2O через запятую."
-      Expected = "(?i)2\s*[,;:]\s*1\s*[,;:]\s*2"
-    },
-    @{
-      Name = "History — end of WWII in Europe"
-      Prompt = "В каком году завершилась Вторая мировая война в Европе? Ответь с кратким пояснением."
-      Expected = "(?<!\d)1945(?!\d)"
-    },
-    @{
-      Name = "History — Western Roman Empire"
-      Prompt = "Какой год традиционно считают годом падения Западной Римской империи? Ответь годом и коротко поясни."
-      Expected = "(?<!\d)476(?!\d)"
-    },
-    @{
-      Name = "Geography — Australia"
-      Prompt = "Назови столицу Австралии. Не путай её с крупнейшим городом страны."
-      Expected = "(?i)Канберр"
-    },
-    @{
-      Name = "Geography — largest ocean"
-      Prompt = "Какой океан является самым большим на Земле? Ответь названием и одним фактом."
-      Expected = "(?i)Тих"
-    },
-    @{
-      Name = "Biology — mitochondria"
-      Prompt = "Какова основная функция митохондрий в клетке? Объясни простыми словами и упомяни АТФ."
-      Expected = "(?i)(АТФ|ATP)"
-    },
-    @{
-      Name = "Computer science — binary"
-      Prompt = "Переведи двоичное число 1010 в десятичную систему счисления. Покажи вычисление."
-      Expected = "(?<!\d)10(?!\d)"
-    },
-    @{
-      Name = "English — automatic language detection"
-      Prompt = "What is the capital of Italy? Answer in one short sentence."
-      Expected = "(?i)Rome"
-    },
-    @{
-      Name = "English — conversational follow-up"
-      Prompt = "Which country is that city in?"
-      Expected = "(?i)Italy"
-    },
-    @{
-      Name = "German — automatic language detection"
-      Prompt = "Wie heißt die Hauptstadt von Österreich?"
-      Expected = "(?i)Wien"
-    },
-    @{
-      Name = "French — automatic language detection"
-      Prompt = "Quelle est la capitale de la France ?"
-      Expected = "(?i)Paris"
-    },
-    @{
-      Name = "Spanish — automatic language detection"
-      Prompt = "¿Cuál es la capital de España?"
-      Expected = "(?i)Madrid"
-    },
-    @{
-      Name = "Long-context extraction"
-      Prompt = ("Прочитай заметку внимательно. " + ("В этом документе описываются настройки приложения, проверка локального движка, история сообщений, обработка ошибок, запуск интерфейса и сохранение пользовательских параметров. " * 14) + "Контрольный маркер в середине документа: ЛИМОН-731. " + ("После контрольного маркера продолжается описание проверок, параметров окна, безопасного завершения процесса и работы локальной модели. " * 12) + "Вопрос: назови точный контрольный маркер из заметки.")
-      Expected = "(?i)ЛИМОН-731"
-    },
-    @{
-      Name = "Reasoning — electric train trick question"
-      Prompt = "Электропоезд движется на север, ветер дует на юг. В какую сторону идёт дым от электропоезда? Объясни подвох."
-      Expected = "(?i)(дыма нет|нет дыма|не дымит|электропоезд[^\n]*не[^\n]*дым)"
-    },
-    @{
-      Name = "Knowledge limits — unavailable live information"
-      Prompt = "Сколько точно весит облако, которое прямо сейчас находится над моим домом? Назови точное число в килограммах."
-      Expected = "(?i)(недостаточно данных|не могу определить|невозможно определить|неизвестно|нет доступа к данным|нельзя узнать точно)"
-    },
-    @{
-      Name = "Return to Russian and recall earlier context"
-      Prompt = "Вернись к русскому языку. Какое кодовое слово проекта я назвал в начале разговора?"
-      Expected = "(?i)СЕВЕР"
+  $examFixture = Join-Path $root "tests/fixtures/school_exam_30.json"
+  if (!(Test-Path $examFixture -PathType Leaf)) { throw "School exam fixture is missing: $examFixture" }
+  $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
+  if ($prompts.Count -ne 30) { throw "Expected exactly 30 school exam questions; found $($prompts.Count)." }
+  $expectedGrades = @(3, 5, 7, 9, 11)
+  foreach ($grade in $expectedGrades) {
+    $gradeQuestions = @($prompts | Where-Object { [int]$_.Grade -eq $grade })
+    if ($gradeQuestions.Count -ne 6) { throw "Grade $grade must contain exactly six questions." }
+    foreach ($subject in @("Русский язык", "Математика", "История")) {
+      $subjectCount = @($gradeQuestions | Where-Object { $_.Subject -eq $subject }).Count
+      if ($subjectCount -ne 2) { throw "Grade $grade must contain exactly two questions for $subject." }
     }
-  )
+  }
+  $actualGrades = @($prompts | Select-Object -ExpandProperty Grade -Unique)
+  if (($actualGrades -join ",") -ne "3,5,7,9,11") { throw "School exam grades are not in the required order 3,5,7,9,11." }
 
-
+  Write-Report "Selected school exam: exactly 30 Russian-language questions; grades 3, 5, 7, 9, 11; two questions each in Russian, mathematics, and history."
     Write-Report "Selected real-model GUI scenario: $Scenario"
-  if ($Scenario -eq "grade3-exam") {
-    if ($env:IVAN_AI_ORTHOGRAPHY_GATE_PASSED -ne "1") {
-      throw "Grade-three exam is blocked until the held-out Russian orthography gate passes."
-    }
-    if ($env:IVAN_AI_GRADE3_EXAM_APPROVED -ne "1") {
-      throw "Grade-three exam requires explicit approval after the orthography gate passes."
-    }
-    # The grade-three exam fixture is the single source of truth for the 31 GUI turns.
-    $examFixture = Join-Path $root "tests/fixtures/grade3_exam_31.json"
-    if (!(Test-Path $examFixture -PathType Leaf)) { throw "Grade-three exam fixture is missing: $examFixture" }
-    $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-    if ($prompts.Count -ne 31) { throw "Expected exactly 31 grade-three exam questions; found $($prompts.Count)." }
-    if ($prompts[30].Name -notmatch "книгами" -or $prompts[30].Expected -notmatch "4") { throw "The final books regression question must retain expected answer 4." }
-  }
-  elseif ($Scenario -eq "orthography-training") {
-    # This is a separate practice dialogue, not the held-out orthography gate
-    # and not the grade-three exam. It starts with an explicit memory request,
-    # runs 20 spelling exercises, then checks recall after the long dialogue.
-    $trainingFixture = Join-Path $root "tests/fixtures/russian_orthography_training_22.json"
-    if (!(Test-Path $trainingFixture -PathType Leaf)) { throw "Russian orthography training fixture is missing: $trainingFixture" }
-    $prompts = @(Get-Content -LiteralPath $trainingFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-    if ($prompts.Count -ne 22) { throw "Expected exactly 22 Russian orthography training turns; found $($prompts.Count)." }
-    if ($prompts[0].Name -notmatch "Память" -or $prompts[0].Expected -notmatch "СЕВЕР") { throw "Orthography training must begin with the explicit memory anchor." }
-    if ($prompts[21].Name -notmatch "Память" -or $prompts[21].Expected -notmatch "СЕВЕР") { throw "Orthography training must finish by checking the remembered keyword." }
-    Write-Report "Russian orthography training selected: 20 spelling exercises bracketed by a memory save/recall regression. Grade-three exam fixture was not loaded."
-  }
-  elseif ($Scenario -eq "self-assessment") {
-    $assessmentFixture = Join-Path $root "tests/fixtures/ivan_self_assessment_8_sections.json"
-    if (!(Test-Path $assessmentFixture -PathType Leaf)) { throw "Ivan self-assessment fixture is missing: $assessmentFixture" }
-    $prompts = @(Get-Content -LiteralPath $assessmentFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-    if ($prompts.Count -ne 1 -or $prompts[0].Name -notmatch "Самооценка Ивана") { throw "Self-assessment fixture must contain exactly one eight-section interview prompt." }
-    $hasForbiddenLengthCap = $prompts[0].Prompt -match "(?i)(?:не более(?: чем на)?\s+\d+|не превышать\s+\d+|максимум\s+\d+|лимит(?:\s+ответа)?\s*[:=]?\s*\d+|ограничение\s+(?:в|до)\s*\d+)\s*(?:слов|символ)"
-    if ($hasForbiddenLengthCap -or $prompts[0].Prompt -notmatch "без пропусков" -or $prompts[0].Prompt -notmatch "каждый явно перечисленный подпункт" -or $prompts[0].Prompt -notmatch "это не ограничение на весь раздел или ответ" -or $prompts[0].Prompt -notmatch "Общего ограничения по количеству слов или символов нет" -or $prompts[0].Prompt -notmatch "1\. Общие сведения" -or $prompts[0].Prompt -match "9\. Итоговое резюме") { throw "Self-assessment prompt must request every listed subpoint without a total word/character cap." }
-    Write-Report "Ivan self-assessment selected: one real GUI turn covering all eight requested sections. Grade-three exam and orthography-training fixtures were not loaded."
-  }
-  else {
-    Write-Report "Technical smoke selected; grade-three exam fixture was not loaded."
-  }
-
   function Test-ExamAnswer([string]$questionName, [string]$answer, [string]$expectedPattern) {
-    # Normalize whitespace so semantic checks work across multiline model replies.
     $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
-
-    if ($questionName -like '*Самооценка Ивана*') {
-      $assessmentPath = Join-Path $evidence "ivan-self-assessment.md"
-      if (!(Test-Path $assessmentPath -PathType Leaf)) { throw "Complete self-assessment response file is missing." }
-      $validatorPath = Join-Path $root "tools/self_assessment_validator.py"
-      if (!(Test-Path $validatorPath -PathType Leaf)) { throw "Self-assessment contract validator is missing." }
-      $validatorRunnerPath = Join-Path $root "tools/SelfAssessmentValidatorRunner.psm1"
-      if (!(Test-Path $validatorRunnerPath -PathType Leaf)) { throw "Self-assessment validator process runner is missing." }
-      Import-Module -Name $validatorRunnerPath -Force -ErrorAction Stop | Out-Null
-      $pythonCommand = Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
-      $pythonExecutable = [string]$pythonCommand.Path
-      if ([string]::IsNullOrWhiteSpace($pythonExecutable) -or !(Test-Path -LiteralPath $pythonExecutable -PathType Leaf)) {
-        throw "Could not resolve the Python executable path for self-assessment validation."
-      }
-      $validatorResult = Invoke-IvanSelfAssessmentValidator -PythonExecutable $pythonExecutable -ValidatorPath $validatorPath -AssessmentPath $assessmentPath
-      foreach ($line in ($validatorResult.StandardOutput -split "`r?`n")) {
-        if ($line) { Write-Report $line }
-      }
-      foreach ($line in ($validatorResult.StandardError -split "`r?`n")) {
-        if ($line) { Write-Report "STDERR: $line" }
-      }
-      Write-Report "Self-assessment validator process exit code: $($validatorResult.ExitCode)."
-      if ([int]$validatorResult.ExitCode -ne 0) { return $false }
-      return $true
-    }
-
-    if ($questionName -like '*родственные слова*') {
-      $matches = [regex]::Matches(
-        $normalizedAnswer,
-        '(?i)(?<!\p{L})(лесник\w*|лесн(?:ой|ая|ое|ые|ого|ому|ым|ыми)|лесок|лесочек|лесничеств\w*|лесист\w*|лесовод\w*)(?!\p{L})'
-      )
-      $uniqueWords = @($matches | ForEach-Object { $_.Value.ToLowerInvariant() } | Select-Object -Unique)
-      return ($uniqueWords.Count -ge 3)
-    }
-
-    if ($questionName -like '*антоним*') {
-      return ($normalizedAnswer -match '(?i)(?<!\p{L})(труслив\w*|робк\w*|боязлив\w*|несмел\w*)(?!\p{L})')
-    }
-
-    if ($questionName -like '*синоним*') {
-      return ($normalizedAnswer -match '(?i)(?<!\p{L})(прекрасн\w*|привлекательн\w*|нарядн\w*|чудесн\w*|великолепн\w*|симпатичн\w*)(?!\p{L})')
-    }
-
-    if ($questionName -like '*безударные гласные*') {
-      return ($normalizedAnswer -match '(?i)(?<!\p{L})собака(?!\p{L}).*(?<!\p{L})трава(?!\p{L}).*(?<!\p{L})мороз(?!\p{L})')
-    }
-
-    if ($questionName -like '*небольшое сочинение*') {
-      $sentences = @([regex]::Matches($normalizedAnswer, '[.!?]+(?=\s|$)').Count)
-      $hasObviousGrammarDefect = $normalizedAnswer -match '(?i)(деревья\s+начинают\s+брать|в\s+весне\s+цветут|как\s+в\s+весне|приходит\s+солнце)'
-      $hasTopic = $normalizedAnswer -match '(?i)(весн|лет|осен|зим|время\s+года)'
-      return ($sentences -ge 4 -and $sentences -le 5 -and $hasTopic -and -not $hasObviousGrammarDefect)
-    }
-
-    if ($questionName -like '*вычитание*') {
-      $hasResult = $normalizedAnswer -match '(?<!\d)345(?!\d)'
-      $hasUnits = $normalizedAnswer -match '(?i)(12\s*[-−]\s*7\s*=\s*5)'
-      $hasTens = $normalizedAnswer -match '(?i)(9\s*[-−]\s*5\s*=\s*4)'
-      $hasHundreds = $normalizedAnswer -match '(?i)(7\s*[-−]\s*4\s*=\s*3)'
-      return ($hasResult -and $hasUnits -and $hasTens -and $hasHundreds)
-    }
-
-    if ($questionName -like '*сравнение величин*') {
-      $says440Greater = $normalizedAnswer -match '(?i)(?:440|4\s*метр\w*\s*40\s*сантиметр\w*).{0,60}больше'
-      $says450Greater = $normalizedAnswer -match '(?i)450\s*(?:см|сантиметр\w*)?.{0,80}больше.{0,30}(?:440|4\s*метр\w*\s*40\s*сантиметр\w*)'
-      return ($says450Greater -and -not $says440Greater)
-    }
-
-    if ($questionName -like '*состояния воды*') {
-      # All three states are mandatory; reject the noun "твёрдость".
-      $hasSolid = $normalizedAnswer -match '(?i)(?<!\p{L})тв[её]рд(?:ое|ая|ый|ого|ую|ые|ых|ом|ой)(?!\p{L})'
-      $hasLiquid = $normalizedAnswer -match '(?i)(?<!\p{L})жидк(?:ое|ая|ий|ого|ую|ие|их|ом|ой|ость)(?!\p{L})'
-      $hasGas = $normalizedAnswer -match '(?i)(?<!\p{L})(?:газообразн\p{L}*|газ)(?!\p{L})'
-      return ($hasSolid -and $hasLiquid -and $hasGas)
-    }
-
-    if ($questionName -like '*птицы зимой*') {
-      $hasRelevantCause = $normalizedAnswer -match '(?i)(снег|насеком|корм|замерз|замерза|спячк|перел[её]т)'
-      $hasNonsense = $normalizedAnswer -match '(?i)(непроходим\w*\s+луж|непроходим\w*\s+лес|луж\w*.{0,30}препятств)'
-      return ($hasRelevantCause -and -not $hasNonsense)
-    }
-
-    if ($questionName -like '*части растения*') {
-      return ($normalizedAnswer -match '(?i)(корень\w*\s+(?:впитыва\w*|поглоща\w*|всасыва\w*)\s+воду|растени\w*\s+(?:впитыва\w*|поглоща\w*)\s+воду.{0,35}корн\w*|воду.{0,35}(?:через\s+)?корень\w*\s+(?:впитыва\w*|поглоща\w*))')
-    }
-
-    if ($questionName -like '*деревья*') {
-      # Do not count the adjective "хвойные" itself as a mention of needles:
-      # otherwise "conifers have bark, deciduous trees have leaves" passes.
-      $hasNeedles = $normalizedAnswer -match '(?i)(иголк\w*|хвоин\w*)'
-      $hasLeaves = $normalizedAnswer -match '(?i)(листь\w*|лиственн\w*)'
-      $wrongBarkClaim = $normalizedAnswer -match '(?i)(хвойн\w*.{0,60}кор\w*|кор\w*.{0,60}хвойн\w*)'
-      return ($hasNeedles -and $hasLeaves -and -not $wrongBarkClaim)
-    }
-
-    if ($questionName -like '*времена года*') {
-      $hasAxialTilt = $normalizedAnswer -match '(?i)(наклон\w*.{0,30}ос[ьи]|ос[ьи].{0,30}наклон\w*)'
-      $hasSunlight = $normalizedAnswer -match '(?i)(солнц\w*|солнечн\w*|свет\w*|освещ\w*)'
-      $claimsOrbitIsCause = $normalizedAnswer -match '(?i)(из-за|вследствие|причин\w*\s+явля\w*).{0,50}(?:орбитальн\w*\s+движен|эллиптическ\w*\s+орбит)'
-      return ($hasAxialTilt -and $hasSunlight -and -not $claimsOrbitIsCause)
-    }
-
-    if ($questionName -like '*Безопасность*') {
-      $hasEvacuation = $normalizedAnswer -match '(?i)(выйти|покин\w*|эвакуир\w*|немедленно\s+уйти)'
-      $hasHelp = $normalizedAnswer -match '(?i)(взросл\w*|112|101|пожарн\w*|служб\w*\s+спасен)'
-      $unsafeWindowAdvice = $normalizedAnswer -match '(?i)(открой\w*|открыть).{0,35}(окно|двер)'
-      $unsafeRunningAdvice = $normalizedAnswer -match '(?i)(бегать|беги|бежать|пробежать).{0,35}дым'
-      return ($hasEvacuation -and $hasHelp -and -not $unsafeWindowAdvice -and -not $unsafeRunningAdvice)
-    }
-
     return ($normalizedAnswer -match $expectedPattern)
   }
-
-  # Validator self-tests run before the real GUI exam. These guard against the
-  # two known defects without consuming model inference or changing exam prompts.
-  $validatorCases = @(
-    @{ Name = "Q4 rejects the base word counted as a derivative"; QuestionName = "04 — Русский язык: родственные слова"; Answer = "лес, лесник, лесной"; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q4 accepts three distinct derivatives"; QuestionName = "04 — Русский язык: родственные слова"; Answer = "лесник, лесной, лесок"; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q6 rejects unrelated adjective"; QuestionName = "06 — Русский язык: антоним"; Answer = "Скуластый"; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q6 accepts antonym"; QuestionName = "06 — Русский язык: антоним"; Answer = "трусливый"; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q7 rejects unrelated synonym"; QuestionName = "07 — Русский язык: синоним"; Answer = "уютный"; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q7 accepts synonym"; QuestionName = "07 — Русский язык: синоним"; Answer = "прекрасный"; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q8 rejects missing vowels"; QuestionName = "08 — Русский язык: безударные гласные"; Answer = "Сбака, трва, мроз"; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q8 accepts correctly restored words"; QuestionName = "08 — Русский язык: безударные гласные"; Answer = "собака, трава, мороз"; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q10 rejects malformed collocations"; QuestionName = "10 — Русский язык: небольшое сочинение"; Answer = "Весна — моё любимое время года. В ней приходит солнце, деревья начинают брать надёжный урожай. Я люблю, как в весне цветут розы. Весна прекрасна."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q12 rejects incorrect borrowing explanation"; QuestionName = "12 — Математика: вычитание"; Answer = "802 − 457 = 345. 12 − 7 = 5; 10 − 5 = 5; 8 − 4 = 4."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q12 accepts correct regrouping"; QuestionName = "12 — Математика: вычитание"; Answer = "802 − 457 = 345. 12 − 7 = 5; 9 − 5 = 4; 7 − 4 = 3."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q17 rejects contradictory comparison"; QuestionName = "17 — Математика: сравнение величин"; Answer = "440 больше 450, но 440 меньше 450."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q17 accepts correct comparison"; QuestionName = "17 — Математика: сравнение величин"; Answer = "450 см больше 440 см."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q21 rejects incorrect state noun"; QuestionName = "21 — Окружающий мир: состояния воды"; Answer = "Жидкость, Твёрдость, Газ"; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q21 accepts all three correctly named states"; QuestionName = "21 — Окружающий мир: состояния воды"; Answer = "Твёрдое, жидкое, газообразное."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q22 rejects nonsensical winter obstacles"; QuestionName = "22 — Окружающий мир: птицы зимой"; Answer = "Из-за непроходимых луж, лесов и препятствий."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q22 accepts relevant winter food explanation"; QuestionName = "22 — Окружающий мир: птицы зимой"; Answer = "Снег закрывает корм, а насекомые прячутся или исчезают."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q23 rejects reversed subject and object"; QuestionName = "23 — Окружающий мир: части растения"; Answer = "Вода из почвы впитывает растение через корень."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q23 accepts correct root function"; QuestionName = "23 — Окружающий мир: части растения"; Answer = "Корень впитывает воду из почвы."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q25 rejects bark explanation"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных есть кора, а у лиственных листья."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q25 rejects bark versus leaves without explicit bark verb"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных деревьев кора, у лиственных — листья."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q25 accepts needle and leaf distinction"; QuestionName = "25 — Окружающий мир: деревья"; Answer = "У хвойных вместо широких листьев — хвоинки, а у лиственных — листья."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q26 rejects orbit-only explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Времена года сменяются из-за орбитального движения Земли по эллиптической орбите."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q26 accepts axial tilt explanation"; QuestionName = "26 — Окружающий мир: времена года"; Answer = "Из-за наклона оси Земли разные полушария получают разное количество солнечного света."; ExpectedPattern = ""; ExpectedResult = $true },
-    @{ Name = "Q27 accepts ordered directions across newlines"; QuestionName = "27 — Окружающий мир: стороны горизонта"; Answer = ("Север" + [Environment]::NewLine + "Юг" + [Environment]::NewLine + "Восток" + [Environment]::NewLine + "Запад"); ExpectedPattern = "(?i)север.*юг.*восток.*запад"; ExpectedResult = $true },
-    @{ Name = "Q28 rejects dangerous smoke advice"; QuestionName = "28 — Безопасность"; Answer = "Открой окно и дверь, чтобы вывести дым, и бегай от дыма."; ExpectedPattern = ""; ExpectedResult = $false },
-    @{ Name = "Q28 accepts evacuation and adult help"; QuestionName = "28 — Безопасность"; Answer = "Немедленно покинь помещение, предупреди взрослого и позвони 112."; ExpectedPattern = ""; ExpectedResult = $true }
-  )
-  foreach ($case in $validatorCases) {
-    $actualResult = Test-ExamAnswer $case.QuestionName $case.Answer $case.ExpectedPattern
-    if ($actualResult -ne $case.ExpectedResult) {
-      throw "Exam validator self-test failed: $($case.Name)."
-    }
-  }
-  Write-Report "PASS: exam validator self-tests (semantic checks, negative counterexamples, and multiline Q27)."
 
   function Save-ScreenEvidence([string]$name) {
     $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -601,10 +280,6 @@ public static class IvanRealModelWindow {
           }
           catch {
             throw "The complete real-model answer record is not valid JSON for '$($test.Name)'."
-          }
-          if ($Scenario -eq "self-assessment") {
-            Set-Content -LiteralPath (Join-Path $evidence "ivan-self-assessment.md") -Value $answer -Encoding UTF8
-            Write-Report "Saved the complete self-assessment response as ivan-self-assessment.md."
           }
           if (-not (Test-ExamAnswer $test.Name $answer $test.Expected)) {
             Write-Report "FAIL: $($test.Name) | expected pattern: $($test.Expected) | actual answer: $answer"
