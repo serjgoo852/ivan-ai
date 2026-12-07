@@ -24,7 +24,7 @@ class ModelAssetSpecTests(unittest.TestCase):
         for filename in ("../model.gguf", "folder/model.gguf", "..", "", "CON", "LPT1.txt", "bad:name.gguf", "trailing."):
             with self.subTest(filename=filename):
                 with self.assertRaises(ValueError):
-                    ModelAssetSpec(filename, 4, "0" * 64, "Apache-2.0")
+                    ModelAssetSpec(filename, 4, "0" * 64, "Gemma Terms of Use")
 
     def test_rejects_invalid_size_hash_and_missing_license(self):
         with self.assertRaises(ValueError):
@@ -43,7 +43,7 @@ class ModelAssetInstallTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.payload = b"verified test model bytes"
         self.spec = ModelAssetSpec(
-            "qwen-test.gguf",
+            "sample-model.gguf",
             len(self.payload),
             hashlib.sha256(self.payload).hexdigest(),
             "Apache-2.0",
@@ -436,19 +436,19 @@ class ModelAssetDownloadTests(unittest.TestCase):
 class PinnedModelManifestTests(unittest.TestCase):
     def test_candidate_metadata_matches_verified_files(self):
         from app.ivan_ai.model_manifest import MODEL_CANDIDATES
-        self.assertEqual(list(MODEL_CANDIDATES), ["qwen3-4b-q4_k_m"])
-        spec = MODEL_CANDIDATES["qwen3-4b-q4_k_m"]
-        self.assertEqual(spec.size_bytes, 2497280256)
+        self.assertEqual(list(MODEL_CANDIDATES), ["gemma-3-4b-it-q4_k_m"])
+        spec = MODEL_CANDIDATES["gemma-3-4b-it-q4_k_m"]
+        self.assertEqual(spec.size_bytes, 2489758112)
         self.assertEqual(
             spec.sha256,
-            "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+            "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94",
         )
-        self.assertEqual(spec.filename, "Qwen3-4B-Q4_K_M.gguf")
+        self.assertEqual(spec.filename, "google_gemma-3-4b-it-Q4_K_M.gguf")
         self.assertEqual(spec.license_id, "Apache-2.0")
         self.assertTrue(spec.source_url.startswith("https://huggingface.co/"))
         self.assertNotIn("/resolve/main/", spec.source_url)
         self.assertIn("huggingface.co", spec.allowed_hosts)
-        self.assertIn("a9a60d009fa7ff9606305047c2bf77ac25dbec49", spec.source_url)
+        self.assertIn("aacc4e309559a829f07b79687968a3a4b003b212", spec.source_url)
 
     def test_hugging_face_redirect_hosts_are_explicit_and_https_only(self):
         from app.ivan_ai.model_manifest import HUGGING_FACE_DOWNLOAD_HOSTS
