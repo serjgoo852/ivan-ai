@@ -172,6 +172,7 @@ class ModelManagerTests(unittest.TestCase):
             license_url="https://gemma.ai/resources/terms/",
             use_policy_url="https://gemma.ai/resources/prohibited_use_policy/",
             recommended_context_size=16384,
+            chat_template_family="gemma3",
         )
         with patch("app.ivan_ai.model_manager.MODEL_CANDIDATES", {"gemma-test": spec}):
             manager = ModelManager(self.root / "gemma-root")
@@ -179,6 +180,7 @@ class ModelManagerTests(unittest.TestCase):
         self.assertEqual(item["license_url"], "https://gemma.ai/resources/terms/")
         self.assertEqual(item["use_policy_url"], "https://gemma.ai/resources/prohibited_use_policy/")
         self.assertEqual(item["recommended_context_size"], 16384)
+        self.assertEqual(item["chat_template_family"], "gemma3")
 
 
 if __name__ == "__main__":
