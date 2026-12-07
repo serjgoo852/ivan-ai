@@ -18,6 +18,7 @@ class ModelManifestTests(unittest.TestCase):
         )
         self.assertEqual(GEMMA3_4B_IT_Q4_K_M.license_id, "Gemma Terms of Use")
         self.assertEqual(GEMMA3_4B_IT_Q4_K_M.recommended_context_size, 16384)
+        self.assertEqual(GEMMA3_4B_IT_Q4_K_M.chat_template_family, "gemma3")
         self.assertEqual(GEMMA3_4B_IT_Q4_K_M.license_url, "https://gemma.ai/resources/terms/")
         self.assertEqual(GEMMA3_4B_IT_Q4_K_M.use_policy_url, "https://gemma.ai/resources/prohibited_use_policy/")
 
