@@ -71,6 +71,34 @@ class ChatProviderError(RuntimeError):
     """A safe, user-displayable chat provider error."""
 
 
+def _normalize_gemma3_messages(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Render a valid Gemma 3 dialogue: one leading system block and alternating turns."""
+    system_parts: list[str] = []
+    turns: list[dict[str, str]] = []
+    for item in messages:
+        role = item.get("role")
+        content = item.get("content")
+        if not isinstance(content, str):
+            continue
+        if role == "system":
+            if content.strip():
+                system_parts.append(content.strip())
+            continue
+        if role not in ("user", "assistant"):
+            continue
+        if turns and turns[-1]["role"] == role:
+            turns[-1]["content"] += "\n\n" + content
+        else:
+            turns.append({"role": role, "content": content})
+    if not turns or turns[-1]["role"] != "user":
+        raise ChatProviderError("Gemma 3 requires a final user turn.")
+    if turns[0]["role"] != "user":
+        raise ChatProviderError("Gemma 3 conversation must begin with a user turn.")
+    if system_parts:
+        return [{"role": "system", "content": "\n\n".join(system_parts)}, *turns]
+    return turns
+
+
 class OpenAICompatibleChatProvider:
     """Small OpenAI-compatible chat adapter configured only through environment.
 
