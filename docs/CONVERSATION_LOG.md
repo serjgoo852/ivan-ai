@@ -1861,3 +1861,8 @@ Source read-back выполнен; статические проверки PASS.
 Исправил smoke: единый профиль теперь берётся из согласованного production-набора (0.8, seed unset, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0); обязательная raw-model/Bridge орфографическая baseline проверяется именно на нём. Остальные A/B варианты оставлены только диагностическими. Строгие критерии не снижены, ответы словарём не переписываются. Добавлен отдельный contract test, сравнивающий весь smoke-профиль с defaults LocalLlamaServerProvider.
 
 Изменения сохранены в GitHub; последняя code commit 3403182b337b6f0ddf046e194f4fbaacce72cced. Read-back проверен. Исполнение Python tests и Gemma runtime пока не подтверждено: в этой среде нет clone/исполняемого репозитория, а manual-only workflow dispatch недоступен через GitHub connection. Никакого PASS не заявляю.
+
+
+## 2026-12-07 — CI quick checks made push/PR-capable
+
+The lightweight ci.yml workflow now supports push and pull_request in addition to workflow_dispatch, so future ordinary code pushes and PR updates request the full Python unittest suite automatically. This workflow does not download/run Gemma; the expensive Windows real-model smoke remains manual-only. No run was returned for the workflow-file update commit 4c8f74bcd9e62e778a9731d4f8ad8d763359aef7, so this change is not a test result. The next safe user action is to start the lightweight Basic Checks workflow only; do not start the long Gemma workflow until Basic Checks and the focused gates are green. No PR merge performed.
