@@ -1393,3 +1393,20 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Защита:** фиксировать отдельно source read-back, focused Python execution и Windows real-model runtime. PASS допускается только при завершённом запуске на точном SHA с просмотром полного результата. Для manual-only workflow не заявлять запуск, если dispatch недоступен; не rerun старый SHA и не обходить model-quality gate.
 
 **Статус:** source read-back подтверждён на ветке integration/pr1-plus-ci-diagnostics; focused Python tests и Windows Gemma runtime после temperature=0.8 NOT RUN. Последний runtime #425 остаётся FAIL на raw output `Сбака`.
+
+
+## E-130 — Не смешивать production sampling и диагностический provider smoke (2026-12-07)
+
+**Риск:** LocalLlamaServerProvider production default установлен на temperature 0.8, но `tools/local_provider_smoke.py` создаёт отдельный provider с temperature 0.0 и seed 0 и переопределяет A/B варианты на 0.0/0.15. Можно ошибочно решить, что smoke проверил production 0.8, или ожидать, что смена default устранит прежний raw-model FAIL.
+
+**Защита:** В каждом отчёте отдельно фиксировать фактический профиль packaged GUI и диагностического smoke. Сохранять raw output отдельно от application output. Не менять/ослаблять 8/8 quality gate и не пропускать последующие этапы ради зелёного статуса.
+
+**Статус:** Source read-back подтверждает production 0.8 и diagnostic 0.0/seed 0.0. #425 raw baseline дважды вернул `Сбака`; новый runtime после изменения Bridge и temperature 0.8 не запускался.
+
+## E-131 — Не считать workflow preflight полным unit suite (2026-12-07)
+
+**Риск:** Windows manual workflow запускает compileall и выбранные contract suites, но не весь unittest suite. Проектная TEST_STRATEGY требует полный локальный unit suite до real-model/cloud run.
+
+**Защита:** Перед Windows workflow выполнить targeted tests, затем `python tools/learning_lab.py run --suite unit`; проверять exit code и полный report на точном code SHA. Не заменять полный suite subset-командами workflow.
+
+**Статус:** После temperature 0.8 targeted и full unit suites NOT RUN; доступная среда не содержит repo clone, GitHub connector не предоставляет workflow_dispatch.

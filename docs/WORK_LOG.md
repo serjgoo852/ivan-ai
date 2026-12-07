@@ -5390,3 +5390,13 @@ GitHub read-back PASS for the three changed source/test files and all four requi
 - После 0.8 focused Python tests, Windows GUI и реальный Gemma inference NOT RUN. На текущем HEAD нет workflow runs/status checks. Manual workflow dispatch недоступен через GitHub connector; локальный clone невозможен в текущей среде из-за отсутствия сетевого DNS. Это блокер выполнения, не PASS.
 - Последний runtime остаётся #425 FAIL на raw Gemma output `Сбака`; provider startup/API/shutdown и ответ 42 прошли, GUI/video SKIPPED. Старый run не перезапускался.
 - Следующий шаг: focused Python suite на актуальном code state; после PASS — один manual Windows Gemma smoke. Код не менялся.
+
+
+## 2026-12-07 — Сквозной предпусковой аудит Gemma 0.8
+
+- Исправлена точка отсчёта по Git: последний code SHA `111ec9e6ddbf45f200fe30f6f5d4642c3d9f1f39`; предыдущие `7cae1b6` и `96d7fc3` не являются последним code SHA. После `111ec9e` compare показывает изменения только в четырёх журналах. Текущий HEAD: `6af9add7a5431c6c1d4ae073b4d7a4df18eab9e7`.
+- Source audit подтвердил production local sampling: 0.8 / 64 / 0.95 / 0.0 / 1.0; generic/remote provider отдельно. GUI запускает self-assessment из восьми разделов с context 16,384 и output 4,096; model SHA pinned и проверяется до packaging. Workflow последовательно выполняет Windows preflight suites, llama.cpp v1.1.0 build, model SHA/metadata, CLI quality/resource, loopback authenticated server/shutdown, provider smoke, FFmpeg, packaged GUI и artifacts.
+- Ключевой риск: отдельный `local_provider_smoke.py` намеренно использует temperature 0.0 + seed 0; его raw orthography gate не использует production 0.8. #425 log подтверждает два raw FAIL `Сбака`; итоговый checker output тогда тоже не прошёл exact gate (`Собака, трава, морозы.`). Последующий Bridge fix запретил checker переписывать модельный ответ; runtime после этого изменения ещё не выполнялся. Это открытый model-quality gate, не ошибка запуска provider.
+- Тестовый workflow manual-only. Его preflight не запускает полный unittest suite; проектный TEST_STRATEGY требует перед cloud run targeted tests и полный `python tools/learning_lab.py run --suite unit`. После 0.8 ничего из этого не запускалось.
+- На code SHA `111ec9e` и HEAD `6af9add` нет workflow runs/statuses. Текущая среда не имеет локального clone, а GitHub connector не предоставляет workflow_dispatch. Тесты не запускались; source audit не считается PASS.
+- Статус подготовки: **NOT READY** для полного Windows/Gemma run. Первый gate — `test_russian_orthography.py`, далее focused provider/Learning Lab/self-assessment/validator tests, затем полный unit suite. После PASS — диагностировать raw-model gate и только потом один Windows workflow на актуальном SHA. Старый #425 не повторять; код не менялся.
