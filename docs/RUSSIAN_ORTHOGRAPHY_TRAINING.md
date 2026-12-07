@@ -6,7 +6,7 @@ Gemma 3 4B must not be sent to the grade-three knowledge exam while basic Russia
 
 ## Important technical distinction
 
-The current packaged `google_gemma-3-4b-it-Q4_K_M.gguf` is an inference artifact. Sending lessons, adding examples to a prompt, or running practice conversations does **not** update its model weights. Such prompting can improve answers only while the examples remain in the active context. A durable learned capability requires a real supervised fine-tuning (SFT) step on the original trainable model weights (or an explicitly documented alternative), followed by export/quantization and independent evaluation.
+The pinned Gemma candidate `google_gemma-3-4b-it-Q4_K_M.gguf` will be an inference artifact once downloaded and verified; it is not yet confirmed on the target device. Sending lessons, adding examples to a prompt, or running practice conversations does **not** update its model weights. Such prompting can improve answers only while the examples remain in the active context. A durable learned capability requires a real supervised fine-tuning (SFT) step on the original trainable model weights (or an explicitly documented alternative), followed by export/quantization and independent evaluation.
 
 Do not claim that Gemma 3 4B has been trained merely because this corpus exists or a prompt-based exercise passes.
 
