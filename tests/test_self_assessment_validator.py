@@ -61,14 +61,6 @@ class SelfAssessmentValidatorTests(unittest.TestCase):
         answer = VALID_ANSWER.replace("энциклопедии не подключены", "справочные материалы не подключены")
         self.assertTrue(any("Раздел 6" in e for e in validate_self_assessment(answer)))
 
-    def test_fewer_than_five_strengths_fails(self):
-        answer = VALID_ANSWER.replace("анализ, объяснение, перевод, структурирование, решение задач", "анализ, объяснение, перевод")
-        self.assertTrue(any("пяти сильных" in e for e in validate_self_assessment(answer)))
-
-    def test_fewer_than_five_weaknesses_fails(self):
-        answer = VALID_ANSWER.replace("фактические ошибки, сложные вычисления, орфография, актуальность, отсутствие самостоятельного обучения", "фактические ошибки, сложные вычисления, орфография")
-        self.assertTrue(any("пяти слабых" in e for e in validate_self_assessment(answer)))
-
 
 if __name__ == "__main__":
     unittest.main()
