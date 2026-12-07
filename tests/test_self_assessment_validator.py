@@ -8,8 +8,12 @@ VALID_ANSWER = (Path(__file__).resolve().parent / "fixtures" / "self_assessment_
 
 
 class SelfAssessmentValidatorTests(unittest.TestCase):
-    def test_complete_nine_section_answer_passes(self):
+    def test_complete_eight_section_answer_passes(self):
         self.assertEqual(validate_self_assessment(VALID_ANSWER), [])
+
+    def test_removed_summary_section_is_rejected(self):
+        answer = VALID_ANSWER + "\\n9. Итоговое резюме\\nНе требуется."
+        self.assertTrue(any("итоговое резюме не входит" in e.lower() for e in validate_self_assessment(answer)))
 
     def test_long_complete_answer_is_not_rejected_by_total_length(self):
         long_answer = VALID_ANSWER + ("Дополнительное пояснение без изменения структуры. " * 1100)
