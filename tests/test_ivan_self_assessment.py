@@ -55,7 +55,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("ivan_self_assessment_8_sections.json", script)
         self.assertIn("ivan-self-assessment.md", script)
         self.assertIn("tools/self_assessment_validator.py", script)
-        self.assertIn("Gemma sampling profile: temperature=1.0; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0.", script)
+        self.assertIn("Gemma sampling profile: temperature=0.8; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0.", script)
         self.assertIn('$prompts[0].Prompt -match "9\\. Итоговое резюме"', script)
         self.assertNotIn('$prompts[0].Prompt -notmatch "9\\. Итоговое резюме"', script)
         self.assertIn("tools/SelfAssessmentValidatorRunner.psm1", script)
