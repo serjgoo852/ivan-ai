@@ -4988,4 +4988,4 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 
 - GitHub read-back PASS for `app/ivan_ai/russian_orthography.py`, `tests/test_russian_orthography.py`, and `tools/local_provider_smoke.py`. Confirmed the exhaustive single-letter dictionary lookup, bounded suffix matcher, regression tests, and exact anchored smoke regex.
 - GitHub read-back PASS for all four required project journals after the #425 entry. No workflow run started after these commits; latest model smoke remains #425. Focused Python tests and the changed Windows runtime path remain NOT RUN.
-- Current branch tip at this read-back: `8721c2fbe239a597fd112ee629ccbe9e7d91cb6e`. PR #3 remains OPEN/DRAFT.
+- Source read-back was performed against code commit `e846d318bb38daa4adac33dadaffc638c68373ed`; the final journal synchronization was committed separately. No workflow run started after these changes. PR #3 remains OPEN/DRAFT.
