@@ -53,9 +53,9 @@ Hunspell cannot distinguish a valid word used incorrectly in context. Test these
 
 A separate context validator must show its evidence and preserve meaning. Until that layer exists, ambiguous valid-word substitutions remain an explicit limitation.
 
-### D. Real Qwen3-4B A/B
+### D. Real Gemma 3 4B A/B
 
-1. Use the same pinned Qwen3-4B model, identical prompts/history, temperature, seed and output budget for baseline and checker-enabled variants.
+1. Use the same pinned Gemma 3 4B model, identical prompts/history, temperature, seed and output budget for baseline and checker-enabled variants.
 2. Run the existing `tests/fixtures/russian_orthography_training_22.json` scenario plus the additional runtime fixture.
 3. Save raw UTF-8 model output before checking, checked output, token-level findings, suggestions, correction decisions, and final output.
 4. Compare spelling error count, false-positive count, semantic changes, preserved facts, latency and memory.
@@ -70,10 +70,10 @@ A separate context validator must show its evidence and preserve meaning. Until 
 - Context-confusable pairs are not counted as dictionary wins; no automatic replacement without separate context evidence.
 - No change to facts, numbers, names, dates, language or intended meaning.
 - Unit/contract suite passes before any real-model run.
-- Real Qwen3-4B A/B demonstrates a measurable reduction in spelling errors with zero accepted semantic regressions. Otherwise the gate remains FAIL/PENDING.
+- Real Gemma 3 4B A/B demonstrates a measurable reduction in spelling errors with zero accepted semantic regressions. Otherwise the gate remains FAIL/PENDING.
 
 ## Explicit non-goals
 
-- This test does not train or fine-tune Qwen3.
+- This test does not train or fine-tune Gemma 3.
 - This test does not qualify the grade-three knowledge exam.
 - No model, sampling, installer, or ASUS changes are authorized by this test plan.
