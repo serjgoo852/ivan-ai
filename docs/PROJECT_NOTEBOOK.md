@@ -38,8 +38,8 @@
 - Local provider smoke теперь отдельно фиксирует raw Gemma output и финальный IvanBridge output. Baseline Russian model gate требует 8/8 правильных raw ответов; отдельный post-generation gate требует 8/8 корректных ответов после словарного checker. Diagnostic reference-policy A/B не выдаётся за production prompt.
 - Qwen удалён из активного model manifest, smoke/runtime-bundle workflows, Learning Lab, TTS proof-of-concept и соответствующих тестов. ModelManager при следующем запуске удалит Qwen model artifacts и устаревший selection из своей managed-папки; произвольные файлы вне managed storage не затрагиваются.
 - UI до скачивания показывает Gemma Terms of Use и Prohibited Use Policy. Notice-файл и release gate для возможной будущей перепоставки весов добавлены. Веса не включаются в installer; приложение скачивает pinned GGUF после подтверждения и проверяет size/SHA-256.
-- GitHub read-back и статический аудит изменённого пути: 13/13 PASS. Это только source-level consistency, не выполнение Python/PowerShell, не запуск Gemma и не подтверждение качества/памяти на целевом ПК. После migration code SHA runtime tests = NOT RUN.
-- Следующий gate: один ручной запуск `Ivan AI local model smoke test` на последнем branch HEAD после синхронизации четырёх журналов. Проверить все 16 шагов, transcript, девятираздельный ответ, MP4 и оба evidence/report artifacts. Не запускать дубликаты и не устанавливать/скачивать модель на пользовательский компьютер без отдельного разрешения.
+- GitHub source read-back audit: 16/16 PASS; regression-source audit: 9/9 PASS. Это только source-level consistency, не выполнение Python/PowerShell, не запуск Gemma и не подтверждение качества/памяти на целевом ПК. После migration code SHA runtime tests = NOT RUN.
+- Следующий gate: после завершённой синхронизации/read-back четырёх журналов пользователь запускает один ручной `Ivan AI local model smoke test` на последнем branch HEAD. Проверить все 16 шагов, transcript, девятираздельный ответ, MP4 и оба evidence/report artifacts. Не запускать дубликаты и не устанавливать/скачивать модель на пользовательский компьютер без отдельного разрешения.
 
 ---
 
