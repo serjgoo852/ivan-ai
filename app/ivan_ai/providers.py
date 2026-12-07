@@ -392,22 +392,10 @@ class OpenAICompatibleChatProvider:
 
                 conversation_only = clean_messages[len(system_messages):]
                 if self._chat_template_family == "gemma3":
-                    # Recompute protected turns after coalescing/pruning. A merged
-                    # user turn stays protected if it contains a memory request.
-                    memory_positions = {
-                        index for index, item in enumerate(conversation_only)
-                        if item["role"] == "user"
-                        and memory_request_pattern.search(item["content"])
-                    }
-                    memory_reply_positions = {
-                        index + 1 for index in memory_positions
-                        if index + 1 < len(conversation_only)
-                        and conversation_only[index + 1]["role"] == "assistant"
-                    }
-                    mandatory_indexes = {
-                        0, len(conversation_only) - 1,
-                        *memory_positions, *memory_reply_positions,
-                    }
+                    # Gemma pruning removes complete optional pairs below. Keep the
+                    # original memory_positions from the unpruned conversation so
+                    # their contents remain stable as earlier pairs are removed.
+                    mandatory_indexes = {0, len(conversation_only) - 1}
                 else:
                     protected_messages = [anchor_message, latest_message]
                     protected_messages.extend(
