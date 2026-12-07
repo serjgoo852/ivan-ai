@@ -5323,3 +5323,13 @@ GitHub read-back PASS for the three changed source/test files and all four requi
 - Source read-back PASS: no production references to `RUSSIAN_PROOFREADING_POLICY`, `complete_masked_words`, or repair/retry; test file contains 14 test methods including the three new Bridge cases. This is static verification only.
 - **Execution:** tests NOT RUN. The workflow is intentionally manual-only (`workflow_dispatch`); the available GitHub connector has no workflow-dispatch action, and rerunning #425 would test the old SHA, so that was not done. No test result is being claimed.
 - Next: one manual run of “Ivan AI local model smoke test” on `integration/pr1-plus-ci-diagnostics` (HEAD `6d9f80bbd6ba31fe41f3e12fc95768ad939d4c16`). Its first test stage includes the Python orthography and Bridge suites. Do not change trigger policy or rerun #425.
+
+
+## 2026-12-07 — самооценка сокращена до восьми разделов
+
+- По прямому указанию пользователя полностью исключён раздел «9. Итоговое резюме». Текущий тест заканчивается разделом 8 «Слабые стороны и ограничения»; отдельный перечень сильных/слабых сторон и повторные приоритеты больше не запрашиваются.
+- Обновлены prompt fixture и имя файла: `tests/fixtures/ivan_self_assessment_8_sections.json`; старый путь `ivan_self_assessment_9_sections.json` удалён.
+- Синхронизированы Python completeness validator, положительный fixture, validator regression tests, contract tests и PowerShell GUI gate. Валидатор требует ровно восемь разделов и отдельно отклоняет старый заголовок девятого резюме. Удалены прежние тесты, которые проверяли пять сильных/слабых сторон в удалённом резюме.
+- Source read-back проверен на актуальной ветке: prompt содержит разделы 1–8 и не содержит раздела 9; GUI использует новый fixture и больше не требует раздел 9; validator работает по индексам 0–7 и выводит PASS для восьми разделов; старый путь fixture не используется.
+- Кодовый HEAD перед синхронизацией журналов: `1bfe771f5ac6803a1b112207b322993b92f23dbc` (ветка `integration/pr1-plus-ci-diagnostics`).
+- **Выполнение тестов:** Python/PowerShell и реальный Gemma runtime в этой сессии не запускались. Source read-back — только статическая проверка, не runtime PASS. Следующий шаг — focused Python tests для self-assessment contract/validator, затем отдельный Gemma GUI self-assessment run по регламенту. PR #3 остаётся OPEN/DRAFT; merge не выполнялся.
