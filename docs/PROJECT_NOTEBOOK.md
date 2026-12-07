@@ -4842,3 +4842,10 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - #418 (47738182599) продолжает выполняться на старом SHA da1e3d7...; последнее read-back: шаг 12 Exercise LocalLlamaServerProvider end to end RUNNING. Этот run не содержит исправлений и не проверяет новый код. Пользователь сообщил, что отменит его; отмена пока не подтверждена read-back.
 - Следующий gate: подтвердить CANCELLED для #418, выполнить Python suite и PowerShell regression на актуальном branch tip, затем один ручной workflow_dispatch. Проверить полный ответ, finish_reason, все девять разделов, ложные claims, MP4 и shutdown. Не менять лимиты без новых доказательств.
 
+
+### Follow-up read-back — согласование assertions с финальной формулировкой prompt
+
+- Исправлены только текстовые ожидания в tests/test_ivan_self_assessment.py: assertions теперь проверяют фактические формулировки нового prompt, а не прежние буквальные фразы. Сам prompt и acceptance criteria не менялись.
+- Повторный GitHub read-back выполнен для prompt, self-assessment tests, Learning Lab tests, validator, GUI script, Process runner module, PowerShell regression script, shared valid fixture и workflow.
+- Все 10 статических проверок согласованности вернули true: exact prompt guard phrases, prompt assertions, отсутствие прежней фразы краткости, использование runner, явный ExitCode, удаление pipeline, подключение regression script в workflow, общий fixture и semantic/source guards.
+- Последний code/test commit: 2b1d98c857c896c264715c014a257b9c6d43d294. Python и PowerShell execution всё ещё NOT RUN; source read-back не является runtime PASS.
