@@ -4926,3 +4926,13 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Code/test updates: provider defaults were updated in the branch before this documentation pass; test update commit f5992260b0f4a78a94725d6b28cff777d49c62ae; smoke isolation commit 0978c5aa0a3bb3d11cccd8ee291801bb7cd858d2.
 - Runtime verification has NOT been performed in this change. Source read-back and test execution are separate gates. Do not claim Gemma quality or the new runtime profile passed until the manual Local Model Smoke completes and its transcript is inspected.
 - PR #3 remains OPEN/DRAFT and must not be merged without explicit user permission.
+
+
+### Follow-up — reasoning mode is no longer disabled
+
+- A further source audit found the llama-server command still explicitly passed --reasoning off. This disables model reasoning/thinking where the chat template supports it; it was not merely a display/parser setting.
+- Changed the production server command and both Local Model Smoke server/CLI launches to --reasoning auto, allowing llama.cpp to detect the template's supported behavior rather than forcing reasoning off.
+- Added a provider regression assertion that the production server command selects auto. The model does not gain capabilities its Gemma 3 template was not trained to provide; auto simply avoids an unnecessary explicit disable.
+- Relevant documentation: llama.cpp server option defines --reasoning [on|off|auto], with auto detecting from the template: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+- Source changes: provider commit e8768411f096eb12ee1663d4d15906e4130506d6; workflow commit 476a138511b13ca1ec4fff253910b24b281047ca; test commit 4588527b357a83ddae833b25ae3d55709348be19.
+- Runtime validation remains pending.
