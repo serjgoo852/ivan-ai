@@ -133,11 +133,11 @@ class ChatProviderTests(unittest.TestCase):
         self.assertEqual(payload["messages"], [
             {
                 "role": "system",
-                "content": "Основная инструкция.\\n\\nДополнительная языковая политика.",
+                "content": "Основная инструкция.\n\nДополнительная языковая политика.",
             },
             {
                 "role": "user",
-                "content": "Первый фрагмент запроса.\\n\\nПродолжение запроса.",
+                "content": "Первый фрагмент запроса.\n\nПродолжение запроса.",
             },
             {"role": "assistant", "content": "Промежуточный ответ."},
             {"role": "user", "content": "Последний вопрос."},
