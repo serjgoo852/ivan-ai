@@ -1,0 +1,109 @@
+name: Иван AI — тест Phi-4-mini-instruct (34 сообщения, одна видеозапись)
+
+on:
+  push:
+    branches:
+      - integration/pr1-plus-ci-diagnostics
+    paths:
+      - ".github/workflows/phi4-mini-local-model-test.yml"
+      - "tools/real_model_gui_recording.ps1"
+      - "tests/fixtures/gemma_acceptance_34.json"
+      - "tests/test_local_provider_smoke_contract.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-phi4-mini-acceptance-video
+  cancel-in-progress: false
+
+jobs:
+  phi4-mini-acceptance-video:
+    name: 34 пользовательских сообщений на Phi-4-mini-instruct
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Ivan AI
+        uses: actions/checkout@v4
+
+      - name: Set up Windows build tools
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build pinned llama.cpp CPU server
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp v1.1.0 clone failed." }
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CMake configuration failed." }
+          cmake --build llama.cpp/build --config Release --target llama-server --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CPU server build failed." }
+          $server = "llama.cpp/build/bin/Release/llama-server.exe"
+          if (!(Test-Path $server -PathType Leaf)) { throw "llama-server.exe was not produced." }
+
+      - name: Download and verify pinned Phi-4-mini-instruct Q4_K_M
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $model = "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
+          $url = "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/7ff82c2aaa4dde30121698a973765f39be5288c0/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
+          $expectedSize = 2491874688
+          $expectedSha256 = "01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2"
+          Invoke-WebRequest -Uri $url -OutFile $model
+          $actualSize = (Get-Item -LiteralPath $model).Length
+          if ($actualSize -ne $expectedSize) { throw "Phi-4-mini-instruct file size mismatch: $actualSize" }
+          $actualSha256 = (Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) { throw "Phi-4-mini-instruct SHA-256 mismatch: $actualSha256" }
+          "Phi-4-mini-instruct Q4_K_M size and SHA-256 verified."
+
+      - name: Install FFmpeg for the screen recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install ffmpeg -y --no-progress
+          $chocoExitCode = $LASTEXITCODE
+          if ($chocoExitCode -ne 0) { throw "FFmpeg installation failed with Chocolatey exit code $chocoExitCode." }
+
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          if (!(Test-Path -LiteralPath $chocoBin -PathType Container)) {
+            throw "Chocolatey bin directory is unavailable: $chocoBin"
+          }
+          if (($env:Path -split ';') -notcontains $chocoBin) {
+            $env:Path = "$chocoBin;$env:Path"
+          }
+
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          if (!(Test-Path -LiteralPath $ffmpeg.Source -PathType Leaf)) {
+            throw "FFmpeg executable was resolved but is missing: $($ffmpeg.Source)"
+          }
+          "FFmpeg ready: $($ffmpeg.Source)"
+
+      - name: Run all 34 Phi-4-mini acceptance messages in one real Windows GUI session and record one video
+        shell: pwsh
+        run: |
+          ./tools/real_model_gui_recording.ps1 `
+            -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            -Model "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf" `
+            -Sha256 "01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2" `
+            -Scenario "phi4-mini-acceptance" `
+            -ModelDisplayName "Microsoft Phi-4-mini-instruct Q4_K_M" `
+            -ModelContextCapacity 131072 `
+            -FixturePath "tests/fixtures/gemma_acceptance_34.json" `
+            -TranscriptFileName "phi4-mini-acceptance-results.json" `
+            -VideoFileName "ivan-ai-real-phi4-mini-gui.mp4"
+
+      - name: Upload one evidence bundle containing the single MP4 and result report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Phi4-mini-Результаты-${{ github.run_id }}
+          path: real-model-gui-evidence/
+          if-no-files-found: error
+          retention-days: 7

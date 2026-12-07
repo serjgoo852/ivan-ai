@@ -37,5 +37,25 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
 
 
+    def test_phi4_mini_acceptance_workflow_is_pinned_and_reuses_gemma_suite(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "phi4-mini-local-model-test.yml").read_text(encoding="utf-8")
+        recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/7ff82c2aaa4dde30121698a973765f39be5288c0/", workflow)
+        self.assertIn("microsoft_Phi-4-mini-instruct-Q4_K_M.gguf", workflow)
+        self.assertIn("01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2", workflow)
+        self.assertIn("$expectedSize = 2491874688", workflow)
+        self.assertIn('-Scenario "phi4-mini-acceptance"', workflow)
+        self.assertIn('-FixturePath "tests/fixtures/gemma_acceptance_34.json"', workflow)
+        self.assertIn("-ModelContextCapacity 131072", workflow)
+        self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = "0.7"', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
+        self.assertIn('"phi4-mini-acceptance"', recorder)
+        self.assertIn("Model = $ModelDisplayName", recorder)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,12 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("gemma-acceptance")][string]$Scenario = "gemma-acceptance"
+  [ValidateSet("gemma-acceptance","phi4-mini-acceptance")][string]$Scenario = "gemma-acceptance",
+  [string]$ModelDisplayName = "Gemma 3 4B IT Q4_K_M",
+  [int]$ModelContextCapacity = 131072,
+  [string]$FixturePath = "tests/fixtures/gemma_acceptance_34.json",
+  [string]$TranscriptFileName = "gemma-acceptance-results.json",
+  [string]$VideoFileName = "ivan-ai-real-gemma3-4b-gui.mp4"
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,7 +17,7 @@ $env:PYTHONUTF8 = "1"
 $root = (Get-Location).Path
 $evidence = Join-Path $root "real-model-gui-evidence"
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
-$video = Join-Path $evidence "ivan-ai-real-gemma3-4b-gui.mp4"
+$video = Join-Path $evidence $VideoFileName
 $diagnostics = Join-Path $evidence "ivan-real-model-diagnostics.txt"
 $report = Join-Path $evidence "run-details.txt"
 $app = $null
@@ -25,7 +30,7 @@ function Write-Report([string]$line) {
 
 try {
   if (!(Test-Path $Runtime -PathType Leaf)) { throw "llama-server runtime not found: $Runtime" }
-  if (!(Test-Path $Model -PathType Leaf)) { throw "Gemma 3 4B model not found: $Model" }
+  if (!(Test-Path $Model -PathType Leaf)) { throw "Selected local model file not found: $Model" }
   $actualHash = (Get-FileHash -Path $Model -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($actualHash -ne $Sha256.ToLowerInvariant()) { throw "Model SHA-256 mismatch before GUI packaging." }
 
@@ -73,8 +78,8 @@ try {
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
   $env:IVAN_AI_LOCAL_TEMPERATURE = "0.7"
   $env:IVAN_AI_LOCAL_SEED = "42"
-  Write-Report "School exam generation budget: context=16384 tokens, output=4096 tokens; Gemma 3 4B model context capacity is 131072 tokens, while this CPU profile deliberately uses a bounded 16K window."
-  Write-Report "Gemma test sampling profile: temperature=0.7; seed=42; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0. Settings remain fixed for the complete GUI run."
+  Write-Report "School exam generation budget: context=16384 tokens, output=4096 tokens; selected model context capacity is $ModelContextCapacity tokens, while this CPU profile deliberately uses a bounded 16K window."
+  Write-Report "Acceptance test sampling profile: temperature=0.7; seed=42; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0. Settings remain fixed for the complete GUI run."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   # Capture the child runtime output only in this hosted CI diagnostic run.
@@ -177,10 +182,10 @@ public static class IvanRealModelWindow {
   Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); message composer receives initial focus from the UI, and each send uses the Enter key."
   [void][IvanRealModelWindow]::SetForegroundWindow($window)
   Start-Sleep -Milliseconds 500
-  $examFixture = Join-Path $root "tests/fixtures/gemma_acceptance_34.json"
+  $examFixture = Join-Path $root $FixturePath
   if (!(Test-Path $examFixture -PathType Leaf)) { throw "School exam fixture is missing: $examFixture" }
   $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-  if ($prompts.Count -ne 34) { throw "Expected exactly 34 Gemma acceptance turns; found $($prompts.Count)." }
+  if ($prompts.Count -ne 34) { throw "Expected exactly 34 acceptance turns; found $($prompts.Count)." }
   $expectedCategories = @{
     "Логика и рассуждение" = 5
     "Живое общение и юмор" = 5
@@ -198,8 +203,8 @@ public static class IvanRealModelWindow {
     if ([string]::IsNullOrWhiteSpace($test.Prompt) -or [string]::IsNullOrWhiteSpace($test.ReviewFocus)) { throw "Every test turn must have a prompt and review focus." }
   }
   $names = @($prompts | Select-Object -ExpandProperty Name)
-  if (($names | Select-Object -Unique).Count -ne 34) { throw "Gemma acceptance turn names must be unique." }
-  Write-Report "Selected Gemma acceptance suite: exactly 34 user-provided turns across seven categories; no grade/subject grouping."
+  if (($names | Select-Object -Unique).Count -ne 34) { throw "Acceptance turn names must be unique." }
+  Write-Report "Selected acceptance suite: exactly 34 user-provided turns across seven categories; no grade/subject grouping."
   Write-Report "Selected real-model GUI scenario: $Scenario"
   Write-Report "Manual review rubric: speed (tokens/sec), coherence, human style, factual hallucinations, instruction/format compliance."
 
@@ -331,24 +336,24 @@ public static class IvanRealModelWindow {
     Start-Sleep -Seconds 1
   }
   if ($completedCount -ne $prompts.Count) { throw "Only $completedCount of $($prompts.Count) GUI dialogue checks completed." }
-  $transcriptPath = Join-Path $evidence "gemma-acceptance-results.json"
+  $transcriptPath = Join-Path $evidence $TranscriptFileName
   $transcriptDocument = [ordered]@{
-    Model = "Gemma 3 4B IT Q4_K_M"
+    Model = $ModelDisplayName
     Runtime = "llama.cpp v1.1.0"
     Sampling = [ordered]@{ temperature = 0.7; seed = 42; top_k = 64; top_p = 0.95; min_p = 0.0; repeat_penalty = 1.0 }
     ReviewRubric = [ordered]@{ speed = "tokens/sec; note whether response speed feels comfortable"; coherence = "thought is connected and complete"; style = "natural human-like tone rather than reference-book style"; hallucinations = "facts are not invented"; instruction_compliance = "requested format and constraints are followed" }
     Turns = @($results)
   }
   $transcriptDocument | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $transcriptPath -Encoding UTF8
-  Write-Report "SUMMARY: Gemma GUI turns completed=$completedCount; answer transcript and per-turn timing/token metrics saved to gemma-acceptance-results.json."
+  Write-Report "SUMMARY: $ModelDisplayName GUI turns completed=$completedCount; answer transcript and per-turn timing/token metrics saved to $TranscriptFileName."
   $chatCompleted = $true
-  Write-Report "All 34 user-provided Gemma acceptance turns completed; manual review is required for qualitative criteria."
+  Write-Report "All 34 user-provided acceptance turns completed; manual review is required for qualitative criteria."
   Start-Sleep -Seconds 3
 
   $serverProcesses = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" | Where-Object { $_.ExecutablePath -like "$managedDir*" })
   if ($serverProcesses.Count -ne 1) { throw "Expected one packaged llama-server process; found $($serverProcesses.Count)." }
   $childPid = [int]$serverProcesses[0].ProcessId
-  Write-Report "Real Gemma 3 response returned successfully by LocalLlamaServerProvider; child PID $childPid is running."
+  Write-Report "Real $ModelDisplayName response returned successfully by LocalLlamaServerProvider; child PID $childPid is running."
 
   $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
   $graphics = [System.Drawing.Graphics]::FromImage($bitmap)

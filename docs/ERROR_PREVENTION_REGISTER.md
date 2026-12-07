@@ -1629,3 +1629,20 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Read-back после commit: recorder устанавливает `IVAN_AI_LOCAL_TEMPERATURE=0.7`; run report и JSON Sampling также записывают 0.7; contract assertion ожидает 0.7. Остальные параметры: seed 42, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0.
 - Это подтверждает корректность подготовки и контрактов, но не реальный inference. Gemma GUI run #433 остаётся **NOT RUN**. Workflow `local-model-smoke-test.yml` имеет только `workflow_dispatch`; GitHub-подключение не предоставляет dispatch action. Нужен один ручной запуск на ветке `integration/pr1-plus-ci-diagnostics`, затем проверка JSON и MP4.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED. Production sampling default 0.8 не менялся.
+
+
+## E-144 — не переносить Gemma-specific assumptions на следующую модель
+
+**Риск:** при смене модели могут остаться неверные имена файла/модели в отчёте, неправильный chat template, иной fixture или незаметно изменённые sampling-параметры; технический PASS при этом не гарантирует корректный inference.
+
+**Защита:** параметры модели, context capacity, fixture и имена evidence должны передаваться явно; закреплять GGUF по immutable revision, точному размеру и SHA-256; проверять архитектуру и встроенный chat template на используемой версии llama.cpp; сохранять тот же fixture и sampling для межмодельного сравнения. Старый Gemma workflow должен сохранять прежние значения параметров по умолчанию.
+
+**Подтверждение:** Phi-4-mini workflow использует pinned bartowski revision `7ff82c2aaa4dde30121698a973765f39be5288c0`, file size 2,491,874,688 bytes, SHA-256 `01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2`; test contract проверяет параметры и общий fixture. Runtime inference ещё ожидает workflow run.
+
+## E-145 — не путать hosted CI model test с установкой на ASUS
+
+**Риск:** скачивание и запуск модели в GitHub-hosted Windows runner можно ошибочно объявить установкой на пользовательский ASUS; память, скорость и устойчивость runner не отражают характеристики ноутбука.
+
+**Защита:** в журналах и итогах явно указывать место выполнения. Hosted workflow подтверждает совместимость кода, GGUF, runtime и тестового диалога в runner; локальная установка и оценка ресурсов на ASUS — отдельный этап с явным запуском на пользовательском устройстве. Не удалять Gemma и не менять локальные файлы ASUS удалённо.
+
+**Подтверждение:** Gemma #433 работал на hosted Windows 2022 runner. Phi workflow также нацелен на hosted Windows 2022; local ASUS installation не выполнялась.
