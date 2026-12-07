@@ -317,7 +317,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                     managed_root=managed_root,
                     model_sha256=spec.sha256,
                     runtime_root=runtime.parent,
-                    context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048")),
+                    context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, str(spec.recommended_context_size))),
                     max_output_tokens=(
                         int(source[LOCAL_MAX_OUTPUT_TOKENS_ENV])
                         if source.get(LOCAL_MAX_OUTPUT_TOKENS_ENV, "").strip()
@@ -561,8 +561,7 @@ class IvanBridge:
         current_is_correction = self._is_context_update_request(message)
         current_is_memory_request = self._is_memory_save_request(message)
         if not prior_correction and not current_is_correction and not current_is_memory_request:
-            # Keep ordinary turns minimal: real Qwen3 regresses on arithmetic
-            # when chronology guidance is added to unrelated conversations.
+            # Keep ordinary turns minimal; unrelated chronology guidance can distract small local models.
             return instruction
 
         correction_messages = [
@@ -955,8 +954,8 @@ class IvanBridge:
                     system_prompt += "\n\n" + RUSSIAN_PROOFREADING_POLICY
                 fact_suffix = self._authoritative_fact_reminder(system_prompt)
                 # Keep the original transcript untouched, but place the active
-                # language requirement beside the latest user turn. In very long
-                # histories Qwen3 can underweight a system instruction at position 0.
+                # language requirement beside the latest user turn. Some local models
+                # can underweight a system instruction at position 0 in long histories.
                 if prior_correction or current_is_correction:
                     if language_instruction == "Отвечай по-русски.":
                         language_suffix = (
