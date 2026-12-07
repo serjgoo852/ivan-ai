@@ -32,6 +32,8 @@ class ModelManagerTests(unittest.TestCase):
         catalog = self.manager.catalog()
         self.assertEqual([item["id"] for item in catalog["models"]], ["test-model"])
         self.assertFalse(catalog["models"][0]["installed"])
+        self.assertEqual(catalog["models"][0]["license_url"], "")
+        self.assertEqual(catalog["models"][0]["recommended_context_size"], 8192)
         self.assertFalse((self.root / self.spec.filename).exists())
 
     def test_select_requires_exact_file_size_and_hash(self):
@@ -141,6 +143,42 @@ class ModelManagerTests(unittest.TestCase):
         result = manager.remove("test-model")
         self.assertFalse(result["ok"])
         self.assertEqual(list(outside.iterdir()), [])
+
+
+    def test_initialization_removes_only_known_retired_qwen_model_assets(self):
+        retired = self.root / "Qwen3-4B-Q4_K_M.gguf"
+        retired.write_bytes(b"retired model")
+        downloads = self.root / "downloads"
+        downloads.mkdir()
+        partial = downloads / "Qwen3-4B-Q4_K_M.gguf.part"
+        partial.write_bytes(b"partial")
+        self.manager.selection_path.write_text(
+            '{"model_id":"qwen3-4b-q4_k_m"}', encoding="utf-8"
+        )
+
+        manager = ModelManager(self.root)
+
+        self.assertFalse(retired.exists())
+        self.assertFalse(partial.exists())
+        self.assertFalse(manager.selection_path.exists())
+        self.assertIsNone(manager.selected())
+
+    def test_catalog_exposes_model_license_and_context_metadata(self):
+        spec = ModelAssetSpec(
+            filename="gemma-test.gguf",
+            size_bytes=4,
+            sha256="0" * 64,
+            license_id="Gemma Terms of Use",
+            license_url="https://gemma.ai/resources/terms/",
+            use_policy_url="https://gemma.ai/resources/prohibited_use_policy/",
+            recommended_context_size=16384,
+        )
+        with patch("app.ivan_ai.model_manager.MODEL_CANDIDATES", {"gemma-test": spec}):
+            manager = ModelManager(self.root / "gemma-root")
+            item = manager.catalog()["models"][0]
+        self.assertEqual(item["license_url"], "https://gemma.ai/resources/terms/")
+        self.assertEqual(item["use_policy_url"], "https://gemma.ai/resources/prohibited_use_policy/")
+        self.assertEqual(item["recommended_context_size"], 16384)
 
 
 if __name__ == "__main__":
