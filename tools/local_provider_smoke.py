@@ -548,7 +548,7 @@ def main() -> int:
             "temperature": local_temperature,
             "passed": True,
         })
-        print("PASS: local Qwen sampling temperature is 0.0.")
+        print("PASS: local model sampling temperature is 0.0.")
 
         # Exercise a continuous Russian-only IvanBridge conversation and verify memory recall.
         bridge = IvanBridge(chat_provider=provider)
