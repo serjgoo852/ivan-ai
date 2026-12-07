@@ -214,7 +214,7 @@ jobs:
                 "-n", "48", "-c", "512", "--temp", "0", "--seed", "42",
                 "--parallel", "1", "--n-gpu-layers", "0",
                 "--single-turn", "--offline", "--no-display-prompt",
-                "--reasoning", "off"
+                "--reasoning", "auto"
               ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderrFile
 
               $testPeak = [int64]0
@@ -295,7 +295,7 @@ jobs:
               '--api-key', $apiKey,
               '--ctx-size', '2048',
               '--n-gpu-layers', '0',
-              '--reasoning', 'off'
+              '--reasoning', 'auto'
             ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 
             $baseUrl = "http://127.0.0.1:$port"
