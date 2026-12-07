@@ -1355,3 +1355,12 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Защита:** При явном распоряжении пользователя менять только названный параметр; синхронно обновлять локальный default, точные contract assertions и GUI evidence. Остальные параметры и удалённые провайдеры не менять. Отдельно указывать, что `temperature=0.7` — пользовательское переопределение, а не рекомендация производителя.
 
 **Статус:** Source update выполнен; runtime tests NOT RUN.
+
+
+## E-126 — Sampling override must be reflected in every test expectation (2026-12-07)
+
+**Риск:** После пользовательского изменения локальной температуры Gemma с `1.0` на `0.7` отдельные regression assertions могут остаться на старом значении и давать ложный FAIL, хотя production payload уже обновлён.
+
+**Защита:** При изменении sampling-параметра искать точные значения во всех provider tests, GUI contract tests и evidence/report assertions; после правки выполнять focused suite и проверять, что изменён только запрошенный параметр.
+
+**Результат:** Первичный focused run обнаружил две устаревшие проверки (`tests/test_providers.py`, `tests/test_ivan_self_assessment.py`). Обе синхронизированы с `temperature=0.7`. Повторный запуск: 69/69 Python tests PASS на Linux. Windows GUI и реальная Gemma inference не запускались; workflow ручной (`workflow_dispatch`) и dispatch action недоступен в текущем GitHub connection.
