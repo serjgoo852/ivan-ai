@@ -403,31 +403,62 @@ def main() -> int:
                 raise RuntimeError("Orthography probe Markdown-normalization self-test failed.")
         print("PASS: orthography probe preserves words while removing Markdown emphasis markers.")
 
-        production_orthography_results = []
+        baseline_model_results = []
+        baseline_application_results = []
         for variant_name, (system_text, temperature) in orthography_variants.items():
+            diagnostic_provider = DiagnosticChatProvider(
+                provider, {"temperature": temperature}
+            )
+            bridge = IvanBridge(
+                chat_provider=diagnostic_provider, system_prompt=system_text
+            )
             for case_name, prompt_text, expected_pattern, forbidden_patterns in orthography_prompts:
-                case_messages = [
+                raw_messages = [
                     {"role": "system", "content": system_text},
                     {"role": "user", "content": prompt_text},
                 ]
-                diagnostic_provider = DiagnosticChatProvider(
-                    provider, {"temperature": temperature}
-                )
-                bridge = IvanBridge(
-                    chat_provider=diagnostic_provider, system_prompt=system_text
-                )
+                bridge_messages = [{"role": "user", "content": prompt_text}]
                 for repetition in range(1, 3):
-                    result = bridge.chat(case_messages)
-                    answer = str(result.get("answer", result.get("error", ""))).strip()
-                    normalized_answer = _normalize_diagnostic_answer(answer)
-                    matched = bool(re.search(expected_pattern, normalized_answer))
-                    forbidden = any(
-                        re.search(pattern, normalized_answer)
+                    raw_answer = diagnostic_provider.complete(raw_messages).strip()
+                    normalized_raw = _normalize_diagnostic_answer(raw_answer)
+                    raw_matched = bool(re.search(expected_pattern, normalized_raw))
+                    raw_forbidden = any(
+                        re.search(pattern, normalized_raw)
                         for pattern in forbidden_patterns
                     )
-                    passed = bool(result.get("ok")) and matched and not forbidden
-                    if variant_name == "reference_policy_temp_0":
-                        production_orthography_results.append({"test": case_name, "repetition": repetition, "passed": passed})
+                    model_passed = raw_matched and not raw_forbidden
+
+                    final_answer = raw_answer
+                    application_passed = None
+                    if variant_name == "baseline_russian_temp_0":
+                        result = bridge.chat(bridge_messages)
+                        final_answer = str(result.get("answer", result.get("error", ""))).strip()
+                        normalized_final = _normalize_diagnostic_answer(final_answer)
+                        final_matched = bool(re.search(expected_pattern, normalized_final))
+                        final_forbidden = any(
+                            re.search(pattern, normalized_final)
+                            for pattern in forbidden_patterns
+                        )
+                        application_passed = (
+                            bool(result.get("ok")) and final_matched and not final_forbidden
+                        )
+                        baseline_application_results.append({
+                            "test": case_name,
+                            "repetition": repetition,
+                            "passed": application_passed,
+                            "answer": final_answer,
+                        })
+                    if variant_name == "baseline_russian_temp_0":
+                        baseline_model_results.append({
+                            "test": case_name,
+                            "repetition": repetition,
+                            "passed": model_passed,
+                            "answer": raw_answer,
+                        })
+
+                    passed = model_passed and (
+                        application_passed if application_passed is not None else True
+                    )
                     transcript.append({
                         "case": "russian_orthography_ab_probe",
                         "variant": variant_name,
@@ -442,9 +473,12 @@ def main() -> int:
                             - provider._chat_provider._max_output_tokens
                         ),
                         "token_preflight": "llama-server input_tokens endpoint; fail closed",
-                        "messages": case_messages,
-                        "assistant": answer,
-                        "normalized_answer": normalized_answer,
+                        "messages": bridge_messages,
+                        "raw_model_messages": raw_messages,
+                        "assistant_raw": raw_answer,
+                        "assistant": final_answer,
+                        "model_passed": model_passed,
+                        "application_passed": application_passed,
                         "expected_pattern": expected_pattern,
                         "forbidden_patterns": list(forbidden_patterns),
                         "passed": passed,
@@ -453,27 +487,42 @@ def main() -> int:
                         f"Russian orthography A/B variant={variant_name}, "
                         f"temperature={temperature:.2f}, test={case_name}, "
                         f"run={repetition}: {'PASS' if passed else 'MISMATCH'}; "
-                        f"answer={answer!r}"
+                        f"raw={raw_answer!r}; final={final_answer!r}"
                     )
 
-        if len(production_orthography_results) != len(orthography_prompts) * 2 or not all(
-            item["passed"] for item in production_orthography_results
+        expected_orthography_results = len(orthography_prompts) * 2
+        if len(baseline_model_results) != expected_orthography_results or not all(
+            item["passed"] for item in baseline_model_results
         ):
             failed = [
                 f'{item["test"]} repetition={item["repetition"]}'
-                for item in production_orthography_results if not item["passed"]
+                for item in baseline_model_results if not item["passed"]
             ]
             raise RuntimeError(
-                "Gemma 3 failed production Russian orthography checks: "
-                + (", ".join(failed) if failed else "incomplete evidence")
+                "Gemma 3 failed baseline Russian output checks: "
+                + (", ".join(failed) if failed else "incomplete raw-model evidence")
+            )
+        if len(baseline_application_results) != expected_orthography_results or not all(
+            item["passed"] for item in baseline_application_results
+        ):
+            failed = [
+                f'{item["test"]} repetition={item["repetition"]}'
+                for item in baseline_application_results if not item["passed"]
+            ]
+            raise RuntimeError(
+                "IvanBridge post-generation Russian orthography gate failed: "
+                + (", ".join(failed) if failed else "incomplete application evidence")
             )
         transcript.append({
-            "case": "gemma3_production_russian_orthography_gate",
-            "variant": "reference_policy_temp_0",
-            "results": production_orthography_results,
+            "case": "gemma3_baseline_russian_quality_gate",
+            "model_results": baseline_model_results,
+            "application_results": baseline_application_results,
             "passed": True,
         })
-        print("PASS: Gemma 3 passed all production-policy Russian spelling and grammar checks (8/8).")
+        print(
+            "PASS: Gemma 3 baseline Russian output and IvanBridge post-generation "
+            f"orthography gates passed ({expected_orthography_results}/{expected_orthography_results} each)."
+        )
 
         local_chat_provider = getattr(provider, "_chat_provider", None)
         local_temperature = getattr(local_chat_provider, "_temperature", None)
