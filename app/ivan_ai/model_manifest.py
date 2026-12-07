@@ -34,6 +34,7 @@ GEMMA3_4B_IT_Q4_K_M = ModelAssetSpec(
     license_url="https://gemma.ai/resources/terms/",
     use_policy_url="https://gemma.ai/resources/prohibited_use_policy/",
     recommended_context_size=16384,
+    chat_template_family="gemma3",
 )
 
 MODEL_CANDIDATES = {
