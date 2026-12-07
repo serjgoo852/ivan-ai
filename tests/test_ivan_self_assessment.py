@@ -16,7 +16,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
     def test_fixture_contains_one_complete_interview_prompt(self):
         items = json.loads(FIXTURE.read_text(encoding="utf-8"))
         self.assertEqual(len(items), 1)
-        self.assertEqual(items[0]["Name"], "Самооценка Ивана: девять разделов")
+        self.assertEqual(items[0]["Name"], "Самооценка Ивана: восемь разделов")
         prompt = items[0]["Prompt"]
         for heading in (
             "1. Общие сведения о себе",
@@ -27,9 +27,9 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
             "6. Источники информации",
             "7. Память и обучение",
             "8. Слабые стороны и ограничения",
-            "9. Итоговое резюме",
         ):
             self.assertIn(heading, prompt)
+        self.assertNotIn("9. Итоговое резюме", prompt)
         self.assertIn("каждый явно перечисленный подпункт", prompt)
         self.assertIn("без пропусков", prompt)
         self.assertIn("это не ограничение на весь раздел или ответ", prompt)
@@ -77,7 +77,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
 
     def test_completeness_validator_has_positive_negative_and_no_length_cap_regressions(self):
         tests = VALIDATOR_TESTS.read_text(encoding="utf-8")
-        self.assertIn("test_complete_nine_section_answer_passes", tests)
+        self.assertIn("test_complete_eight_section_answer_passes", tests)
         self.assertIn("test_missing_section_fails", tests)
         self.assertIn("test_duplicate_section_fails", tests)
         self.assertIn("test_long_complete_answer_is_not_rejected_by_total_length", tests)
