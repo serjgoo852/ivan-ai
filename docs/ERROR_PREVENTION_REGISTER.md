@@ -1375,3 +1375,12 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Защита:** Для локальной Gemma 3 4B IT Q4_K_M действующий профиль — temperature=1.0, top_k=64, top_p=0.95, min_p=0.0, repeat_penalty=1.0, seed unset. Generic/remote OpenAI-compatible provider не менять без отдельного основания. При любом изменении сверять provider default, фактический request payload, provider default tests и GUI evidence assertion/report вместе. Исторические entries не считать текущими настройками без проверки последнего решения пользователя.
 
 **Статус:** Source, tests и GUI evidence synchronized in commits 2b92ed9, 18156b0, c3db5a2, 7cae1b6. Runtime tests NOT RUN after correction. Предыдущий 69/69 результат относится к старому профилю 0.7 и не закрывает этот риск.
+
+
+## E-128 — Синхронизация пользовательского temperature override Gemma (2026-12-07)
+
+**Риск:** После явного решения пользователя изменить локальную температуру Gemma на `0.8` production default, provider assertions и GUI evidence могут разойтись; прежняя запись E-127 о профиле производителя может ошибочно восприниматься как запрет на пользовательское переопределение.
+
+**Защита:** Последнее прямое указание пользователя для текущего теста имеет приоритет: локальная Gemma 3 4B IT Q4_K_M использует `temperature=0.8`. Синхронно проверять LocalLlamaServerProvider default, фактический request payload, provider tests и GUI report/contract. Остальные параметры (`top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`, seed unset) и generic/remote provider не менять.
+
+**Статус:** Source, tests и GUI evidence обновлены; focused Python tests и Windows Gemma inference после изменения ещё не запускались. Предыдущий FAIL #425 на raw-model missing-vowel gate остаётся отдельным открытым ограничением.
