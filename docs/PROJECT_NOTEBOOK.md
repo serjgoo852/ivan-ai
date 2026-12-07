@@ -5055,3 +5055,16 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Test execution was on an isolated Linux runner, not Windows. It verifies Python/provider/validator contracts only; it does not prove Windows packaging, GUI, or real Gemma inference.
 - Manual workflow `.github/workflows/local-model-smoke-test.yml` is `workflow_dispatch` only. The available GitHub connection has no workflow-dispatch action, so the Windows real-model GUI workflow was not launched. Next step remains one manual Windows Gemma GUI run; do not claim runtime PASS.
 - Test-fix commits: `e83b0af0ff922ec18e5f9bb6863c9ed09a1d551e`, `0442035612ed4cefcdf7ba06d6848064c3615029`.
+
+
+## 2026-12-07 — восстановление рекомендованного sampling profile Gemma
+
+- При повторной сверке фактического кода обнаружено, что локальный LocalLlamaServerProvider всё ещё задавал temperature=0.7, а GUI evidence сообщал тот же профиль. Это противоречило последнему указанию пользователя: использовать настройки, рекомендованные производителем Gemma, без самостоятельного переопределения.
+- Исправлено: только default локального Gemma provider возвращён на temperature=1.0. Остальные параметры оставлены top_k=64, top_p=0.95, min_p=0.0, repeat_penalty=1.0; seed не задан. Generic/remote OpenAICompatibleChatProvider не менялся.
+- Синхронизированы локальные provider default assertions, строка sampling profile в GUI report и GUI contract assertion. Изменены четыре файла: app/ivan_ai/providers.py, tests/test_providers.py, tools/real_model_gui_recording.ps1, tests/test_ivan_self_assessment.py.
+- Кодовые commits: 2b92ed986109c7854a382fc16c093244d3779d3d, 18156b0f942a5b5f4a46448f64e937b99365a0db, c3db5a206d46f579409359c5e02b739cc6deb397, 7cae1b6d4585f3e8c68346f048e3ab94e909c0ef.
+- Историческая запись о пользовательском temperature=0.7 и результат 69/69 относятся к предыдущему состоянию и больше не описывают текущий профиль. Их нельзя использовать как подтверждение тестов после этой коррекции.
+- Проверки после коррекции НЕ ЗАПУЩЕНЫ. GitHub read-back исходников/тестов и синтаксическая проверка через чтение файлов не заменяют выполнение тестов. Windows Gemma inference и GUI/video также не запускались после этих commits.
+- Текущая точка: ветка integration/pr1-plus-ci-diagnostics, последний кодовый commit 7cae1b6d4585f3e8c68346f048e3ab94e909c0ef; требуется focused Python suite на новом HEAD, затем один согласованный Windows manual smoke. Не запускать повторный #425: он проверяет старый SHA.
+- Уточнение результата #425: job 146456217959 завершился FAIL на raw-model Russian missing-vowels quality gate (Сбака вместо Собака, две baseline-повторные проверки). CLI inference, local HTTP/API-key/shutdown и LocalLlamaServerProvider arithmetic request прошли; ответ provider — 42. GUI/FFmpeg/video были SKIPPED. Это не ошибка старта provider. Не объявлять Gemma принятой; не подменять raw output словарным post-processing.
+- PR #3 остаётся OPEN/DRAFT, merge запрещён без отдельного разрешения. PRIZORA, Android и ASUS не затрагивать.
