@@ -5117,3 +5117,12 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Полный Python/PowerShell execution и GitHub Actions на SHA `75cfc2a3a0c512adb98de27bf374e4f8b2c894b0` ещё NOT RUN. Combined commit status пока без checks. Старые #413/#414 не перезапускались. Workflow `Ivan AI local model smoke test` manual-only (`workflow_dispatch`), inputs отсутствуют; доступного dispatch action нет.
 - Следующий gate — один ручной запуск этого workflow на ветке `integration/pr1-plus-ci-diagnostics`; шаг 2 должен пройти contract tests, далее нужен полный GUI self-assessment, полный ответ, проверка всех девяти разделов/подпунктов, finish reason, MP4 и shutdown. Не считать подготовку или отдельный зелёный шаг VERIFIED.
 
+## 2026-12-07 — Run #415: ложный FAIL в contract test исправлен
+
+- Run #415 / `47720857867`, job `146307947942`, tested SHA `4ce9ef611cf0643ee3feea08d24d3aa6eb18681e`: FAILURE на шаге contract tests, до сборки llama.cpp, загрузки модели и GUI.
+- Из полного job log: 47 provider/context-memory tests PASS; 18 Russian orthography tests PASS; Learning Lab suite — 8 PASS / 1 FAIL. Падает `test_manual_real_model_run_uses_self_assessment_and_keeps_grade_three_gated`, строка 79: ожидался `      - "tools/self_assessment_validator.py"` в YAML workflow, но такого path-list нет. Workflow использует `workflow_dispatch`; validator подключён в GUI PowerShell script, а validator unit tests вызываются через unittest discovery. Следующая строка имела аналогичное неверное ожидание path-list для тестового файла.
+- Причина подтверждена read-back трёх файлов: workflow YAML, `tools/real_model_gui_recording.ps1`, `tests/test_learning_lab_workflow.py`. Это дефект двух assertions в тесте, а не production-кода/модели.
+- Исправление: commit `e29ceb9938e2b6af074d3c54c46f981b4e084f2c`; обе проверки теперь сверяют фактический путь validator в PowerShell script и фактическую unittest-команду в workflow. Новые проверки/этапы не добавлялись; workflow и production settings не менялись.
+- Read-back нового test file: PASS; обе старые YAML path-list строки отсутствуют, обе проверки соответствуют реальным местам исполнения. Полное выполнение исправленного набора и новый full workflow пока NOT RUN. Не считать исправление VERIFIED до реального прогона.
+- Self-assessment budgets read-back: output 4096, context 8192, provider timeout 2700 s, GUI deadline 47 min, workflow timeout 150 min. Содержательные требования девяти разделов и строгий validator сохранены.
+
