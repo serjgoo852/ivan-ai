@@ -5224,3 +5224,14 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Read-back затронутых файлов выполнен. Дополнительный source-level аудит: 11/11 проверок согласованности PASS — pip guards, test coverage, порядок pre-build suites, соответствие FFmpeg/FFprobe assertions фактическому workflow, отсутствие старых `.Source` путей, runner ExitCode, PowerShell regression и always-upload артефактов. Это статическая проверка, не выполнение Python/PowerShell suites.
 - В #421 после Learning Lab FAIL не были запущены `test_ivan_self_assessment.py` и `test_self_assessment_validator.py`; шаги 7–14 (llama.cpp, Qwen3, metadata, inference, server/provider, FFmpeg install, GUI/video) SKIPPED. Шаги 15–16 выполнили always-run upload actions, но их наличие не доказывает содержательную GUI evidence.
 - После исправлений новый runtime run не запускался. На текущем code/test SHA `239bf10b557d5212285b74c43a68d8f6523607eb` Python suite, PowerShell parser/regression и полный Windows workflow остаются NOT RUN. Следующий gate — один ручной workflow_dispatch на последнем branch tip; не повторять #421 и не запускать дубликат.
+
+
+## 2026-12-07 — Production Gemma sampling defaults restored to normal chat
+
+- User instruction: do not constrain Gemma to diagnostic-style short/deterministic output; ordinary replies should be complete but proportionate, logically reasoned, conversational and may include light humor.
+- Verified branch provider changes: local default temperature 0.7; output default min(4096, context_size // 2); production seed omitted so llama.cpp uses its normal random seed; manifest context remains 16,384.
+- Updated tests/test_providers.py: production profile regression checks 16,384 context / 4,096 output / 0.7 temperature / no fixed seed; deterministic token-guard test now explicitly requests seed 0; startup assertion expects 0.7. Commit f5992260b0f4a78a94725d6b28cff777d49c62ae.
+- Updated tools/local_provider_smoke.py to explicitly use diagnostic-only temperature 0.0, seed 0, output 512 at context 2,048, preserving its bounded test budget without imposing those settings on the desktop app. Commit 0978c5aa0a3bb3d11cccd8ee291801bb7cd858d2.
+- Expected production input budget: 16,384 - 4,096 = 12,288 tokens. The 4,096 output budget is a maximum, not a requirement to produce long answers.
+- No runtime tests were executed during this source update. Next gate is one manual Local Model Smoke on the latest branch tip; inspect all transcript cases and verify effective payload parameters. Do not duplicate a running workflow.
+- PR #3 remains OPEN/DRAFT; do not merge.
