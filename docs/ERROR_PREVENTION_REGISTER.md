@@ -1676,3 +1676,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 
 **Подтверждение:** 2026-12-08 список из 12 языковых вопросов сохранён в `tests/fixtures/phi4_mini_acceptance_46.json`; contract test сверяет все 12 строк. Старый fixture Gemma из 34 вопросов оставлен неизменным.
 
+
+## 2026-12-08 — проверка сохранения 46-вопросного набора
+
+- Новый commit с fixture из 46 вопросов: `8e7608baba9d2bc4b278313cc472e028d5b92e19`. Read-back подтвердил 46 записей и точное совпадение всех 12 переданных пользователем языковых формулировок с контрольным списком в тесте.
+- Basic Checks #984, run `47946111549`, job `147071886114` — **SUCCESS**: Python syntax, JavaScript syntax и consolidated tests завершились успешно.
+- Phi workflow #2, run `47946111569` — создан и находится в очереди (**PENDING**). Он использует 46 вопросов. Phi workflow #1, run `47940828241`, на момент проверки ещё выполняет шаг GUI inference со старым набором из 34 вопросов; новый запуск ожидает его завершения из-за общей concurrency group с `cancel-in-progress: false`.
+- Параметры модели и sampling не менялись: Phi-4-mini-instruct Q4_K_M; context 16384, max output 4096, temperature 0.7, seed 42, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0. ASUS не затрагивался.
