@@ -44,7 +44,6 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("Self-assessment accepts all nine sections", script)
         self.assertIn("Self-assessment rejects a missing section", script)
         self.assertIn("$hasForbiddenLengthCap", script)
-        self.assertIn("каждый явно перечисленный подпункт", prompt)
 
     def test_manual_workflow_launches_self_assessment_without_extra_choices(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")

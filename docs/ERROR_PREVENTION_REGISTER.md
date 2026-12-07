@@ -1031,5 +1031,5 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 
 **Регрессии:** valid no-cap prompt проходит оба contract checks; positive numeric cap отклоняется; устаревший 1000-word assertion отсутствует; все девять разделов и подробный validator остаются обязательными.
 
-**Статус:** правка подготовлена на основе read-back branch `c2bb65e...`; после commit требуется read-back и запуск тестов. До этого VERIFIED не объявлять.
+**Статус:** commit `2c65411dbc2d42f1b0030613f41b9803f31568cb` создан и GitHub read-back подтверждён; выполнение тестов ещё NOT RUN, VERIFIED не объявлять.
 
