@@ -1543,3 +1543,16 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Регрессия:** `test_gemma3_long_history_keeps_valid_roles_during_token_count_and_pruning` моделирует 13 пользовательских ходов и token-budget pruning; проверяет, что и endpoint `input_tokens`, и endpoint генерации получают одну system-инструкцию, финальный user turn и строго чередующиеся user/assistant роли, а пользовательские сообщения и memory acknowledgement остаются в запросе.
 
 **Проверка:** Basic Checks #958 — SUCCESS, 313 tests / 1 skipped. Перед признанием реального теста пройденным нужен отдельный свежий Windows/Gemma GUI запуск и проверка всех 34 ответов.
+
+
+## E-137 — Не удалять ответы assistant отдельно от user turns в истории Gemma 3 (2026-12-07)
+
+**Симптом:** в реальном Gemma acceptance run #429 после 21-го запроса модель начала отвечать сводным списком на несколько предыдущих заданий; последующие ответы нарушали границы prompts и точные инструкции.
+
+**Подтверждённая первопричина:** 24-message selector сначала сохранял все пользовательские сообщения, затем заполнял окно assistant replies. При выпадении старых assistant turns соседние user turns склеивались _normalize_gemma3_messages в один большой запрос. Token-budget pruning повторял дефект, удаляя отдельные assistant replies.
+
+**Защита:** для Gemma3 выбирать полные пары user/assistant, сохранять первый обмен, пары явных memory requests/acknowledgements и последний user turn. При превышении token budget удалять целиком старейшую необязательную пару; не удалять один assistant reply отдельно и не объединять независимые задачи. Не менять другие provider families без отдельного основания.
+
+**Regression test:** test_gemma3_long_history_prunes_complete_turn_pairs_without_merging_tasks проверяет корректное чередование, отдельность user prompts, соответствие assistant reply своему запросу, сохранность memory request/ack и атомарное удаление пары при pruning.
+
+**Проверки:** #959 и #960 выявили соответственно устаревший ожидаемый контракт и ошибку индексации memory anchors в сокращённом списке; обе причины исправлены. Basic Checks #961 SUCCESS: 313 tests, 1 skipped, 0 failures. Реальный Gemma runtime после фикса ещё не запускался; требуется свежий manual workflow и review всех ответов.
