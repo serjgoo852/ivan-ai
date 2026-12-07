@@ -5231,3 +5231,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - First verification run #955 (47805448393) exposed an over-broad assertion in the newly added regression test: it matched the explanatory comment containing the word refreshenv, not an executable call. The test was narrowed to reject the actual command line; workflow implementation was unchanged.
 - Basic Checks #956: run 47805489102, job 146582239807, commit 216956847e04065d2f617dd79c9da8388a42e208 — SUCCESS, compileall PASS, regression test PASS, 312 tests / 1 skipped / 0 failures.
 - This confirms static/contract validation only. The real Gemma GUI workflow has not yet been rerun after the fix; #427 remains failed on the old SHA and must not be rerun. Next step: one fresh manual dispatch of the Gemma 34-message workflow on this branch, then inspect the one MP4 and JSON artifact.
+
+## 2026-12-07 — исправлена ошибка чередования ролей в длинной истории Gemma 3
+
+Актуальная причина сбоя Gemma workflow #428 (run `47806245868`): при окне в 24 сообщения локальный provider сначала выбирал все пользовательские сообщения, затем заполнял оставшиеся места ответами ассистента. Для длинного диалога это создавало подряд идущие сообщения `user`. llama.cpp/Gemma 3 отклонял запрос уже на endpoint подсчёта входных токенов с ошибкой шаблона `Conversation roles must alternate user/assistant`; генерация ответа на вопрос №13 не начиналась. Это не сбой загрузки модели или FFmpeg.
+
+Исправление в `app/ivan_ai/providers.py`: для семейства Gemma 3 соседние сообщения одной роли объединяются в хронологическом порядке после отбора окна и повторно после каждого шага token-budget pruning. Перед подсчётом токенов и генерацией сохраняется корректная последовательность system + user/assistant turns; пользовательский текст и защищённые запросы на запоминание/ответы сохраняются. Поведение остальных provider families не менялось. Sampling-параметры, fixture из 34 вопросов, recorder и workflow не менялись.
+
+Добавлен regression test `test_gemma3_long_history_keeps_valid_roles_during_token_count_and_pruning`: 13 пользовательских ходов, memory request/acknowledgement, принудительный проход token pruning; проверяется валидность ролей на каждом запросе и сохранность всех пользовательских сообщений.
+
+Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e541df61d574d43173f3741c4d93a` — SUCCESS; compileall PASS; 313 tests, 1 skipped, 0 failures. Это подтверждает код и regression test, но не заменяет повторный реальный Windows/Gemma прогон. Run #428 остаётся failed и не должен rerun-иться на старом SHA. Следующий шаг — один новый ручной запуск Gemma workflow на текущей ветке, затем проверка всех 34 ответов и MP4. PR #3 остаётся Draft/open; merge не выполнялся.
