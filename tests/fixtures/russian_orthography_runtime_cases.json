@@ -90,7 +90,7 @@
     {
       "id": "model-name-url-code",
       "layer": "negative_control",
-      "text": "Модель Qwen3-4B открывает https://example.com и выводит `foo_bar()`.",
+      "text": "Модель Gemma 3 4B открывает https://example.com и выводит `foo_bar()`.",
       "expected": "preserve_model_name_url_and_code"
     },
     {
