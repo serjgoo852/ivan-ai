@@ -15,9 +15,36 @@ from app.ivan_ai.providers import (
     SpeechSynthesizer,
     UnconfiguredSpeechProvider,
 )
-from tools.local_provider_smoke import _load_russian_language_policy
+from tools.local_provider_smoke import (
+    _gemma3_role_sequence_is_valid,
+    _load_russian_language_policy,
+)
 
 
+
+
+class Gemma3DiagnosticHistoryContractTests(unittest.TestCase):
+    def test_accepts_system_first_alternating_conversation(self):
+        self.assertTrue(_gemma3_role_sequence_is_valid([
+            {"role": "system", "content": "Policy"},
+            {"role": "user", "content": "Hello"},
+            {"role": "assistant", "content": "Hi"},
+            {"role": "user", "content": "Continue"},
+        ]))
+
+    def test_rejects_non_alternating_or_misplaced_system_messages(self):
+        invalid_histories = (
+            [{"role": "user", "content": "Hello"}, {"role": "user", "content": "Again"}],
+            [{"role": "system", "content": "Policy"}, {"role": "user", "content": "Hello"},
+             {"role": "user", "content": "Again"}],
+            [{"role": "user", "content": "Hello"}, {"role": "system", "content": "Policy"},
+             {"role": "user", "content": "Again"}],
+            [{"role": "system", "content": "Policy"}, {"role": "user", "content": "Hello"},
+             {"role": "assistant", "content": "Hi"}],
+        )
+        for messages in invalid_histories:
+            with self.subTest(messages=messages):
+                self.assertFalse(_gemma3_role_sequence_is_valid(messages))
 
 
 class RussianLanguageReferenceContractTests(unittest.TestCase):
