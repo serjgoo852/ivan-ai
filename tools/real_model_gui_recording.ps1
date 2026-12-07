@@ -30,7 +30,9 @@ try {
   if ($actualHash -ne $Sha256.ToLowerInvariant()) { throw "Model SHA-256 mismatch before GUI packaging." }
 
   python -m pip install --disable-pip-version-check -r requirements.txt
+  if ($LASTEXITCODE -ne 0) { throw "Application runtime dependencies could not be installed for packaged GUI." }
   python -m pip install --disable-pip-version-check "pyinstaller>=6.10,<7"
+  if ($LASTEXITCODE -ne 0) { throw "PyInstaller could not be installed for packaged GUI." }
   $dictionaryRevision = "79195b017e6d70151337856c59e7d13d311d6630"
   $dictionaryBase = "https://raw.githubusercontent.com/LibreOffice/dictionaries/$dictionaryRevision/ru_RU"
   $dictionaryDir = Join-Path $root "data/dictionaries"
