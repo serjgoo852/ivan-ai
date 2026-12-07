@@ -5400,3 +5400,14 @@ GitHub read-back PASS for the three changed source/test files and all four requi
 - Тестовый workflow manual-only. Его preflight не запускает полный unittest suite; проектный TEST_STRATEGY требует перед cloud run targeted tests и полный `python tools/learning_lab.py run --suite unit`. После 0.8 ничего из этого не запускалось.
 - На code SHA `111ec9e` и HEAD `6af9add` нет workflow runs/statuses. Текущая среда не имеет локального clone, а GitHub connector не предоставляет workflow_dispatch. Тесты не запускались; source audit не считается PASS.
 - Статус подготовки: **NOT READY** для полного Windows/Gemma run. Первый gate — `test_russian_orthography.py`, далее focused provider/Learning Lab/self-assessment/validator tests, затем полный unit suite. После PASS — диагностировать raw-model gate и только потом один Windows workflow на актуальном SHA. Старый #425 не повторять; код не менялся.
+
+
+## 2026-12-07 — исправлено несовпадение sampling в Gemma smoke
+
+- Найдена первопричина некорректного тестового профиля: smoke запускал LocalLlamaServerProvider с temperature 0.0 и seed 0, хотя production defaults — temperature 0.8, seed unset, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0.
+- Перевёл smoke на единый GEMMA_PRODUCTION_SAMPLING, точно сверяемый с defaults production provider. Baseline raw orthography gate и Bridge baseline теперь работают на production temperature 0.8 и без фиксированного seed. Остальные A/B варианты (0.0/0.15) сохранены только как диагностика и не могут зачесть обязательный baseline.
+- Строгие raw-model и Bridge acceptance assertions не ослаблялись; dictionary checker не переписывает ответ.
+- Добавлен tests/test_local_provider_smoke_contract.py: проверяет все шесть параметров smoke против фактических defaults LocalLlamaServerProvider.
+- Transcript smoke теперь сохраняет полный sampling profile.
+- Commits: 610b2da01d89a68183fc79b3e1e9ec68e53f6845, 8d73320cf1451a56ac89c67083c8762e348edad5, a29ac132bf330d35223dc839014b81d87433a4ec, 3403182b337b6f0ddf046e194f4fbaacce72cced.
+- Read-back выполнен. Python focused/full tests и real Gemma runtime NOT RUN: локального clone/исполняемой среды нет; manual-only GitHub workflow dispatch недоступен через connector. Не считать исправление доказанным runtime PASS.
