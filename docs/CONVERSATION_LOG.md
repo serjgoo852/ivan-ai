@@ -1739,3 +1739,8 @@ Source read-back выполнен; статические проверки PASS.
 В production local provider установлены естественные значения по умолчанию: temperature 0.7, output budget 4096 при контексте Gemma 16384, seed не фиксируется. Это оставляет 12288 токенов на вход и историю; 4096 — верхний предел генерации, а не требование отвечать длинно. Для повторяемых тестов параметры остаются явно заданными в smoke harness: temperature 0.0, seed 0, output 512, context 2048.
 
 Добавлен regression test на production profile, изменена проверка температуры при запуске сервера, smoke harness изолирован от production defaults. Commits: f5992260b0f4a78a94725d6b28cff777d49c62ae, 0978c5aa0a3bb3d11cccd8ee291801bb7cd858d2. Runtime smoke ещё не выполнен; не объявлять качество Gemma подтверждённым. PR #3 остаётся OPEN/DRAFT, merge не разрешён.
+
+
+### 2026-12-07 — снято принудительное отключение reasoning
+
+При дополнительной проверке запуска llama-server найдено, что production и диагностические smoke-команды передавали --reasoning off. По документации llama.cpp этот параметр отключает reasoning/thinking; auto, напротив, определяет режим по chat template. Все три места переведены на --reasoning auto: production provider, CLI smoke и HTTP server smoke. Добавлен regression assertion на production команду. Это не добавляет Gemma отсутствующие возможности, но больше не запрещает runtime использовать поддерживаемый шаблоном режим. Документация: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md. Commits: e8768411f096eb12ee1663d4d15906e4130506d6, 476a138511b13ca1ec4fff253910b24b281047ca, 4588527b357a83ddae833b25ae3d55709348be19. Runtime проверка ещё не выполнена.
