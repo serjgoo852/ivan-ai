@@ -316,6 +316,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                     model_path=model_path,
                     managed_root=managed_root,
                     model_sha256=spec.sha256,
+                    chat_template_family=spec.chat_template_family,
                     runtime_root=runtime.parent,
                     context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, str(spec.recommended_context_size))),
                     max_output_tokens=(
