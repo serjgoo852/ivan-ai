@@ -1990,3 +1990,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 ## 2026-12-07 — пользователь поручил третий Gemma тест для сравнения
 
 Пользователь распорядился выставить согласованную температуру и повторить Gemma 3 4B acceptance test в третий раз для сравнения с предыдущими двумя прогонами. Согласованный профиль третьего запуска: temperature `0.75`, seed `42`, top_k `64`, top_p `0.95`, min_p `0.0`, repeat_penalty `1.0`; те же модель, 34 вопроса и остальные настройки. Ассистент не может менять собственную температуру генерации ChatGPT; изменён именно параметр тестового запуска Gemma. Recorder и contract assertion обновлены, read-back подтверждает 0.75; Basic Checks #967 SUCCESS (313 tests, 1 skipped). Реальный третий GUI запуск ещё не выполнен: требуется ручной workflow_dispatch в GitHub Actions, поскольку доступное подключение не предоставляет действие dispatch. После завершения сравнить все 34 ответа и метрики трёх запусков; не путать технический SUCCESS с качеством ответов.
+
+
+## Рабочая точка — 2026-12-08: подготовлен Gemma acceptance test №4 при temperature 0.8
+
+- Предыдущий реальный тест №3 завершён: run #431, ID `47835750002`, job `146686097383`, tested SHA `8755c490caf42f5e2f3e7c2f1578834dd3eb3df1`; технический workflow SUCCESS, artifact ID `16069436988`. Качество ответов оценивается отдельно от технического статуса.
+- По согласованию с пользователем для следующего, четвёртого сравнительного прогона изменён только sampling temperature GUI acceptance recorder: `0.75` → `0.8`. Тот же Gemma 3 4B IT Q4_K_M, llama.cpp v1.1.0, fixture `tests/fixtures/gemma_acceptance_34.json` (34 prompts), context 16384, max output 4096.
+- Сохранены `seed=42`, `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`; параметры фиксированы на весь GUI-сеанс. Изменены только recorder и соответствующий GUI contract assertion.
+- Не менялись provider defaults приложения (temperature 0.8, seed unset), diagnostic smoke profile `tools/local_provider_smoke.py` (temperature 0.9 / seed 42), workflow, fixture, UI и другие проекты.
+- Требуемая проверка после этого атомарного изменения: Basic Checks на итоговом SHA. Затем один ручной dispatch workflow `local-model-smoke-test.yml` на ветке `integration/pr1-plus-ci-diagnostics`; доступное GitHub-подключение не предоставляет действие workflow_dispatch, поэтому не имитировать запуск. После ручного запуска проверить все 34 ответа, JSON evidence и единственную MP4, отдельно сравнить с #429–#431. Не запускать повторно старые runs и не объявлять качество PASS по одному техническому SUCCESS.
+- PR #3 оставить OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.

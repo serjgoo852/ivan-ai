@@ -1587,3 +1587,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** связанные изменения исходника и его contract test объединять в один атомарный commit, либо не оценивать промежуточный run как итоговую проверку. После последнего commit проверять только run на итоговом SHA. Не менять assertion ради PASS без проверки исходника.
 
 **Подтверждение:** итоговый Basic Checks #967 на SHA `5cc2c5e991526e3b876f07d398af8dbb1e90bff8` SUCCESS: 313 tests, 1 skipped, 0 failures. Сам acceptance test при temperature 0.75 ещё не запускался.
+
+
+## E-140 — не смешивать sampling-профили acceptance GUI и diagnostic smoke
+
+**Риск:** при сравнительных Gemma-прогонах можно случайно изменить temperature в отдельном diagnostic smoke-профиле или постоянные defaults приложения вместо параметра конкретного GUI acceptance recorder.
+
+**Защита:** менять только `IVAN_AI_LOCAL_TEMPERATURE` в `tools/real_model_gui_recording.ps1` и соответствующий contract assertion в `tests/test_local_provider_smoke_contract.py`; отдельно сверять report/JSON sampling object. Сохранять `seed=42`, `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`. Не менять `tools/local_provider_smoke.py`, provider defaults, workflow или fixture без отдельного основания и разрешения.
+
+**Подтверждение:** четвёртый acceptance профиль подготовлен на temperature 0.8; Basic Checks и реальный GUI прогон ещё должны быть подтверждены на итоговом SHA.

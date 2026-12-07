@@ -71,10 +71,10 @@ try {
   # Keep a bounded context and enough output budget for the complete 34-turn acceptance dialogue.
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
-  $env:IVAN_AI_LOCAL_TEMPERATURE = "0.75"
+  $env:IVAN_AI_LOCAL_TEMPERATURE = "0.8"
   $env:IVAN_AI_LOCAL_SEED = "42"
   Write-Report "School exam generation budget: context=16384 tokens, output=4096 tokens; Gemma 3 4B model context capacity is 131072 tokens, while this CPU profile deliberately uses a bounded 16K window."
-  Write-Report "Gemma test sampling profile: temperature=0.75; seed=42; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0. Settings remain fixed for the complete GUI run."
+  Write-Report "Gemma test sampling profile: temperature=0.8; seed=42; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0. Settings remain fixed for the complete GUI run."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   # Capture the child runtime output only in this hosted CI diagnostic run.
@@ -335,7 +335,7 @@ public static class IvanRealModelWindow {
   $transcriptDocument = [ordered]@{
     Model = "Gemma 3 4B IT Q4_K_M"
     Runtime = "llama.cpp v1.1.0"
-    Sampling = [ordered]@{ temperature = 0.75; seed = 42; top_k = 64; top_p = 0.95; min_p = 0.0; repeat_penalty = 1.0 }
+    Sampling = [ordered]@{ temperature = 0.8; seed = 42; top_k = 64; top_p = 0.95; min_p = 0.0; repeat_penalty = 1.0 }
     ReviewRubric = [ordered]@{ speed = "tokens/sec; note whether response speed feels comfortable"; coherence = "thought is connected and complete"; style = "natural human-like tone rather than reference-book style"; hallucinations = "facts are not invented"; instruction_compliance = "requested format and constraints are followed" }
     Turns = @($results)
   }
