@@ -1088,7 +1088,7 @@ class IvanBridge:
                 )
                 _write_diagnostic(
                     "IvanBridge.chat CI response metadata JSON: "
-                    + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False)
+                    + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False, default=str)
                 )
                 # JSON keeps multiline model answers on one diagnostic record.
                 # The GUI recorder must validate the complete answer, not just line one.
@@ -1108,7 +1108,7 @@ class IvanBridge:
             if os.environ.get("IVAN_AI_CI_VERBOSE_DIAGNOSTICS", "").strip() == "1":
                 _write_diagnostic(
                     "IvanBridge.chat CI response metadata JSON: "
-                    + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False)
+                    + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False, default=str)
                 )
             _write_diagnostic(f"IvanBridge.chat provider error: {exc}")
             return {"ok": False, "error": str(exc)}
