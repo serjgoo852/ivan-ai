@@ -5224,3 +5224,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Логи подтверждают: сборка llama.cpp прошла, Gemma 3 4B скачана и SHA-256 проверен; Chocolatey сообщил `The install of ffmpeg was successful`. Затем вызов `refreshenv` вывел предупреждение, что он не работает из этого процесса PowerShell; шаг завершился exit code 1. GUI-сценарий 34 сообщений был SKIPPED, MP4/JSON не созданы, artifact отсутствует. Это инфраструктурный сбой до запуска модели, не ошибка Gemma/вопросов.
 - Исправление workflow: убрать `refreshenv`; сразу сохранить exit code Chocolatey, добавить `$env:ChocolateyInstall\\bin` в PATH текущего процесса и проверить реальный `ffmpeg.exe` через `Get-Command`/ `Test-Path`. Добавлен regression contract test для этой последовательности.
 - Статус после изменения: код исправлен, но ещё не подтверждён Actions. Дождаться Basic Checks; затем выполнить один новый ручной dispatch Gemma workflow на этой же ветке. Не rerun #427 на старом SHA. Не объявлять видео или inference PASS до нового run и проверки artifact.
+
+
+## 2026-12-07 — FFmpeg fix verified by Basic Checks #956
+
+- First verification run #955 (47805448393) exposed an over-broad assertion in the newly added regression test: it matched the explanatory comment containing the word refreshenv, not an executable call. The test was narrowed to reject the actual command line; workflow implementation was unchanged.
+- Basic Checks #956: run 47805489102, job 146582239807, commit 216956847e04065d2f617dd79c9da8388a42e208 — SUCCESS, compileall PASS, regression test PASS, 312 tests / 1 skipped / 0 failures.
+- This confirms static/contract validation only. The real Gemma GUI workflow has not yet been rerun after the fix; #427 remains failed on the old SHA and must not be rerun. Next step: one fresh manual dispatch of the Gemma 34-message workflow on this branch, then inspect the one MP4 and JSON artifact.
