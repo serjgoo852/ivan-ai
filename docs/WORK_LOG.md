@@ -5370,3 +5370,14 @@ GitHub read-back PASS for the three changed source/test files and all four requi
 - Tests after these changes: NOT RUN. The previous 69/69 Linux result was for the old 0.7 profile and is not evidence for the current HEAD. No Windows workflow was launched. Do not claim PASS.
 - Forensic clarification of Local Model Smoke #425 (run 47767575083, job 146456217959): model CLI checks 5/5 PASS; local HTTP/API-key/shutdown PASS; LocalLlamaServerProvider started and returned 42; then its combined quality script failed because raw Gemma output missed the vowel in Сбака twice. FFmpeg and packaged GUI/video were skipped. Root cause is the raw-model quality gate, not provider startup. Keep this failure visible; do not bypass it by rewriting the model response.
 - Next: run focused Python tests on the corrected branch HEAD; inspect their complete output. Only after they pass, arrange one manual Windows Gemma smoke on the new SHA. PR #3 remains OPEN/DRAFT; do not merge.
+
+
+## 2026-12-07 — Подготовка к тестированию: Gemma temperature 0.8
+
+- По прямому указанию пользователя локальный `LocalLlamaServerProvider` для Gemma 3 4B IT Q4_K_M изменён с `temperature=1.0` на `temperature=0.8`.
+- Синхронизированы две проверки локального профиля в `tests/test_providers.py`, строка sampling profile в `tools/real_model_gui_recording.ps1` и GUI contract assertion в `tests/test_ivan_self_assessment.py`.
+- Остальные значения не менялись: `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`; seed unset. Generic/remote `OpenAICompatibleChatProvider` не менялся.
+- Это пользовательское значение для текущего тестирования, а не утверждение о рекомендации производителя.
+- Focused Python suite после правки: NOT RUN. Windows/Gemma runtime после правки: NOT RUN. Не считать source read-back тестовым PASS.
+- Открытый предыдущий результат #425 сохраняется: raw Gemma missing-vowel gate FAIL (`Сбака` вместо `Собака`); provider startup/API/shutdown и arithmetic request прошли, GUI/video были SKIPPED. Не скрывать и не обходить этот gate.
+- Следующий шаг: focused Python suite на новом SHA, затем один согласованный Windows manual smoke; не запускать дубликаты активных проверок.
