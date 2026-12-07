@@ -1699,3 +1699,14 @@ Source read-back выполнен; статические проверки PASS.
 Исправлен tests/test_ivan_self_assessment.py: assertions теперь проверяют реальный runner/validator path, exit-code handling, regression cases и workflow registration. Дополнительный предварительный аудит семи файлов дал 10/10 статических проверок PASS. Изменения: b1e0a5d8904f4a1b197bbb7ab3b0a761b694da62 и f28cbfcfa62f1ca0ced5d4836533de38fc6ecec3. Обновлены WORK_LOG, PROJECT_NOTEBOOK и ERROR_PREVENTION_REGISTER; добавлено правило E-109.
 
 Важно: статическая проверка не равна запуску Python/PowerShell. После фикса runtime suite ещё не прошёл. #420 не запускал сборку, загрузку Qwen, inference, server/provider, FFmpeg или GUI/video. Следующий необходимый шаг — один ручной workflow run на последнем commit после обновления четырёх документов; никакого повторного запуска #420 или параллельного workflow.
+
+
+### 2026-12-07 — пользователь потребовал проверить весь путь до последних CI шагов
+
+На прямой вопрос «точно ли весь тест перепроверен от начала до 16-го шага?» ассистент признал, что ранее проверил только источник #420 и часть контрактных файлов, а не весь Windows workflow. Продолжена проверка всех именованных шагов, включая packaged GUI, запись MP4 и upload evidence/report.
+
+В GUI harness найден второй остаточный вызов Get-Command python ... .Source в self-assessment ветке; это могло повторить ошибку PythonExecutable уже после model/provider stages. Исправлено на validated ApplicationInfo.Path. В GUI также нормализовано получение FFmpeg/FFprobe путей. В workflow добавлены явные exit-code guards для clone, CMake, GGUF metadata, provider smoke и recorder; проверка всех используемых llama-cli flags перенесена на build stage до model download. Контрактные тесты расширены для предотвращения регрессии. Добавлены E-110 и записи в WORK_LOG/PROJECT_NOTEBOOK.
+
+Фактическая статическая инвентаризация текущего YAML: 15 именованных steps (две последние стадии — always-run artifact uploads). GUI harness создаёт evidence directory, проверяет завершение приложения и child server, закрывает/финализирует FFmpeg, проверяет MP4 через ffprobe и размер файла; uploads настроены if: always(), if-no-files-found: warn. Это проверено чтением кода, не реальным выполнением.
+
+Текущая ветка содержит fixes и обновлённые документы. Новый CI не запускался. Нельзя обещать отсутствие ошибок на поздних шагах: остаётся обязательная runtime-проверка Windows workflow и просмотр загруженных артефактов. Следующий запуск — один, на самом последнем branch tip, без дубликатов.
