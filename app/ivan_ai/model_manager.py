@@ -83,6 +83,7 @@ class ModelManager:
                 "license_url": spec.license_url,
                 "use_policy_url": spec.use_policy_url,
                 "recommended_context_size": spec.recommended_context_size,
+                "chat_template_family": spec.chat_template_family,
                 "source": "Hugging Face",
                 "installed": bool(installed), "selected": model_id == selected,
             })
