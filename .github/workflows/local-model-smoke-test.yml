@@ -63,6 +63,7 @@ jobs:
             throw "PowerShell GUI recording script contains syntax errors."
           }
           "PASS: PowerShell GUI recording script parsed without syntax errors." | Tee-Object -FilePath smoke-test.txt -Append
+          & (Join-Path $PWD "tests/test_self_assessment_validator_exit_code.ps1")
           python -m compileall -q app tools tests
           if ($LASTEXITCODE -ne 0) { throw "Python compileall failed." }
           python -m unittest discover -s tests -p "test_providers.py" -v
