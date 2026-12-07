@@ -91,5 +91,25 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn('test_self_assessment_validator.py', workflow)
 
 
+    def test_workflow_guards_native_build_metadata_provider_and_recorder_exit_codes(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        for guard in (
+            "if ($LASTEXITCODE -ne 0) { throw \"Pinned llama.cpp v1.1.0 clone failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"llama.cpp CMake configuration failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"llama.cpp CPU CLI/server build failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"GGUF metadata extraction failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"Qwen3-4B architecture metadata validation failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"LocalLlamaServerProvider end-to-end smoke test failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"FFmpeg executable version check failed.\" }",
+            "if ($LASTEXITCODE -ne 0) { throw \"FFprobe executable version check failed.\" }",
+        ):
+            self.assertIn(guard, workflow)
+        self.assertNotIn("$ffmpeg.Source", workflow)
+        self.assertNotIn("$ffprobe.Source", workflow)
+        self.assertIn("if: always()", workflow)
+        self.assertIn("real-model-gui-evidence/", workflow)
+        self.assertIn("smoke-test.txt", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
