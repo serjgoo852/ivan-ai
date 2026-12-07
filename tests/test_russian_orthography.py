@@ -157,10 +157,8 @@ class BridgeOrthographyWiringTests(unittest.TestCase):
     def test_missing_dictionary_does_not_block_or_retry_model_completion(self):
         from unittest.mock import Mock
         from app.ivan_ai import main as main_module
-        from app.ivan_ai.russian_orthography import RussianOrthographyError
-
         checker = Mock()
-        checker.review.side_effect = RussianOrthographyError("dictionary unavailable")
+        checker.review.side_effect = RuntimeError("dictionary internal error")
         provider = Mock()
         provider.complete.return_value = "Свободный ответ модели."
         bridge = main_module.IvanBridge(
