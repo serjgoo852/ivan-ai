@@ -5184,3 +5184,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - В `main.py` добавлены opt-in переменные `IVAN_AI_LOCAL_TEMPERATURE` и `IVAN_AI_LOCAL_SEED`; без них defaults приложения остаются `0.8` и seed unset.
 - GUI recorder выставляет overrides на весь единый запуск; диагностический smoke profile синхронизирован. Параметры не меняются между вопросами.
 - Список пользовательских вопросов ещё ожидается; fixture и состав сценария пока не менялись. Реальный Windows/Gemma запуск не выполнен.
+
+
+## 2026-12-07 — Basic Checks #951 после sampling overrides
+
+- Run `47798057824`, job `146556732763`, tested commit `23ec56b9e3a2fcc243cb9e7f110d20b45b7f3d4e`: **SUCCESS**.
+- Compile/syntax checks PASS; unittest **310 tests / 1 skipped / 0 failures**. Новые проверки подтверждают opt-in GUI overrides temperature `0.9` / seed `42` и неизменность provider defaults `0.8` / seed unset.
+- Это Basic Checks, не реальный Gemma inference и не Windows GUI прогон. Ручной Windows/Gemma workflow пока NOT RUN; пользовательский список вопросов ожидается.

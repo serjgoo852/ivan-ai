@@ -5472,3 +5472,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 ## 2026-12-07 — sampling profile для тестового запуска
 
 По указанию пользователя настроен тестовый sampling: temperature `0.9`, seed `42`, top_k `64`, top_p `0.95`, min_p `0.0`, repeat_penalty `1.0`. В `app/ivan_ai/main.py` добавлены opt-in env overrides для temperature/seed; production defaults не изменены (0.8 / unset). `tools/real_model_gui_recording.ps1` задаёт значения для всего GUI-сеанса и пишет их в run report; `tools/local_provider_smoke.py` и contract test синхронизированы. Список вопросов пользователя ещё не получен, поэтому fixture/workflow scenario не изменялись. Кодовые изменения подготовлены; CI и реальный GUI inference пока не запускались.
+
+
+## 2026-12-07 — Basic Checks #951 после sampling overrides
+
+- Run `47798057824`, job `146556732763`, tested commit `23ec56b9e3a2fcc243cb9e7f110d20b45b7f3d4e`: **SUCCESS**.
+- Compile/syntax checks PASS; unittest **310 tests / 1 skipped / 0 failures**. Новые проверки подтверждают opt-in GUI overrides temperature `0.9` / seed `42` и неизменность provider defaults `0.8` / seed unset.
+- Это Basic Checks, не реальный Gemma inference и не Windows GUI прогон. Ручной Windows/Gemma workflow пока NOT RUN; пользовательский список вопросов ожидается.

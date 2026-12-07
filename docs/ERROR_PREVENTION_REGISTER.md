@@ -1485,3 +1485,8 @@ Basic Checks #950 (run `47796378622`, job `146551049090`, docs commit `7871de3d1
 **Защита:** overrides задаются только через `IVAN_AI_LOCAL_TEMPERATURE=0.9` и `IVAN_AI_LOCAL_SEED=42` в тестовом PowerShell recorder. Без переменных сохраняются provider defaults: temperature `0.8`, seed unset. Contract test проверяет оба defaults и тестовые overrides.
 
 **Статус:** изменения внесены; требуется Basic Checks. Реальный Windows/Gemma прогон не запускался.
+
+
+## E-133 — подтверждение Basic Checks (2026-12-07)
+
+Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fcc243cb9e7f110d20b45b7f3d4e`) завершился SUCCESS: 310 tests, 1 skipped, 0 failures. Новые contract tests проверили тестовые overrides 0.9/42 и defaults приложения 0.8/unset. Это не заменяет реальный Gemma/GUI прогон.
