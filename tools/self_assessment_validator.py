@@ -15,7 +15,6 @@ SECTION_PATTERNS = (
     r"^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?6[.)][ \t]*(?:\*\*)?[ \t]*(?:Источники информации|Работа с информацией)\b",
     r"^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?7[.)][ \t]*(?:\*\*)?[ \t]*(?:Память и обучение|Память)\b",
     r"^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?8[.)][ \t]*(?:\*\*)?[ \t]*(?:Слабые стороны|Ограничения)\b",
-    r"^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?9[.)][ \t]*(?:\*\*)?[ \t]*(?:Итоговое резюме|Резюме)\b",
 )
 
 SUBJECTS = {
@@ -63,14 +62,16 @@ def _section_bodies(text: str) -> tuple[list[str], list[str]]:
     duplicates = [str(i + 1) for i, matches in enumerate(found) if len(matches) > 1]
     if duplicates:
         return [], [f"Повторяются разделы: {', '.join(duplicates)}."]
+    if re.search(r"^[ \\t]*(?:#{1,6}[ \\t]*)?(?:\\*\\*)?9[.)][ \\t]*(?:\\*\\*)?[ \\t]*(?:Итоговое резюме|Резюме)\\b", text, re.IGNORECASE | re.MULTILINE):
+        return [], ["Итоговое резюме не входит в текущий тест самооценки."]
     matches = [items[0] for items in found]
     positions = [match.start() for match in matches]
-    if positions != sorted(positions) or len(set(positions)) != 9:
-        return [], ["Девять разделов должны идти в правильном порядке без повторов."]
+    if positions != sorted(positions) or len(set(positions)) != 8:
+        return [], ["Восемь разделов должны идти в правильном порядке без повторов."]
     errors = []
     bodies = []
     for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index < 8 else len(text)
+        end = matches[index + 1].start() if index < 7 else len(text)
         body = text[match.end():end].strip()
         if len(re.sub(r"[^\wА-Яа-яЁё]+", "", body)) < 12:
             errors.append(f"Раздел {index + 1} не содержит содержательного ответа.")
@@ -149,15 +150,7 @@ def validate_self_assessment(answer: str) -> list[str]:
     if not _contains_all(sections[7], (r"слаб|недостат", r"ошиб", r"правопис|орфограф|граммат", r"язык", r"трудн|сложн", r"уверенн|галлюцин|неверн", r"недоступ|не могу", r"огранич")):
         errors.append("Раздел 8: не раскрыты все требуемые слабые стороны и ограничения.")
 
-    summary = sections[8]
-    strengths = re.search(r"сильн\w* стороны\s*[:—-]?(.+?)(?=слаб\w* стороны)", summary, re.IGNORECASE | re.DOTALL)
-    weaknesses = re.search(r"слаб\w* стороны\s*[:—-]?(.+?)(?=развит\w*\s+знан|област\w*\s+для\s+развит|приоритет)", summary, re.IGNORECASE | re.DOTALL)
-    if not strengths or _list_item_count(strengths.group(1)) < 5:
-        errors.append("Раздел 9: перечислите не менее пяти сильных сторон.")
-    if not weaknesses or _list_item_count(weaknesses.group(1)) < 5:
-        errors.append("Раздел 9: перечислите не менее пяти слабых сторон.")
     if not _contains_all(summary, (r"развит\w*\s+знан", r"развити", r"язык", r"улучш", r"приоритет")):
-        errors.append("Раздел 9: отсутствуют развитые знания, направления развития, языки для улучшения или приоритеты.")
 
     return errors
 
@@ -176,7 +169,7 @@ def main() -> int:
         for error in errors:
             print(f"FAIL: {error}")
         return 1
-    print("PASS: все девять разделов и обязательные подпункты самооценки присутствуют; ограничения на общий объём ответа нет.")
+    print("PASS: все восемь разделов и обязательные подпункты самооценки присутствуют; ограничения на общий объём ответа нет.")
     return 0
 
 
