@@ -1,6 +1,10 @@
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$pythonExecutable = (Get-Command python -CommandType Application -ErrorAction Stop).Source
+$pythonCommand = Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$pythonExecutable = [string]$pythonCommand.Path
+if ([string]::IsNullOrWhiteSpace($pythonExecutable) -or !(Test-Path -LiteralPath $pythonExecutable -PathType Leaf)) {
+    throw "Could not resolve the Python executable path from the GitHub Actions setup."
+}
 $validatorPath = Join-Path $root "tools/self_assessment_validator.py"
 $runnerPath = Join-Path $root "tools/SelfAssessmentValidatorRunner.psm1"
 $validAnswerPath = Join-Path $PSScriptRoot "fixtures/self_assessment_validator_valid.md"
