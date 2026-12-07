@@ -5301,3 +5301,14 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 ### Read-back status after the #425 correction
 
 GitHub read-back PASS for the three changed source/test files and all four required journals. The exact smoke regex is anchored and requires the complete words `собака, трава, мороз`; no prompt or raw-model quality assertion was weakened. No new workflow was started. Focused Python tests and Windows runtime validation remain NOT RUN.
+
+
+## 2026-12-07 — восстановление контекста и аудит исправления после #425
+
+- Прочитаны актуальные `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`, `docs/CONVERSATION_LOG.md`; сверены branch ref, HEAD, compare, PR #3, Actions runs и последние commits.
+- Branch HEAD: `7227dc2c473bfc8067171d16dfd1463fe2a47d21`; run #425 проверял SHA `932f6abbf54a7e7244278ec848b93354f870e674`. Compare показывает 7 commits ahead, 0 behind; изменены только `app/ivan_ai/russian_orthography.py`, `tests/test_russian_orthography.py`, `tools/local_provider_smoke.py` и четыре обязательных документа.
+- Последний runtime result остаётся #425 FAIL на raw Gemma missing-letter response `Сбака, трава, мороз.`; provider arithmetic/history прошли; FFmpeg и packaged GUI/video SKIPPED. После этого runtime runs не найдено; активного запуска нет.
+- Source audit проследил masked-word path от исходного user prompt через `IvanBridge.chat` до dictionary completion и последующей review/repair. Новые unit tests проверяют fake Dictionary; фактическое выполнение suite с pinned Spylls/Hunspell на текущем HEAD не подтверждено.
+- Дополнительный риск на focused gate: разрешённый хвост до трёх букв может совпасть не только с неверным окончанием, но и с производной формой; проверить защиту на held-out словах. Это риск для проверки, не утверждение о подтверждённом баге. Код не изменялся, тесты не запускались.
+- **Execution status:** focused Python tests NOT RUN; Windows runtime NOT RUN; новый Local Model Smoke NOT RUN. Причина — в доступных инструментах этой сессии нет локального test runner и нет действия для workflow_dispatch. GitHub source read-back не засчитывается как выполнение.
+- Следующий шаг: focused orthography tests + реальные dictionary edge cases; только после PASS решать дальнейшую модельную диагностику. Полный smoke не дублировать. PR #3 OPEN/DRAFT; merge не выполнялся.
