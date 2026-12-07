@@ -377,6 +377,7 @@ public static class IvanRealModelWindow {
       foreach ($line in ($validatorResult.StandardError -split "`r?`n")) {
         if ($line) { Write-Report "STDERR: $line" }
       }
+      Write-Report "Self-assessment validator process exit code: $($validatorResult.ExitCode)."
       if ([int]$validatorResult.ExitCode -ne 0) { return $false }
       return $true
     }
