@@ -148,7 +148,7 @@ class ModelManagerTests(unittest.TestCase):
     def test_initialization_removes_only_known_retired_qwen_model_assets(self):
         retired = self.root / "Qwen3-4B-Q4_K_M.gguf"
         retired.write_bytes(b"retired model")
-        downloads = self.root / "downloads"
+        downloads = self.root / ".downloads"
         downloads.mkdir()
         partial = downloads / "Qwen3-4B-Q4_K_M.gguf.part"
         partial.write_bytes(b"partial")
