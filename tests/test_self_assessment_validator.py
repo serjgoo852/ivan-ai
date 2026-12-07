@@ -12,7 +12,7 @@ class SelfAssessmentValidatorTests(unittest.TestCase):
         self.assertEqual(validate_self_assessment(VALID_ANSWER), [])
 
     def test_removed_summary_section_is_rejected(self):
-        answer = VALID_ANSWER + "\\n9. Итоговое резюме\\nНе требуется."
+        answer = VALID_ANSWER + "\n9. Итоговое резюме\nНе требуется."
         self.assertTrue(any("итоговое резюме не входит" in e.lower() for e in validate_self_assessment(answer)))
 
     def test_long_complete_answer_is_not_rejected_by_total_length(self):
