@@ -64,7 +64,7 @@ class LearningLabDispatchTests(unittest.TestCase):
     def test_required_artifacts_cover_installer_both_gui_videos_and_real_model_logs(self):
         self.assertEqual(required_artifacts("windows-package.yml"), ("IvanAI-Setup-", "IvanAI-Windows-folder-"))
         self.assertEqual(required_artifacts("windows-gui-recording.yml"), ("IvanAI-Windows-GUI-MP4",))
-        self.assertEqual(required_artifacts("local-model-smoke-test.yml"), ("IvanAI-Real-Qwen3-4B-GUI-", "ivan-local-model-smoke-test"))
+        self.assertEqual(required_artifacts("local-model-smoke-test.yml"), ("IvanAI-Real-Gemma3-4B-GUI-", "ivan-local-model-smoke-test"))
 
     def test_redacts_token_from_api_error_text(self):
         self.assertEqual(redact_secret("request failed: secret-token-123", "secret-token-123"), "request failed: [REDACTED]")
@@ -231,7 +231,7 @@ class LearningLabDispatchTests(unittest.TestCase):
                 names = {
                     "windows-package.yml": ["IvanAI-Setup-sha", "IvanAI-Windows-folder-sha"],
                     "windows-gui-recording.yml": ["IvanAI-Windows-GUI-MP4"],
-                    "local-model-smoke-test.yml": ["IvanAI-Real-Qwen3-4B-GUI-200", "ivan-local-model-smoke-test"],
+                    "local-model-smoke-test.yml": ["IvanAI-Real-Gemma3-4B-GUI-200", "ivan-local-model-smoke-test"],
                 }[workflow]
                 return [{"id": i + 1, "name": name, "expired": False} for i, name in enumerate(names)]
 
@@ -340,7 +340,7 @@ class LearningLabDispatchTests(unittest.TestCase):
                 names = {
                     "windows-package.yml": ["IvanAI-Setup-sha", "IvanAI-Windows-folder-sha"],
                     "windows-gui-recording.yml": [],
-                    "local-model-smoke-test.yml": ["IvanAI-Real-Qwen3-4B-GUI-200", "ivan-local-model-smoke-test"],
+                    "local-model-smoke-test.yml": ["IvanAI-Real-Gemma3-4B-GUI-200", "ivan-local-model-smoke-test"],
                 }[workflow]
                 return [{"id": i + 1, "name": name, "expired": False} for i, name in enumerate(names)]
             def list_jobs(self, run_id):
