@@ -503,6 +503,10 @@ class ChatProviderTests(unittest.TestCase):
             context_size=512,
             max_output_tokens=8,
             seed=0,
+            top_k=64,
+            top_p=0.95,
+            min_p=0.0,
+            repeat_penalty=1.0,
         )
         messages = [
             {"role": "system", "content": "ACTIVE POLICY: keep all rules."},
@@ -529,6 +533,11 @@ class ChatProviderTests(unittest.TestCase):
         prepared = payload["messages"]
         self.assertEqual(payload["max_tokens"], 8)
         self.assertEqual(payload["seed"], 0)
+        self.assertEqual(payload["temperature"], 0.0)
+        self.assertEqual(payload["top_k"], 64)
+        self.assertEqual(payload["top_p"], 0.95)
+        self.assertEqual(payload["min_p"], 0.0)
+        self.assertEqual(payload["repeat_penalty"], 1.0)
         self.assertLessEqual(len(prepared) * 100, 504)
         self.assertEqual(prepared[0]["content"], "ACTIVE POLICY: keep all rules.")
         self.assertEqual(prepared[1]["content"], "INITIAL FACT: KAZAN.")
@@ -848,7 +857,11 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 hashlib.sha256(b"model").hexdigest(),
                 context_size=16384,
             )
-            self.assertEqual(provider._temperature, 0.7)
+            self.assertEqual(provider._temperature, 1.0)
+            self.assertEqual(provider._top_k, 64)
+            self.assertEqual(provider._top_p, 0.95)
+            self.assertEqual(provider._min_p, 0.0)
+            self.assertEqual(provider._repeat_penalty, 1.0)
             self.assertEqual(provider._context_size, 16384)
             self.assertEqual(provider._max_output_tokens, 4096)
             self.assertIsNone(provider._seed)
@@ -918,7 +931,11 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 port_factory=lambda: 43123,
             )
             provider._start_locked()
-            self.assertEqual(provider._chat_provider._temperature, 0.7)
+            self.assertEqual(provider._chat_provider._temperature, 1.0)
+            self.assertEqual(provider._chat_provider._top_k, 64)
+            self.assertEqual(provider._chat_provider._top_p, 0.95)
+            self.assertEqual(provider._chat_provider._min_p, 0.0)
+            self.assertEqual(provider._chat_provider._repeat_penalty, 1.0)
             self.assertIsNone(provider._chat_provider._seed)
             self.assertEqual(provider._chat_provider._max_output_tokens, 1024)
             self.assertEqual(provider._chat_provider._timeout, 2700.0)
