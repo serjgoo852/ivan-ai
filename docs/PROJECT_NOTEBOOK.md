@@ -4781,3 +4781,12 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Полный Python/PowerShell execution и GitHub Actions на SHA `75cfc2a3a0c512adb98de27bf374e4f8b2c894b0` ещё NOT RUN. Combined commit status пока без checks. Старые #413/#414 не перезапускались. Workflow `Ivan AI local model smoke test` manual-only (`workflow_dispatch`), inputs отсутствуют; доступного dispatch action нет.
 - Следующий gate — один ручной запуск этого workflow на ветке `integration/pr1-plus-ci-diagnostics`; шаг 2 должен пройти contract tests, далее нужен полный GUI self-assessment, полный ответ, проверка всех девяти разделов/подпунктов, finish reason, MP4 и shutdown. Не считать подготовку или отдельный зелёный шаг VERIFIED.
 
+## 2026-12-07 — Run #415: исправлена причина ложного отказа до запуска модели
+
+- Run #415: ID `47720857867`, job `146307947942`, tested SHA `4ce9ef611cf0643ee3feea08d24d3aa6eb18681e`, итог FAILURE. Провал произошёл на раннем contract-test gate; llama.cpp build, загрузка Qwen3-4B и GUI inference не запускались.
+- Полный job log подтвердил единственную ошибку в `test_manual_real_model_run_uses_self_assessment_and_keeps_grade_three_gated`, строка 79: тест искал YAML path-list entry `tools/self_assessment_validator.py`, которого нет в workflow. Реальная архитектура другая: PowerShell GUI script задаёт `$validatorPath = Join-Path $root "tools/self_assessment_validator.py"` и вызывает validator после получения полного ответа. Сам workflow запускает validator unit suite командой unittest discovery.
+- Ошибка теста: проверка предполагала несуществующий список файлов в workflow и не соответствовала фактическому маршруту выполнения. Это ложный FAIL до inference, не ошибка Qwen3 и не проверка лимитов 4096/2700/47.
+- Минимальная правка commit `e29ceb9938e2b6af074d3c54c46f981b4e084f2c`: две проверки приведены к реальным местам исполнения — путь validator в PowerShell script и команда запуска validator tests в workflow. Workflow, production provider, model settings, prompt, validator rules и критерии девяти разделов не менялись; новые тесты/этапы не добавлялись.
+- GitHub read-back подтвердил правку. Локальное исполнение теста и новый GitHub Actions run на новом SHA пока NOT RUN; текущий workflow manual-only, доступного dispatch action нет. Run #415 нельзя считать проверкой inference.
+- Сохранённая конфигурация self-assessment: context 8192, output 4096, provider timeout 2700 s, GUI deadline 47 min, workflow timeout 150 min. Полный ответ девяти разделов остаётся непроверенным до нового реального GUI run.
+
