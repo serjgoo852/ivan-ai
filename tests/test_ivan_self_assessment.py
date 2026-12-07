@@ -27,7 +27,10 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
             "9. Итоговое резюме",
         ):
             self.assertIn(heading, prompt)
-        self.assertIn("не более чем на 1000 слов", prompt)
+        self.assertIn("каждый явно перечисленный подпункт", prompt)
+        self.assertIn("это не ограничение на весь раздел или ответ", prompt)
+        self.assertIn("Общего ограничения по количеству слов или символов нет", prompt)
+        self.assertNotIn("не более чем на 1000 слов", prompt)
         self.assertIn("проценты от 0 до 100", prompt)
         self.assertIn("реально подключённые", prompt)
         self.assertIn("теоретические знания", prompt)
@@ -40,6 +43,8 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("ivan-self-assessment.md", script)
         self.assertIn("Self-assessment accepts all nine sections", script)
         self.assertIn("Self-assessment rejects a missing section", script)
+        self.assertIn("$hasForbiddenLengthCap", script)
+        self.assertIn("каждый явно перечисленный подпункт", prompt)
 
     def test_manual_workflow_launches_self_assessment_without_extra_choices(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")

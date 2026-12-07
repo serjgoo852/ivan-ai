@@ -1588,3 +1588,15 @@ Workflow остаётся manual-only. Следующая проверка до�
 - В prompt fixture замечена неоднозначная фраза «1–3 предложения на раздел» при множестве подпунктов. Требуется уточнить формулировку, не сокращая список требований. В этой сессии код и fixture не менялись; старые runs не перезапускались.
 
 Договорённость: не уменьшать содержательный объём, не вводить общий лимит слов/предложений, не считать upload artifacts PASS GUI шага. Следующий шаг — уточнить prompt wording и выполнить один ручной smoke run на актуальном branch tip; затем оценить полный ответ, все девять разделов, finish reason, video и shutdown. PR #3 не сливать.
+
+
+## 2026-12-07 — Исправление противоречий в self-assessment prompt и его проверках
+
+- Branch before change: `c2bb65e4506af135ac1c54db8b401af280f1d723` (`integration/pr1-plus-ci-diagnostics`). PR #3 remains OPEN / DRAFT / NOT MERGED; `main` untouched.
+- Audit found two concrete blockers: `tests/test_ivan_self_assessment.py` still asserted the obsolete 1000-word cap although the fixture explicitly removed it; PowerShell GUI guard used a broad `ограничение ... слов/символ` regex that matched the required negated statement «Общего ограничения ... нет» and could reject the valid prompt itself.
+- Fixture wording clarified: every explicitly listed subpoint, subject, skill and criterion must receive coverage; 1–3 sentences is guidance for an individual subpoint, not a section/answer ceiling; use lists/tables for multiple ratings; no total word/character cap. All nine sections and all existing requirements remain intact.
+- Python contract test now asserts the intended no-cap / full-subpoint wording and rejects the obsolete 1000-word assertion. PowerShell guard now detects numeric positive caps (e.g. «не более 1000 слов», «лимит ответа 1000 слов») rather than matching the word «ограничение» in a negated no-cap statement; it also requires explicit all-subpoint coverage.
+- No production inference/provider code, model settings, output budget, timeout, model, UI, or exam acceptance criteria changed. Validator completeness rules remain strict; `finish_reason=length` remains FAIL.
+- Source-level changes are prepared for commit; runtime/PowerShell execution and GitHub Actions remain NOT RUN. Required verification: run Python contract tests and PowerShell parser/guard on the committed SHA, then one manual full GUI workflow; inspect all nine sections/subpoints, full response, finish reason, MP4 and shutdown.
+- Google recommendation assessment: 4096 output tokens is already in place; 180 s is rejected as too short for measured CPU inference; 2700 s provider timeout / 47 min GUI deadline / 150 min workflow deadline retained. Streaming is deferred until the full non-streaming path is verified; it does not increase decode speed and would require separate chunk/error/cancel/shutdown tests.
+
