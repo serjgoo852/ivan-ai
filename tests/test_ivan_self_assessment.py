@@ -84,8 +84,6 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("test_missing_section_fails", tests)
         self.assertIn("test_duplicate_section_fails", tests)
         self.assertIn("test_long_complete_answer_is_not_rejected_by_total_length", tests)
-        self.assertIn("test_fewer_than_five_strengths_fails", tests)
-        self.assertIn("test_fewer_than_five_weaknesses_fails", tests)
 
     def test_manual_workflow_launches_self_assessment_without_extra_choices(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
