@@ -72,7 +72,7 @@ try {
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
   Write-Report "Self-assessment generation budget: context=16384 tokens, output=4096 tokens; Gemma 3 4B model context capacity is 131072 tokens, while this CPU profile deliberately uses a bounded 16K window."
-  Write-Report "Gemma sampling profile: temperature=1.0; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0."
+  Write-Report "Gemma sampling profile: temperature=0.8; top_k=64; top_p=0.95; min_p=0.0; repeat_penalty=1.0."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   # Capture the child runtime output only in this hosted CI diagnostic run.
