@@ -321,7 +321,7 @@ class ChatProviderTests(unittest.TestCase):
         self.assertNotIn("OLD ASSISTANT REPLY 0.", [item["content"] for item in prepared])
 
     @patch("urllib.request.urlopen")
-    def test_gemma3_long_history_keeps_valid_roles_during_token_count_and_pruning(self, urlopen):
+    def test_gemma3_long_history_prunes_complete_turn_pairs_without_merging_tasks(self, urlopen):
         token_count_calls = []
 
         def response(body):
@@ -330,24 +330,27 @@ class ChatProviderTests(unittest.TestCase):
             item.__exit__ = lambda *args: False
             return item
 
-        def valid_roles(messages):
+        def valid_turn_pairs(messages):
             roles = [item["role"] for item in messages]
             self.assertEqual(roles.count("system"), 1)
             self.assertEqual(roles[0], "system")
-            turns = roles[1:]
+            turns = messages[1:]
             self.assertTrue(turns)
-            self.assertEqual(turns[0], "user")
-            self.assertEqual(turns[-1], "user")
-            self.assertTrue(all(left != right for left, right in zip(turns, turns[1:])))
+            self.assertEqual(turns[-1]["role"], "user")
+            self.assertEqual(len(turns) % 2, 1)
+            for index in range(0, len(turns) - 1, 2):
+                self.assertEqual(turns[index]["role"], "user")
+                self.assertEqual(turns[index + 1]["role"], "assistant")
+                self.assertNotIn("\n\nВопрос номер", turns[index]["content"])
 
         def route(request, timeout):
             payload = json.loads(request.data.decode("utf-8"))
             if request.full_url.endswith("/chat/completions/input_tokens"):
-                valid_roles(payload["messages"])
+                valid_turn_pairs(payload["messages"])
                 token_count_calls.append(payload["messages"])
                 count = 9999 if len(token_count_calls) == 1 else 100
                 return response({"input_tokens": count})
-            valid_roles(payload["messages"])
+            valid_turn_pairs(payload["messages"])
             return response({"choices": [{"message": {"content": "Готово."}}]})
 
         urlopen.side_effect = route
@@ -379,20 +382,38 @@ class ChatProviderTests(unittest.TestCase):
         ]
         self.assertEqual(len(inference_requests), 1)
         prepared = json.loads(inference_requests[0].data.decode("utf-8"))["messages"]
-        valid_roles(prepared)
-        combined_user_content = "\n".join(
+        valid_turn_pairs(prepared)
+
+        # The token-budget retry removes the oldest optional exchange atomically.
+        first_user_content = "\n".join(
+            item["content"] for item in token_count_calls[0] if item["role"] == "user"
+        )
+        final_user_content = "\n".join(
             item["content"] for item in prepared if item["role"] == "user"
         )
-        for index in range(13):
-            expected = (
-                "Запомни: кодовое слово — СЕВЕР."
-                if index == 3 else f"Вопрос номер {index + 1}."
-            )
-            self.assertIn(expected, combined_user_content)
-        self.assertTrue(any(
-            "Кодовое слово — СЕВЕР." in item["content"]
-            for item in prepared if item["role"] == "assistant"
+        self.assertIn("Вопрос номер 3.", first_user_content)
+        self.assertNotIn("Вопрос номер 3.", final_user_content)
+        self.assertIn("Ответ номер 3.", "\n".join(
+            item["content"] for item in token_count_calls[0] if item["role"] == "assistant"
         ))
+        self.assertNotIn("Ответ номер 3.", "\n".join(
+            item["content"] for item in prepared if item["role"] == "assistant"
+        ))
+
+        prepared_turns = prepared[1:]
+        user_contents = [item["content"] for item in prepared_turns[::2]]
+        assistant_contents = [item["content"] for item in prepared_turns[1::2]]
+        self.assertIn("Вопрос номер 1.", user_contents[0])
+        self.assertIn("Ответ номер 1.", assistant_contents[0])
+        self.assertTrue(any("Запомни: кодовое слово — СЕВЕР." in item for item in user_contents))
+        self.assertTrue(any("Кодовое слово — СЕВЕР." in item for item in assistant_contents))
+        self.assertEqual(user_contents[-1], "Вопрос номер 13.")
+        for user_item, assistant_item in zip(user_contents[:-1], assistant_contents):
+            if "Запомни:" in user_item:
+                self.assertIn("Кодовое слово — СЕВЕР.", assistant_item)
+            else:
+                number = user_item.removeprefix("Вопрос номер ").removesuffix(".")
+                self.assertIn(f"Ответ номер {number}.", assistant_item)
 
     @patch("urllib.request.urlopen")
     def test_local_message_window_preserves_explicit_remember_request(self, urlopen):
