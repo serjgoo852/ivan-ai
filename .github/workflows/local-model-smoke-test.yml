@@ -94,7 +94,15 @@ jobs:
           foreach ($flag in @('--host', '--port', '--api-key', '--ctx-size', '--reasoning', '--chat-template-kwargs')) {
             if ($help -notmatch [regex]::Escape($flag)) { throw "Pinned llama-server help does not expose expected flag $flag" }
           }
-          "PASS: llama-server v1.1.0 built; expected local-server flags verified." | Tee-Object -FilePath smoke-test.txt -Append
+          $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
+          if (!(Test-Path $cli -PathType Leaf)) { throw "llama-cli.exe not found at $cli" }
+          & $cli --help 2>&1 | Out-File -FilePath cli-help.txt -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "llama-cli --help failed with exit code $LASTEXITCODE" }
+          $cliHelp = Get-Content cli-help.txt -Raw
+          foreach ($flag in @('--offline', '--single-turn', '--reasoning', '--no-display-prompt', '--parallel', '--n-gpu-layers')) {
+            if ($cliHelp -notmatch [regex]::Escape($flag)) { throw "Pinned llama-cli help does not expose expected flag $flag" }
+          }
+          "PASS: llama.cpp v1.1.0 CLI and server built; every flag used by the smoke stages was verified." | Tee-Object -FilePath smoke-test.txt -Append
 
       - name: Download and verify the sole Qwen3-4B model
         shell: pwsh
@@ -442,6 +450,7 @@ jobs:
           path: |
             smoke-test.txt
             server-help.txt
+            cli-help.txt
             qwen3-4b-metadata.json
             model-*-stdout.txt
             model-*-stderr.txt
