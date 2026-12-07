@@ -5028,3 +5028,13 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Source read-back проверен на актуальной ветке: prompt содержит разделы 1–8 и не содержит раздела 9; GUI использует новый fixture и больше не требует раздел 9; validator работает по индексам 0–7 и выводит PASS для восьми разделов; старый путь fixture не используется.
 - Кодовый HEAD перед синхронизацией журналов: `1bfe771f5ac6803a1b112207b322993b92f23dbc` (ветка `integration/pr1-plus-ci-diagnostics`).
 - **Выполнение тестов:** Python/PowerShell и реальный Gemma runtime в этой сессии не запускались. Source read-back — только статическая проверка, не runtime PASS. Следующий шаг — focused Python tests для self-assessment contract/validator, затем отдельный Gemma GUI self-assessment run по регламенту. PR #3 остаётся OPEN/DRAFT; merge не выполнялся.
+
+
+## 2026-12-07 — Gemma 3 inference выставлен по рекомендованному sampling profile
+
+- По указанию пользователя не подбирались собственные значения. Для локального Gemma 3 4B Instruct Q4_K_M установлен профиль: `temperature=1.0`, `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`.
+- В LocalLlamaServerProvider это теперь явные defaults; значения передаются в OpenAICompatibleChatProvider и включаются в каждый локальный /v1/chat/completions payload. Внешний/удалённый OpenAI-compatible provider не меняет прежние defaults. llama.cpp sampling параметры не оставлены на defaults движка (у него они отличаются).
+- Добавлена валидация диапазонов sampling значений. Обновлены provider tests: проверка точных полей payload, дефолтного профиля и передачи настроек при запуске локального сервера. GUI smoke report печатает применённый профиль; contract test проверяет наличие этой строки.
+- Source read-back подтверждает, что локальный провайдер использует именно пять значений выше и передаёт их в API request. Это статическая проверка.
+- Кодовый HEAD после изменений: `9ee70fc156094cb300fcb5645619d22e2e3c37ec` (ветка `integration/pr1-plus-ci-diagnostics`).
+- **Runtime tests NOT RUN:** доступный GitHub connector не имеет workflow_dispatch action; manual-only workflow не запускался. Не считать read-back PASS результатом исполнения. Следующий шаг — focused Python tests и затем один manual Gemma GUI run на этом HEAD. Не rerun старые runs и не менять sampling values без отдельного основания.
