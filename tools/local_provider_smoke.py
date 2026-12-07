@@ -25,6 +25,27 @@ def _normalize_diagnostic_answer(answer: str) -> str:
     return re.sub(r"\*\*(.*?)\*\*", r"\1", answer)
 
 
+def _gemma3_role_sequence_is_valid(messages: list[dict[str, str]]) -> bool:
+    """Check the Gemma template's system-first, alternating-turn request contract."""
+    if not isinstance(messages, list) or not messages:
+        return False
+    roles = []
+    for item in messages:
+        if not isinstance(item, dict) or item.get("role") not in {"system", "user", "assistant"}:
+            return False
+        roles.append(item["role"])
+    if roles.count("system") > 1 or ("system" in roles and roles[0] != "system"):
+        return False
+    if roles[0] == "system":
+        roles = roles[1:]
+    if not roles or roles[0] != "user" or roles[-1] != "user":
+        return False
+    return all(
+        role == ("user" if index % 2 == 0 else "assistant")
+        for index, role in enumerate(roles)
+    )
+
+
 def _load_russian_language_policy() -> str:
     """Load only the bounded diagnostic A/B policy, never the full specification."""
     policy_path = ROOT / "docs" / "RUSSIAN_LANGUAGE_SYSTEM_INSTRUCTION.md"
@@ -145,6 +166,7 @@ def main() -> int:
 
         # Compare system-prompt and conversation-history variants at deterministic sampling.
         # This is diagnostic only: production chat code is not modified here.
+        from urllib.error import HTTPError
         from urllib.request import Request, urlopen
         import re
         from app.ivan_ai.main import IvanBridge
@@ -232,6 +254,7 @@ def main() -> int:
         passed_variants = []
         for variant_name, variant_messages in variants.items():
             answers = []
+            expected_rejection = not _gemma3_role_sequence_is_valid(variant_messages)
             for repetition in range(1, 4):
                 payload = json.dumps({
                     "model": "local-model",
@@ -248,8 +271,38 @@ def main() -> int:
                     },
                     method="POST",
                 )
-                with urlopen(request, timeout=120) as response:
-                    result = json.loads(response.read().decode("utf-8"))
+                try:
+                    with urlopen(request, timeout=120) as response:
+                        result = json.loads(response.read().decode("utf-8"))
+                except HTTPError as exc:
+                    error_body = exc.read().decode("utf-8", errors="replace")
+                    expected_template_error = (
+                        expected_rejection
+                        and exc.code == 400
+                        and "Conversation roles must alternate" in error_body
+                    )
+                    if not expected_template_error:
+                        raise RuntimeError(
+                            f"Unexpected Gemma probe HTTP {exc.code} for {variant_name}: "
+                            f"{error_body[:1000]}"
+                        ) from exc
+                    transcript.append({
+                        "case": "gemma3_invalid_history_rejection",
+                        "variant": variant_name,
+                        "repetition": repetition,
+                        "messages": variant_messages,
+                        "http_status": exc.code,
+                        "expected_rejection": True,
+                    })
+                    print(
+                        f"Prompt/history probe variant={variant_name}, run={repetition}: "
+                        "PASS; Gemma correctly rejected invalid role order with HTTP 400."
+                    )
+                    continue
+                if expected_rejection:
+                    raise RuntimeError(
+                        f"Gemma unexpectedly accepted invalid role order for {variant_name}."
+                    )
                 answer = str(result["choices"][0]["message"]["content"]).strip()
                 passed = bool(re.search(r"(?<!\d)42(?!\d)", answer))
                 answers.append(passed)
