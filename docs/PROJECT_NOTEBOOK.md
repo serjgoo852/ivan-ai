@@ -4881,3 +4881,10 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Relevant commits: 551246ef8dbdd97ed4d947920fac4549bd55420f, adc04494fc8eaaa8738c480e935733efc1d2b6c8, e300e495456f4ea8b5c85045088652a479109f17, 6b0bc34d58ad09d7961acb24003a124990ece0e9, 97b44ec7bc63db11de91798a408d8a59ccf918cf, ea84d29304ced2c860b4e0427da3ccae4d296d98.
 - Static read-back completed for workflow, GUI recorder, process runner, Python validator and tests, provider smoke, fixture and PS exit-code test. No actual Windows runtime or model/video run was performed. All claims of PASS are limited to static consistency.
 - Current status: code hardening committed; no new CI run. The only valid confirmation of all 15 steps, including GUI and both uploads, is a completed Windows run plus inspection of its artifacts. Do not start a duplicate run.
+
+
+## 2026-12-07 — CI #421: stale FFmpeg recorder contract assertion
+
+- Run #421 (ID 47743691331) tested branch SHA `6df910f8149d93964087bef7edf7332585a1f7a1`. Steps 1–5 passed; step 6 failed in `test_learning_lab_workflow.py::test_ffmpeg_install_retries_transient_feed_failures_and_verifies_recorder_tools`. The failure was an obsolete assertion expecting `Get-Command ffmpeg.exe -ErrorAction Stop`; current workflow correctly uses `-CommandType Application`, validates `.Path`, and invokes the resolved executable path. The paired ffprobe assertions were stale in the same way.
+- Fixed only the contract test to assert the current validated executable-resolution contract, including absence of the old `.Source` invocation. Commit: `88064ed7f2554b675eca5247cf8ce3a5fc3db27b`.
+- #421 stopped before llama.cpp build, Qwen3 download/inference, server/provider, FFmpeg installation, GUI launch, and video. Those stages are NOT RUN, not failed. Need read-back and a fresh manual run on the new branch tip; do not rerun #421 or claim runtime PASS.
