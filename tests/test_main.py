@@ -438,7 +438,8 @@ class DesktopLifecycleTests(unittest.TestCase):
 
         self.assertTrue(result["ok"])
         prepared = provider.complete.call_args.args[0]
-        self.assertEqual(prepared[0]["content"], "Reply in Spanish.")
+        self.assertTrue(prepared[0]["content"].startswith("Reply in Spanish."))
+        self.assertIn("Give a complete, well-reasoned answer", prepared[0]["content"])
         self.assertEqual(prepared[1:], messages)
         self.assertEqual(len(prepared), 32)
 
