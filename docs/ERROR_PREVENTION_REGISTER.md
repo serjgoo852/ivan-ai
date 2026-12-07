@@ -1128,3 +1128,12 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 - Повторный GitHub read-back выполнен для prompt, self-assessment tests, Learning Lab tests, validator, GUI script, Process runner module, PowerShell regression script, shared valid fixture и workflow.
 - Все 10 статических проверок согласованности вернули true: exact prompt guard phrases, prompt assertions, отсутствие прежней фразы краткости, использование runner, явный ExitCode, удаление pipeline, подключение regression script в workflow, общий fixture и semantic/source guards.
 - Последний code/test commit: 2b1d98c857c896c264715c014a257b9c6d43d294. Python и PowerShell execution всё ещё NOT RUN; source read-back не является runtime PASS.
+
+### 2026-12-07 — #418 cancellation confirmed; final pre-build gate tightened
+
+- Пользователь подтвердил отмену #418. GitHub read-back: run 47738182599, job 146363047665, conclusion=cancelled; step 12 cancelled; steps 13–14 skipped. Сборка GUI и запись видео в #418 не выполнялись.
+- При повторной проверке workflow обнаружено, что tests/test_ivan_self_assessment.py содержал важные assertions для полного prompt, но отдельной командой в workflow не запускался. Исправлено: добавлен запуск python -m unittest discover -s tests -p "test_ivan_self_assessment.py" -v с немедленным fail gate до сборки llama.cpp и загрузки Qwen3.
+- Теперь до затратных этапов выполняются PowerShell parser + exit-code regression, compileall, provider tests, Russian orthography tests, Learning Lab tests, self-assessment prompt contract tests и validator tests.
+- Новый workflow commit: fafb0c1b87075c9a8f39b3296cb38770c4fda76c. Source update выполнен; workflow ещё не запускался.
+- GitHub connector в этой сессии не предоставляет действие workflow_dispatch; доступные GitHub Actions функции позволяют читать runs/jobs и перезапускать failed jobs, но не создавать ручной запуск. Поэтому новый run не был запущен. Для запуска нужно нажать GitHub Actions → Ivan AI local model smoke test → Run workflow на ветке integration/pr1-plus-ci-diagnostics.
+- Следующий run должен checkout branch tip с указанным workflow commit и пройти все pre-build gates до скачивания модели. Не запускать отдельный дубликат.
