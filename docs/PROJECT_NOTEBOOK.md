@@ -5120,3 +5120,19 @@ Commits: 610b2da01d89a68183fc79b3e1e9ec68e53f6845; 8d73320cf1451a56ac89c67083c87
 ## 2026-12-07 — CI quick checks made push/PR-capable
 
 The lightweight ci.yml workflow now supports push and pull_request in addition to workflow_dispatch, so future ordinary code pushes and PR updates request the full Python unittest suite automatically. This workflow does not download/run Gemma; the expensive Windows real-model smoke remains manual-only. No run was returned for the workflow-file update commit 4c8f74bcd9e62e778a9731d4f8ad8d763359aef7, so this change is not a test result. The next safe user action is to start the lightweight Basic Checks workflow only; do not start the long Gemma workflow until Basic Checks and the focused gates are green. No PR merge performed.
+
+
+## 2026-12-07 — Школьный тест упрощён до 30 вопросов и одной видеозаписи
+
+Решение пользователя: убрать из текущего школьного прогона все дополнительные сценарии; оставить только три предмета — русский язык, математика, история — и одну видеозапись реального окна Windows. Всего 30 вопросов: 3-й, 5-й, 7-й, 9-й и 11-й классы по порядку; на каждый класс ровно 2 вопроса по каждому из трёх предметов. Все задания на русском языке.
+
+Сделано в ветке `integration/pr1-plus-ci-diagnostics`:
+- Добавлен единственный источник школьных вопросов `tests/fixtures/school_exam_30.json` (30 записей, проверено чтением обратно: 5 классов × 6 заданий; на каждом уровне 2 задания по каждому предмету).
+- Упрощён `tools/real_model_gui_recording.ps1`: сценарий ограничен `school-exam`; старые массивы технических промптов, 31-вопросный экзамен 3-го класса, орфографическая тренировка, самооценка и самотесты старого оценщика убраны из пути записи. Перед началом проверяется количество, порядок классов и распределение предметов.
+- Видеозапись больше не обрывается по фиксированному лимиту 90 минут; на один ответ отводится максимум 8 минут, общий Windows job — 6 часов.
+- `.github/workflows/local-model-smoke-test.yml` упрощён до одного manual workflow: подготовка закреплённого llama.cpp и одной Gemma 3 4B, запуск реального GUI-экзамена и загрузка только MP4. Отдельные CLI quality probes, HTTP/provider smoke, unit suites и второй диагностический artifact удалены из этого workflow.
+- `docs/LEARNING_LAB.md` заменён краткой инструкцией нового единственного запуска; `docs/TEST_STRATEGY.md` дополнен новой областью, которая заменяет прежнюю школьную программу.
+
+Коммиты изменений: fixture `49b218c6356632dfc9b1111848fe1683eb38c994`; recorder `642bcb734ab90b9f1b95878a3b2e458d8b858f12` и `586d863948b143c7ce4d9cd4ddd11891e2def392`; workflow `ed51bca86c5282619d0604406bc1f5e3ce57ad5b`; документы `dc43d7199982ab118e08369629d3cc08ef582c56` и `0ca97ab03051253c5e3549137ad44e032324779c`.
+
+Проверено read-back: fixture JSON валиден и распределение точное; recorder ссылается только на новый fixture и не содержит старых сценариев; workflow запускает только сборку runtime, загрузку и проверку модели, установку FFmpeg, один GUI-прогон и один MP4 artifact. **Реальный Windows запуск ещё НЕ выполнялся; PASS не заявлен.** Следующее действие — один запуск workflow **Ivan AI school exam video** на этой ветке; не запускать параллельно старые Windows/Gemma workflows. После завершения просмотреть MP4 и сверить все 30 ответов. PR #3 остаётся Draft/open; merge не выполнялся.
