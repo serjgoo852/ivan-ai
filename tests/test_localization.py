@@ -58,7 +58,8 @@ class UILocaleTests(unittest.TestCase):
         self.assertEqual(sent[-1], {"role": "user", "content": "Hello again"})
         policy = sent[0]["content"]
         self.assertTrue(policy.startswith("Answer in English."))
-        self.assertEqual(policy, "Answer in English.")
+        self.assertTrue(policy.startswith("Answer in English."))
+        self.assertIn("Give a complete, well-reasoned answer", policy)
 
 
 if __name__ == "__main__":
