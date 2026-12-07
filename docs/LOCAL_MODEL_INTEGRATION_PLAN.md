@@ -1,117 +1,52 @@
-# План интеграции локальной модели Ivan AI
+# Local model integration plan — Gemma 3 4B IT
 
-Дата: 2026-11-29  
-Статус: проектное решение для следующего этапа; production-код не изменён.
+## Active model profile
 
-## 1. Зафиксированный кандидат
+- Model: Google Gemma 3 4B Instruction Tuned.
+- GGUF: `bartowski/google_gemma-3-4b-it-GGUF`.
+- File: `google_gemma-3-4b-it-Q4_K_M.gguf`.
+- Immutable source revision: `aacc4e309559a829f07b79687968a3a4b003b212`.
+- Size: 2,489,758,112 bytes.
+- SHA-256: `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94`.
+- GGUF architecture: `gemma3`; expected context metadata 131,072; 34 transformer layers; 8 attention heads; 4 KV heads.
+- Initial CPU profile: context 16,384, output budget 4,096, one active sequence, no GPU layers.
+- License: Google Gemma Terms of Use and Prohibited Use Policy. This is not Apache-2.0.
 
-- Модель: `ggml-org/Qwen3-1.7B-GGUF`
-- Файл: `Qwen3-1.7B-Q4_K_M.gguf`
-- Размер на Hugging Face: около 1.28 GB (десятичные единицы страницы модели).
-- SHA-256: `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`
-- Репозиторий GGUF: Apache-2.0; исходная Qwen3-1.7B также заявлена под Apache-2.0. Перед упаковкой нужно сохранить точные LICENSE/NOTICE и attribution.
-- Модель выбрана пользователем для прототипирования, но не одобрена для релиза.
+The model file identity is pinned to an immutable Hugging Face revision. Never use a moving `main` URL for a production download.
 
-Официальная карточка Qwen3-1.7B сообщает 1.7B параметров, 28 transformer layers, 16 Q heads, 8 KV heads и training context 32,768 tokens. Это верхняя граница модели, а не рекомендуемая настройка для каждого ПК. Проверка metadata именно выбранного GGUF должна быть отдельным CI gate перед фиксацией профиля.
+## Runtime and storage boundaries
 
-## 2. Предварительная оценка KV cache
+- Keep llama.cpp as an application-owned child process bound only to loopback.
+- Generate a random per-process API key; never expose the server to LAN interfaces.
+- Verify the model SHA-256 before launch and keep model files below the managed user-data root.
+- Download only after an explicit user confirmation showing exact file size, license terms and acceptable-use policy.
+- Resume interrupted downloads safely, verify exact byte count and SHA-256, then atomically promote the staged file.
+- Never silently overwrite a model, silently switch models, or fall back to a remote provider when local mode fails.
+- Remove only the explicitly retired model files and stale selection state during upgrade; do not delete arbitrary user files or external model paths.
+- Do not bundle model weights into the installer unless the Gemma redistribution conditions are implemented and reviewed.
 
-Для архитектуры с 28 слоями, 8 KV heads, head dimension 128 и F16 для K и V:
+## Context and memory policy
 
-`28 × 8 × 128 × 2 (K и V) × 2 bytes = 114,688 bytes/token = 112 KiB/token`.
+Gemma 3 4B supports a model context capacity of 131,072 tokens. That is not a suitable default for an 8 GB CPU-only Windows laptop. The initial application profile is 16,384 tokens with a 4,096-token output budget. This profile is a testable starting point, not a hardware guarantee. Keep context bounded until real memory and latency measurements justify a change.
 
-Ориентировочная память KV cache для одной sequence:
-- 2,048 tokens: 224 MiB;
-- 4,096 tokens: 448 MiB;
-- 8,192 tokens: 896 MiB;
-- 32,768 tokens: 3,584 MiB.
+Record model file size, process peak working set, system available memory, load time, first-token latency, sustained token rate, context usage, and shutdown behavior. A hosted CI runner's working set is not a target-device measurement.
 
-Это расчёт для F16 K/V без учёта alignment и дополнительных runtime buffers. Квантизованные cache types меняют оценку. Не выставлять 32K по умолчанию. Первые профили для проверки — 2K и 4K, parallel sequences = 1; окончательный выбор только после измерения на целевом компьютере.
+## Acceptance gates
 
-## 3. Что доказано и чего пока не доказано
+1. Verify the immutable file size and SHA-256.
+2. Parse the actual GGUF and verify architecture, context length, layer count and attention metadata.
+3. Build and verify the pinned llama.cpp Windows CPU runtime and every CLI/server option used by the tests.
+4. Run deterministic arithmetic, language and instruction-following smoke tests with network access blocked for inference.
+5. Run the production LocalLlamaServerProvider lifecycle, loopback binding, API-key rejection/acceptance and clean shutdown tests.
+6. Run Russian orthography and grammar probes under the production language policy. Every required production-policy probe must pass; a logged mismatch cannot be treated as informational PASS.
+7. Run multi-turn memory, fact correction, long-context and multilingual dialogue tests.
+8. Run the packaged desktop GUI with the real Gemma file, verify the nine-section self-assessment completes within the 16K context profile, inspect its content, and inspect the MP4/evidence artifacts.
+9. Only after CI evidence is complete, consider a separate target-device test. Do not access the user's ASUS laptop without explicit permission.
 
-Доказано CI smoke run 46244128649:
-- llama.cpp v1.1.0 CPU CLI собрался на Windows x64 runner;
-- Qwen3-1.7B файл прошёл SHA-256 verification;
-- модель прошла 5/5 коротких точных русских проверок;
-- peak working set составил около 1,843.6 MiB на GitHub-hosted runner;
-- запуск был CPU-only и offline.
+## License
 
-Не доказано:
-- реальная скорость/память на ASUS X751SA;
-- качество длинного диалога, суммаризации и следования сложным инструкциям;
-- корректность всех вариантов chat template / reasoning;
-- GPU backend и offload;
-- интеграция с desktop UI, process lifecycle и финальная упаковка.
+- Terms: https://gemma.ai/resources/terms/
+- Prohibited Use Policy: https://gemma.ai/resources/prohibited_use_policy/
+- Required distribution Notice: `Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms`.
 
-CI peak working set — измерение пяти отдельных коротких процессов с контекстом 512 на другом компьютере. Его нельзя считать точным минимумом RAM для приложения или ноутбука.
-
-## 4. Предлагаемый runtime adapter
-
-Текущий desktop host использует pywebview и вызывает `OpenAICompatibleChatProvider.complete()` из `IvanBridge.chat()`. Поэтому минимально-инвазивный первый интеграционный вариант:
-
-1. Добавить отдельный `LocalLlamaServerProvider`, не переписывая существующий OpenAI-compatible provider.
-2. Иван сам запускает поставляемый `llama-server.exe` как дочерний процесс через аргументы (не через shell).
-3. Сервер слушает только `127.0.0.1` на выделенном свободном порту. Не использовать `0.0.0.0`, LAN или внешний адрес.
-4. Приложение генерирует случайный временный API token на запуск, если выбранный server build поддерживает API key; токен не показывать UI и не писать в лог.
-5. До отправки первого сообщения ждать readiness с коротким timeout и проверкой PID; при ошибке показывать понятный статус, а не имитировать ответ.
-6. Все запросы идут через существующий OpenAI-compatible HTTP контракт, но только к локальному loopback endpoint. Не делать скрытый fallback в облако.
-7. При закрытии окна приложение останавливает дочерний процесс; сначала graceful terminate, затем bounded wait, затем kill. На Windows проверить завершение дерева процессов, чтобы не оставлять сервер в фоне.
-8. Логи хранить локально, ограничить размер и исключить prompt/ответы/ключи по умолчанию.
-9. Добавить отдельные unit tests на command construction, loopback-only binding, timeout, readiness failure, HTTP error, graceful shutdown и forced cleanup.
-
-Почему subprocess/server для первого прототипа: он использует уже существующий OpenAI-compatible контракт и изолирует native C++ runtime от Python/WebView процесса. Прямой C API оставляем альтернативой, если процессная модель или упаковка окажутся ненадёжными. Это предварительный выбор, требующий proof-of-concept; не окончательная фиксация.
-
-## 5. Обязательные ограничения безопасности и автономности
-
-- Не запускать произвольные shell-команды, не принимать model output как команды ОС.
-- Запрещены автоматические внешние подключения от runtime; inference работает локально.
-- Сетевой listener только loopback; отдельный тест проверяет, что конфигурация не может слушать публичные интерфейсы.
-- API key случайный и временный; не использовать постоянный секрет в исходниках.
-- Модель и runtime проверять по SHA-256 до запуска.
-- Пути к runtime/model должны быть внутри управляемых каталогов приложения/данных, а не произвольными из UI.
-- Ошибка загрузки модели не должна ломать доступ к настройкам/истории.
-- Никакого скрытого облачного fallback.
-- Не скачивать и не устанавливать компоненты на ПК пользователя без отдельного подтверждения.
-
-## 6. Следующие технические ворота
-
-1. Расширить русскую оценку: точное извлечение из контекста, инструкции с ограничениями, короткая суммаризация, перефразирование, многошаговый диалог с сохранением фактов, неоднозначный запрос, безопасный отказ и форматирование. Для открытых задач сохранять полный transcript для ручной оценки; не делать вид, что субъективное качество проверяется одним exact-match.
-2. В существующем workflow (не создавать дубликат) добавить выгрузку metadata выбранного GGUF и проверку ожидаемых architecture/layer/head/context values.
-3. Подтвердить точные CLI flags и server API в llama.cpp v1.1.0, включая chat template и отключение thinking для базового профиля.
-4. Реализовать provider только после утверждения тестового плана; затем проверить его unit/integration tests на CI.
-5. Собрать отдельный runtime package и измерить его фактический размер, зависимости и лицензии.
-6. После отдельного согласования провести физический тест на ASUS X751SA с фактически установленными RAM/CPU/GPU и свободным местом.
-7. Только после этого принимать решение о включении модели/runtime в единый установщик.
-
-## Источники
-
-- Qwen3-1.7B model card: https://huggingface.co/Qwen/Qwen3-1.7B
-- Закреплённый GGUF и SHA-256: https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/blob/main/Qwen3-1.7B-Q4_K_M.gguf
-- llama.cpp v1.1.0: https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.0
-- llama.cpp build guide: https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md
-- GGUF specification: https://github.com/ggml-org/ggml/blob/master/docs/gguf.md
-
-## 7. Международность и языковая поддержка
-
-Продуктовое решение, согласованное с пользователем 2026-11-29:
-
-- Ivan AI проектируется как одна международная программа, а не отдельная русская версия.
-- При первом запуске приложение должно предложить язык интерфейса; предпочтительно определить язык ОС и предложить его как начальный вариант, сохранив ручной выбор в настройках.
-- Язык интерфейса и язык общения с моделью — независимые настройки. Пользователь может оставить меню на английском, общаться по-русски или попросить перевод на японский.
-- Модель должна принимать запросы и формировать ответы на разных языках без обязательного переключения режима перед каждым сообщением.
-- В первой очереди проверки: русский и английский; далее японский и другие языки, которые заявлены в официальной карточке модели.
-- Нельзя обещать одинаковое качество на всех языках по факту наличия многоязычного обучения. До выпуска нужны отдельные практические тесты перевода, понимания запросов, естественности ответов и устойчивости диалога для каждого приоритетного языка.
-- Если Qwen3-1.7B показывает недостаточное качество на нужном языке, это фиксируется как ограничение модели; языковой интерфейс приложения при этом не должен зависеть от возможностей конкретной LLM.
-
-Это требование относится к продуктовой архитектуре и будущему UI. В текущем приложении многоязычный интерфейс и локальная модель ещё не реализованы.
-
-## 8. Уточнение по фактическому GGUF context metadata (2026-11-29)
-
-Первый запуск расширенного CI остановился на проверке ожидаемого значения контекста. Фактически извлечённое из проверенного SHA-256 GGUF значение `qwen3.context_length = 40960`, тогда как ранее в плане по карточке модели было записано 32,768. Остальные проверяемые поля совпали: architecture `qwen3`, 28 layers, 16 attention heads и 8 KV heads.
-
-- CI run `46246508517` подтвердил сборку llama-server v1.1.0, наличие ожидаемых CLI flags и обе SHA-256 моделей, но завершился failure только на неверном ожидаемом значении `context_length`. Инференс на этом run был пропущен.
-- Проверка workflow исправлена на фактическое GGUF значение 40,960; новый CI run должен подтвердить его повторно.
-- Не трактовать 40,960 как рекомендуемый контекст по умолчанию. Это metadata limit/позиционная настройка модели; реальный рабочий контекст ограничивается RAM, KV cache, runtime buffers и производительностью устройства.
-- Предварительные F16 KV cache оценки на токен остаются 112 KiB/token: 2K ≈224 MiB; 4K ≈448 MiB; 8K ≈896 MiB; 32K ≈3,584 MiB; 40K ≈4,480 MiB (одна sequence, без дополнительных runtime buffers). Первые тестовые профили остаются 2K и 4K.
-- До установления причины расхождения между model card и GGUF metadata не заменять metadata фактического файла данными карточки модели и не выставлять максимальный контекст автоматически.
+The user-facing download confirmation must display the terms and prohibited-use links before the download begins. Any future redistribution must include a copy of the Gemma Terms, make the Section 3.2 restrictions enforceable for recipients, and ship the required Notice text.
