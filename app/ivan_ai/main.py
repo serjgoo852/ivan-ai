@@ -349,11 +349,22 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             else APP_ROOT
         ).resolve()
         context_size = int(source.get(LOCAL_CONTEXT_SIZE_ENV, "2048"))
+        model_filename = Path(local_values[LOCAL_MODEL_ENV]).name
+        model_hash = local_values[LOCAL_MODEL_SHA256_ENV].lower()
+        chat_template_family = next(
+            (
+                spec.chat_template_family
+                for spec in MODEL_CANDIDATES.values()
+                if spec.filename == model_filename and spec.sha256 == model_hash
+            ),
+            "generic",
+        )
         return LocalLlamaServerProvider(
             runtime_exe=_managed_asset_path(local_values[LOCAL_RUNTIME_ENV], runtime_root),
             model_path=_managed_asset_path(local_values[LOCAL_MODEL_ENV], managed_root),
             managed_root=managed_root,
             model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
+            chat_template_family=chat_template_family,
             runtime_root=runtime_root,
             context_size=context_size,
             max_output_tokens=(
