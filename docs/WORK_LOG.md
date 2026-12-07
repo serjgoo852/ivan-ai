@@ -5126,3 +5126,10 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Read-back нового test file: PASS; обе старые YAML path-list строки отсутствуют, обе проверки соответствуют реальным местам исполнения. Полное выполнение исправленного набора и новый full workflow пока NOT RUN. Не считать исправление VERIFIED до реального прогона.
 - Self-assessment budgets read-back: output 4096, context 8192, provider timeout 2700 s, GUI deadline 47 min, workflow timeout 150 min. Содержательные требования девяти разделов и строгий validator сохранены.
 
+### Уточнение причины и окончательная минимальная правка
+
+- Сравнение workflow на SHA #414 `86d061ec...` и #415 `4ce9ef6...` выявило точную первопричину: manual-only политика убрала старый `push.paths` file list, но тест `test_manual_real_model_run_uses_self_assessment_and_keeps_grade_three_gated` сохранил два assertions, требующих элементы этого списка.
+- Первоначальный commit `e29ceb9938e2b6af074d3c54c46f981b4e084f2c` перенёс эти assertions на реальные места исполнения, но затем повторный аудит выявил дублирование: validator invocation уже проверяется строками 58–59, а запуск validator unit suite — отдельным тестом `test_local_model_workflow_checks_each_test_exit_code_immediately`.
+- Окончательная минимальная правка commit `305413dc3db2ae09a927181bfecc756123a371d7`: удалены только два устаревших path-list assertions. Существующие функциональные проверки сохранены; новых проверок/этапов не добавлено.
+- GitHub read-back final test file подтвердить отдельно. Runtime test и новый full workflow всё ещё NOT RUN; не считать исправление VERIFIED до запуска.
+
