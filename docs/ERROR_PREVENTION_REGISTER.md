@@ -1658,3 +1658,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 
 
 **E-146 — подтверждение:** исправление contract assertion вошло в commit `5b745b1a9af50067a1ffa4b72beb3d138fc81888`. Basic Checks #981 (run `47941054458`, job `147054364102`) SUCCESS: 314 tests, 1 skipped, 0 failures. Новый Phi workflow #1 ещё выполняется; его модельный результат проверяется отдельно.
+
+
+## E-147 — review GGUF embedded chat templates; distinguish informational flags from code execution
+
+**Риск:** scanner finding `PAIT-GGUF-100` may be mistaken for confirmed malware, or a Jinja template may be loaded without review. The separate `PAIT-GGUF-101` indicates arbitrary code execution in a GGUF template.
+
+**Защита:** pin immutable source revision, exact file size and SHA-256; inspect embedded `tokenizer.chat_template`; compare its structure with the model's intended format; search for sandbox escape identifiers such as `__class__`, `__subclasses__`, `__globals__`, `__builtins__`, `__import__`; use a maintained inference runtime. Record AV/VT scan states honestly and do not call an informational finding a clean antivirus result.
+
+**Подтверждение:** Phi-4-mini Q4_K_M metadata reports overall status safe, JFrog safe, Protect AI safe with PAIT-GGUF-100, while AV and VirusTotal are unscanned. The embedded template was inspected and no listed escape identifiers were found. This is limited template review only; model inference workflow remains in progress.
