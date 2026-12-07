@@ -57,13 +57,24 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           choco install ffmpeg -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw "FFmpeg installation failed." }
-          if (Get-Command refreshenv -ErrorAction SilentlyContinue) {
-            refreshenv
-          } else {
-            $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
+          $chocoExitCode = $LASTEXITCODE
+          if ($chocoExitCode -ne 0) { throw "FFmpeg installation failed with Chocolatey exit code $chocoExitCode." }
+
+          # refreshenv is not supported from a GitHub Actions PowerShell process.
+          # Chocolatey creates command shims in its bin directory; add it directly.
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          if (!(Test-Path -LiteralPath $chocoBin -PathType Container)) {
+            throw "Chocolatey bin directory is unavailable: $chocoBin"
           }
-          if (!(Get-Command ffmpeg.exe -ErrorAction SilentlyContinue)) { throw "FFmpeg executable is unavailable." }
+          if (($env:Path -split ';') -notcontains $chocoBin) {
+            $env:Path = "$chocoBin;$env:Path"
+          }
+
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          if (!(Test-Path -LiteralPath $ffmpeg.Source -PathType Leaf)) {
+            throw "FFmpeg executable was resolved but is missing: $($ffmpeg.Source)"
+          }
+          "FFmpeg ready: $($ffmpeg.Source)"
 
       - name: Run all 34 Gemma acceptance messages in one real Windows GUI session and record one video
         shell: pwsh

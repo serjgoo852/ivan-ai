@@ -1941,3 +1941,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 ## 2026-12-07 — Договорённость о параметрах генерации для GitHub-runner
 
 Пользователь уточнил: параметры генерации не зависят от того, запущен llama.cpp локально или в GitHub Actions; важно явно закрепить `seed=42` в тестовом скрипте/workflow. Подтверждён тестовый профиль: temperature 0.9, seed 42, top_k 64, top_p 0.95, min_p 0.0, repeat penalty 1.0. Проверка исходников подтвердила явный seed в recorder, чтение override приложением и contract assertions для остальных параметров. Production defaults приложения не менять. Реальный Windows/Gemma запуск остаётся следующим ручным шагом; не объявлять качество модели PASS до просмотра MP4 и всех ответов.
+
+## 2026-12-07 — диагностика Gemma workflow run #427 и исправление FFmpeg setup
+
+- Run #427: `47803793532`, job `146576350917`, branch `integration/pr1-plus-ci-diagnostics`, SHA `04fb9d8d41ec81b08096866f5a1bf38c64276d5f` — FAILURE на шаге установки FFmpeg.
+- Логи подтверждают: сборка llama.cpp прошла, Gemma 3 4B скачана и SHA-256 проверен; Chocolatey сообщил `The install of ffmpeg was successful`. Затем вызов `refreshenv` вывел предупреждение, что он не работает из этого процесса PowerShell; шаг завершился exit code 1. GUI-сценарий 34 сообщений был SKIPPED, MP4/JSON не созданы, artifact отсутствует. Это инфраструктурный сбой до запуска модели, не ошибка Gemma/вопросов.
+- Исправление workflow: убрать `refreshenv`; сразу сохранить exit code Chocolatey, добавить `$env:ChocolateyInstall\\bin` в PATH текущего процесса и проверить реальный `ffmpeg.exe` через `Get-Command`/ `Test-Path`. Добавлен regression contract test для этой последовательности.
+- Статус после изменения: код исправлен, но ещё не подтверждён Actions. Дождаться Basic Checks; затем выполнить один новый ручной dispatch Gemma workflow на этой же ветке. Не rerun #427 на старом SHA. Не объявлять видео или inference PASS до нового run и проверки artifact.

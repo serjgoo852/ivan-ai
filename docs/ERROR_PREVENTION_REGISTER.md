@@ -1519,3 +1519,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Проверка/защита:** `tools/real_model_gui_recording.ps1` явно устанавливает `IVAN_AI_LOCAL_SEED=42` вместе с `IVAN_AI_LOCAL_TEMPERATURE=0.9`; workflow вызывает этот recorder. `app/ivan_ai/main.py` читает seed override и передаёт его локальному provider. `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0` подтверждены contract test относительно provider defaults; JSON evidence записывает весь профиль.
 
 **Статус:** Source read-back подтверждён; Basic Checks #953 SUCCESS (311 tests, 1 skipped). Это не runtime-подтверждение одинаковых ответов: реальный Windows/Gemma workflow ещё NOT RUN. Production defaults приложения не меняются.
+
+## 2026-12-07 — диагностика Gemma workflow run #427 и исправление FFmpeg setup
+
+- Run #427: `47803793532`, job `146576350917`, branch `integration/pr1-plus-ci-diagnostics`, SHA `04fb9d8d41ec81b08096866f5a1bf38c64276d5f` — FAILURE на шаге установки FFmpeg.
+- Логи подтверждают: сборка llama.cpp прошла, Gemma 3 4B скачана и SHA-256 проверен; Chocolatey сообщил `The install of ffmpeg was successful`. Затем вызов `refreshenv` вывел предупреждение, что он не работает из этого процесса PowerShell; шаг завершился exit code 1. GUI-сценарий 34 сообщений был SKIPPED, MP4/JSON не созданы, artifact отсутствует. Это инфраструктурный сбой до запуска модели, не ошибка Gemma/вопросов.
+- Исправление workflow: убрать `refreshenv`; сразу сохранить exit code Chocolatey, добавить `$env:ChocolateyInstall\\bin` в PATH текущего процесса и проверить реальный `ffmpeg.exe` через `Get-Command`/ `Test-Path`. Добавлен regression contract test для этой последовательности.
+- Статус после изменения: код исправлен, но ещё не подтверждён Actions. Дождаться Basic Checks; затем выполнить один новый ручной dispatch Gemma workflow на этой же ветке. Не rerun #427 на старом SHA. Не объявлять видео или inference PASS до нового run и проверки artifact.
