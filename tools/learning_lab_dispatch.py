@@ -31,7 +31,7 @@ REQUIRED_ARTIFACTS = {
     "windows-package.yml": ("IvanAI-Setup-", "IvanAI-Windows-folder-"),
     "windows-gui-recording.yml": ("IvanAI-Windows-GUI-MP4",),
     "local-model-smoke-test.yml": (
-        "IvanAI-Real-Qwen3-4B-GUI-",
+        "IvanAI-Real-Gemma3-4B-GUI-",
         "ivan-local-model-smoke-test",
     ),
 }
@@ -345,7 +345,7 @@ def _write_reports(report: dict[str, Any], output_dir: Path) -> tuple[Path, Path
     lines.extend([
         "## Video recordings",
         "- Fake-server GUI video: artifact `IvanAI-Windows-GUI-MP4` from `windows-gui-recording.yml`.",
-        "- Real Qwen3 GUI video: artifact `IvanAI-Real-Qwen3-4B-GUI-*` from `local-model-smoke-test.yml`.",
+        "- Real Gemma 3 GUI video: artifact `IvanAI-Real-Gemma3-4B-GUI-*` from `local-model-smoke-test.yml`.",
         "- Open the linked run and download its artifact ZIP; the MP4 is inside.",
         "",
     ])
