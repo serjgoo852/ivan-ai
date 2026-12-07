@@ -39,9 +39,9 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("не сокращай содержание ради краткости", prompt)
         self.assertNotIn("кратко и конкретно", prompt)
         self.assertIn("реально подключённые", prompt)
-        self.assertIn("плагины не подключены", prompt)
+        self.assertIn("Плагины не подключены в этой сборке", prompt)
         self.assertIn("системные команды не выполняются", prompt)
-        self.assertIn("загрузка файлов не подключена", prompt)
+        self.assertIn("Загрузка файлов не подключена", prompt)
         self.assertIn("теоретические знания", prompt)
         self.assertNotIn("реши пример", prompt.lower())
 
