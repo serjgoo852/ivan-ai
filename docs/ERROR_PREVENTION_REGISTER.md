@@ -1163,3 +1163,28 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Правило:** Исправление executable lookup в одном скрипте не считается завершённым, пока не выполнен поиск по всему репозиторию по всем аналогичным Get-Command/.Source участкам и не проверены конечные call paths. Каждый native executable invocation должен иметь немедленную проверку кода возврата; pipeline через Tee-Object не должен маскировать ошибку. Проверки help/flags выполняются до дорогого model stage.
 
 **Статус:** Source fixes and read-back complete; Windows runtime, real model, packaged GUI, MP4 and uploads not yet executed. Commits: 551246ef8dbdd97ed4d947920fac4549bd55420f, e300e495456f4ea8b5c85045088652a479109f17, 6b0bc34d58ad09d7961acb24003a124990ece0e9.
+
+
+### E-111 — Устаревший FFmpeg/FFprobe assertion в contract suite
+
+**Симптом:** CI #421 завершился на step 6, хотя реальный recorder workflow уже корректно разрешал FFmpeg/FFprobe через `Get-Command -CommandType Application`, получал `.Path` и проверял существование executable. Тест продолжал требовать старый вызов без `-CommandType Application` и запуск через `.Source`.
+
+**Причина:** production/workflow code и source-contract test были изменены в разные моменты; перед запуском не была выполнена полная двусторонняя сверка всех assertions тестового набора с актуальным кодом. В результате step 6 впервые достиг этой устаревшей проверки и остановился до сборки.
+
+**Исправление:** commit `88064ed7f2554b675eca5247cf8ce3a5fc3db27b` обновил только FFmpeg/FFprobe assertions: проверяются `-CommandType Application`, `.Path`, запуск resolved path и отсутствие старого `.Source`.
+
+**Правило:** при каждом изменении способа разрешения executable синхронно обновлять контрактные проверки; перед workflow проверять обе стороны — тест → фактический source и source → тест. Устаревший literal не должен заставлять production код возвращаться к небезопасной реализации.
+
+**Статус:** source read-back и 11/11 последующих consistency checks PASS; Python suite после исправления NOT RUN.
+
+### E-112 — Отсутствие немедленных exit-code guards после GUI dependency installation
+
+**Симптом:** packaged GUI harness мог продолжить сборку после ненулевого кода `python -m pip install` для application requirements или PyInstaller.
+
+**Причина:** `$ErrorActionPreference = Stop` не заменяет проверку exit code внешнего native process. При ненулевом коде pip PowerShell мог продолжить выполнение, а реальная причина могла проявиться позже или быть скрыта уже установленными зависимостями.
+
+**Исправление:** в `tools/real_model_gui_recording.ps1` добавлены немедленные проверки `$LASTEXITCODE` после обеих pip-команд (commit `6668493c5bf465256cb153756899b9b531c34d90`). В `tests/test_ivan_self_assessment.py` добавлены assertions на точное соседство каждой команды с соответствующим fail gate (commit `239bf10b557d5212285b74c43a68d8f6523607eb`).
+
+**Правило:** каждый внешний executable должен иметь немедленный exit-code gate до следующей команды, особенно на setup/package пути; PowerShell error preference не считать проверкой native exit status.
+
+**Статус:** source read-back PASS; PowerShell/Python execution и полный Windows workflow после изменений NOT RUN.
