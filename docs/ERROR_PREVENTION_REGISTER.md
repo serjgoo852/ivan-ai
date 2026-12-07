@@ -1238,3 +1238,16 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Правило:** Never copy deterministic diagnostic settings into the ordinary chat provider. Keep test-only sampling overrides explicit at the test harness call site. Regression tests must assert both sides: natural production defaults and deterministic diagnostic overrides. A 4,096-token ceiling permits complete answers but does not instruct the model to be verbose.
 
 **Статус:** Source and test changes committed; runtime Local Model Smoke and user-device performance/quality validation NOT RUN.
+
+
+### E-117 — Explicit reasoning-off flag in production local server
+
+**Симптом:** The local llama-server command explicitly passed --reasoning off, preventing reasoning/thinking behavior even if the active chat template/runtime supported it.
+
+**Причина:** The flag had been copied into production startup and diagnostic smoke commands without checking its actual semantics.
+
+**Исправление:** Production and Local Model Smoke launch paths now pass --reasoning auto. llama.cpp documents auto as detecting reasoning behavior from the chat template; off explicitly disables it.
+
+**Правило:** Do not force reasoning off in a general-purpose assistant. Use auto unless a tested model-specific reason requires a different setting. Do not claim this creates reasoning capabilities unsupported by the model/template.
+
+**Статус:** Source/workflow/test read-back updated; runtime validation NOT RUN.
