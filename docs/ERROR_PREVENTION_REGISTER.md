@@ -1073,3 +1073,8 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 
 **Итоговый статус:** final source read-back требуется на commit `305413d...`; локальный test execution и новый full GUI workflow — NOT RUN.
 
+### Final source read-back after commit 305413d
+
+- Commit `305413dc3db2ae09a927181bfecc756123a371d7` diff checked: only two obsolete path-filter assertions were deleted from `tests/test_learning_lab_workflow.py`; no workflow, provider, GUI, prompt, validator, or acceptance criteria changed.
+- Final source read-back confirms the existing manual-only trigger assertion, validator invocation check, validator-suite exit-code gate, all nine-section prompt requirements, output budget 4096, context 8192, provider timeout 2700 s, GUI deadline 47 min, workflow timeout 150 min, and grade-three gates remain present. This is source consistency verification, not execution of the Python suite or real inference.
+- Python suite on the new commit and full GUI workflow remain **NOT RUN**. Run #415 is still FAILURE on its older SHA and cannot validate this fix.
