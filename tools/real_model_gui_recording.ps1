@@ -149,7 +149,7 @@ public static class IvanRealModelWindow {
   # Start capture only after the packaged window is ready and foregrounded.
   # This avoids recording the runner console and the pre-launch desktop.
   Start-Sleep -Seconds 1
-  $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "12", "-i", "desktop", "-t", "5400", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
+  $recorderArgs = @("-y", "-hide_banner", "-loglevel", "warning", "-f", "gdigrab", "-framerate", "12", "-i", "desktop", "-an", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", $video)
   $recorderInfo = [System.Diagnostics.ProcessStartInfo]::new()
   $recorderInfo.FileName = $ffmpeg
   $recorderInfo.UseShellExecute = $false
@@ -259,9 +259,8 @@ public static class IvanRealModelWindow {
     }
     if (-not $chatInvoked) { throw "GUI send action did not invoke IvanBridge.chat for '$($test.Name)'; inspect recorded button coordinates and UI state." }
     Write-Report "GUI submission confirmed by IvanBridge.chat invoked."
-    # The local provider allows up to 45 minutes for long CPU inference.
-    # The GUI harness waits 47 minutes, leaving a margin for full completion.
-    $deadline = [DateTime]::UtcNow.AddMinutes(47)
+    # Keep one bounded wait per turn so the complete 30-question recording fits the six-hour job.
+    $deadline = [DateTime]::UtcNow.AddMinutes(8)
     $turnCompleted = $false
     while ([DateTime]::UtcNow -lt $deadline) {
       $app.Refresh()
