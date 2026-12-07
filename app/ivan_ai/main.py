@@ -14,7 +14,7 @@ from .localization import get_ui_locale, set_ui_locale
 from .voice_settings import get_voice_settings, set_voice_settings
 from .model_manager import ModelManager
 from .model_manifest import MODEL_CANDIDATES
-from .russian_orthography import RussianOrthographyChecker, RussianOrthographyError
+from .russian_orthography import RussianOrthographyChecker
 
 from .providers import (
     ChatProviderError,
@@ -1050,7 +1050,7 @@ class IvanBridge:
                                 "unresolved_words": review.unresolved,
                             }, ensure_ascii=False)
                         )
-                except RussianOrthographyError as exc:
+                except Exception as exc:
                     # Missing/unavailable dictionary is a diagnostic issue,
                     # not a reason to suppress a valid model completion.
                     _write_diagnostic(
