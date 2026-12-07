@@ -33,7 +33,7 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertIn('LOCAL_TEMPERATURE_ENV = "IVAN_AI_LOCAL_TEMPERATURE"', source)
         self.assertIn('LOCAL_SEED_ENV = "IVAN_AI_LOCAL_SEED"', source)
         recorder = (Path(__file__).resolve().parents[1] / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
-        self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = "0.8"', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = "0.7"', recorder)
         self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
 
 
