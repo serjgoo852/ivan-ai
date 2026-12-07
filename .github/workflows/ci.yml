@@ -1,18 +1,25 @@
 name: Ivan AI basic checks
 
 on:
+  push:
+    branches:
+      - integration/pr1-plus-ci-diagnostics
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
+
 permissions:
   contents: read
 
 concurrency:
   group: ivan-ai-checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   basic-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,8 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Check Python syntax
-        run: python -m compileall -q app tests run_ivan_ai.py
+      - name: Check Python syntax in application, tests, and tools
+        run: python -m compileall -q app tests tools run_ivan_ai.py
       - name: Check JavaScript syntax
         run: node --check ui/app.js
       - name: Run consolidated tests
