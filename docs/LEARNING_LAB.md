@@ -21,7 +21,7 @@ Do not select `main`: the Lab implementation and manual-only trigger configurati
 2. **Python gate:** compileall followed by the complete unittest discovery suite. If this gate fails, the expensive child workflows are not started.
 3. **Windows Package:** builds the app/runtime/installer and validates clean install/uninstall.
 4. **Windows GUI Recording:** exercises the packaged GUI with a CI fake server and records an H.264 MP4.
-5. **Local Model Smoke:** builds llama.cpp, downloads and verifies the pinned Qwen3-4B model, tests local inference/provider lifecycle, then records the real-Qwen3 GUI technical smoke as MP4. The technical scenario covers arithmetic, conversation memory, reasoning, geometry, physics, chemistry, history, geography, biology, multilingual prompts, and long-context extraction.
+5. **Local Model Smoke:** builds llama.cpp, downloads and verifies the pinned Gemma 3 4B model, tests local inference/provider lifecycle, then records the real-Gemma 3 GUI technical smoke as MP4. The technical scenario covers arithmetic, conversation memory, reasoning, geometry, physics, chemistry, history, geography, biology, multilingual prompts, and long-context extraction.
 
 The three child workflows are dispatched on the exact branch and SHA selected for the parent run. The orchestrator records the new run IDs, checks branch/SHA, polls to terminal status, and retrieves job and artifact metadata. It reuses an already-running child on the same SHA. If an older-SHA run is still active on the branch, it refuses to start another run that could cancel it.
 
@@ -34,7 +34,7 @@ The parent run uploads `IvanAI-Learning-Lab-<run-id>` with:
 
 The summary links to child runs and their artifacts. The two video artifacts are:
 - `IvanAI-Windows-GUI-MP4` — GUI recording with the CI fake server;
-- `IvanAI-Real-Qwen3-4B-GUI-<run-id>` — GUI recording using the real local Qwen3-4B model.
+- `IvanAI-Real-Gemma 3 4B-GUI-<run-id>` — GUI recording using the real local Gemma 3 4B model.
 
 
 The real-model GUI recorder defaults to `technical-smoke`. It does **not** load or run the 31-question grade-three exam. The dormant `grade3-exam` scenario requires both a passed held-out Russian orthography gate (`IVAN_AI_ORTHOGRAPHY_GATE_PASSED=1`) and explicit approval (`IVAN_AI_GRADE3_EXAM_APPROVED=1`). Do not set these variables until the separate gate passes and the exam is explicitly authorized.
@@ -52,7 +52,7 @@ From the repository root:
 python tools/learning_lab.py run --suite unit
 
 # Full local unit + real-model smoke (requires runtime/model paths and verified model hash)
-python tools/learning_lab.py run --suite all --runtime .\\runtime\\llama-server.exe --model .\\models\\Qwen3-4B-Q4_K_M.gguf --managed-root .\\lab-data --sha256 <verified-model-sha256>
+python tools/learning_lab.py run --suite all --runtime .\\runtime\\llama-server.exe --model .\\models\\Gemma 3 4B-Q4_K_M.gguf --managed-root .\\lab-data --sha256 <verified-model-sha256>
 
 # Compare against a prior saved report
 python tools/learning_lab.py run --suite unit --baseline .\\artifacts\\learning-lab\\results\\learning-lab-<timestamp>-<commit>.json
