@@ -402,6 +402,7 @@ def main() -> int:
                 raise RuntimeError("Orthography probe Markdown-normalization self-test failed.")
         print("PASS: orthography probe preserves words while removing Markdown emphasis markers.")
 
+        production_orthography_results = []
         for variant_name, (system_text, temperature) in orthography_variants.items():
             for case_name, prompt_text, expected_pattern, forbidden_patterns in orthography_prompts:
                 case_messages = [
@@ -424,6 +425,8 @@ def main() -> int:
                         for pattern in forbidden_patterns
                     )
                     passed = bool(result.get("ok")) and matched and not forbidden
+                    if variant_name == "reference_policy_temp_0":
+                        production_orthography_results.append({"test": case_name, "repetition": repetition, "passed": passed})
                     transcript.append({
                         "case": "russian_orthography_ab_probe",
                         "variant": variant_name,
@@ -452,6 +455,25 @@ def main() -> int:
                         f"answer={answer!r}"
                     )
 
+        if len(production_orthography_results) != len(orthography_prompts) * 2 or not all(
+            item["passed"] for item in production_orthography_results
+        ):
+            failed = [
+                f'{item["test"]} repetition={item["repetition"]}'
+                for item in production_orthography_results if not item["passed"]
+            ]
+            raise RuntimeError(
+                "Gemma 3 failed production Russian orthography checks: "
+                + (", ".join(failed) if failed else "incomplete evidence")
+            )
+        transcript.append({
+            "case": "gemma3_production_russian_orthography_gate",
+            "variant": "reference_policy_temp_0",
+            "results": production_orthography_results,
+            "passed": True,
+        })
+        print("PASS: Gemma 3 passed all production-policy Russian spelling and grammar checks (8/8).")
+
         local_chat_provider = getattr(provider, "_chat_provider", None)
         local_temperature = getattr(local_chat_provider, "_temperature", None)
         if local_temperature != 0.0:
@@ -461,7 +483,7 @@ def main() -> int:
             )
 
         # Live tokenizer guard: 12,000 characters are below the hard character
-        # cap, but Qwen3 tokenizes this payload beyond the 1,536-token input
+        # cap, but the Gemma 3 tokenizer counts this payload beyond the 1,536-token input
         # budget (2,048 context minus 512 reserved output tokens). The provider
         # must reject after the real tokenizer count and must never call inference.
         import urllib.request
@@ -500,7 +522,7 @@ def main() -> int:
         ]
         if oversized_error is None or "не помещаются в контекст" not in oversized_error:
             raise RuntimeError(
-                "Live 12,000-character Qwen3 prompt was not rejected by the context budget: "
+                "Live 12,000-character Gemma 3 prompt was not rejected by the context budget: "
                 f"{oversized_error!r}"
             )
         if len(token_count_calls) != 1 or inference_calls:
@@ -509,7 +531,7 @@ def main() -> int:
                 f"token_count_calls={len(token_count_calls)}, inference_calls={len(inference_calls)}"
             )
         transcript.append({
-            "case": "live_qwen3_oversized_prompt_rejected_before_inference",
+            "case": "live_gemma3_oversized_prompt_rejected_before_inference",
             "character_count": 12000,
             "token_count_endpoint_calls": len(token_count_calls),
             "inference_endpoint_calls": len(inference_calls),
@@ -517,7 +539,7 @@ def main() -> int:
             "passed": True,
         })
         print(
-            "PASS: real Qwen3 tokenizer rejected the 12,000-character prompt "
+            "PASS: real Gemma 3 tokenizer rejected the 12,000-character prompt "
             "after one token-count request; inference endpoint was not called."
         )
 
