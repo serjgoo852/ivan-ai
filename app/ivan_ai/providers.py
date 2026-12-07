@@ -89,6 +89,7 @@ class OpenAICompatibleChatProvider:
         temperature: float = 0.7,
         context_size: int | None = None,
         max_output_tokens: int = 512,
+        chat_template_family: str = "generic",
     ):
         import os
         self._environ = os.environ if environ is None else environ
@@ -96,6 +97,7 @@ class OpenAICompatibleChatProvider:
         self._temperature = float(temperature)
         self._context_size = context_size
         self._max_output_tokens = int(max_output_tokens)
+        self._chat_template_family = chat_template_family
         self._last_request_diagnostics = None
         self._last_response_diagnostics = None
         if not 0.0 <= self._temperature <= 2.0:
@@ -143,6 +145,8 @@ class OpenAICompatibleChatProvider:
                 "content": content if self._context_size is not None else content[:12000],
             })
 
+        if self._chat_template_family == "gemma3":
+            normalized_messages = _normalize_gemma3_messages(normalized_messages)
         system_messages = [
             item for item in normalized_messages if item["role"] == "system"
         ]
@@ -427,6 +431,7 @@ class LocalLlamaServerProvider:
         sleep_fn=None,
         port_factory=None,
         runtime_root=None,
+        chat_template_family: str = "generic",
     ):
         import subprocess
         import time
@@ -457,6 +462,9 @@ class LocalLlamaServerProvider:
             raise ValueError("max_output_tokens must be positive and smaller than context_size")
         self._context_size = context_size
         self._max_output_tokens = int(max_output_tokens)
+        if chat_template_family not in ("generic", "gemma3"):
+            raise ValueError("Unsupported local model chat-template family")
+        self._chat_template_family = chat_template_family
         self._startup_timeout = startup_timeout
         self._process_factory = process_factory or subprocess.Popen
         self._urlopen = urlopen_fn or urllib.request.urlopen
@@ -665,6 +673,7 @@ class LocalLlamaServerProvider:
                             temperature=0.0,
                             context_size=self._context_size,
                             max_output_tokens=self._max_output_tokens,
+                            chat_template_family=self._chat_template_family,
                         )
                         return
             except Exception:
