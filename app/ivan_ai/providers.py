@@ -118,6 +118,7 @@ class OpenAICompatibleChatProvider:
         context_size: int | None = None,
         max_output_tokens: int = 512,
         chat_template_family: str = "generic",
+        seed: int | None = None,
     ):
         import os
         self._environ = os.environ if environ is None else environ
@@ -126,6 +127,7 @@ class OpenAICompatibleChatProvider:
         self._context_size = context_size
         self._max_output_tokens = int(max_output_tokens)
         self._chat_template_family = chat_template_family
+        self._seed = seed
         self._last_request_diagnostics = None
         self._last_response_diagnostics = None
         if not 0.0 <= self._temperature <= 2.0:
@@ -277,10 +279,10 @@ class OpenAICompatibleChatProvider:
             }
             if self._context_size is not None:
                 body["max_tokens"] = self._max_output_tokens
-                # llama-server defaults to a random RNG seed (-1). Temperature
-                # zero alone does not pin the server RNG; use a fixed seed so
-                # identical local prompts are reproducible across repeated turns.
-                body["seed"] = 0
+                # Normal chat leaves sampling stochastic, matching llama.cpp's
+                # default random seed. Diagnostics may opt into a fixed seed.
+                if self._seed is not None:
+                    body["seed"] = int(self._seed)
             return json.dumps(body).encode("utf-8")
 
         def count_local_prompt(payload_bytes):
@@ -460,6 +462,8 @@ class LocalLlamaServerProvider:
         port_factory=None,
         runtime_root=None,
         chat_template_family: str = "generic",
+        temperature: float = 0.7,
+        seed: int | None = None,
     ):
         import subprocess
         import time
@@ -485,7 +489,7 @@ class LocalLlamaServerProvider:
         if context_size < 512 or context_size > 40960:
             raise ValueError("context_size must be between 512 and 40960")
         if max_output_tokens is None:
-            max_output_tokens = min(512, context_size // 2)
+            max_output_tokens = min(4096, context_size // 2)
         if max_output_tokens < 1 or max_output_tokens >= context_size:
             raise ValueError("max_output_tokens must be positive and smaller than context_size")
         self._context_size = context_size
@@ -493,6 +497,10 @@ class LocalLlamaServerProvider:
         if chat_template_family not in ("generic", "gemma3"):
             raise ValueError("Unsupported local model chat-template family")
         self._chat_template_family = chat_template_family
+        self._temperature = float(temperature)
+        if not 0.0 <= self._temperature <= 2.0:
+            raise ValueError("temperature must be between 0.0 and 2.0")
+        self._seed = seed
         self._startup_timeout = startup_timeout
         self._process_factory = process_factory or subprocess.Popen
         self._urlopen = urlopen_fn or urllib.request.urlopen
@@ -698,10 +706,11 @@ class LocalLlamaServerProvider:
                             # A complete local CPU answer can take many minutes.
                             # Allow a generous 45-minute window without truncating generation.
                             timeout=2700.0,
-                            temperature=0.0,
+                            temperature=self._temperature,
                             context_size=self._context_size,
                             max_output_tokens=self._max_output_tokens,
                             chat_template_family=self._chat_template_family,
+                            seed=self._seed,
                         )
                         return
             except Exception:
