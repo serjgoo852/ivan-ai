@@ -5348,3 +5348,14 @@ GitHub read-back PASS for the three changed source/test files and all four requi
 ## 2026-12-07 — Пользовательское изменение температуры Gemma
 
 По прямому указанию пользователя локальная Gemma 3 4B IT Q4_K_M теперь использует `temperature=0.7` вместо `1.0`. Остальные рекомендуемые значения не менялись: `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`; seed не задан. Обновлены production default, provider contract tests и GUI run report. Это пока source-level изменение: focused Python tests и реальный Gemma GUI run после коммита ещё не запускались.
+
+
+## 2026-12-07 — Focused Python regression run and stale assertion repair
+
+- Ran focused suite against `integration/pr1-plus-ci-diagnostics`: `python -m unittest tests.test_providers tests.test_ivan_self_assessment tests.test_self_assessment_validator -v`.
+- First attempt: **2 failures / 69 tests**. Both were stale expectations of Gemma `temperature=1.0`, while the explicit user override and production configuration are `0.7`: one provider payload assertion and one GUI evidence contract assertion.
+- Updated only those two assertions to `0.7`; production code and the remaining sampling profile (`top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`) were not changed.
+- Second attempt: **69/69 PASS** on an isolated Linux test runner.
+- Scope limitation: this is not a Windows runner and did not execute real Gemma inference, packaged GUI, video evidence, or Windows installer checks.
+- Manual local-model workflow is `workflow_dispatch` only; current GitHub connector does not expose a dispatch action. Therefore no Windows workflow run was started. Do not mark the real-model runtime stage PASS.
+- Commits: `e83b0af0ff922ec18e5f9bb6863c9ed09a1d551e`, `0442035612ed4cefcdf7ba06d6848064c3615029`.
