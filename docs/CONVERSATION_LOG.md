@@ -1630,3 +1630,9 @@ Workflow остаётся manual-only. Следующая проверка до�
 - Сохранить 4096 output tokens, 8192 context, 2700 s provider timeout, 47 min GUI deadline и 150 min workflow timeout. Не сокращать prompt и не ослаблять девятираздельный validator.
 - До нового manual workflow run результат исправления — source read-back PASS, runtime/GUI verification NOT RUN. Не выдавать #415 за проверку длинного ответа.
 
+### Уточнение после полного сравнения #414 и #415
+
+Сравнение версий workflow выявило точную причину: на SHA #414 YAML содержал `push.paths`; к #415 workflow был переведён на manual-only `workflow_dispatch`, список путей исчез, а два assertions, проверявшие прежний список, остались. Это рассинхронизация теста после смены политики запуска.
+
+Первый вариант исправления `e29ceb9938e2b6af074d3c54c46f981b4e084f2c` заменил ожидания на две проверки фактических мест исполнения, но повторная проверка показала, что обе дублируют уже существующие проверки. Окончательный commit `305413dc3db2ae09a927181bfecc756123a371d7` удаляет только два устаревших assertions; существующие проверки validator, unit suite и manual-only trigger сохранены. Новые проверки и workflow stages не добавлялись.
+
