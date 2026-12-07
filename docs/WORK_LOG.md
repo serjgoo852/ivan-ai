@@ -5243,3 +5243,12 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Changed all three launch paths (production provider, diagnostic CLI smoke, diagnostic HTTP server) to --reasoning auto. Added a unit assertion for the production command.
 - Commits: e8768411f096eb12ee1663d4d15906e4130506d6, 476a138511b13ca1ec4fff253910b24b281047ca, 4588527b357a83ddae833b25ae3d55709348be19.
 - This does not manufacture a hidden chain-of-thought capability in Gemma; it removes a needless explicit disable and lets the template/runtime decide. Runtime smoke still NOT RUN.
+
+
+### Follow-up — add proportionate answer-style guidance
+
+- Added default Bridge guidance for complete, logically reasoned but concise answers, brief rationale where useful, optional light humor when natural, and transparency about uncertainty. Russian turns receive Russian guidance; other languages receive English meta-instructions while the output language remains explicitly selected.
+- No request for private chain-of-thought was added; the model is asked to provide a concise explanation of key reasons/steps.
+- Custom system prompts retain their existing override behavior. Correction and authoritative-fact logic remain intact.
+- Added/updated regression assertions in tests/test_main.py for ordinary Russian/English turns, correction turns and language policy. Commits: 0e96a0f6178b03fbb9b26b1902ae735df82b4e29 and b545e23dee53cbbe7a63d6f7bf6f028cb6881aa0.
+- Runtime Gemma quality remains NOT RUN.
