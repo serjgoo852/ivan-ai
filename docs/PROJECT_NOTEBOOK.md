@@ -4946,3 +4946,14 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Added regression tests for Russian and English ordinary turns, correction turns, and absence of chronology overhead on unrelated questions.
 - Commits: main.py 0e96a0f6178b03fbb9b26b1902ae735df82b4e29; tests/test_main.py b545e23dee53cbbe7a63d6f7bf6f028cb6881aa0.
 - Runtime response quality is not yet validated against Gemma.
+
+
+## 2026-12-07 — Runtime result: Gemma Local Model Smoke #423
+
+- Manual run #423 (`47762463349`) completed on branch `integration/pr1-plus-ci-diagnostics`, tested SHA `433b8a75f15df8e982b8beeadd548168bb8de439`.
+- Steps 1–9 passed: setup/dependencies and contract tests, llama.cpp CPU build, pinned Gemma download/SHA verification, and Gemma 3 4B GGUF architecture metadata.
+- Step 10, real CLI inference quality/resource gate, FAILED on one of five deterministic Russian checks. Arithmetic, capital, cardinal direction and translation passed. Word count failed: prompt asked how many words are in `кот спит`; raw model completion was exactly `РЕЗУЛЬТАТ: 3`, expected `РЕЗУЛЬТАТ: 2`. The phrase contains two words. Exit code was 0; this is a semantic model-output failure, not a process crash or download/build failure.
+- The smoke gate correctly stopped subsequent stages: local HTTP server, LocalLlamaServerProvider end-to-end, FFmpeg and packaged GUI/video were SKIPPED. The smoke report artifact uploaded (artifact ID `16034528510`); the separate GUI evidence path contained no files.
+- CLI process peak working set was 4,172,083,200 bytes (~3.88 GiB) on the hosted Windows runner; per-case inference took ~5.3–5.9 seconds. This hosted-runner measurement is not a guarantee of target-laptop memory or speed. llama.cpp reported no usable GPU and ran CPU-only.
+- The word-count prompt and expected regex were inspected in the exact workflow SHA; the expectation is correct. Do not weaken or remove this gate merely to obtain a green run. Gemma is not yet accepted. Next work must investigate model/template/prompt behavior and validate the production Bridge path before any acceptance decision.
+- No retry or duplicate workflow was launched. PR #3 remains OPEN/DRAFT; do not merge without explicit user permission.
