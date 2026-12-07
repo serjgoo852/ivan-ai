@@ -13,7 +13,14 @@
 6. Не трогать PRIZORA, Android и ASUS без отдельного разрешения; не merge PR #3 без отдельного решения; не менять production model/prompt/sampling до разрешённого gate; не включать SQLite и voice UI/TTS/ASR преждевременно.
 7. Не заявлять, что модель проверила текст по словарю, если runtime lookup реально не выполнен.
 
-## 2026-12-07 — #422 result and migration from Qwen to Gemma 3 4B
+## Текущая рабочая точка — 2026-12-07: после CI #425
+
+- Последний Local Model Smoke: #425, run `47767575083`, job `146456217959`, проверенный SHA `932f6abbf54a7e7244278ec848b93354f870e674`. Он завершился FAIL на raw Gemma missing-letter gate: `Сбака, трава, мороз.`; это семантический отказ модели, а не падение LocalLlamaServerProvider. Provider arithmetic/history и предыдущие инфраструктурные gates прошли; FFmpeg и packaged GUI/video были SKIPPED.
+- Отдельно исправлен Bridge masked-word post-processing и ужесточён expected output. Кодовые commits: `efc787842a3f940178246d3f5b7758dfc37bf889`, `3b410ce7f567874282242d670b3daf59b88b5a6f`, `e846d318bb38daa4adac33dadaffc638c68373ed`.
+- Новый unit test suite и Windows runtime после этих изменений NOT RUN. Raw Gemma failure остаётся; Gemma не принята. Не запускать повторный полный smoke, пока не выполнен отдельный focused test и не решён оставшийся model-quality gate.
+- Ветка `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.
+
+## Историческая запись — 2026-12-07: #422 result and migration from Qwen to Gemma 3 4B
 
 - Reviewed #422 (run `47744940961`, job `146384489288`, tested SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`). Steps 1–13 SUCCESS; step 14 packaged GUI FAILURE; steps 15–16 evidence/report upload SUCCESS. Download, SHA, GGUF metadata, inference/resource, HTTP/API-key, provider lifecycle and FFmpeg steps passed.
 - Inspected the real GUI diagnostics artifact. The nine-section self-assessment was not generated: preflight rejected the combined system instructions, facts and latest message at context 8192 / output 4096. No answer was produced. Do not record this as a bad model answer.

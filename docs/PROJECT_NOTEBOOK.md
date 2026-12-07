@@ -25,8 +25,16 @@
 **Запрет на тяп-ляп:** нельзя считать работу качественной из-за быстрого изменения нескольких строк или зелёного промежуточного теста. Цель — корректно работающая программа целиком, а не очередная галочка.
 
 
+## Текущая рабочая точка — 2026-12-07: после CI #425
 
-## Текущая рабочая точка — 2026-12-07: #422 forensic review и переход на Gemma 3 4B
+- Последний Local Model Smoke: #425, run `47767575083`, job `146456217959`, проверенный SHA `932f6abbf54a7e7244278ec848b93354f870e674`. Он завершился FAIL на raw Gemma missing-letter gate: `Сбака, трава, мороз.`; это семантический отказ модели, а не падение LocalLlamaServerProvider. Provider arithmetic/history и предыдущие инфраструктурные gates прошли; FFmpeg и packaged GUI/video были SKIPPED.
+- Отдельно исправлен Bridge masked-word post-processing и ужесточён expected output. Кодовые commits: `efc787842a3f940178246d3f5b7758dfc37bf889`, `3b410ce7f567874282242d670b3daf59b88b5a6f`, `e846d318bb38daa4adac33dadaffc638c68373ed`.
+- Новый unit test suite и Windows runtime после этих изменений NOT RUN. Raw Gemma failure остаётся; Gemma не принята. Не запускать повторный полный smoke, пока не выполнен отдельный focused test и не решён оставшийся model-quality gate.
+- Ветка `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.
+
+
+
+## Историческая точка — 2026-12-07: #422 forensic review и переход на Gemma 3 4B
 
 - Последний проверенный до этой записи code SHA: `6266ac184ca20018405e84b10ee7ebc26fa57fc1`. Ветка: `integration/pr1-plus-ci-diagnostics`. PR #3 остаётся OPEN / DRAFT / NOT MERGED; main не менялся.
 - CI #422: run `47744940961`, job `146384489288`, тестовый SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`. Шаги 1–13 прошли; шаг 14 packaged GUI завершился FAIL; шаги 15–16 загрузили evidence/report. Модель скачалась и прошла SHA/metadata, inference/resource, server/API-key/shutdown, LocalLlamaServerProvider и FFmpeg gates.
