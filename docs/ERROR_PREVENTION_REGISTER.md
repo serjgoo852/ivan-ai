@@ -1225,3 +1225,16 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Правило:** Before attributing a failure to model quality, confirm token preflight passed and generation actually began. If not, report a context/packing failure. Any context increase must be checked against process working set and target-device memory; a hosted-runner measurement is not a laptop guarantee.
 
 **Статус:** Source configuration/read-back complete; Gemma runtime memory and nine-section GUI response NOT RUN.
+
+
+### E-116 — Diagnostic sampling must not constrain production conversation
+
+**Симптом:** The local production provider was started with temperature 0.0, a fixed seed 0, and a default output cap of 512 tokens. Those settings favored repeatable narrow diagnostics over natural, complete conversation and could truncate explanations or multi-step reasoning.
+
+**Причина:** Diagnostic repeatability settings had been placed in the shared production provider startup path. The Gemma manifest already supplied a 16,384-token context, but the provider default silently reduced generation to 512 tokens.
+
+**Исправление:** Production local defaults are temperature 0.7, output budget min(4096, context_size // 2), and no explicit seed (normal llama.cpp stochastic behavior). With Gemma's 16,384 context this yields 4,096 output tokens and 12,288 input tokens. Diagnostic smoke explicitly opts into temperature 0.0, seed 0 and output 512 at context 2,048.
+
+**Правило:** Never copy deterministic diagnostic settings into the ordinary chat provider. Keep test-only sampling overrides explicit at the test harness call site. Regression tests must assert both sides: natural production defaults and deterministic diagnostic overrides. A 4,096-token ceiling permits complete answers but does not instruct the model to be verbose.
+
+**Статус:** Source and test changes committed; runtime Local Model Smoke and user-device performance/quality validation NOT RUN.
