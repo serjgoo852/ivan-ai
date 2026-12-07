@@ -5235,3 +5235,11 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Expected production input budget: 16,384 - 4,096 = 12,288 tokens. The 4,096 output budget is a maximum, not a requirement to produce long answers.
 - No runtime tests were executed during this source update. Next gate is one manual Local Model Smoke on the latest branch tip; inspect all transcript cases and verify effective payload parameters. Do not duplicate a running workflow.
 - PR #3 remains OPEN/DRAFT; do not merge.
+
+
+### Follow-up — remove explicit reasoning disable
+
+- Source audit found --reasoning off in production llama-server startup and in the Local Model Smoke workflow. llama.cpp documents this as disabling reasoning/thinking; auto detects the behavior from the chat template.
+- Changed all three launch paths (production provider, diagnostic CLI smoke, diagnostic HTTP server) to --reasoning auto. Added a unit assertion for the production command.
+- Commits: e8768411f096eb12ee1663d4d15906e4130506d6, 476a138511b13ca1ec4fff253910b24b281047ca, 4588527b357a83ddae833b25ae3d55709348be19.
+- This does not manufacture a hidden chain-of-thought capability in Gemma; it removes a needless explicit disable and lets the template/runtime decide. Runtime smoke still NOT RUN.
