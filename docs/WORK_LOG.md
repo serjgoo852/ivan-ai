@@ -5148,3 +5148,18 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 ### Коррекция прежней трактовки состава workflow
 
 Сравнение исходного SHA #414 `86d061ecce7c69ee20a4720e9789b719a9fbacaf` подтвердило: команды suites `test_providers.py`, `test_russian_orthography.py`, `test_learning_lab_workflow.py` и `test_self_assessment_validator.py` уже присутствовали в workflow на #414. Между #414 и #415 не добавлялись новые pre-inference test suites; изменился trigger policy (удалён `push.paths`), а два assertions не были синхронизированы. Ранее я неверно назвал эти suites новыми для #415 — эту неточность также фиксирую.
+
+## 2026-12-07 — Форензика #417 и исправление self-assessment gate
+
+- Изучен полный GUI artifact #417 16023783002, включая run-details.txt, ivan-self-assessment.md, ivan-real-model-diagnostics.txt и local-server-stderr.log.
+- Подтверждено: finish_reason=stop, completion 1945 / max 4096, prompt 3550, total 5495, truncated=0, decode около 2.87 tok/s. Это не timeout и не token-limit stop. Ответ завершился штатно, но был неполным и содержал неподтверждённые claims о доступе к внешним источникам.
+- Обнаружено, что PowerShell pipeline с Tee-Object привёл к ложному PASS: восемь строк FAIL валидатора присутствовали в отчёте, но GUI script всё равно записал PASS и summary passed=1/failed=0.
+- Исправлено: новый tools/SelfAssessmentValidatorRunner.psm1 возвращает отдельный объект с ExitCode, stdout и stderr; GUI script проверяет именно ExitCode и пишет его в report. Добавлен tests/test_self_assessment_validator_exit_code.ps1 с двумя реальными subprocess cases (валидный ответ exit 0, неполный exit 1), включённый в pre-build workflow gate.
+- Исправлен validator: синонимы «память/запоминание»; summary принимает «развитые знания»; блок слабых сторон корректно отделяется от блока развитых знаний и считает минимум пять пунктов; неподключённые источники не могут быть заявлены как доступные.
+- Уточнён prompt без удаления требований: больше нет указания «кратко и конкретно»; полнота приоритетнее краткости; русский и английский языки явно обязательны; каждый языковой процент снабжается %; добавлен проверенный capability profile текущей CI сборки и запрет выдумывать подключения.
+- Сохранены прежние context/output/time budgets: 8192 / 4096 / 2700 s / 47 min / 150 min.
+- Код и тестовые файлы read-back выполнен. Статические проверки структуры правок PASS. Python suite и PowerShell runtime regression NOT RUN; текущая среда без PowerShell. Новый полный GUI workflow NOT RUN.
+- Последний code/test commit на момент записи: e0cc9d6b529f4e704d86154bc11640094e84417e. Документационные commits будут идти после него; они не меняют код.
+- #418 run 47738182599 всё ещё на старом SHA da1e3d7...; последнее состояние — job in_progress, step 12 RUNNING. Отмена пользователем ожидается, но пока не подтверждена.
+
+
