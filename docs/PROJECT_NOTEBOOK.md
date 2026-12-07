@@ -4790,3 +4790,10 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - GitHub read-back подтвердил правку. Локальное исполнение теста и новый GitHub Actions run на новом SHA пока NOT RUN; текущий workflow manual-only, доступного dispatch action нет. Run #415 нельзя считать проверкой inference.
 - Сохранённая конфигурация self-assessment: context 8192, output 4096, provider timeout 2700 s, GUI deadline 47 min, workflow timeout 150 min. Полный ответ девяти разделов остаётся непроверенным до нового реального GUI run.
 
+### Уточнение после повторного аудита причины #415
+
+- Сравнение workflow на SHA #414 `86d061ec...` с workflow на SHA #415 `4ce9ef6...` показало первопричину: в #414 workflow ещё содержал `push.paths` с путями validator и его test file; при переходе на согласованный manual-only `workflow_dispatch` список `push.paths` был удалён, но два assertions в Learning Lab test остались от старой схемы.
+- Commit `e29ceb9938e2b6af074d3c54c46f981b4e084f2c` временно заменил их проверками фактических мест вызова. Повторный анализ показал, что эти проверки дублируют уже существующие assertions в том же test module. Чтобы не добавлять лишние gates, обе строки удалены в commit `305413dc3db2ae09a927181bfecc756123a371d7`.
+- Итоговый минимальный diff: только удаление двух устаревших assertions, которые предполагали старый push-path filter. Существующие проверки ручного trigger, вызова validator из GUI script и запуска validator unit suite сохранены. Workflow, production-код, лимиты, prompt и validator не менялись.
+- Следующий обязательный шаг — один новый manual workflow на текущем branch tip. Dispatch недоступен через подключённые GitHub actions; до ручного запуска результат остаётся NOT VERIFIED.
+
