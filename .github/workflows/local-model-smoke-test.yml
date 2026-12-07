@@ -110,8 +110,8 @@ jobs:
           $models = @(
             @{
               Name = "Gemma 3 4B IT Q4_K_M"
-              File = "Gemma 3 4B-Q4_K_M.gguf"
-              Url = "https://huggingface.co/Qwen/Gemma 3 4B-GGUF/resolve/a9a60d009fa7ff9606305047c2bf77ac25dbec49/Gemma 3 4B-Q4_K_M.gguf"
+              File = "google_gemma-3-4b-it-Q4_K_M.gguf"
+              Url = "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/resolve/aacc4e309559a829f07b79687968a3a4b003b212/google_gemma-3-4b-it-Q4_K_M.gguf"
               Sha256 = "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94"
             }
           )
@@ -128,7 +128,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -e ./llama.cpp/gguf-py
           if ($LASTEXITCODE -ne 0) { throw "Could not install the pinned llama.cpp GGUF metadata reader." }
-          python ./llama.cpp/gguf-py/gguf/scripts/gguf_dump.py Gemma 3 4B-Q4_K_M.gguf --json --no-tensors > gemma3-4b-metadata.json
+          python ./llama.cpp/gguf-py/gguf/scripts/gguf_dump.py google_gemma-3-4b-it-Q4_K_M.gguf --json --no-tensors > gemma3-4b-metadata.json
           if ($LASTEXITCODE -ne 0) { throw "GGUF metadata extraction failed." }
           @'
           import json
@@ -137,7 +137,7 @@ jobs:
           report = json.loads(Path("gemma3-4b-metadata.json").read_text(encoding="utf-8"))
           fields = report["metadata"]
           expected = {
-              "general.architecture": "qwen3",
+              "general.architecture": "gemma3",
               "gemma3.context_length": 131072,
               "gemma3.block_count": 34,
               "gemma3.attention.head_count": 8,
@@ -194,7 +194,7 @@ jobs:
           )
 
           $models = @(
-            @{ Name = "Gemma 3 4B sole candidate"; Prefix = "model-4b"; File = "Gemma 3 4B-Q4_K_M.gguf" }
+            @{ Name = "Gemma 3 4B IT Q4_K_M"; Prefix = "model-4b"; File = "google_gemma-3-4b-it-Q4_K_M.gguf" }
           )
 
           try {
@@ -275,7 +275,7 @@ jobs:
         shell: pwsh
         run: |
           $server = Join-Path $PWD "llama.cpp/build/bin/Release/llama-server.exe"
-          $model = Join-Path $PWD "Gemma 3 4B-Q4_K_M.gguf"
+          $model = Join-Path $PWD "google_gemma-3-4b-it-Q4_K_M.gguf"
           $stdout = Join-Path $PWD "server-runtime-stdout.txt"
           $stderr = Join-Path $PWD "server-runtime-stderr.txt"
           $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
@@ -377,7 +377,7 @@ jobs:
         run: |
           python tools/local_provider_smoke.py `
             --runtime "llama.cpp/build/bin/Release/llama-server.exe" `
-            --model "Gemma 3 4B-Q4_K_M.gguf" `
+            --model "google_gemma-3-4b-it-Q4_K_M.gguf" `
             --managed-root "." `
             --sha256 "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94"
           if ($LASTEXITCODE -ne 0) { throw "LocalLlamaServerProvider end-to-end smoke test failed." }
@@ -429,7 +429,7 @@ jobs:
         run: |
           ./tools/real_model_gui_recording.ps1 `
             -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
-            -Model "Gemma 3 4B-Q4_K_M.gguf" `
+            -Model "google_gemma-3-4b-it-Q4_K_M.gguf" `
             -Sha256 "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94" `
             -Scenario "self-assessment"
 
