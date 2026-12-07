@@ -163,5 +163,17 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("[ref]$parseErrors", source)
         self.assertIn('throw "PowerShell GUI recording script contains syntax errors."', source)
 
+
+    def test_gemma_russian_gate_separates_raw_model_from_post_generation_checker(self):
+        smoke = (ROOT / "tools" / "local_provider_smoke.py").read_text(encoding="utf-8")
+        self.assertIn("baseline_model_results", smoke)
+        self.assertIn("baseline_application_results", smoke)
+        self.assertIn("Gemma 3 failed baseline Russian output checks", smoke)
+        self.assertIn("IvanBridge post-generation Russian orthography gate failed", smoke)
+        self.assertIn('bridge_messages = [{"role": "user", "content": prompt_text}]', smoke)
+        self.assertIn('"assistant_raw": raw_answer', smoke)
+        self.assertIn('"application_passed": application_passed', smoke)
+
+
 if __name__ == "__main__":
     unittest.main()
