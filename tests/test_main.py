@@ -93,7 +93,7 @@ class ProviderSelectionTests(unittest.TestCase):
                     "IVAN_AI_BASE_URL": "https://example.invalid/v1",
                     "IVAN_AI_MODEL": "test",
                 })
-            with patch("app.ivan_ai.main.get_managed_data_root", return_value=root):
+            with patch("app.ivan_ai.model_manager.get_managed_data_root", return_value=root):
                 with patch("app.ivan_ai.main.create_chat_provider", side_effect=provider_factory):
                     bridge = main_module.IvanBridge(chat_history_store=Mock())
             self.assertIsNotNone(bridge.model_manager)
