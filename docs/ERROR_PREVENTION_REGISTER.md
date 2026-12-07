@@ -1251,3 +1251,14 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Правило:** Do not force reasoning off in a general-purpose assistant. Use auto unless a tested model-specific reason requires a different setting. Do not claim this creates reasoning capabilities unsupported by the model/template.
 
 **Статус:** Source/workflow/test read-back updated; runtime validation NOT RUN.
+
+
+### E-118 — Output-token budget alone does not define answer quality or proportion
+
+**Симптом:** Raising the generation cap allows longer responses but does not tell a small local model when to explain, when to be concise, or how to handle uncertainty. Temperature alone also cannot reliably establish the desired response style.
+
+**Исправление:** The default Bridge prompt now requests direct, complete, proportionate answers; a concise explanation of key reasons/steps when useful; no unnecessary verbosity; light humor only when natural; and explicit uncertainty when appropriate. Russian turns receive Russian style guidance; other language turns receive English meta-guidance while preserving the selected response language. Custom prompts remain authoritative.
+
+**Правило:** Define response style in the system instruction, not by shrinking max_tokens. Ask for concise rationale, not hidden chain-of-thought. Keep language detection and authoritative-fact logic independent from style guidance.
+
+**Статус:** Source and regression tests updated; real Gemma response quality NOT RUN.
