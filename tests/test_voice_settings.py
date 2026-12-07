@@ -19,7 +19,7 @@ class VoiceSettingsTests(unittest.TestCase):
     def test_settings_persist_and_reload(self):
         with tempfile.TemporaryDirectory() as folder:
             payload = get_voice_settings(folder)
-            payload["engine_id"] = "qwen3-tts"
+            payload["engine_id"] = "retired-tts-engine"
             payload["profiles"]["ru"]["speed"] = 0.9
             payload["profiles"]["ru"]["voice_id"] = "voice-ru"
             payload["profiles"]["en"]["preset"] = "calm"
