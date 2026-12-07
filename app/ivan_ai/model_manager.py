@@ -32,7 +32,8 @@ class ModelManager:
         for name in retired_names:
             for candidate in (
                 self.root / name,
-                self.root / "downloads" / (name + ".part"),
+                self.root / (name + ".part"),
+                self.root / ".downloads" / (name + ".part"),
             ):
                 try:
                     reject_reparse_point(candidate)
