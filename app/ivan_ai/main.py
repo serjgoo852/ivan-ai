@@ -232,6 +232,24 @@ def _language_instruction_for_message(
     return fallback_instruction or "Reply in the language of the user's latest message."
 
 
+def _response_style_guidance(language_instruction: str) -> str:
+    """Encourage complete, proportionate answers without requesting hidden chain-of-thought."""
+    if language_instruction.startswith("Отвечай по-русски."):
+        return (
+            " Отвечай содержательно и по делу: дай прямой ответ и, когда это полезно, "
+            "кратко объясни ключевые причины или шаги. Не ограничивайся односложным ответом, "
+            "если вопрос требует пояснения, но и не растягивай ответ без необходимости. "
+            "Лёгкий юмор допустим, когда он уместен; не вставляй его насильно. "
+            "Если данных недостаточно или ты не уверен, скажи об этом прямо."
+        )
+    return (
+        " Give a complete, well-reasoned answer: answer directly and briefly explain the "
+        "key reasons or steps when useful. Do not reduce a question that needs explanation "
+        "to a one-word reply, but avoid unnecessary length. Use light humor only when it "
+        "fits naturally. Be clear when information is missing or uncertain."
+    )
+
+
 def _write_diagnostic(message: str) -> None:
     """Write opt-in, secret-free diagnostics for CI or explicit troubleshooting."""
     path = os.environ.get(DIAGNOSTICS_ENV, "").strip()
@@ -392,7 +410,9 @@ class IvanBridge:
         # selected per user turn by _system_prompt_for_message().
         self.system_prompt = self._custom_system_prompt or (
             "Отвечай на языке последнего сообщения пользователя, "
-            "если пользователь явно не попросил другой язык."
+            "если пользователь явно не попросил другой язык. "
+            "Отвечай содержательно, логично и по делу; поясняй ключевые причины, "
+            "но не растягивай ответ. Лёгкий юмор допустим, когда уместен."
         )
         self.speech_provider = (
             speech_provider if speech_provider is not None
@@ -574,8 +594,8 @@ class IvanBridge:
         current_is_correction = self._is_context_update_request(message)
         current_is_memory_request = self._is_memory_save_request(message)
         if not prior_correction and not current_is_correction and not current_is_memory_request:
-            # Keep ordinary turns minimal; unrelated chronology guidance can distract small local models.
-            return instruction
+            # Keep ordinary turns free of chronology overhead, but define answer quality and length.
+            return instruction + _response_style_guidance(instruction)
 
         correction_messages = [
             str(item).strip()
@@ -676,6 +696,7 @@ class IvanBridge:
                 f"The latest user message is in {language_name}; earlier messages "
                 "in other languages are context only. Do not reply in those earlier languages."
             )
+        style_guidance = _response_style_guidance(instruction)
         # Repeat an explicitly corrected date as a normalized state fact. A small
         # model should not have to infer the new value from a long transcript that
         # still contains the superseded value several times.
@@ -794,6 +815,7 @@ class IvanBridge:
         if instruction == "Отвечай по-русски.":
             return (
                 instruction
+                + style_guidance
                 + " При конфликте фактов следуй последнему явному исправлению в этой беседе."
                 + correction_data
                 + " ФИНАЛЬНОЕ ПРАВИЛО ЯЗЫКА (наивысший приоритет): весь ответ в этом сообщении должен быть только на русском языке. Язык старых сообщений и сохранённых фактов не меняет это требование."
@@ -801,6 +823,7 @@ class IvanBridge:
 
         return (
             instruction
+            + style_guidance
             + " When facts conflict, follow the latest explicit correction in this conversation."
             + correction_data
             + f" FINAL RESPONSE LANGUAGE (highest priority for this turn): write the entire answer exclusively in {language_name}. "
