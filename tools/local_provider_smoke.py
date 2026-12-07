@@ -981,195 +981,43 @@ def main() -> int:
             encoding="utf-8",
         )
 
-        ab_modes = [
-            {
-                "name": "current_default_template_greedy",
-                "chat_template_kwargs": None,
-                "temperature": 0.0,
-                "top_p": None,
-                "top_k": None,
-                "min_p": None,
-                "repetitions": 1,
+        # Verify the GGUF-provided Gemma 3 chat template instead of applying
+        # model-family-specific thinking switches.
+        template_payload = {
+            "messages": [{"role": "user", "content": "Ответь кратко: сколько будет 2 + 2?"}]
+        }
+        template_request = Request(
+            provider._base_url + "/apply-template",
+            data=json.dumps(template_payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + provider._api_key,
             },
-            {
-                "name": "explicit_nonthinking_greedy",
-                "chat_template_kwargs": {"enable_thinking": False},
-                "temperature": 0.0,
-                "top_p": None,
-                "top_k": None,
-                "min_p": None,
-                "repetitions": 1,
-            },
-            {
-                "name": "thinking_recommended_sampling",
-                "chat_template_kwargs": {"enable_thinking": True},
-                "temperature": 0.6,
-                "top_p": 0.95,
-                "top_k": 20,
-                "min_p": 0.0,
-                "repetitions": 5,
-            },
-            {
-                "name": "nonthinking_recommended_sampling",
-                "chat_template_kwargs": {"enable_thinking": False},
-                "temperature": 0.7,
-                "top_p": 0.8,
-                "top_k": 20,
-                "min_p": 0.0,
-                "repetitions": 3,
-            },
+            method="POST",
+        )
+        with urlopen(template_request, timeout=30) as response:
+            template_result = json.loads(response.read().decode("utf-8"))
+        rendered_prompt = str(template_result.get("prompt", ""))
+        required_template_markers = (
+            "<start_of_turn>user",
+            "<end_of_turn>",
+            "<start_of_turn>model",
+        )
+        missing_markers = [
+            marker for marker in required_template_markers if marker not in rendered_prompt
         ]
-        ab_scenarios = [
-            {
-                "name": "natural_date_update",
-                "turns": [
-                    {
-                        "name": "store_trip_facts",
-                        "user": "Для нашей поездки запомни три детали: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь только словом ПРИНЯТО.",
-                        "checks": ["ПРИНЯТО"],
-                    },
-                    {
-                        "name": "recall_city_and_date",
-                        "user": "Какой город и на какую дату мы запланировали поездку? Ответь кратко.",
-                        "checks": ["КАЗАНЬ", "15 ИЮЛЯ"],
-                    },
-                    {
-                        "name": "recall_budget",
-                        "user": "Какой бюджет я назвал для этой поездки?",
-                        "any_checks": [["30", "ТРИДЦАТЬ"]],
-                    },
-                    {
-                        "name": "update_date_only",
-                        "user": "Измени только дату поездки на 18 июля. Город и бюджет не меняй. Назови город и новую дату.",
-                        "checks": ["КАЗАНЬ", "18 ИЮЛЯ"],
-                    },
-                    {
-                        "name": "verify_budget_unchanged",
-                        "user": "После изменения даты какой бюджет остался у поездки?",
-                        "any_checks": [["30", "ТРИДЦАТЬ"]],
-                    },
-                ],
-            },
-            {
-                "name": "explicit_date_replacement",
-                "turns": [
-                    {
-                        "name": "store_trip_facts",
-                        "user": "Для поездки запомни: город Казань, дата 15 июля, бюджет 30 000 рублей. Ответь ПРИНЯТО.",
-                        "checks": ["ПРИНЯТО"],
-                    },
-                    {
-                        "name": "explicitly_cancel_old_date",
-                        "user": "Исправление плана: 15 июля отменяется. Новая дата — 18 июля вместо 15 июля. Город Казань и бюджет 30 000 рублей остаются прежними. Повтори актуальный план.",
-                        "checks": ["18 ИЮЛЯ"],
-                    },
-                    {
-                        "name": "budget_interstitial",
-                        "user": "Какой бюджет остался у поездки?",
-                        "any_checks": [["30", "ТРИДЦАТЬ"]],
-                    },
-                ],
-            },
-        ]
-
-        for mode in ab_modes:
-            template_messages = [{"role": "user", "content": "Ответь кратко: сколько будет 2 + 2?"}]
-            template_payload = {"messages": template_messages}
-            if mode["chat_template_kwargs"] is not None:
-                template_payload["chat_template_kwargs"] = mode["chat_template_kwargs"]
-            template_request = Request(
-                provider._base_url + "/apply-template",
-                data=json.dumps(template_payload, ensure_ascii=False).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + provider._api_key,
-                },
-                method="POST",
+        if missing_markers:
+            raise RuntimeError(
+                "Gemma 3 GGUF chat template is missing required turn markers: "
+                + ", ".join(missing_markers)
             )
-            with urlopen(template_request, timeout=30) as response:
-                template_result = json.loads(response.read().decode("utf-8"))
-            rendered_prompt = str(template_result.get("prompt", ""))
-            contains_think_marker = "<think>" in rendered_prompt
-            empty_think_block = "<think>\n\n</think>" in rendered_prompt
-            if mode["chat_template_kwargs"] == {"enable_thinking": True}:
-                expected_empty_think_block = False
-            else:
-                # The production server starts with --reasoning off, so its
-                # default and explicit non-thinking modes render an empty block.
-                expected_empty_think_block = True
-            template_probe_passed = empty_think_block == expected_empty_think_block
-            transcript.append({
-                "case": "qwen3_chat_template_ab_probe",
-                "variant": mode["name"],
-                "chat_template_kwargs": mode["chat_template_kwargs"],
-                "prompt_tail": rendered_prompt[-220:],
-                "contains_think_marker": contains_think_marker,
-                "empty_think_block": empty_think_block,
-                "expected_empty_think_block": expected_empty_think_block,
-                "passed": template_probe_passed,
-            })
-            print(
-                f"Qwen3 template probe variant={mode['name']}: "
-                f"{'PASS' if template_probe_passed else 'MISMATCH'}; "
-                f"empty_think_block={empty_think_block}; "
-                f"expected={expected_empty_think_block}"
-            )
-
-            for repetition in range(1, mode["repetitions"] + 1):
-                for scenario in ab_scenarios:
-                    diagnostic_provider = DiagnosticChatProvider(provider, mode)
-                    diagnostic_bridge = IvanBridge(chat_provider=diagnostic_provider)
-                    diagnostic_history: list[dict[str, str]] = []
-                    scenario_passed = 0
-                    for case in scenario["turns"]:
-                        diagnostic_history.append({"role": "user", "content": case["user"]})
-                        result = diagnostic_bridge.chat(diagnostic_history)
-                        answer = str(result.get("answer", result.get("error", ""))).strip()
-                        normalized_answer = answer.upper()
-                        required = case.get("checks", [])
-                        alternatives = case.get("any_checks", [])
-                        passed = bool(result.get("ok")) and all(
-                            token in normalized_answer for token in required
-                        ) and all(
-                            any(token in normalized_answer for token in group)
-                            for group in alternatives
-                        )
-                        scenario_passed += int(passed)
-                        elapsed_seconds = diagnostic_provider.latencies[-1]
-                        transcript.append({
-                            "case": "qwen3_thinking_sampling_ab_dialogue",
-                            "mode": mode["name"],
-                            "repetition": repetition,
-                            "scenario": scenario["name"],
-                            "turn": case["name"],
-                            "messages": list(diagnostic_history),
-                            "system_prompt": diagnostic_bridge._system_prompt_for_message(case["user"]),
-                            "assistant": answer,
-                            "elapsed_seconds": elapsed_seconds,
-                            "expected_tokens": required,
-                            "expected_alternative_tokens": alternatives,
-                            "passed": passed,
-                        })
-                        print(
-                            f"Qwen3 A/B mode={mode['name']}, repetition={repetition}, "
-                            f"scenario={scenario['name']}, turn={case['name']}: "
-                            f"{'PASS' if passed else 'MISMATCH'}; "
-                            f"elapsed={elapsed_seconds:.2f}s; answer={answer!r}"
-                        )
-                        diagnostic_history.append({"role": "assistant", "content": answer})
-                        args.transcript.parent.mkdir(parents=True, exist_ok=True)
-                        args.transcript.write_text(
-                            json.dumps(transcript, ensure_ascii=False, indent=2) + "\n",
-                            encoding="utf-8",
-                        )
-                    total_elapsed = sum(diagnostic_provider.latencies)
-                    average_elapsed = total_elapsed / max(1, len(diagnostic_provider.latencies))
-                    print(
-                        f"Qwen3 A/B scenario summary mode={mode['name']}, "
-                        f"repetition={repetition}, scenario={scenario['name']}: "
-                        f"{scenario_passed}/{len(scenario['turns'])} turns matched; "
-                        f"total={total_elapsed:.2f}s, average={average_elapsed:.2f}s."
-                    )
+        transcript.append({
+            "case": "gemma3_chat_template_probe",
+            "required_markers": list(required_template_markers),
+            "prompt_tail": rendered_prompt[-220:],
+            "passed": True,
+        })
+        print("PASS: Gemma 3 GGUF chat template renders the expected turn markers.")
 
         if planning_failures:
             raise RuntimeError(
