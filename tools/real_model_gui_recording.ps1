@@ -351,7 +351,7 @@ public static class IvanRealModelWindow {
     Write-Report "Russian orthography training selected: 20 spelling exercises bracketed by a memory save/recall regression. Grade-three exam fixture was not loaded."
   }
   elseif ($Scenario -eq "self-assessment") {
-    $assessmentFixture = Join-Path $root "tests/fixtures/ivan_self_assessment_9_sections.json"
+    $assessmentFixture = Join-Path $root "tests/fixtures/ivan_self_assessment_8_sections.json"
     if (!(Test-Path $assessmentFixture -PathType Leaf)) { throw "Ivan self-assessment fixture is missing: $assessmentFixture" }
     $prompts = @(Get-Content -LiteralPath $assessmentFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
     if ($prompts.Count -ne 1 -or $prompts[0].Name -notmatch "Самооценка Ивана") { throw "Self-assessment fixture must contain exactly one eight-section interview prompt." }
