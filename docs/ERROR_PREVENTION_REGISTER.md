@@ -15,13 +15,13 @@
 - **HYPOTHESIS** — правдоподобная причина, но причинность не доказана.
 - **INFRA / OBSERVABILITY** — проблема запуска, отмены или видимости CI; не считать автоматически ошибкой приложения или модели.
 
-## Текущая сводка
+## Текущая сводка — актуализировано 2026-12-07 после CI #425
 
-Последнее исполнение — Local Model Smoke #422, run `47744940961`, job `146384489288`, tested SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`: **FAILURE** на step 14 packaged GUI. Steps 1–13 SUCCESS; evidence/report uploads 15–16 SUCCESS. Девятираздельный self-assessment не дошёл до генерации: preflight отклонил prompt при context 8192 / output 4096. Это не ответ модели и не inference failure. Дополнительные provider transcript MISMATCH по антониму и missing-vowels были диагностическими и ранее не влияли на step conclusion.
+Последний runtime Local Model Smoke — #425, run `47767575083`, job `146456217959`, tested SHA `932f6abbf54a7e7244278ec848b93354f870e674`: **FAILURE** на raw Gemma missing-letter gate. Модель дважды выдала `Сбака, трава, мороз.` вместо `Собака, трава, мороз.`; это семантический mismatch, не падение процесса. Provider arithmetic/history и предыдущие gates прошли; FFmpeg и packaged GUI/video были SKIPPED. Artifact `16038375230` проверен в журнале работ.
 
-Активная модель заменена на Gemma 3 4B IT Q4_K_M. Последний code SHA до синхронизации этих журналов: `6266ac184ca20018405e84b10ee7ebc26fa57fc1`. Manifest, workflow, GUI context, provider template normalization, raw/application Russian gates, model cleanup, licensing UI и регрессионные тесты переведены на Gemma. Source read-back audit 16/16 PASS; regression-source audit 9/9 PASS; Python/PowerShell/runtime tests после migration NOT RUN. Не считать модель установленной или качество подтверждённым до следующего полного ручного run.
+После #425 исправлен Bridge masked-word post-processing и ужесточён expected output; commits `efc787842a3f940178246d3f5b7758dfc37bf889`, `3b410ce7f567874282242d670b3daf59b88b5a6f`, `e846d318bb38daa4adac33dadaffc638c68373ed`. Текущая ветка `integration/pr1-plus-ci-diagnostics`, HEAD `7227dc2c473bfc8067171d16dfd1463fe2a47d21`; HEAD на 7 commits впереди #425 tested SHA и не отстаёт. Эти изменения включают код, unit tests и синхронизацию четырёх журналов. Focused Python suite и Windows runtime после фикса **NOT RUN**; source read-back не является runtime PASS. Дополнительно проверить, что разрешённый хвост 0–3 букв не переписывает производные/несвязанные слова.
 
-PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Workflows manual-only. Grade-three exam остаётся заблокированным до отдельного языкового gate.
+Активная модель — Gemma 3 4B IT Q4_K_M; raw-model quality gate не пройден, поэтому Gemma пока не принята. Не запускать повторный полный smoke до focused tests и решения по raw spelling mismatch. PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. PRIZORA, Android и ASUS не трогать.
 ## E-035 — Learning Lab описан как готовый, но не реализован
 - **Симптом:** в диалоге лаборатория называлась существующим инструментом, который можно запустить, однако recursive repository tree не содержит отдельного приложения/модуля/runner Learning Lab.
 - **Причина:** концепция overlay была смешана с уже реализованными компонентами тестирования (TEST_STRATEGY, unit tests, local_provider_smoke, GitHub Actions).
@@ -1305,3 +1305,11 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 
 **Статус:** Source commits `efc787842a3f940178246d3f5b7758dfc37bf889`, `3b410ce7f567874282242d670b3daf59b88b5a6f`, `e846d318bb38daa4adac33dadaffc638c68373ed`. Local logic simulation PASS; actual Python suite and Windows runtime NOT RUN.
 **E-121 read-back:** GitHub source read-back PASS for the checker, regression tests and exact smoke assertion. All four required project journals were read back after synchronization. Runtime tests remain NOT RUN.
+
+
+### E-121 follow-up — focused safety audit after #425 correction (2026-12-07)
+
+- Source review проследил вызов от `IvanBridge.chat` до `complete_masked_words`, dictionary lookup и последующей орфографической проверки. Тестовые случаи используют fake Dictionary; они не подтверждают фактический runtime с pinned Spylls/Hunspell.
+- Дополнительный риск: шаблон ответа допускает до трёх любых конечных букв после найденного кандидата. Это может корректно убрать ошибочное окончание в примере `морозы → мороз`, но требует проверки на производных/других словах, чтобы не усекать корректное слово. Риск пока не подтверждён как дефект.
+- Защита: до принятия исправления выполнить focused suite на текущем HEAD и добавить/проверить held-out случаи, которые различают неверное окончание и корректную производную форму. Не ослаблять raw Gemma gate и не считать fake-dictionary tests реальным Hunspell runtime.
+- Статус: source read-back PASS; focused Python execution NOT RUN; Windows runtime NOT RUN; full smoke NOT RUN. В текущей сессии нет доступного local test runner или workflow_dispatch action.
