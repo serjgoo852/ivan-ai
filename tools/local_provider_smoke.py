@@ -22,8 +22,8 @@ from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider  #
 
 # Keep the real-model acceptance run on the exact LocalLlamaServerProvider defaults.
 GEMMA_PRODUCTION_SAMPLING = {
-    "temperature": 0.8,
-    "seed": None,
+    "temperature": 0.9,
+    "seed": 42,
     "top_k": 64,
     "top_p": 0.95,
     "min_p": 0.0,

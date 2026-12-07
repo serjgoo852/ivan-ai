@@ -32,6 +32,8 @@ LOCAL_MODEL_ENV = "IVAN_AI_LOCAL_MODEL"
 LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
 LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
 LOCAL_MAX_OUTPUT_TOKENS_ENV = "IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS"
+LOCAL_TEMPERATURE_ENV = "IVAN_AI_LOCAL_TEMPERATURE"
+LOCAL_SEED_ENV = "IVAN_AI_LOCAL_SEED"
 DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
 DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
 
@@ -334,6 +336,8 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                     model_path=model_path,
                     managed_root=managed_root,
                     model_sha256=spec.sha256,
+                    temperature=float(source.get(LOCAL_TEMPERATURE_ENV, "0.8")),
+                    seed=(int(source[LOCAL_SEED_ENV]) if source.get(LOCAL_SEED_ENV, "").strip() else None),
                     chat_template_family=spec.chat_template_family,
                     runtime_root=runtime.parent,
                     context_size=int(source.get(LOCAL_CONTEXT_SIZE_ENV, str(spec.recommended_context_size))),
@@ -382,6 +386,8 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             model_path=_managed_asset_path(local_values[LOCAL_MODEL_ENV], managed_root),
             managed_root=managed_root,
             model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
+            temperature=float(source.get(LOCAL_TEMPERATURE_ENV, "0.8")),
+            seed=(int(source[LOCAL_SEED_ENV]) if source.get(LOCAL_SEED_ENV, "").strip() else None),
             chat_template_family=chat_template_family,
             runtime_root=runtime_root,
             context_size=context_size,

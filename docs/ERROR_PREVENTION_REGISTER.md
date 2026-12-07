@@ -1476,3 +1476,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 ## E-132 — дополнительная проверка после записи журналов
 
 Basic Checks #950 (run `47796378622`, job `146551049090`, docs commit `7871de3d1871d55b8a0c5a92d1a44cbde283603b`) завершился SUCCESS: compileall, JavaScript syntax, 309 unittest tests, 1 skipped; все school-exam contract tests PASS. Это подтверждает отсутствие регрессии в кодовом snapshot `c8a98a1`, но не выполняет Gemma inference и не заменяет Windows GUI экзамен. Реальный workflow остаётся NOT RUN; нужен один ручной запуск и проверка MP4/30 ответов.
+
+
+## E-133 — тестовые sampling overrides не должны менять production defaults (2026-12-07)
+
+**Риск:** временное повышение temperature и фиксированный seed для сравнимости теста могут случайно стать постоянными настройками приложения.
+
+**Защита:** overrides задаются только через `IVAN_AI_LOCAL_TEMPERATURE=0.9` и `IVAN_AI_LOCAL_SEED=42` в тестовом PowerShell recorder. Без переменных сохраняются provider defaults: temperature `0.8`, seed unset. Contract test проверяет оба defaults и тестовые overrides.
+
+**Статус:** изменения внесены; требуется Basic Checks. Реальный Windows/Gemma прогон не запускался.

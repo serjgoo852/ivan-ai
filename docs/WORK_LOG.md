@@ -5467,3 +5467,8 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 ## 2026-12-07 — результат Basic Checks #950
 
 После синхронного обновления четырёх журналов commit `7871de3d1871d55b8a0c5a92d1a44cbde283603b` автоматически запустил Basic Checks #950: run `47796378622`, job `146551049090`, SUCCESS. Полный job log подтвердил compileall, JavaScript syntax и unittest: 309 тестов, 1 пропущен, 0 ошибок/падений; все четыре school-exam contract tests прошли. Проверялся тот же кодовый snapshot `c8a98a1befc67e173c429f893afb56b84fd85546`; изменений кода не было. Реальный Windows/Gemma школьный прогон не запускался. Старые runs не повторялись.
+
+
+## 2026-12-07 — sampling profile для тестового запуска
+
+По указанию пользователя настроен тестовый sampling: temperature `0.9`, seed `42`, top_k `64`, top_p `0.95`, min_p `0.0`, repeat_penalty `1.0`. В `app/ivan_ai/main.py` добавлены opt-in env overrides для temperature/seed; production defaults не изменены (0.8 / unset). `tools/real_model_gui_recording.ps1` задаёт значения для всего GUI-сеанса и пишет их в run report; `tools/local_provider_smoke.py` и contract test синхронизированы. Список вопросов пользователя ещё не получен, поэтому fixture/workflow scenario не изменялись. Кодовые изменения подготовлены; CI и реальный GUI inference пока не запускались.
