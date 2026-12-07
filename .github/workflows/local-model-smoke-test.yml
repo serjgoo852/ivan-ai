@@ -81,8 +81,11 @@ jobs:
         shell: pwsh
         run: |
           git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp v1.1.0 clone failed." }
           cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CMake configuration failed." }
           cmake --build llama.cpp/build --config Release --target llama-cli llama-server --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CPU CLI/server build failed." }
           $server = Join-Path $PWD "llama.cpp/build/bin/Release/llama-server.exe"
           if (!(Test-Path $server)) { throw "llama-server.exe not found at $server" }
           & $server --help 2>&1 | Out-File -FilePath server-help.txt -Encoding utf8
@@ -116,7 +119,9 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check -e ./llama.cpp/gguf-py
+          if ($LASTEXITCODE -ne 0) { throw "Could not install the pinned llama.cpp GGUF metadata reader." }
           python ./llama.cpp/gguf-py/gguf/scripts/gguf_dump.py Qwen3-4B-Q4_K_M.gguf --json --no-tensors > qwen3-4b-metadata.json
+          if ($LASTEXITCODE -ne 0) { throw "GGUF metadata extraction failed." }
           @'
           import json
           from pathlib import Path
@@ -138,6 +143,7 @@ jobs:
           print("PASS: candidate GGUF architecture metadata matches the expected Qwen3-4B profile.")
           '@ | Set-Content -Path validate_gguf_metadata.py -Encoding utf8
           python validate_gguf_metadata.py | Tee-Object -FilePath smoke-test.txt -Append
+          if ($LASTEXITCODE -ne 0) { throw "Qwen3-4B architecture metadata validation failed." }
 
       - name: Test Qwen3-4B inference quality and resource use
         shell: pwsh
@@ -145,6 +151,7 @@ jobs:
           $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
           if (!(Test-Path $cli)) { throw "llama-cli.exe not found at $cli" }
           & $cli --version 2>&1 | Tee-Object -FilePath smoke-test.txt -Append
+          if ($LASTEXITCODE -ne 0) { throw "llama-cli version check failed." }
 
           $ruleName = "IvanAI-LocalSmoke-NoOutbound"
           New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Program $cli -Action Block -Profile Any -ErrorAction Stop | Out-Null
@@ -365,6 +372,7 @@ jobs:
             --model "Qwen3-4B-Q4_K_M.gguf" `
             --managed-root "." `
             --sha256 "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+          if ($LASTEXITCODE -ne 0) { throw "LocalLlamaServerProvider end-to-end smoke test failed." }
       - name: Install FFmpeg recorder
         shell: pwsh
         run: |
@@ -396,11 +404,15 @@ jobs:
             $env:Path = "$env:Path;$machinePath;$userPath"
           }
 
-          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
-          $ffprobe = Get-Command ffprobe.exe -ErrorAction Stop
-          & $ffmpeg.Source -hide_banner -version
+          $ffmpegCommand = Get-Command ffmpeg.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+          $ffmpeg = [string]$ffmpegCommand.Path
+          if ([string]::IsNullOrWhiteSpace($ffmpeg) -or !(Test-Path -LiteralPath $ffmpeg -PathType Leaf)) { throw "Could not resolve the FFmpeg executable path." }
+          $ffprobeCommand = Get-Command ffprobe.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+          $ffprobe = [string]$ffprobeCommand.Path
+          if ([string]::IsNullOrWhiteSpace($ffprobe) -or !(Test-Path -LiteralPath $ffprobe -PathType Leaf)) { throw "Could not resolve the FFprobe executable path." }
+          & $ffmpeg -hide_banner -version
           if ($LASTEXITCODE -ne 0) { throw "FFmpeg executable version check failed." }
-          & $ffprobe.Source -hide_banner -version
+          & $ffprobe -hide_banner -version
           if ($LASTEXITCODE -ne 0) { throw "FFprobe executable version check failed." }
           "PASS: FFmpeg and FFprobe are installed and executable." | Tee-Object -FilePath smoke-test.txt -Append
 
