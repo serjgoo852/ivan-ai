@@ -1304,3 +1304,4 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Правило:** Не считать словарную проверку простой заменой по похожести. Для явной маски использовать точные позиции пропуска, полный кандидатный перебор и уникальность словарного результата. Expected output для упражнений с точной словоформой должен проверять целые токены/ответ, а не подстроку. Не ослаблять raw-model quality gate: качество модели и корректность Bridge post-processing — разные доказательства.
 
 **Статус:** Source commits `efc787842a3f940178246d3f5b7758dfc37bf889`, `3b410ce7f567874282242d670b3daf59b88b5a6f`, `e846d318bb38daa4adac33dadaffc638c68373ed`. Local logic simulation PASS; actual Python suite and Windows runtime NOT RUN.
+**E-121 read-back:** GitHub source read-back PASS for the checker, regression tests and exact smoke assertion. All four required project journals were read back after synchronization. Runtime tests remain NOT RUN.

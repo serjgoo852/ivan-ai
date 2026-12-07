@@ -4984,3 +4984,8 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Source commits: `efc787842a3f940178246d3f5b7758dfc37bf889`, `3b410ce7f567874282242d670b3daf59b88b5a6f` (regex escaping correction), `e846d318bb38daa4adac33dadaffc638c68373ed` (bounded suffix matching).
 - A local logic simulation with a fake dictionary passed the intended examples. This is not execution of the project test suite or the pinned Hunspell runtime. The new Python tests and full Windows runtime are NOT RUN. The raw Gemma missing-letter failure remains unresolved; Gemma is not accepted. Do not start another full smoke run until the focused code tests and the model-quality plan are settled.
 - PR #3 remains OPEN/DRAFT; do not merge without explicit permission.
+### Read-back after CI #425 correction (2026-12-07)
+
+- GitHub read-back PASS for `app/ivan_ai/russian_orthography.py`, `tests/test_russian_orthography.py`, and `tools/local_provider_smoke.py`. Confirmed the exhaustive single-letter dictionary lookup, bounded suffix matcher, regression tests, and exact anchored smoke regex.
+- GitHub read-back PASS for all four required project journals after the #425 entry. No workflow run started after these commits; latest model smoke remains #425. Focused Python tests and the changed Windows runtime path remain NOT RUN.
+- Current branch tip at this read-back: `8721c2fbe239a597fd112ee629ccbe9e7d91cb6e`. PR #3 remains OPEN/DRAFT.
