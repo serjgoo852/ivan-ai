@@ -5068,3 +5068,13 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Текущая точка: ветка integration/pr1-plus-ci-diagnostics, последний кодовый commit 7cae1b6d4585f3e8c68346f048e3ab94e909c0ef; требуется focused Python suite на новом HEAD, затем один согласованный Windows manual smoke. Не запускать повторный #425: он проверяет старый SHA.
 - Уточнение результата #425: job 146456217959 завершился FAIL на raw-model Russian missing-vowels quality gate (Сбака вместо Собака, две baseline-повторные проверки). CLI inference, local HTTP/API-key/shutdown и LocalLlamaServerProvider arithmetic request прошли; ответ provider — 42. GUI/FFmpeg/video были SKIPPED. Это не ошибка старта provider. Не объявлять Gemma принятой; не подменять raw output словарным post-processing.
 - PR #3 остаётся OPEN/DRAFT, merge запрещён без отдельного разрешения. PRIZORA, Android и ASUS не затрагивать.
+
+
+## Текущая рабочая точка — 2026-12-07: Gemma temperature перед тестированием
+
+- По последнему прямому указанию пользователя локальная Gemma 3 4B IT Q4_K_M использует `temperature=0.8` вместо прежнего default `1.0`.
+- Остальные параметры не меняются: `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`; seed unset. Изменение ограничено `LocalLlamaServerProvider`; generic/remote `OpenAICompatibleChatProvider` не затронут.
+- Синхронизированы production default, две provider assertions, GUI sampling evidence и GUI contract assertion. Это подготовка конфигурации, не результат inference.
+- Focused Python suite после этой правки: NOT RUN. Windows packaged GUI и реальная Gemma inference после этой правки: NOT RUN.
+- Предыдущий Local Model Smoke #425 остаётся FAIL на raw Gemma missing-vowel gate (`Сбака` вместо `Собака`); provider startup/API-key/shutdown и arithmetic request прошли, GUI/video были SKIPPED. Не подменять raw output post-processing и не объявлять модель принятой до нового полного анализа.
+- Следующий этап: выполнить focused Python suite на новом HEAD, затем один ручной Windows Gemma smoke после прохождения focused gates. Не rerun #425 на старом SHA. PR #3 остаётся OPEN/DRAFT; merge без отдельного разрешения запрещён. PRIZORA, Android и ASUS не затрагивать.
