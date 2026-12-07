@@ -22,7 +22,7 @@
 - Pinned Gemma asset: `google_gemma-3-4b-it-Q4_K_M.gguf`, 2,489,758,112 bytes, SHA-256 `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94`, source revision `aacc4e309559a829f07b79687968a3a4b003b212`. App profile 16K context / 4K output. Gemma template normalization merges system messages and enforces alternating turns; explicit GUI model path is identified by exact filename + SHA.
 - UI download confirmation now exposes Gemma Terms and Prohibited Use Policy; license/Notice docs added. Model weights are not bundled in the installer.
 - Source read-back audit 16/16 PASS; regression-source audit 9/9 PASS. This is not a Python/PowerShell test or Gemma runtime pass. No CI run was started after migration. No files were downloaded to the user's computer.
-- Next: after the four journals are synchronized and read back, user starts one manual Local Model Smoke workflow on the latest branch tip. Inspect all 16 steps and actual artifacts; no duplicate run.
+- Next: the four journals are now synchronized and read back; user starts one manual Local Model Smoke workflow on the latest branch tip. Inspect all 16 steps and actual artifacts; no duplicate run.
 
 ## Исторический снимок контрольной точки 0244 — 2026-12-05 (фактический HEAD перед этой записью `33b37c014e7f6c480104e06a6450f872010b6b95`)
 
