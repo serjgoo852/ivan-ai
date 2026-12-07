@@ -452,6 +452,7 @@ class OpenAICompatibleChatProvider:
         self._last_response_diagnostics = {
             "finish_reason": finish_reason,
             "usage": usage if isinstance(usage, dict) else None,
+            "timings": result.get("timings") if isinstance(result.get("timings"), dict) else None,
         }
         if finish_reason == "length":
             raise ChatProviderError(

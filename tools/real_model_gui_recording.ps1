@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("school-exam")][string]$Scenario = "school-exam"
+  [ValidateSet("gemma-acceptance")][string]$Scenario = "gemma-acceptance"
 )
 
 $ErrorActionPreference = "Stop"
@@ -68,7 +68,7 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  # Keep a bounded context and enough output budget for a complete school-exam dialogue.
+  # Keep a bounded context and enough output budget for the complete 34-turn acceptance dialogue.
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
   $env:IVAN_AI_LOCAL_TEMPERATURE = "0.9"
@@ -177,28 +177,31 @@ public static class IvanRealModelWindow {
   Write-Report "Window bounds: left=$($rect.Left), top=$($rect.Top), right=$($rect.Right), bottom=$($rect.Bottom); message composer receives initial focus from the UI, and each send uses the Enter key."
   [void][IvanRealModelWindow]::SetForegroundWindow($window)
   Start-Sleep -Milliseconds 500
-  $examFixture = Join-Path $root "tests/fixtures/school_exam_30.json"
+  $examFixture = Join-Path $root "tests/fixtures/gemma_acceptance_34.json"
   if (!(Test-Path $examFixture -PathType Leaf)) { throw "School exam fixture is missing: $examFixture" }
   $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-  if ($prompts.Count -ne 30) { throw "Expected exactly 30 school exam questions; found $($prompts.Count)." }
-  $expectedGrades = @(3, 5, 7, 9, 11)
-  foreach ($grade in $expectedGrades) {
-    $gradeQuestions = @($prompts | Where-Object { [int]$_.Grade -eq $grade })
-    if ($gradeQuestions.Count -ne 6) { throw "Grade $grade must contain exactly six questions." }
-    foreach ($subject in @("Русский язык", "Математика", "История")) {
-      $subjectCount = @($gradeQuestions | Where-Object { $_.Subject -eq $subject }).Count
-      if ($subjectCount -ne 2) { throw "Grade $grade must contain exactly two questions for $subject." }
-    }
+  if ($prompts.Count -ne 34) { throw "Expected exactly 34 Gemma acceptance turns; found $($prompts.Count)." }
+  $expectedCategories = @{
+    "Логика и рассуждение" = 5
+    "Живое общение и юмор" = 5
+    "Знания и факты" = 5
+    "Диалог и память контекста" = 5
+    "Практические задачи" = 4
+    "Следование инструкциям" = 5
+    "Стресс-тесты" = 5
   }
-  $actualGrades = @($prompts | Select-Object -ExpandProperty Grade -Unique)
-  if (($actualGrades -join ",") -ne "3,5,7,9,11") { throw "School exam grades are not in the required order 3,5,7,9,11." }
-
-  Write-Report "Selected school exam: exactly 30 Russian-language questions; grades 3, 5, 7, 9, 11; two questions each in Russian, mathematics, and history."
-    Write-Report "Selected real-model GUI scenario: $Scenario"
-  function Test-ExamAnswer([string]$questionName, [string]$answer, [string]$expectedPattern) {
-    $normalizedAnswer = [regex]::Replace($answer, '[\r\n\t]+', ' ').Trim()
-    return ($normalizedAnswer -match $expectedPattern)
+  foreach ($category in $expectedCategories.Keys) {
+    $actualCount = @($prompts | Where-Object { $_.Category -eq $category }).Count
+    if ($actualCount -ne $expectedCategories[$category]) { throw "Category $category expected $($expectedCategories[$category]) turns; found $actualCount." }
   }
+  foreach ($test in $prompts) {
+    if ([string]::IsNullOrWhiteSpace($test.Prompt) -or [string]::IsNullOrWhiteSpace($test.ReviewFocus)) { throw "Every test turn must have a prompt and review focus." }
+  }
+  $names = @($prompts | Select-Object -ExpandProperty Name)
+  if (($names | Select-Object -Unique).Count -ne 34) { throw "Gemma acceptance turn names must be unique." }
+  Write-Report "Selected Gemma acceptance suite: exactly 34 user-provided turns across seven categories; no grade/subject grouping."
+  Write-Report "Selected real-model GUI scenario: $Scenario"
+  Write-Report "Manual review rubric: speed (tokens/sec), coherence, human style, factual hallucinations, instruction/format compliance."
 
   function Save-ScreenEvidence([string]$name) {
     $screenBounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -237,13 +240,14 @@ public static class IvanRealModelWindow {
   }
 
   $completedCount = 0
-  $failedTests = @()
+  $results = [System.Collections.Generic.List[object]]::new()
   foreach ($test in $prompts) {
     $diagnosticText = if (Test-Path $diagnostics) { Get-Content $diagnostics -Raw } else { "" }
     $beforeInvokeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat invoked").Count
     $beforeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
+    $turnTimer = [System.Diagnostics.Stopwatch]::StartNew()
     Send-ChatPrompt $test.Prompt $test.Name
-    Write-Report "Submitted GUI test: $($test.Name)"
+    Write-Report "Submitted GUI test [$($test.Category)]: $($test.Name)"
     # Verify the keyboard-triggered form submission reached the Python bridge before
     # waiting for inference. This distinguishes a missed submit from a slow model.
     $invokeDeadline = [DateTime]::UtcNow.AddSeconds(30)
@@ -282,13 +286,40 @@ public static class IvanRealModelWindow {
           catch {
             throw "The complete real-model answer record is not valid JSON for '$($test.Name)'."
           }
-          if (-not (Test-ExamAnswer $test.Name $answer $test.Expected)) {
-            Write-Report "FAIL: $($test.Name) | expected pattern: $($test.Expected) | actual answer: $answer"
-            $failedTests += $test.Name
+          $turnTimer.Stop()
+          $elapsedSeconds = [math]::Round($turnTimer.Elapsed.TotalSeconds, 3)
+          $metadataMatches = [regex]::Matches($diagnosticText, "(?m)^IvanBridge.chat CI response metadata JSON: (.+)$")
+          $usage = $null
+          if ($metadataMatches.Count -gt 0) {
+            try { $metadata = ConvertFrom-Json -InputObject $metadataMatches[$metadataMatches.Count - 1].Groups[1].Value -ErrorAction Stop; $usage = $metadata.usage } catch { $usage = $null }
           }
-          else {
-            Write-Report "PASS: $($test.Name) | answer: $answer"
+          $completionTokens = $null
+          $tokensPerSecond = $null
+          $speedSource = "unavailable"
+          if ($usage -and $null -ne $usage.completion_tokens) { $completionTokens = [int]$usage.completion_tokens }
+          if ($metadata -and $metadata.timings -and $metadata.timings.predicted_per_second) {
+            $tokensPerSecond = [math]::Round([double]$metadata.timings.predicted_per_second, 2)
+            $speedSource = "llama.cpp predicted_per_second"
+          } elseif ($completionTokens -and $elapsedSeconds -gt 0) {
+            $tokensPerSecond = [math]::Round($completionTokens / $elapsedSeconds, 2)
+            $speedSource = "completion_tokens / end-to-end turn time (approximate)"
           }
+          $results.Add([pscustomobject]@{
+            Number = $completedCount + 1
+            Category = $test.Category
+            Name = $test.Name
+            Prompt = $test.Prompt
+            ReviewFocus = $test.ReviewFocus
+            Answer = $answer
+            ElapsedSeconds = $elapsedSeconds
+            CompletionTokens = $completionTokens
+            TokensPerSecond = $tokensPerSecond
+            SpeedSource = $speedSource
+            ManualReview = [ordered]@{ coherence = $null; human_style = $null; hallucinations = $null; instruction_compliance = $null; speed_comfort = $null }
+          })
+          Write-Report "RECORDED: [$($test.Category)] $($test.Name) | elapsed=${elapsedSeconds}s | completion_tokens=$completionTokens | tokens_per_sec=$tokensPerSecond ($speedSource)"
+          Write-Report "Review focus: $($test.ReviewFocus)"
+          Write-Report "Answer: $answer"
           $turnCompleted = $true
           $completedCount++
           break
@@ -300,10 +331,18 @@ public static class IvanRealModelWindow {
     Start-Sleep -Seconds 1
   }
   if ($completedCount -ne $prompts.Count) { throw "Only $completedCount of $($prompts.Count) GUI dialogue checks completed." }
-  $passedCount = $completedCount - $failedTests.Count
-  Write-Report "SUMMARY: real-Gemma 3 4B GUI turns completed=$completedCount; passed=$passedCount; failed=$($failedTests.Count)."
+  $transcriptPath = Join-Path $evidence "gemma-acceptance-results.json"
+  $transcriptDocument = [ordered]@{
+    Model = "Gemma 3 4B IT Q4_K_M"
+    Runtime = "llama.cpp v1.1.0"
+    Sampling = [ordered]@{ temperature = 0.9; seed = 42; top_k = 64; top_p = 0.95; min_p = 0.0; repeat_penalty = 1.0 }
+    ReviewRubric = [ordered]@{ speed = "tokens/sec; note whether response speed feels comfortable"; coherence = "thought is connected and complete"; style = "natural human-like tone rather than reference-book style"; hallucinations = "facts are not invented"; instruction_compliance = "requested format and constraints are followed" }
+    Turns = @($results)
+  }
+  $transcriptDocument | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $transcriptPath -Encoding UTF8
+  Write-Report "SUMMARY: Gemma GUI turns completed=$completedCount; answer transcript and per-turn timing/token metrics saved to gemma-acceptance-results.json."
   $chatCompleted = $true
-  Write-Report "All real-Gemma 3 4B GUI dialogue turns completed; answer-validation results are recorded above."
+  Write-Report "All 34 user-provided Gemma acceptance turns completed; manual review is required for qualitative criteria."
   Start-Sleep -Seconds 3
 
   $serverProcesses = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" | Where-Object { $_.ExecutablePath -like "$managedDir*" })
@@ -347,7 +386,6 @@ public static class IvanRealModelWindow {
   $probe | Tee-Object -FilePath (Join-Path $evidence "video-probe.txt")
   if ((Get-Item $video).Length -lt 100000) { throw "Real-model GUI MP4 is unexpectedly small." }
   Write-Report "PASS: real-model GUI video validated; size $((Get-Item $video).Length) bytes."
-  if ($failedTests.Count -gt 0) { throw "Real-Gemma 3 answer validation failed for: $($failedTests -join ', ')" }
 }
 catch {
   Write-Report "FAIL: $($_.Exception.Message)"

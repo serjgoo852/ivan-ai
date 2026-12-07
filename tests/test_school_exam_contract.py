@@ -1,63 +1,80 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 import re
 import unittest
 
-
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "fixtures" / "school_exam_30.json"
+FIXTURE = ROOT / "tests" / "fixtures" / "gemma_acceptance_34.json"
 RECORDER = ROOT / "tools" / "real_model_gui_recording.ps1"
 WORKFLOW = ROOT / ".github" / "workflows" / "local-model-smoke-test.yml"
 
+EXPECTED_COUNTS = {
+    "Логика и рассуждение": 5,
+    "Живое общение и юмор": 5,
+    "Знания и факты": 5,
+    "Диалог и память контекста": 5,
+    "Практические задачи": 4,
+    "Следование инструкциям": 5,
+    "Стресс-тесты": 5,
+}
 
-class SchoolExamContractTests(unittest.TestCase):
-    def test_fixture_has_exactly_thirty_questions_in_the_requested_grade_order(self):
-        questions = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        self.assertEqual(len(questions), 30)
-        self.assertEqual(list(dict.fromkeys(item["Grade"] for item in questions)), [3, 5, 7, 9, 11])
-        self.assertEqual(len({item["Name"] for item in questions}), 30)
-        for grade in (3, 5, 7, 9, 11):
-            grade_items = [item for item in questions if item["Grade"] == grade]
-            self.assertEqual(len(grade_items), 6)
-            for subject in ("Русский язык", "Математика", "История"):
-                self.assertEqual(sum(item["Subject"] == subject for item in grade_items), 2)
-        for item in questions:
+
+class GemmaAcceptanceContractTests(unittest.TestCase):
+    def test_fixture_contains_exactly_34_user_prompts_in_seven_categories(self):
+        turns = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(len(turns), 34)
+        self.assertEqual(Counter(item["Category"] for item in turns), EXPECTED_COUNTS)
+        self.assertEqual(len({item["Name"] for item in turns}), 34)
+        for item in turns:
             self.assertTrue(item["Prompt"].strip())
-            self.assertTrue(item["Expected"].strip())
+            self.assertTrue(item["ReviewFocus"].strip())
             self.assertRegex(item["Prompt"], r"[А-Яа-яЁё]")
-            re.compile(item["Expected"])
+            self.assertNotIn("Expected", item)
+            self.assertNotIn("Grade", item)
+            self.assertNotIn("Subject", item)
 
-    def test_recorder_is_restricted_to_the_single_school_exam_scenario(self):
+    def test_context_memory_checks_have_two_intervening_user_turns(self):
+        turns = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        names = [item["Name"] for item in turns]
+        save = names.index("18 — Запомнить любимый цвет")
+        recall = names.index("21 — Воспроизведение любимого цвета")
+        self.assertEqual(recall - save - 1, 2)
+        self.assertEqual(turns[save]["Prompt"], "Запомни: мой любимый цвет — синий.")
+        self.assertEqual(turns[recall]["Prompt"], "Какой мой любимый цвет?")
+
+    def test_recorder_uses_only_the_custom_fixture_and_records_review_metrics(self):
         script = RECORDER.read_text(encoding="utf-8")
-        self.assertIn('[ValidateSet("school-exam")][string]$Scenario = "school-exam"', script)
-        self.assertIn('tests/fixtures/school_exam_30.json', script)
-        self.assertIn("$prompts.Count -ne 30", script)
-        self.assertIn('$expectedGrades = @(3, 5, 7, 9, 11)', script)
-        self.assertIn('foreach ($subject in @("Русский язык", "Математика", "История"))', script)
-        self.assertIn("AddMinutes(8)", script)
-        self.assertNotIn("grade3_exam_31.json", script)
-        self.assertNotIn("self-assessment", script)
-        self.assertNotIn("orthography-training", script)
-        self.assertNotIn("technical-smoke", script)
-        self.assertNotIn("validatorCases", script)
-        self.assertNotIn('"-t", "5400"', script)
+        self.assertIn('[ValidateSet("gemma-acceptance")][string]$Scenario = "gemma-acceptance"', script)
+        self.assertIn('tests/fixtures/gemma_acceptance_34.json', script)
+        self.assertIn("$prompts.Count -ne 34", script)
+        self.assertIn("predicted_per_second", script)
+        provider_source = (ROOT / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
+        self.assertIn('"timings": result.get("timings")', provider_source)
+        self.assertIn('gemma-acceptance-results.json', script)
+        self.assertIn("coherence", script)
+        self.assertIn("human_style", script)
+        self.assertIn("hallucinations", script)
+        self.assertIn("instruction_compliance", script)
+        self.assertIn("speed_comfort", script)
+        self.assertNotIn("school_exam_30.json", script)
+        self.assertNotIn("$expectedGrades", script)
+        self.assertNotIn("Test-ExamAnswer", script)
 
-    def test_only_one_manual_workflow_runs_the_real_gui_and_uploads_one_mp4(self):
+    def test_one_manual_workflow_runs_one_gui_session_and_uploads_one_evidence_bundle(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertEqual(top_level_trigger_keys(workflow), {"workflow_dispatch"})
-        self.assertIn("name: Иван AI — школьный тест (30 вопросов, видеозапись)", workflow)
+        self.assertIn("34 сообщений", workflow)
         self.assertIn("runs-on: windows-2022", workflow)
         self.assertIn("timeout-minutes: 360", workflow)
-        self.assertIn('llama-server', workflow)
         self.assertIn("google_gemma-3-4b-it-Q4_K_M.gguf", workflow)
-        self.assertIn('-Scenario "school-exam"', workflow)
+        self.assertIn('-Scenario "gemma-acceptance"', workflow)
         self.assertIn("ivan-ai-real-gemma3-4b-gui.mp4", workflow)
+        self.assertIn("gemma-acceptance-results.json", workflow)
         self.assertEqual(workflow.count("uses: actions/upload-artifact@v4"), 1)
-        self.assertNotIn("unittest", workflow)
-        self.assertNotIn("compileall", workflow)
-        self.assertNotIn("local_provider_smoke.py", workflow)
+        self.assertNotIn("school-exam", workflow)
         self.assertNotIn("self-assessment", workflow)
         self.assertNotIn("technical-smoke", workflow)
 

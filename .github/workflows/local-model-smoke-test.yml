@@ -1,4 +1,4 @@
-name: Иван AI — школьный тест (30 вопросов, видеозапись)
+name: Иван AI — тест Gemma 3 4B (34 сообщения, одна видеозапись)
 
 on:
   workflow_dispatch:
@@ -7,12 +7,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ivan-ai-school-exam-video
+  group: ivan-ai-gemma-acceptance-video
   cancel-in-progress: false
 
 jobs:
-  school-exam-video:
-    name: 30 вопросов на реальной локальной модели
+  gemma-acceptance-video:
+    name: 34 пользовательских сообщения на реальной локальной модели
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -65,20 +65,21 @@ jobs:
           }
           if (!(Get-Command ffmpeg.exe -ErrorAction SilentlyContinue)) { throw "FFmpeg executable is unavailable." }
 
-      - name: Run all 30 school questions in the real Windows GUI and record one video
+      - name: Run all 34 Gemma acceptance messages in one real Windows GUI session and record one video
         shell: pwsh
         run: |
           ./tools/real_model_gui_recording.ps1 `
             -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
             -Model "google_gemma-3-4b-it-Q4_K_M.gguf" `
             -Sha256 "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94" `
-            -Scenario "school-exam"
+            -Scenario "gemma-acceptance"
 
-      - name: Upload the single MP4 recording
+      - name: Upload one evidence bundle containing the single MP4 and result report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: IvanAI-Школьный-Тест-Видео-${{ github.run_id }}
-          path: real-model-gui-evidence/ivan-ai-real-gemma3-4b-gui.mp4
+          name: IvanAI-Gemma-Результаты-${{ github.run_id }}
+          # Includes ivan-ai-real-gemma3-4b-gui.mp4 (one recording), gemma-acceptance-results.json, and diagnostics.
+          path: real-model-gui-evidence/
           if-no-files-found: error
           retention-days: 7
