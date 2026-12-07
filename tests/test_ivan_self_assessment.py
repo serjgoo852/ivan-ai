@@ -6,6 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json"
 GUI_SCRIPT = ROOT / "tools" / "real_model_gui_recording.ps1"
+VALIDATOR = ROOT / "tools" / "self_assessment_validator.py"
+VALIDATOR_RUNNER = ROOT / "tools" / "SelfAssessmentValidatorRunner.psm1"
+VALIDATOR_TESTS = ROOT / "tests" / "test_self_assessment_validator.py"
 WORKFLOW = ROOT / ".github" / "workflows" / "local-model-smoke-test.yml"
 
 
@@ -45,20 +48,41 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("теоретические знания", prompt)
         self.assertNotIn("реши пример", prompt.lower())
 
-    def test_gui_runner_exposes_and_validates_self_assessment(self):
+    def test_gui_runner_delegates_to_the_python_completeness_validator(self):
         script = GUI_SCRIPT.read_text(encoding="utf-8")
         self.assertIn('"self-assessment"', script)
         self.assertIn("ivan_self_assessment_9_sections.json", script)
         self.assertIn("ivan-self-assessment.md", script)
-        self.assertIn("Self-assessment accepts all nine sections", script)
-        self.assertIn("Self-assessment rejects a missing section", script)
-        self.assertIn("$hasForbiddenLengthCap", script)
+        self.assertIn("tools/self_assessment_validator.py", script)
+        self.assertIn("tools/SelfAssessmentValidatorRunner.psm1", script)
+        self.assertIn("Invoke-IvanSelfAssessmentValidator", script)
+        self.assertIn("if ([int]$validatorResult.ExitCode -ne 0) { return $false }", script)
+        self.assertIn("Self-assessment validator process exit code:", script)
+        runner = VALIDATOR_RUNNER.read_text(encoding="utf-8")
+        self.assertIn("ProcessStartInfo", runner)
+        self.assertIn("process.ExitCode", runner)
+        self.assertIn("StandardOutput", runner)
+        self.assertIn("StandardError", runner)
+        validator = VALIDATOR.read_text(encoding="utf-8")
+        self.assertIn("def validate_self_assessment", validator)
+        self.assertIn("Не найдены обязательные разделы", validator)
+
+    def test_completeness_validator_has_positive_negative_and_no_length_cap_regressions(self):
+        tests = VALIDATOR_TESTS.read_text(encoding="utf-8")
+        self.assertIn("test_complete_nine_section_answer_passes", tests)
+        self.assertIn("test_missing_section_fails", tests)
+        self.assertIn("test_duplicate_section_fails", tests)
+        self.assertIn("test_long_complete_answer_is_not_rejected_by_total_length", tests)
+        self.assertIn("test_fewer_than_five_strengths_fails", tests)
+        self.assertIn("test_fewer_than_five_weaknesses_fails", tests)
 
     def test_manual_workflow_launches_self_assessment_without_extra_choices(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
         self.assertNotIn("inputs:", workflow)
         self.assertIn('-Scenario "self-assessment"', workflow)
+        self.assertIn('tests/test_ivan_self_assessment.py', workflow)
+        self.assertIn('tests/test_self_assessment_validator.py', workflow)
 
 
 if __name__ == "__main__":
