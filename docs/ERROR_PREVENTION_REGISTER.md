@@ -1053,3 +1053,15 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 - Полный Python/PowerShell execution и GitHub Actions на SHA `75cfc2a3a0c512adb98de27bf374e4f8b2c894b0` ещё NOT RUN. Combined commit status пока без checks. Старые #413/#414 не перезапускались. Workflow `Ivan AI local model smoke test` manual-only (`workflow_dispatch`), inputs отсутствуют; доступного dispatch action нет.
 - Следующий gate — один ручной запуск этого workflow на ветке `integration/pr1-plus-ci-diagnostics`; шаг 2 должен пройти contract tests, далее нужен полный GUI self-assessment, полный ответ, проверка всех девяти разделов/подпунктов, finish reason, MP4 и shutdown. Не считать подготовку или отдельный зелёный шаг VERIFIED.
 
+## E-106 — Contract test проверяет несуществующую структуру workflow вместо реального execution path (2026-12-07)
+
+**Риск:** статический тест ожидает, что файл validator и его unit-test файл перечислены как YAML path-list entries, хотя workflow не содержит такого списка. В результате тест выдаёт ложный FAIL до сборки/инференса и блокирует проверку реального исправления #414.
+
+**Подтверждённый случай:** run #415 / `47720857867`, job `146307947942`, tested SHA `4ce9ef611cf0643ee3feea08d24d3aa6eb18681e`. Ошибка в `tests/test_learning_lab_workflow.py:79`: ожидался `      - "tools/self_assessment_validator.py"` в `.github/workflows/local-model-smoke-test.yml`. Реальный вызов находится в `tools/real_model_gui_recording.ps1`; unit suite запускается workflow командой `python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v`. Вторая проверка ожидала аналогичный несуществующий path-list entry для тестового файла.
+
+**Правило предотвращения:** перед добавлением/изменением assertion проследить реальный вызов от workflow до скрипта и файла; проверять каждый контракт в том файле/слое, который действительно отвечает за него. Не предполагать наличие YAML path filters или file lists. Не дублировать или расширять gates без необходимости и согласования.
+
+**Исправление:** commit `e29ceb9938e2b6af074d3c54c46f981b4e084f2c` заменил обе ошибочные проверки на проверки фактического PowerShell validator path и unittest-команды workflow. Новые тесты/этапы не добавлялись; production-код и acceptance criteria не менялись.
+
+**Статус:** GitHub source read-back PASS; локальное выполнение и новый full workflow NOT RUN. Не считать исправление VERIFIED до успешного выполнения контрактного шага и реального GUI self-assessment.
+
