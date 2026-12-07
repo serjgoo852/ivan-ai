@@ -369,6 +369,8 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
 
 class IvanBridge:
     def __init__(self, chat_provider=None, model_manager=None, speech_provider=None, system_prompt=None, chat_history_store=None, orthography_checker=None):
+        # Retire stale model selections/files before create_chat_provider reads persisted state.
+        self.model_manager = model_manager if model_manager is not None else ModelManager()
         self.chat_provider = (
             chat_provider if chat_provider is not None else create_chat_provider()
         )
@@ -386,7 +388,6 @@ class IvanBridge:
         )
         self._close_lock = threading.Lock()
         self._closed = False
-        self.model_manager = model_manager if model_manager is not None else ModelManager()
         # Lazily opened so existing startup paths remain unchanged until the UI opts in.
         self._chat_history_store = chat_history_store
         self._chat_history_lock = threading.RLock()
