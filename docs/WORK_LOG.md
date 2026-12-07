@@ -5462,3 +5462,8 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Повторно прочитаны fixture `school_exam_30.json`, contract tests, PowerShell recorder и workflow. Подтверждена конфигурация: 30 вопросов, 5 уровней, три предмета по 2 вопроса на класс; Gemma 3 4B IT Q4_K_M, llama.cpp v1.1.0, один реальный GUI цикл и один MP4 artifact.
 - PR #3 проверен: OPEN / DRAFT / NOT MERGED. Реальный Windows/Gemma школьный workflow ещё не запускался. Его trigger — только workflow_dispatch; текущий GitHub connector не предоставляет ручной dispatch action. Это блокер запуска, не PASS/FAIL теста.
 - Код не менялся, старые runs не перезапускались. Следующий шаг — один ручной запуск школьного workflow на текущей ветке; затем просмотр MP4 и проверка всех 30 ответов. PRIZORA, Android и ASUS не затрагивались.
+
+
+## 2026-12-07 — результат Basic Checks #950
+
+После синхронного обновления четырёх журналов commit `7871de3d1871d55b8a0c5a92d1a44cbde283603b` автоматически запустил Basic Checks #950: run `47796378622`, job `146551049090`, SUCCESS. Полный job log подтвердил compileall, JavaScript syntax и unittest: 309 тестов, 1 пропущен, 0 ошибок/падений; все четыре school-exam contract tests прошли. Проверялся тот же кодовый snapshot `c8a98a1befc67e173c429f893afb56b84fd85546`; изменений кода не было. Реальный Windows/Gemma школьный прогон не запускался. Старые runs не повторялись.

@@ -5168,3 +5168,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Для текущего теста локальный Gemma sampling: temperature `0.8`, top_k `64`, top_p `0.95`, min_p `0.0`, repeat_penalty `1.0`, seed unset. Не менять без нового указания пользователя.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.
 - Следующий gate: один ручной запуск workflow **«Иван AI — школьный тест (30 вопросов, видеозапись)»** на этой ветке; после завершения проверить MP4 и все 30 ответов. Доступное GitHub-подключение предоставляет чтение Actions, но не действие ручного dispatch; не имитировать запуск и не повторять старые runs. До реального запуска не заявлять model/GUI PASS.
+
+
+## Обновление результата — Basic Checks #950 (2026-12-07)
+
+- Документальный checkpoint `7871de3d1871d55b8a0c5a92d1a44cbde283603b` проверен run `47796378622` (#950), job `146551049090`: **SUCCESS**.
+- Полный job log: compileall PASS, JavaScript syntax PASS, unittest **309 tests / 1 skipped / 0 failures**; все четыре school-exam contract tests PASS.
+- Run #950 относится к тому же коду `c8a98a1befc67e173c429f893afb56b84fd85546`; commit `7871de3` менял только четыре журнала. Код не менялся.
+- Реальный Windows/Gemma 30-question workflow всё ещё NOT RUN. Следующий шаг не меняется: один ручной dispatch школьного workflow и проверка MP4/всех ответов.

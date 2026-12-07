@@ -1911,3 +1911,8 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 Выполнено: прочитаны PROJECT_NOTEBOOK, WORK_LOG, ERROR_PREVENTION_REGISTER и CONVERSATION_LOG; проверены ветка `integration/pr1-plus-ci-diagnostics`, HEAD `6e0bce05999c7c2685e73d76b3b0cdd25011e8b9`, commits, PR #3 и Actions. Последний Basic Checks #949 (run `47794789028`, job `146545732711`) завершился SUCCESS: 309 tests, 1 skipped; это не доказывает реальное качество модели. Активный следующий этап — один ручной Windows GUI экзамен из 30 вопросов (русский язык, математика, история; классы 3/5/7/9/11) с одной MP4 записью.
 
 Ограничение: доступное GitHub-подключение позволяет проверить Actions, но не предоставляет ручной workflow dispatch. Поэтому запуск не имитировался; ожидается один ручной запуск workflow `Иван AI — школьный тест (30 вопросов, видеозапись)` на указанной ветке. После него требуется проверить MP4 и все 30 ответов. PR #3 не сливать; PRIZORA, Android и ASUS не трогать.
+
+
+## 2026-12-07 — результат Basic Checks #950
+
+После обновления журналов выполнен Basic Checks #950: run `47796378622`, job `146551049090`, SUCCESS. Полный log: compileall и JavaScript syntax PASS; unittest 309 tests, 1 skipped, 0 failures; все четыре school-exam contract tests PASS. Проверялся тот же кодовый snapshot `c8a98a1`; изменения касались только журналов. Реальный Windows/Gemma экзамен не запускался, workflow остаётся ручным. Не сливать PR #3; PRIZORA, Android и ASUS не затрагивать.

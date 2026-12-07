@@ -1471,3 +1471,8 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 **Защита:** Basic Checks #949 (run `47794789028`, job `146545732711`, SHA `6e0bce05999c7c2685e73d76b3b0cdd25011e8b9`) подтверждает только compileall, JavaScript syntax и 309 Python tests (1 skipped). Четыре contract tests подтверждают структуру fixture/workflow, но не выполняют inference. Реальный тест требует отдельного ручного workflow `local-model-smoke-test.yml`, фактического завершения 30 GUI turns, проверки MP4 и каждого ответа.
 
 **Статус:** школьный Windows/Gemma workflow NOT RUN. Workflow имеет только `workflow_dispatch`; текущий GitHub connector не предоставляет dispatch action. Не подменять отсутствие запуска source read-back или Basic Checks PASS; не rerun прежние CI runs и не объявлять model/GUI PASS.
+
+
+## E-132 — дополнительная проверка после записи журналов
+
+Basic Checks #950 (run `47796378622`, job `146551049090`, docs commit `7871de3d1871d55b8a0c5a92d1a44cbde283603b`) завершился SUCCESS: compileall, JavaScript syntax, 309 unittest tests, 1 skipped; все school-exam contract tests PASS. Это подтверждает отсутствие регрессии в кодовом snapshot `c8a98a1`, но не выполняет Gemma inference и не заменяет Windows GUI экзамен. Реальный workflow остаётся NOT RUN; нужен один ручной запуск и проверка MP4/30 ответов.
