@@ -80,7 +80,7 @@ def main() -> None:
             if self.path.endswith("/input_tokens"):
                 # Deterministic fixture count: enough to exercise the exact
                 # preflight contract; real tokenizer accuracy is tested by the
-                # separate Qwen3 Local Model Smoke workflow.
+                # separate real local-model smoke workflow.
                 input_tokens = sum(
                     max(1, len(str(item.get("content", "")).split())) + 4
                     for item in messages
