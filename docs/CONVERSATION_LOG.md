@@ -1710,3 +1710,12 @@ Source read-back выполнен; статические проверки PASS.
 Фактическая статическая инвентаризация текущего YAML: 15 именованных steps (две последние стадии — always-run artifact uploads). GUI harness создаёт evidence directory, проверяет завершение приложения и child server, закрывает/финализирует FFmpeg, проверяет MP4 через ffprobe и размер файла; uploads настроены if: always(), if-no-files-found: warn. Это проверено чтением кода, не реальным выполнением.
 
 Текущая ветка содержит fixes и обновлённые документы. Новый CI не запускался. Нельзя обещать отсутствие ошибок на поздних шагах: остаётся обязательная runtime-проверка Windows workflow и просмотр загруженных артефактов. Следующий запуск — один, на самом последнем branch tip, без дубликатов.
+
+
+### 2026-12-07 — пользователь потребовал продолжить строго по журналам после CI #421
+
+- Требование пользователя: работать по PROJECT_NOTEBOOK, WORK_LOG, ERROR_PREVENTION_REGISTER и CONVERSATION_LOG; не ограничиваться очередным точечным assertion fix, проверять весь путь и не создавать новые сбои из-за несогласованных изменений.
+- По job log #421 подтверждено: step 6, не Qwen/runtime. PowerShell parser PASS; PowerShell validator regression valid=0/invalid=1 PASS; compileall завершился; provider 47/47 PASS; orthography 18/18 PASS; Learning Lab 8/9 PASS. Один FAIL — устаревшие FFmpeg/FFprobe assertions. Self-assessment prompt suite и validator suite из-за раннего fail не запускались; build/model/server/provider/FFmpeg/GUI steps 7–14 SKIPPED.
+- Исправление contract test: commit `88064ed7f2554b675eca5247cf8ce3a5fc3db27b`. После полного просмотра native executable calls найден ещё один пробел: две pip-команды в GUI packaging script не проверяли exit code немедленно. Добавлены guards commit `6668493c5bf465256cb153756899b9b531c34d90` и regression assertions commit `239bf10b557d5212285b74c43a68d8f6523607eb`.
+- Read-back изменённых файлов выполнен; 11/11 статических проверок согласованности PASS. Это не runtime PASS. Python/PowerShell suites после новых изменений и новый Windows workflow NOT RUN.
+- Договорённость: не повторять #421 и не запускать workflow самостоятельно/дубликатом; после read-back четырёх журналов следующий gate — один ручной workflow_dispatch на последнем branch tip. Отдельно проверить, что оба оставшихся pre-build suites действительно проходят, затем все model/server/provider/GUI/video/artifact результаты и содержимое артефактов. Не считать зелёный статус без артефактов доказательством полной функции.
