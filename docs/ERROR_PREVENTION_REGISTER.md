@@ -1281,3 +1281,15 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Защита:** При семантическом FAIL сначала изучать сохранённый raw stdout/stderr и подтверждать точный prompt, который увидела модель. Затем менять только один фактор за итерацию. Для word-count probe целевая фраза выделена `«кот спит»`; expected answer `2` и строгий regex сохранены. Не добавлять сразу несколько дополнительных задач и не считать изменение исправлением до нового runtime результата.
 
 **Статус:** Один prompt-only change committed (`e35358f02ed3ba6e74133d44fab85bc87ce703a4`); runtime result PENDING.
+
+### E-120 — Diagnostic probes must classify invalid Gemma role sequences
+
+**Симптом:** CI #424 дошёл до LocalLlamaServerProvider, успешно получил 42, затем завершился HTTP 400 во время raw prompt/history probe. В запросе были два сообщения user подряд; Gemma chat template требует system-first и чередование user/assistant. Harness ошибочно трактовал ожидаемый отказ на некорректном диагностическом входе как отказ провайдера.
+
+**Причина:** Диагностический набор смешивал валидные и заведомо невалидные последовательности ролей, но отправлял их одним и тем же путём и ожидал ответ модели для каждой. Raw HTTP probe обходил нормализацию OpenAICompatibleChatProvider, которая в production объединяет соседние сообщения одной роли.
+
+**Исправление:** Добавлен отдельный валидатор последовательности Gemma roles. Для невалидных probe cases теперь требуется HTTP 400 с конкретной ошибкой "Conversation roles must alternate"; такой результат фиксируется как ожидаемое отклонение. Для валидных последовательностей HTTP 400 остаётся FAIL. Неожиданное принятие невалидной последовательности также FAIL. Добавлены unit tests на валидные и невалидные последовательности.
+
+**Правило:** Не отправлять заведомо некорректный тестовый payload в positive-path gate. Каждый негативный сценарий должен иметь отдельный ожидаемый результат и assertion. Raw-template probes должны явно отличаться от production provider path; не приписывать отказ raw probe самому провайдеру без проверки payload и stderr.
+
+**Статус:** Source changes committed (fd08c4acf7bd43e72548c7c2700b9745100ca642, fe697cacf18efc3460b27616e13146ec7f9b17e8) и GitHub read-back PASS. Полный test suite и post-fix Windows runtime NOT RUN.
