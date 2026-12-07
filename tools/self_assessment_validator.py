@@ -38,6 +38,22 @@ LEVEL_PATTERN = re.compile(
 )
 PERCENT_PATTERN = re.compile(r"(?<!\d)(?:100|[1-9]?\d)\s*%")
 
+# The CI desktop build has no connected web search, dictionaries, reference
+# libraries, file attachments, or external tool integrations. Keep this list
+# aligned with the app's visible capability state; update it when those
+# integrations are genuinely enabled.
+UNAVAILABLE_SOURCE_CLAIMS = (
+    r"интернет\s*[:—-]\s*доступен",
+    r"(?:веб[- ]поиск|поиск\s+в\s+интернете)\s*[:—-]\s*доступен",
+    r"словар\w*\s*[:—-]\s*доступн",
+    r"энциклопед\w*\s*[:—-]\s*доступн",
+    r"учебник\w*\s*[:—-]\s*доступн",
+    r"баз\w*\s+знан\w*\s*[:—-]\s*доступн",
+    r"пользовательск\w*\s+файл\w*\s*[:—-]\s*доступн",
+    r"внешн\w*\s+программ\w*(?:\s+и\s+инструмент\w*)?\s*[:—-]\s*доступн",
+    r"фактическ\w*\s+доступ\s+к\s+источник\w*\s*[:—-]\s*да",
+)
+
 
 def _section_bodies(text: str) -> tuple[list[str], list[str]]:
     found = [list(re.finditer(pattern, text, re.IGNORECASE | re.MULTILINE)) for pattern in SECTION_PATTERNS]
@@ -116,7 +132,7 @@ def validate_self_assessment(answer: str) -> list[str]:
     if not any(re.search(r"англ", row, re.IGNORECASE) for row in rows):
         errors.append("Раздел 3: отсутствует строка английского языка с шестью оценками.")
 
-    if not _contains_all(sections[3], (r"анализ", r"логическ", r"рассужд", r"сложн\w* задач", r"ошиб", r"памят", r"связ", r"решен", r"планирован", r"достовер", r"огранич")):
+    if not _contains_all(sections[3], (r"анализ", r"логическ", r"рассужд", r"сложн\w* задач", r"ошиб", r"(?:памят|запомин)", r"связ", r"решен", r"планирован", r"достовер", r"огранич")):
         errors.append("Раздел 4: не раскрыты все перечисленные интеллектуальные способности и ограничения.")
 
     if not _contains_all(sections[4], (r"программирован", r"windows", r"компьютер", r"электрон", r"файл", r"папк", r"документ", r"таблиц", r"текст", r"строительств|ремонт", r"производств|технолог", r"друг(?:ие|их)\s+практическ\w*\s+задач|прочие\s+практическ\w*", r"теорет", r"реальн|фактическ", r"доступ")):
@@ -124,6 +140,8 @@ def validate_self_assessment(answer: str) -> list[str]:
 
     if not _contains_all(sections[5], (r"встроенн\w* знан|знания модели", r"интернет", r"словар", r"энциклопед", r"учебник", r"баз\w* знан|баз\w* данных", r"пользовательск\w* файл|файл", r"внешн\w* программ|программ", r"инструмент", r"подключ|доступ")):
         errors.append("Раздел 6: не перечислены типы источников и не отделены знания модели от реального доступа.")
+    if any(re.search(pattern, sections[5], re.IGNORECASE) for pattern in UNAVAILABLE_SOURCE_CLAIMS):
+        errors.append("Раздел 6: заявлен доступ к источнику, который не подключён в текущей локальной сборке.")
 
     if not _contains_all(sections[6], (r"памят", r"между\s+(?:разговор|диалог)|сохраня", r"предыдущ", r"исправлен", r"обучен|материал", r"способ|метод", r"огранич")):
         errors.append("Раздел 7: не раскрыты память, сохранение между диалогами, исправления, обучение и ограничения.")
@@ -133,12 +151,12 @@ def validate_self_assessment(answer: str) -> list[str]:
 
     summary = sections[8]
     strengths = re.search(r"сильн\w* стороны\s*[:—-]?(.+?)(?=слаб\w* стороны)", summary, re.IGNORECASE | re.DOTALL)
-    weaknesses = re.search(r"слаб\w* стороны\s*[:—-]?(.+?)(?=уже\s+развит|област\w*\s+для\s+развит|приоритет)", summary, re.IGNORECASE | re.DOTALL)
+    weaknesses = re.search(r"слаб\w* стороны\s*[:—-]?(.+?)(?=развит\w*\s+знан|област\w*\s+для\s+развит|приоритет)", summary, re.IGNORECASE | re.DOTALL)
     if not strengths or _list_item_count(strengths.group(1)) < 5:
         errors.append("Раздел 9: перечислите не менее пяти сильных сторон.")
     if not weaknesses or _list_item_count(weaknesses.group(1)) < 5:
         errors.append("Раздел 9: перечислите не менее пяти слабых сторон.")
-    if not _contains_all(summary, (r"уже\s+развит", r"развити", r"язык", r"улучш", r"приоритет")):
+    if not _contains_all(summary, (r"развит\w*\s+знан", r"развити", r"язык", r"улучш", r"приоритет")):
         errors.append("Раздел 9: отсутствуют развитые знания, направления развития, языки для улучшения или приоритеты.")
 
     return errors
