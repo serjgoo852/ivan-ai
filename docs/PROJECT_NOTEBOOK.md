@@ -5359,3 +5359,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Для честного сравнения с последним Gemma #433 сохраняются тот же fixture из 34 prompts, context 16384, max output 4096, temperature 0.7, seed 42, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0, один Windows GUI session и одна MP4. Изменяется только модель.
 - Важно: GitHub workflow загружает модель во временную hosted Windows 2022 среду для проверки. Это не является установкой файла непосредственно на ASUS пользователя. Локальная установка на ASUS остаётся отдельным шагом после проверки; никаких удалённых изменений на ASUS не выполняется.
 - Основные источники: Microsoft model card `https://huggingface.co/microsoft/Phi-4-mini-instruct`; pinned GGUF metadata `https://huggingface.co/api/models/bartowski/microsoft_Phi-4-mini-instruct-GGUF/revision/7ff82c2aaa4dde30121698a973765f39be5288c0`; pinned GGUF file tree `https://huggingface.co/api/models/bartowski/microsoft_Phi-4-mini-instruct-GGUF/tree/7ff82c2aaa4dde30121698a973765f39be5288c0?recursive=false&expand=true`; llama.cpp `https://github.com/ggml-org/llama.cpp/tree/v1.1.0`.
+
+
+## 2026-12-08 — CI contract regression after recorder generalization
+
+- Basic Checks #980: run `47940828272`, job `147053585795`, commit `8e8fd2b7cbd380c68d16cbf4170b6150fd6f02f2`. Python and JavaScript syntax checks PASS; consolidated tests ran 314 tests and failed exactly one assertion in `tests/test_school_exam_contract.py::test_recorder_uses_only_the_custom_fixture_and_records_review_metrics`.
+- Установленная причина: старый test contract требовал точную строку ValidateSet только с `gemma-acceptance`; общий recorder был расширен вторым разрешённым сценарием `phi4-mini-acceptance`, при этом Gemma остаётся сценарием по умолчанию. Ошибка в тестовом ожидании, не в runtime и не в модели.
+- Исправлено только устаревшее assertion: оно теперь ожидает оба разрешённых сценария. Код runtime, fixture, sampling и Gemma workflow не менялись.
+- Phi-4-mini workflow run #1 `47940828241` был запущен на том же SHA и выполняется независимо; он проверяет модель через общий сценарий с generic chat-template family и встроенным GGUF metadata. Его результат учитывается отдельно.

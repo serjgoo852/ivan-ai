@@ -1646,3 +1646,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** в журналах и итогах явно указывать место выполнения. Hosted workflow подтверждает совместимость кода, GGUF, runtime и тестового диалога в runner; локальная установка и оценка ресурсов на ASUS — отдельный этап с явным запуском на пользовательском устройстве. Не удалять Gemma и не менять локальные файлы ASUS удалённо.
 
 **Подтверждение:** Gemma #433 работал на hosted Windows 2022 runner. Phi workflow также нацелен на hosted Windows 2022; local ASUS installation не выполнялась.
+
+
+## E-146 — обновлять все contract assertions при расширении общего recorder
+
+**Риск:** изменение допустимых значений параметра `Scenario` в общем GUI recorder может оставить другой acceptance contract test с устаревшим точным ожиданием и блокировать CI, хотя код синтаксически корректен.
+
+**Защита:** перед изменением общего recorder искать все точные assertions по параметрам и исходным строкам во всех test files; проверять старый Gemma workflow contract и новый модельный workflow отдельно. После изменения запускать полный consolidated suite на итоговом SHA.
+
+**Подтверждение:** Basic Checks #980 выявил один устаревший assertion в `tests/test_school_exam_contract.py`; он исправлен расширением ожидаемого ValidateSet до двух сценариев без изменения runtime.

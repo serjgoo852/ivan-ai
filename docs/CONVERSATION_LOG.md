@@ -2073,3 +2073,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 ## 2026-12-08 — пользователь подтвердил переход с Gemma на Phi-4-mini-instruct
 
 Пользователь сообщил, что Gemma тест завершился, поручил проверить GitHub, занести все результаты и сравнительные данные в четыре журнала, затем установить следующую модель из согласованного списка — Phi-4-mini-instruct. Ассистент подтвердил завершение Gemma #433 по GitHub, оценил все 34 ответа и подготовил отдельный workflow для Phi-4-mini-instruct Q4_K_M. Для межмодельного сравнения сохранены те же 34 prompts и тот же sampling profile 0.7 / seed 42 / top_k 64 / top_p 0.95 / min_p 0 / repeat_penalty 1.0. Пользователь не давал отдельного разрешения на изменения ASUS; hosted workflow не является установкой на ноутбук.
+
+
+## 2026-12-08 — CI contract regression after recorder generalization
+
+- Basic Checks #980: run `47940828272`, job `147053585795`, commit `8e8fd2b7cbd380c68d16cbf4170b6150fd6f02f2`. Python and JavaScript syntax checks PASS; consolidated tests ran 314 tests and failed exactly one assertion in `tests/test_school_exam_contract.py::test_recorder_uses_only_the_custom_fixture_and_records_review_metrics`.
+- Установленная причина: старый test contract требовал точную строку ValidateSet только с `gemma-acceptance`; общий recorder был расширен вторым разрешённым сценарием `phi4-mini-acceptance`, при этом Gemma остаётся сценарием по умолчанию. Ошибка в тестовом ожидании, не в runtime и не в модели.
+- Исправлено только устаревшее assertion: оно теперь ожидает оба разрешённых сценария. Код runtime, fixture, sampling и Gemma workflow не менялись.
+- Phi-4-mini workflow run #1 `47940828241` был запущен на том же SHA и выполняется независимо; он проверяет модель через общий сценарий с generic chat-template family и встроенным GGUF metadata. Его результат учитывается отдельно.
