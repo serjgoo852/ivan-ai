@@ -25,7 +25,7 @@ Give Ivan AI one repeatable, evidence-producing test entry point. One manual lau
 4. Dispatch the three existing manual-only Windows workflows on the exact same branch and commit SHA.
 5. Discover each newly-created child run by run ID, branch, event, and head SHA; never mistake an older run or rerun of an old SHA for the current test.
 6. Poll each child run to a terminal state and classify success, failure, cancellation, timeout, or missing run distinctly.
-7. Collect job summaries and artifact metadata; identify the fake-server MP4 and real-Gemma 3 MP4 explicitly.
+7. Collect job summaries and artifact metadata; identify the fake-server MP4 and real Gemma 3 MP4 explicitly.
 8. Save machine-readable JSON and readable Markdown reports as artifacts of the parent Lab run.
 9. Keep the parent and all child workflow definitions on the working branch manual-only.
 10. Never print or persist the GitHub token. Use the short-lived `GITHUB_TOKEN` provided to the parent workflow with least-privilege permissions.
@@ -94,5 +94,5 @@ Each child workflow entry records: workflow file, dispatch outcome, run ID, run 
 - The working-branch `windows-checks.yml` has only `workflow_dispatch`, least-privilege permissions, and a bounded timeout.
 - A parent run can start all three children on the same SHA, wait for completion, and publish a consolidated report.
 - A failed child causes the parent to fail after collecting all child results, while reports are still uploaded with `if: always()`.
-- The report links to the fake-server GUI MP4 and the real-Gemma 3 technical-smoke MP4, plus the Windows installer/package artifact.
+- The report links to the fake-server GUI MP4 and the real Gemma 3 technical-smoke MP4, plus the Windows installer/package artifact.
 - A real end-to-end parent run verifies the GitHub token permissions and artifact/report path before the Lab is called operational.
