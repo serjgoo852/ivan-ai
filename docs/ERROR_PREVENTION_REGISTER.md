@@ -1122,3 +1122,9 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Статус:** source read-back PASS; Python/PowerShell execution и full GUI workflow NOT RUN.
 
 
+### Follow-up read-back — согласование assertions с финальной формулировкой prompt
+
+- Исправлены только текстовые ожидания в tests/test_ivan_self_assessment.py: assertions теперь проверяют фактические формулировки нового prompt, а не прежние буквальные фразы. Сам prompt и acceptance criteria не менялись.
+- Повторный GitHub read-back выполнен для prompt, self-assessment tests, Learning Lab tests, validator, GUI script, Process runner module, PowerShell regression script, shared valid fixture и workflow.
+- Все 10 статических проверок согласованности вернули true: exact prompt guard phrases, prompt assertions, отсутствие прежней фразы краткости, использование runner, явный ExitCode, удаление pipeline, подключение regression script в workflow, общий fixture и semantic/source guards.
+- Последний code/test commit: 2b1d98c857c896c264715c014a257b9c6d43d294. Python и PowerShell execution всё ещё NOT RUN; source read-back не является runtime PASS.
