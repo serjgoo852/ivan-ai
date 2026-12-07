@@ -1596,3 +1596,6 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** менять только `IVAN_AI_LOCAL_TEMPERATURE` в `tools/real_model_gui_recording.ps1` и соответствующий contract assertion в `tests/test_local_provider_smoke_contract.py`; отдельно сверять report/JSON sampling object. Сохранять `seed=42`, `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`. Не менять `tools/local_provider_smoke.py`, provider defaults, workflow или fixture без отдельного основания и разрешения.
 
 **Подтверждение:** четвёртый acceptance профиль подготовлен на temperature 0.8; Basic Checks и реальный GUI прогон ещё должны быть подтверждены на итоговом SHA.
+
+
+**E-140 — подтверждение:** подготовка temperature 0.8 выполнена в commit `383bf0d3711832ff5be1832523ab6778977b5b72`. Basic Checks #972 (run `47844180783`, job `146715426874`) SUCCESS на этом SHA: 313 tests, 1 skipped. Read-back подтвердил 0.8 в GUI recorder и его contract assertion; smoke profile и defaults не менялись. Реальный acceptance GUI run №4 остаётся NOT RUN до ручного workflow_dispatch.

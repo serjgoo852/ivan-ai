@@ -2000,3 +2000,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Не менялись provider defaults приложения (temperature 0.8, seed unset), diagnostic smoke profile `tools/local_provider_smoke.py` (temperature 0.9 / seed 42), workflow, fixture, UI и другие проекты.
 - Требуемая проверка после этого атомарного изменения: Basic Checks на итоговом SHA. Затем один ручной dispatch workflow `local-model-smoke-test.yml` на ветке `integration/pr1-plus-ci-diagnostics`; доступное GitHub-подключение не предоставляет действие workflow_dispatch, поэтому не имитировать запуск. После ручного запуска проверить все 34 ответа, JSON evidence и единственную MP4, отдельно сравнить с #429–#431. Не запускать повторно старые runs и не объявлять качество PASS по одному техническому SUCCESS.
 - PR #3 оставить OPEN / DRAFT / NOT MERGED. PRIZORA, Android и ASUS не затрагивать.
+
+
+## Подтверждение подготовки Gemma acceptance №4 — Basic Checks #972 (2026-12-08)
+
+- Кодовый commit подготовки: `383bf0d3711832ff5be1832523ab6778977b5b72` (parent `8755c490caf42f5e2f3e7c2f1578834dd3eb3df1`). В одном атомарном commit обновлены recorder, его GUI contract assertion и четыре проектных журнала.
+- Basic Checks #972: run `47844180783`, job `146715426874`, tested SHA `383bf0d3711832ff5be1832523ab6778977b5b72` — **SUCCESS**. Python compileall PASS; JavaScript syntax PASS; consolidated tests **313 passed, 1 skipped, 0 failures**. В том числе оба `GemmaProductionSamplingContractTests` PASS.
+- Read-back после commit подтвердил в recorder: `temperature=0.8`, `seed=42`, `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`; тот же профиль записывается в report и JSON Sampling object. Contract assertion ожидает GUI override 0.8. Постоянные defaults приложения, diagnostic smoke profile, workflow и 34-вопросный fixture не изменены.
+- Реальный четвёртый Windows/Gemma GUI запуск **NOT RUN**. Workflow `local-model-smoke-test.yml` имеет только `workflow_dispatch`; подключение GitHub не предоставляет действие ручного dispatch. Следующий шаг — пользователь один раз запускает workflow вручную на ветке `integration/pr1-plus-ci-diagnostics`; затем проверяются все 34 ответа, JSON evidence и одна MP4. Технический Basic Checks PASS не является оценкой качества Gemma.
