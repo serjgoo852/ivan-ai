@@ -101,48 +101,66 @@ class RussianOrthographyChecker:
         mask_pattern = re.compile(
             r"(?<![A-Za-zА-Яа-яЁё])([А-Яа-яЁё]+_[А-Яа-яЁё]*|_[А-Яа-яЁё]+)(?![A-Za-zА-Яа-яЁё])"
         )
+        answer_token_pattern = re.compile(
+            r"(?<![A-Za-zА-Яа-яЁё])([А-Яа-яЁё]+)(?![A-Za-zА-Яа-яЁё])"
+        )
+        russian_alphabet = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
         replacements = []
 
         for match in mask_pattern.finditer(prompt):
-            mask = match.group(1)
-            visible = mask.replace("_", "")
+            mask = match.group(1).casefold()
+            if mask.count("_") != 1:
+                continue
+            prefix, suffix = mask.split("_")
+            visible = prefix + suffix
             if not visible:
                 continue
-            try:
-                suggestions = dictionary.suggest(visible.casefold())
-            except Exception:
-                suggestions = []
-            mask_re = re.compile(
-                "^" + "".join(
-                    r"[а-яё]" if char == "_" else re.escape(char.casefold())
-                    for char in mask
-                ) + "$",
-                re.IGNORECASE,
+
+            # Hunspell suggestions are ranking-oriented and may omit a valid
+            # one-letter completion. The explicit mask gives us a finite,
+            # exact candidate space: accept only one dictionary-confirmed word.
+            candidates = tuple(
+                prefix + letter + suffix
+                for letter in russian_alphabet
+                if dictionary.lookup(prefix + letter + suffix)
             )
-            candidates = tuple(dict.fromkeys(
-                str(item) for item in suggestions
-                if isinstance(item, str)
-                and dictionary.lookup(str(item))
-                and mask_re.fullmatch(str(item))
-            ))
+            candidates = tuple(dict.fromkeys(candidates))
             if len(candidates) != 1:
                 continue
 
             candidate = candidates[0]
-            token_re = re.compile(
-                rf"(?<![A-Za-zА-Яа-яЁё]){re.escape(visible)}(?![A-Za-zА-Яа-яЁё])",
+            mask_answer_re = re.compile(
+                "^" + re.escape(prefix) + r"[а-яё]" + re.escape(suffix)
+                + r"[а-яё]*$",
                 re.IGNORECASE,
             )
-            if token_re.search(answer):
-                answer = token_re.sub(
-                    lambda found: (
-                        candidate[:1].upper() + candidate[1:]
-                        if found.group(0)[:1].isupper()
-                        else candidate
-                    ),
-                    answer,
-                )
-                replacements.append((mask, candidate))
+            matching_tokens = []
+            for token_match in answer_token_pattern.finditer(answer):
+                token = token_match.group(1)
+                if (
+                    token.casefold() == visible
+                    or mask_answer_re.fullmatch(token)
+                ):
+                    matching_tokens.append(token_match)
+
+            # Do not guess which occurrence the user meant if the answer has
+            # more than one plausible token for the same explicit mask.
+            if len(matching_tokens) != 1:
+                continue
+
+            token_match = matching_tokens[0]
+            original = token_match.group(1)
+            replacement = (
+                candidate[:1].upper() + candidate[1:]
+                if original[:1].isupper()
+                else candidate
+            )
+            answer = (
+                answer[:token_match.start(1)]
+                + replacement
+                + answer[token_match.end(1):]
+            )
+            replacements.append((match.group(1), candidate))
 
         return answer, tuple(replacements)
 

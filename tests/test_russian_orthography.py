@@ -12,7 +12,8 @@ class Dictionary:
     def lookup(self, word):
         return word in {
             "вода", "трава", "солнце", "сердце", "лестница",
-            "семя", "семья", "гора", "игра", "использует", "и", "светит", "стол", "столе", "лежит", "книга",
+            "семя", "семья", "гора", "игра", "собака", "мороз",
+            "использует", "и", "светит", "стол", "столе", "лежит", "книга",
         }
 
     def suggest(self, word):
@@ -88,6 +89,22 @@ class RussianOrthographyTests(unittest.TestCase):
             )
             review = checker.review(answer)
             self.assertFalse(review.unresolved)
+
+    def test_completes_masked_words_and_removes_unrequested_suffixes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checker = self.make_checker(Path(directory))
+            answer, fixes = checker.complete_masked_words(
+                "Сбака, трава, морозы.",
+                "Вставь пропущенные буквы: с_бака, тр_ва, м_роз.",
+            )
+            self.assertEqual(answer, "Собака, трава, мороз.")
+            self.assertEqual(
+                fixes,
+                (("с_бака", "собака"), ("тр_ва", "трава"), ("м_роз", "мороз")),
+            )
+            review = checker.review(answer)
+            self.assertFalse(review.unresolved)
+
 
     def test_does_not_guess_when_a_mask_has_multiple_dictionary_matches(self):
         class AmbiguousDictionary(Dictionary):
