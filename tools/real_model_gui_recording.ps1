@@ -185,15 +185,35 @@ public static class IvanRealModelWindow {
   $examFixture = Join-Path $root $FixturePath
   if (!(Test-Path $examFixture -PathType Leaf)) { throw "School exam fixture is missing: $examFixture" }
   $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-  if ($prompts.Count -ne 34) { throw "Expected exactly 34 acceptance turns; found $($prompts.Count)." }
-  $expectedCategories = @{
-    "Логика и рассуждение" = 5
-    "Живое общение и юмор" = 5
-    "Знания и факты" = 5
-    "Диалог и память контекста" = 5
-    "Практические задачи" = 4
-    "Следование инструкциям" = 5
-    "Стресс-тесты" = 5
+  $expectedTurnCount = switch ($FixturePath) {
+    "tests/fixtures/gemma_acceptance_34.json" { 34 }
+    "tests/fixtures/phi4_mini_acceptance_46.json" { 46 }
+    default { throw "Unregistered acceptance fixture: $FixturePath" }
+  }
+  if ($prompts.Count -ne $expectedTurnCount) { throw "Expected exactly $expectedTurnCount acceptance turns; found $($prompts.Count)." }
+  $expectedCategories = if ($expectedTurnCount -eq 34) {
+    @{
+      "Логика и рассуждение" = 5
+      "Живое общение и юмор" = 5
+      "Знания и факты" = 5
+      "Диалог и память контекста" = 5
+      "Практические задачи" = 4
+      "Следование инструкциям" = 5
+      "Стресс-тесты" = 5
+    }
+  } else {
+    @{
+      "Логика и рассуждение" = 5
+      "Живое общение и юмор" = 5
+      "Знания и факты" = 5
+      "Диалог и память контекста" = 5
+      "Практические задачи" = 4
+      "Следование инструкциям" = 5
+      "Стресс-тесты" = 5
+      "Русский язык" = 4
+      "Английский язык" = 4
+      "Переключение языков и понимание" = 4
+    }
   }
   foreach ($category in $expectedCategories.Keys) {
     $actualCount = @($prompts | Where-Object { $_.Category -eq $category }).Count
@@ -203,8 +223,8 @@ public static class IvanRealModelWindow {
     if ([string]::IsNullOrWhiteSpace($test.Prompt) -or [string]::IsNullOrWhiteSpace($test.ReviewFocus)) { throw "Every test turn must have a prompt and review focus." }
   }
   $names = @($prompts | Select-Object -ExpandProperty Name)
-  if (($names | Select-Object -Unique).Count -ne 34) { throw "Acceptance turn names must be unique." }
-  Write-Report "Selected acceptance suite: exactly 34 user-provided turns across seven categories; no grade/subject grouping."
+  if (($names | Select-Object -Unique).Count -ne $expectedTurnCount) { throw "Acceptance turn names must be unique." }
+  Write-Report "Selected acceptance suite: exactly $expectedTurnCount user-provided turns; fixture-specific category contract verified."
   Write-Report "Selected real-model GUI scenario: $Scenario"
   Write-Report "Manual review rubric: speed (tokens/sec), coherence, human style, factual hallucinations, instruction/format compliance."
 
@@ -270,7 +290,7 @@ public static class IvanRealModelWindow {
     }
     if (-not $chatInvoked) { throw "GUI send action did not invoke IvanBridge.chat for '$($test.Name)'; inspect recorded button coordinates and UI state." }
     Write-Report "GUI submission confirmed by IvanBridge.chat invoked."
-    # Keep one bounded wait per turn so the complete 30-question recording fits the six-hour job.
+    # Keep one bounded wait per turn so the complete acceptance recording fits the six-hour job.
     $deadline = [DateTime]::UtcNow.AddMinutes(8)
     $turnCompleted = $false
     while ([DateTime]::UtcNow -lt $deadline) {

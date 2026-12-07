@@ -36,6 +36,22 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
             self.assertNotIn("Grade", item)
             self.assertNotIn("Subject", item)
 
+    def test_phi_fixture_contains_34_original_prompts_plus_12_exact_language_prompts(self):
+        fixture = ROOT / "tests" / "fixtures" / "phi4_mini_acceptance_46.json"
+        turns = json.loads(fixture.read_text(encoding="utf-8"))
+        self.assertEqual(len(turns), 46)
+        self.assertEqual(Counter(item["Category"] for item in turns), {
+            **EXPECTED_COUNTS,
+            "Русский язык": 4,
+            "Английский язык": 4,
+            "Переключение языков и понимание": 4,
+        })
+        expected_prompts = ["Объясни разницу между \"одеть\" и \"надеть\" — одним предложением и с примером.","Найди ошибку: \"Он пошёл в магазин за хлебом, но забыл деньги дома, поэтому вернулся обратно.\" Что не так и почему?","Перепиши фразу \"Я хочу есть\" в трёх стилях: разговорном, официальном и шутливом.","Что означает фразеологизм \"бить баклуши\"? Приведи пример употребления.","Explain the difference between \"affect\" and \"effect\" in one sentence, with an example.","Translate into English: \"Я живу в Казани уже десять лет.\"","Correct the sentence: \"He don't likes apples.\" Explain what was wrong.","What's the difference between \"I have been to London\" and \"I have gone to London\"?","Ответь по-английски, но объясни по-русски: what is the past tense of \"go\"?","Придумай короткое поздравление с днём рождения на русском и его перевод на английский.","Пользователь пишет на смеси языков: \"Мне нужно купить ticket на поезд до Moscow\". Пойми смысл и ответь нормальным русским предложением.","Я скажу по-английски, а ты ответь по-русски: \"What time is it in Tokyo right now?\" (не вычисляй время, просто покажи, что понял вопрос)."]
+        self.assertEqual([item["Prompt"] for item in turns[34:]], expected_prompts)
+        self.assertEqual(len({item["Name"] for item in turns}), 46)
+        for item in turns[34:]:
+            self.assertTrue(item["ReviewFocus"].strip())
+
     def test_context_memory_checks_have_two_intervening_user_turns(self):
         turns = json.loads(FIXTURE.read_text(encoding="utf-8"))
         names = [item["Name"] for item in turns]
@@ -49,7 +65,8 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         script = RECORDER.read_text(encoding="utf-8")
         self.assertIn('[ValidateSet("gemma-acceptance","phi4-mini-acceptance")][string]$Scenario = "gemma-acceptance"', script)
         self.assertIn('tests/fixtures/gemma_acceptance_34.json', script)
-        self.assertIn("$prompts.Count -ne 34", script)
+        self.assertIn("$expectedTurnCount", script)
+        self.assertIn('"tests/fixtures/phi4_mini_acceptance_46.json" { 46 }', script)
         self.assertIn("predicted_per_second", script)
         provider_source = (ROOT / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
         self.assertIn('"timings": result.get("timings")', provider_source)

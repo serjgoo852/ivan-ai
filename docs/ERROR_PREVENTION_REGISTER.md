@@ -1667,3 +1667,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** pin immutable source revision, exact file size and SHA-256; inspect embedded `tokenizer.chat_template`; compare its structure with the model's intended format; search for sandbox escape identifiers such as `__class__`, `__subclasses__`, `__globals__`, `__builtins__`, `__import__`; use a maintained inference runtime. Record AV/VT scan states honestly and do not call an informational finding a clean antivirus result.
 
 **Подтверждение:** Phi-4-mini Q4_K_M metadata reports overall status safe, JFrog safe, Protect AI safe with PAIT-GGUF-100, while AV and VirusTotal are unscanned. The embedded template was inspected and no listed escape identifiers were found. This is limited template review only; model inference workflow remains in progress.
+
+## E-148 — не терять пользовательские тестовые вопросы между чатами
+
+**Риск:** пользователь передаёт точные тестовые формулировки в переписке, но они не попадают в постоянный fixture; при смене чата список теряется, а последующее восстановление требует повторной отправки и создаёт риск выдумывания вопросов.
+
+**Защита:** после получения любого пользовательского набора тестовых вопросов немедленно сохранять исходные формулировки и порядок в отдельный version-controlled fixture; добавлять contract test на количество и точное совпадение текста; отражать сохранение в четырёх проектных журналах. Не переписывать и не «улучшать» текст без прямого согласия пользователя.
+
+**Подтверждение:** 2026-12-08 список из 12 языковых вопросов сохранён в `tests/fixtures/phi4_mini_acceptance_46.json`; contract test сверяет все 12 строк. Старый fixture Gemma из 34 вопросов оставлен неизменным.
+
