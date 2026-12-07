@@ -5210,3 +5210,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Basic Checks #953: run `47800616457`, job `146565426450`, commit `864afe07c44a0ae3ffa238d36a9b89fc861d7e9d` — **SUCCESS**, 311 tests, 1 skipped, 0 failures. Включая новые contract tests для 34 сообщений и обновлённый frontend contract.
 - Предыдущий прогон #952 выявил два устаревших тестовых контракта (старый fixture path и несовпадение строки заголовка); оба исправлены до #953. Реальный Gemma/Windows GUI inference ещё НЕ запускался.
 - Workflow manual-only: один ручной dispatch необходим для реального теста. PR #3 не сливать.
+
+
+## 2026-12-07 — Проверка воспроизводимости sampling для GitHub-runner
+
+- Подтверждено read-back: `tools/real_model_gui_recording.ps1` явно устанавливает `IVAN_AI_LOCAL_TEMPERATURE=0.9` и `IVAN_AI_LOCAL_SEED=42`; workflow `local-model-smoke-test.yml` запускает этот recorder в одном Windows-сеансе. `app/ivan_ai/main.py` читает оба override и передаёт их локальному provider.
+- `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0` сверяются тестовым контрактом с defaults LocalLlamaServerProvider; все шесть значений сохраняются в JSON-транскрипте. Профиль одинаков для локального/CI способа запуска, поскольку исполняется тот же код приложения и recorder.
+- Решение: дополнительных изменений кода/CLI не требуется; production defaults остаются temperature 0.8 и seed unset вне тестового opt-in. Следующий шаг прежний: один ручной dispatch `local-model-smoke-test.yml`, затем просмотр единственной MP4 и проверка 34 ответов. Реальный Gemma run ещё NOT RUN; PR #3 OPEN/DRAFT, не сливать.
