@@ -1955,3 +1955,9 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - First verification run #955 (47805448393) exposed an over-broad assertion in the newly added regression test: it matched the explanatory comment containing the word refreshenv, not an executable call. The test was narrowed to reject the actual command line; workflow implementation was unchanged.
 - Basic Checks #956: run 47805489102, job 146582239807, commit 216956847e04065d2f617dd79c9da8388a42e208 — SUCCESS, compileall PASS, regression test PASS, 312 tests / 1 skipped / 0 failures.
 - This confirms static/contract validation only. The real Gemma GUI workflow has not yet been rerun after the fix; #427 remains failed on the old SHA and must not be rerun. Next step: one fresh manual dispatch of the Gemma 34-message workflow on this branch, then inspect the one MP4 and JSON artifact.
+
+## 2026-12-07 — согласовано исправление ошибки Gemma 3 long-history
+
+Пользователь разрешил исправить выявленную ошибку, отдельно потребовав не добавлять лишних изменений. При разборе artifact run #428 подтверждено: сбой на вопросе №13 возник до генерации ответа — после отбора 24-message window последовательность ролей стала невалидной для Gemma 3; llama.cpp вернул HTTP 400 при подсчёте входных токенов.
+
+В рамках разрешённого объёма изменены только provider history selection/pruning и соответствующий regression test. Соседние сообщения одинаковой роли объединяются только для Gemma 3; sampling-параметры, список 34 вопросов, UI, workflow и другие проекты не затрагивались. Basic Checks #958 прошёл: 313 tests, 1 skipped, 0 failures. Реальный повторный Gemma GUI запуск ещё не выполнен; нужен один новый ручной запуск на текущем commit. Старый run #428 не повторять; PR #3 оставить Draft/open.
