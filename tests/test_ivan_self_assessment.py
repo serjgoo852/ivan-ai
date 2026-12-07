@@ -64,6 +64,8 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertNotIn("(Get-Command python -CommandType Application -ErrorAction Stop).Source", script)
         self.assertIn("$ffmpeg = [string]$ffmpegCommand.Path", script)
         self.assertIn("$ffprobe = [string]$ffprobeCommand.Path", script)
+        self.assertIn('python -m pip install --disable-pip-version-check -r requirements.txt\n  if ($LASTEXITCODE -ne 0) { throw "Application runtime dependencies could not be installed for packaged GUI." }', script)
+        self.assertIn('python -m pip install --disable-pip-version-check "pyinstaller>=6.10,<7"\n  if ($LASTEXITCODE -ne 0) { throw "PyInstaller could not be installed for packaged GUI." }', script)
         runner = VALIDATOR_RUNNER.read_text(encoding="utf-8")
         self.assertIn("ProcessStartInfo", runner)
         self.assertIn("process.ExitCode", runner)
