@@ -5381,3 +5381,12 @@ GitHub read-back PASS for the three changed source/test files and all four requi
 - Focused Python suite после правки: NOT RUN. Windows/Gemma runtime после правки: NOT RUN. Не считать source read-back тестовым PASS.
 - Открытый предыдущий результат #425 сохраняется: raw Gemma missing-vowel gate FAIL (`Сбака` вместо `Собака`); provider startup/API/shutdown и arithmetic request прошли, GUI/video были SKIPPED. Не скрывать и не обходить этот gate.
 - Следующий шаг: focused Python suite на новом SHA, затем один согласованный Windows manual smoke; не запускать дубликаты активных проверок.
+
+
+## 2026-12-07 — Восстановление контекста по актуальному GitHub state
+
+- Сверен HEAD ветки: `96d7fc37820292122b1c62e0f1eb256486b8a064` (docs-only); PR #3 OPEN/DRAFT/NOT MERGED.
+- Source read-back: локальный Gemma sampling profile = temperature 0.8, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0; GUI evidence/contracts согласованы. Generic/remote provider не менялся.
+- После 0.8 focused Python tests, Windows GUI и реальный Gemma inference NOT RUN. На текущем HEAD нет workflow runs/status checks. Manual workflow dispatch недоступен через GitHub connector; локальный clone невозможен в текущей среде из-за отсутствия сетевого DNS. Это блокер выполнения, не PASS.
+- Последний runtime остаётся #425 FAIL на raw Gemma output `Сбака`; provider startup/API/shutdown и ответ 42 прошли, GUI/video SKIPPED. Старый run не перезапускался.
+- Следующий шаг: focused Python suite на актуальном code state; после PASS — один manual Windows Gemma smoke. Код не менялся.
