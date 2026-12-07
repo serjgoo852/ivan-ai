@@ -3,7 +3,7 @@
 > **НЕОТМЕНИМОЕ ТРЕБОВАНИЕ К РАБОТЕ — ИГНОРИРОВАНИЕ ЗАПРЕЩЕНО.** Все требования основного регламента и дополнительных ворот качества обязательны для ассистента на каждом этапе. Их нельзя пропускать, обходить, ослаблять, выборочно применять или заменять обещанием/предположением ради скорости, удобства или зелёного статуса. Нельзя продолжать изменение или объявлять результат успешным, пока обязательные проверки не выполнены и не подтверждены доказательствами. Если требование невозможно выполнить из-за отсутствия доступа, инструмента или среды, работу на соответствующем этапе остановить и прямо зафиксировать блокер; не имитировать выполнение и не выдавать непроверенное за PASS. Это требование действует для всей основной разработки и интерфейса Иван AI и имеет приоритет над любым удобством рабочего процесса.
 
 
-Последнее обновление: 2026-12-05  
+Последнее обновление: 2026-12-07  
 Ветка: `integration/pr1-plus-ci-diagnostics`  
 Назначение: постоянная карта уже обнаруженных проблем Ivan AI for Windows. Перед новым изменением и перед запуском теста сверять задачу с этим реестром. Не начинать расследование с нуля, если есть прежнее подтверждённое решение.
 
@@ -17,12 +17,11 @@
 
 ## Текущая сводка
 
-Последнее исполнение — Ivan AI Learning Lab #892, run `47456778039`, job `145472115634`, tested SHA `972651dbb71ddd4d550003e5a131df6a439a1e16`: **FAILURE** на unit gate. Исправления тестов committed; перед синхронизацией журналов branch/PR HEAD был `a2bf0fd5bfe2c7b038b565409df562af118796a1`; после первой docs-only синхронизации появился `69f4d1cccd351cfe4f16ce44381d6c49e641c479`. Нового run на исправленном code SHA и на текущей ветке нет. Выполнено 305 тестов: 302 PASS, 1 FAIL, 2 ERROR. Setup, dependencies, JS syntax, DXGI probe и Windows host import прошли; дочерние package/GUI/real-model workflows не запускались.
+Последнее исполнение — Local Model Smoke #422, run `47744940961`, job `146384489288`, tested SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`: **FAILURE** на step 14 packaged GUI. Steps 1–13 SUCCESS; evidence/report uploads 15–16 SUCCESS. Девятираздельный self-assessment не дошёл до генерации: preflight отклонил prompt при context 8192 / output 4096. Это не ответ модели и не inference failure. Дополнительные provider transcript MISMATCH по антониму и missing-vowels были диагностическими и ранее не влияли на step conclusion.
 
-Причина #892: устаревшие tests в `tests/test_main.py` и `tests/test_model_assets.py` ссылались на Qwen3-0.6B/1.7B, хотя действующий контракт `tests/test_model_manifest.py` и production manifest допускают только Qwen3-4B. Test-only исправления committed `811be27d2b7d829b9cd3f22e5276c96004f692a6` и `a39c14962a180c881d406ada8e9ad975f1ac7510`; ретест ещё не выполнен.
+Активная модель заменена на Gemma 3 4B IT Q4_K_M. Последний code SHA до синхронизации этих журналов: `28986caeb9cc3560658b7f336508d97de6e17985`. Manifest, workflow, GUI context, provider template normalization, raw/application Russian gates, model cleanup, licensing UI и регрессионные тесты переведены на Gemma. Source read-back/static audit 13/13 PASS; Python/PowerShell/runtime tests после migration NOT RUN. Не считать модель установленной или качество подтверждённым до следующего полного ручного run.
 
-PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Все workflows manual-only. Grade-three exam остаётся заблокированным.
-
+PR #3 OPEN/DRAFT/NOT MERGED; base `main`; main не изменён. Workflows manual-only. Grade-three exam остаётся заблокированным до отдельного языкового gate.
 ## E-035 — Learning Lab описан как готовый, но не реализован
 - **Симптом:** в диалоге лаборатория называлась существующим инструментом, который можно запустить, однако recursive repository tree не содержит отдельного приложения/модуля/runner Learning Lab.
 - **Причина:** концепция overlay была смешана с уже реализованными компонентами тестирования (TEST_STRATEGY, unit tests, local_provider_smoke, GitHub Actions).
