@@ -58,8 +58,8 @@ class RussianOrthographyTests(unittest.TestCase):
 
     def test_preserves_unknown_capitalized_name_at_sentence_start(self):
         with tempfile.TemporaryDirectory() as directory:
-            result = self.make_checker(Path(directory)).review("Серёга использует Qwen3.")
-            self.assertEqual(result.corrected_text, "Серёга использует Qwen3.")
+            result = self.make_checker(Path(directory)).review("Серёга использует Gemma 3.")
+            self.assertEqual(result.corrected_text, "Серёга использует Gemma 3.")
             self.assertFalse(result.unresolved)
 
     def test_does_not_guess_ambiguous_lowercase_word(self):
@@ -111,10 +111,10 @@ class RussianOrthographyTests(unittest.TestCase):
     def test_preserves_proper_names_and_latin_product_names(self):
         with tempfile.TemporaryDirectory() as directory:
             result = self.make_checker(Path(directory)).review(
-                "Серёга использует Qwen3 и IvanAI"
+                "Серёга использует Gemma 3 и IvanAI"
             )
             self.assertEqual(
-                result.corrected_text, "Серёга использует Qwen3 и IvanAI"
+                result.corrected_text, "Серёга использует Gemma 3 и IvanAI"
             )
             self.assertFalse(result.unresolved)
 
