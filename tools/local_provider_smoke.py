@@ -20,6 +20,17 @@ for _stream in (sys.stdout, sys.stderr):
 from app.ivan_ai.providers import ChatProviderError, LocalLlamaServerProvider  # noqa: E402
 
 
+# Keep the real-model acceptance run on the exact LocalLlamaServerProvider defaults.
+GEMMA_PRODUCTION_SAMPLING = {
+    "temperature": 0.8,
+    "seed": None,
+    "top_k": 64,
+    "top_p": 0.95,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+}
+
+
 def _normalize_diagnostic_answer(answer: str) -> str:
     """Remove Markdown emphasis markers without changing the underlying words."""
     return re.sub(r"\*\*(.*?)\*\*", r"\1", answer)
@@ -140,9 +151,8 @@ def main() -> int:
         chat_template_family="gemma3",
         context_size=2048,
         max_output_tokens=512,
-        temperature=0.8,
-        seed=None,
         startup_timeout=240,
+        **GEMMA_PRODUCTION_SAMPLING,
     )
     transcript: list[dict[str, object]] = []
     try:
@@ -433,7 +443,9 @@ def main() -> int:
         )
         reference_policy = _load_russian_language_policy()
         orthography_variants = {
-            "baseline_russian_temp_08": ("Отвечай по-русски.", 0.8),
+            "baseline_russian_production_profile": (
+                "Отвечай по-русски.", GEMMA_PRODUCTION_SAMPLING["temperature"]
+            ),
             "self_check_temp_0": (
                 "Отвечай по-русски. Соблюдай нормы русской орфографии и грамматики. "                "Перед отправкой проверь написание слов и окончания. Отвечай кратко и по существу.",
                 0.0,
@@ -483,7 +495,7 @@ def main() -> int:
 
                     final_answer = raw_answer
                     application_passed = None
-                    if variant_name == "baseline_russian_temp_08":
+                    if variant_name == "baseline_russian_production_profile":
                         result = bridge.chat(bridge_messages)
                         final_answer = str(result.get("answer", result.get("error", ""))).strip()
                         normalized_final = _normalize_diagnostic_answer(final_answer)
@@ -501,7 +513,7 @@ def main() -> int:
                             "passed": application_passed,
                             "answer": final_answer,
                         })
-                    if variant_name == "baseline_russian_temp_08":
+                    if variant_name == "baseline_russian_production_profile":
                         baseline_model_results.append({
                             "test": case_name,
                             "repetition": repetition,
@@ -579,7 +591,7 @@ def main() -> int:
 
         local_chat_provider = getattr(provider, "_chat_provider", None)
         local_temperature = getattr(local_chat_provider, "_temperature", None)
-        if local_temperature != 0.8:
+        if local_temperature != GEMMA_PRODUCTION_SAMPLING["temperature"]:
             raise RuntimeError(
                 "LocalLlamaServerProvider must use deterministic temperature 0.0; "
                 f"received {local_temperature!r}"
@@ -651,7 +663,7 @@ def main() -> int:
             "temperature": local_temperature,
             "passed": True,
         })
-        print("PASS: local model sampling temperature matches production profile (0.8).")
+        print("PASS: local model sampling profile matches production defaults.")
 
         # Exercise a continuous Russian-only IvanBridge conversation and verify memory recall.
         bridge = IvanBridge(chat_provider=provider)        bridge_history: list[dict[str, str]] = []
