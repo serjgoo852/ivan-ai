@@ -108,8 +108,12 @@ public static class IvanRealModelWindow {
 }
 "@
 
-  $ffmpeg = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
-  $ffprobe = (Get-Command ffprobe.exe -ErrorAction Stop).Source
+  $ffmpegCommand = Get-Command ffmpeg.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+  $ffmpeg = [string]$ffmpegCommand.Path
+  if ([string]::IsNullOrWhiteSpace($ffmpeg) -or !(Test-Path -LiteralPath $ffmpeg -PathType Leaf)) { throw "Could not resolve the FFmpeg executable path." }
+  $ffprobeCommand = Get-Command ffprobe.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+  $ffprobe = [string]$ffprobeCommand.Path
+  if ([string]::IsNullOrWhiteSpace($ffprobe) -or !(Test-Path -LiteralPath $ffprobe -PathType Leaf)) { throw "Could not resolve the FFprobe executable path." }
   $console = [IvanRealModelWindow]::GetConsoleWindow()
   if ($console -ne [IntPtr]::Zero) { [void][IvanRealModelWindow]::ShowWindow($console, 0) }
   if (!(Test-Path (Join-Path $root "dist/IvanAI/_internal/data/dictionaries/ru_RU.aff"))) { throw "Packaged Russian .aff dictionary is missing." }
@@ -369,7 +373,11 @@ public static class IvanRealModelWindow {
       $validatorRunnerPath = Join-Path $root "tools/SelfAssessmentValidatorRunner.psm1"
       if (!(Test-Path $validatorRunnerPath -PathType Leaf)) { throw "Self-assessment validator process runner is missing." }
       Import-Module -Name $validatorRunnerPath -Force -ErrorAction Stop | Out-Null
-      $pythonExecutable = (Get-Command python -CommandType Application -ErrorAction Stop).Source
+      $pythonCommand = Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+      $pythonExecutable = [string]$pythonCommand.Path
+      if ([string]::IsNullOrWhiteSpace($pythonExecutable) -or !(Test-Path -LiteralPath $pythonExecutable -PathType Leaf)) {
+        throw "Could not resolve the Python executable path for self-assessment validation."
+      }
       $validatorResult = Invoke-IvanSelfAssessmentValidator -PythonExecutable $pythonExecutable -ValidatorPath $validatorPath -AssessmentPath $assessmentPath
       foreach ($line in ($validatorResult.StandardOutput -split "`r?`n")) {
         if ($line) { Write-Report $line }
