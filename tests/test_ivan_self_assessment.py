@@ -34,6 +34,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("без пропусков", prompt)
         self.assertIn("это не ограничение на весь раздел или ответ", prompt)
         self.assertIn("Общего ограничения по количеству слов или символов нет", prompt)
+        self.assertIn("Ответь на все восемь разделов", prompt)
         self.assertNotIn("не более чем на 1000 слов", prompt)
         self.assertIn("шесть отдельных оценок от 0 до 100", prompt)
         self.assertIn("символ %", prompt)
