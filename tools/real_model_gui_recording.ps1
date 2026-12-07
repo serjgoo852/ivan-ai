@@ -12,7 +12,7 @@ $env:PYTHONUTF8 = "1"
 $root = (Get-Location).Path
 $evidence = Join-Path $root "real-model-gui-evidence"
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
-$video = Join-Path $evidence "ivan-ai-real-qwen3-4b-gui.mp4"
+$video = Join-Path $evidence "ivan-ai-real-gemma3-4b-gui.mp4"
 $diagnostics = Join-Path $evidence "ivan-real-model-diagnostics.txt"
 $report = Join-Path $evidence "run-details.txt"
 $app = $null
@@ -25,7 +25,7 @@ function Write-Report([string]$line) {
 
 try {
   if (!(Test-Path $Runtime -PathType Leaf)) { throw "llama-server runtime not found: $Runtime" }
-  if (!(Test-Path $Model -PathType Leaf)) { throw "Qwen3-4B model not found: $Model" }
+  if (!(Test-Path $Model -PathType Leaf)) { throw "Gemma 3 4B model not found: $Model" }
   $actualHash = (Get-FileHash -Path $Model -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($actualHash -ne $Sha256.ToLowerInvariant()) { throw "Model SHA-256 mismatch before GUI packaging." }
 
@@ -69,9 +69,9 @@ try {
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
   # Keep enough input context and a generous output budget for all nine sections.
-  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"
+  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
-  Write-Report "Self-assessment generation budget: context=8192 tokens, output=4096 tokens; pinned Qwen3-4B context capacity is checked as 40960 tokens by the workflow."
+  Write-Report "Self-assessment generation budget: context=16384 tokens, output=4096 tokens; Gemma 3 4B model context capacity is 131072 tokens, while this CPU profile deliberately uses a bounded 16K window."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   # Capture the child runtime output only in this hosted CI diagnostic run.
@@ -624,15 +624,15 @@ public static class IvanRealModelWindow {
   }
   if ($completedCount -ne $prompts.Count) { throw "Only $completedCount of $($prompts.Count) GUI dialogue checks completed." }
   $passedCount = $completedCount - $failedTests.Count
-  Write-Report "SUMMARY: real-Qwen3-4B GUI turns completed=$completedCount; passed=$passedCount; failed=$($failedTests.Count)."
+  Write-Report "SUMMARY: real-Gemma 3 4B GUI turns completed=$completedCount; passed=$passedCount; failed=$($failedTests.Count)."
   $chatCompleted = $true
-  Write-Report "All real-Qwen3-4B GUI dialogue turns completed; answer-validation results are recorded above."
+  Write-Report "All real-Gemma 3 4B GUI dialogue turns completed; answer-validation results are recorded above."
   Start-Sleep -Seconds 3
 
   $serverProcesses = @(Get-CimInstance Win32_Process -Filter "Name = 'llama-server.exe'" | Where-Object { $_.ExecutablePath -like "$managedDir*" })
   if ($serverProcesses.Count -ne 1) { throw "Expected one packaged llama-server process; found $($serverProcesses.Count)." }
   $childPid = [int]$serverProcesses[0].ProcessId
-  Write-Report "Real Qwen3 response returned successfully by LocalLlamaServerProvider; child PID $childPid is running."
+  Write-Report "Real Gemma 3 response returned successfully by LocalLlamaServerProvider; child PID $childPid is running."
 
   $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
   $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
@@ -670,7 +670,7 @@ public static class IvanRealModelWindow {
   $probe | Tee-Object -FilePath (Join-Path $evidence "video-probe.txt")
   if ((Get-Item $video).Length -lt 100000) { throw "Real-model GUI MP4 is unexpectedly small." }
   Write-Report "PASS: real-model GUI video validated; size $((Get-Item $video).Length) bytes."
-  if ($failedTests.Count -gt 0) { throw "Real-Qwen3 answer validation failed for: $($failedTests -join ', ')" }
+  if ($failedTests.Count -gt 0) { throw "Real-Gemma 3 answer validation failed for: $($failedTests -join ', ')" }
 }
 catch {
   Write-Report "FAIL: $($_.Exception.Message)"
