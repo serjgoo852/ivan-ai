@@ -68,7 +68,7 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  # Keep enough input context and a generous output budget for all eight sections.
+  # Keep a bounded context and enough output budget for a complete school-exam dialogue.
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
   Write-Report "School exam generation budget: context=16384 tokens, output=4096 tokens; Gemma 3 4B model context capacity is 131072 tokens, while this CPU profile deliberately uses a bounded 16K window."
