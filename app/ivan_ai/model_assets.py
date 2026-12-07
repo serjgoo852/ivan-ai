@@ -40,6 +40,7 @@ class ModelAssetSpec:
     license_url: str = ""
     use_policy_url: str = ""
     recommended_context_size: int = 8192
+    chat_template_family: str = "generic"
 
     def __post_init__(self) -> None:
         if (
@@ -59,6 +60,8 @@ class ModelAssetSpec:
             raise ValueError("license_id is required")
         if isinstance(self.recommended_context_size, bool) or not isinstance(self.recommended_context_size, int) or not 512 <= self.recommended_context_size <= 40960:
             raise ValueError("recommended_context_size must be between 512 and 40960")
+        if self.chat_template_family not in ("generic", "gemma3"):
+            raise ValueError("chat_template_family must be a supported template family")
         for license_link in (self.license_url, self.use_policy_url):
             if license_link:
                 parsed_license = urlsplit(license_link)
