@@ -248,7 +248,7 @@ class FrontendContractTests(unittest.TestCase):
             '"Отвечай на языке последнего сообщения пользователя, "',
             main,
         )
-        self.assertIn('"если пользователь явно не попросил другой язык."', main)
+        self.assertIn("если пользователь явно не попросил другой язык.", main)
 
 
     def test_english_dynamic_model_and_confirmation_strings_are_translated(self):
