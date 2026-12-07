@@ -350,7 +350,24 @@
             const details = document.createElement("div"); details.className = "model-details";
             const name = document.createElement("strong"); name.textContent = model.name;
             const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " " + t("ГБ") + " · " + model.license + " · " + (model.installed ? t("Файл найден · проверка SHA-256 при выборе") : t("Не установлена")) + (model.selected ? " · " + t("Выбрана") : "");
-            details.append(name, meta); row.appendChild(details);
+            details.append(name, meta);
+            if (model.license_url) {
+              const licenseLink = document.createElement("a");
+              licenseLink.href = model.license_url;
+              licenseLink.target = "_blank";
+              licenseLink.rel = "noopener noreferrer";
+              licenseLink.textContent = t("Условия лицензии");
+              details.appendChild(licenseLink);
+            }
+            if (model.use_policy_url) {
+              const policyLink = document.createElement("a");
+              policyLink.href = model.use_policy_url;
+              policyLink.target = "_blank";
+              policyLink.rel = "noopener noreferrer";
+              policyLink.textContent = t("Политика допустимого использования");
+              details.appendChild(policyLink);
+            }
+            row.appendChild(details);
             const actions = document.createElement("div"); actions.className = "model-actions";
             if (!model.installed) {
               const download = document.createElement("button"); download.type = "button"; download.textContent = t("Загрузить");
