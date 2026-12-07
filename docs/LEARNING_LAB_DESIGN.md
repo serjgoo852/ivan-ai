@@ -6,7 +6,7 @@ Target branch: `integration/pr1-plus-ci-diagnostics`
 
 ## Intent
 
-Give Ivan AI one repeatable, evidence-producing test entry point. One manual launch should run the Windows preflight and unit gate, dispatch the existing Windows package, GUI-recording, and real-Qwen3 workflows on the exact same branch revision, wait for terminal results, and publish one consolidated report with run and artifact links. The owner should be able to inspect MP4 recordings as well as logs and test outcomes.
+Give Ivan AI one repeatable, evidence-producing test entry point. One manual launch should run the Windows preflight and unit gate, dispatch the existing Windows package, GUI-recording, and real-Gemma 3 workflows on the exact same branch revision, wait for terminal results, and publish one consolidated report with run and artifact links. The owner should be able to inspect MP4 recordings as well as logs and test outcomes.
 
 ## Existing implementation
 
@@ -14,7 +14,7 @@ Give Ivan AI one repeatable, evidence-producing test entry point. One manual lau
 - `.github/workflows/windows-checks.yml` already exists on the default branch and has `workflow_dispatch`. Its working-branch copy is currently manual-only and performs Python/JS/DXGI/pywebview checks. This file will become the Lab entry point on the working branch, with the displayed name `Ivan AI Learning Lab`. Reusing this existing workflow path is necessary because GitHub only accepts `workflow_dispatch` for workflow files present on the default branch.
 - `.github/workflows/windows-package.yml` exists on the default branch and the working branch. Its working-branch copy is manual-only; it builds the Windows app/runtime/installer and validates clean install and uninstall.
 - `.github/workflows/windows-gui-recording.yml` exists on the default branch and the working branch. Its working-branch copy is manual-only; it records the packaged GUI with a CI fake server and uploads an H.264 MP4 artifact.
-- `.github/workflows/local-model-smoke-test.yml` exists on the default branch and the working branch. Its working-branch copy is manual-only; it builds llama.cpp, downloads and verifies the pinned Qwen3-4B model, tests local inference/provider lifecycle, runs `tools/real_model_gui_recording.ps1`, validates the MP4 with ffprobe, and uploads real-model GUI evidence.
+- `.github/workflows/local-model-smoke-test.yml` exists on the default branch and the working branch. Its working-branch copy is manual-only; it builds llama.cpp, downloads and verifies the pinned Gemma 3 4B model, tests local inference/provider lifecycle, runs `tools/real_model_gui_recording.ps1`, validates the MP4 with ffprobe, and uploads real-model GUI evidence.
 - The current Python Learning Lab does not dispatch or monitor these Windows workflows and does not include their results in its own report.
 
 ## Goals
@@ -25,7 +25,7 @@ Give Ivan AI one repeatable, evidence-producing test entry point. One manual lau
 4. Dispatch the three existing manual-only Windows workflows on the exact same branch and commit SHA.
 5. Discover each newly-created child run by run ID, branch, event, and head SHA; never mistake an older run or rerun of an old SHA for the current test.
 6. Poll each child run to a terminal state and classify success, failure, cancellation, timeout, or missing run distinctly.
-7. Collect job summaries and artifact metadata; identify the fake-server MP4 and real-Qwen3 MP4 explicitly.
+7. Collect job summaries and artifact metadata; identify the fake-server MP4 and real-Gemma 3 MP4 explicitly.
 8. Save machine-readable JSON and readable Markdown reports as artifacts of the parent Lab run.
 9. Keep the parent and all child workflow definitions on the working branch manual-only.
 10. Never print or persist the GitHub token. Use the short-lived `GITHUB_TOKEN` provided to the parent workflow with least-privilege permissions.
@@ -66,7 +66,7 @@ tools/learning_lab_dispatch.py
         |
         +--> windows-gui-recording.yml -----> fake-server GUI MP4 + diagnostics
         |
-        +--> local-model-smoke-test.yml ----> Qwen3 tests + technical-smoke GUI MP4
+        +--> local-model-smoke-test.yml ----> Gemma 3 tests + technical-smoke GUI MP4
         |
         v
 Consolidated JSON + Markdown report
@@ -94,5 +94,5 @@ Each child workflow entry records: workflow file, dispatch outcome, run ID, run 
 - The working-branch `windows-checks.yml` has only `workflow_dispatch`, least-privilege permissions, and a bounded timeout.
 - A parent run can start all three children on the same SHA, wait for completion, and publish a consolidated report.
 - A failed child causes the parent to fail after collecting all child results, while reports are still uploaded with `if: always()`.
-- The report links to the fake-server GUI MP4 and the real-Qwen3 technical-smoke MP4, plus the Windows installer/package artifact.
+- The report links to the fake-server GUI MP4 and the real-Gemma 3 technical-smoke MP4, plus the Windows installer/package artifact.
 - A real end-to-end parent run verifies the GitHub token permissions and artifact/report path before the Lab is called operational.
