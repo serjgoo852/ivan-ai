@@ -1651,3 +1651,25 @@ Workflow остаётся manual-only. Следующая проверка до�
 ### Коррекция прежней трактовки состава workflow
 
 Сравнение исходного SHA #414 `86d061ecce7c69ee20a4720e9789b719a9fbacaf` подтвердило: команды suites `test_providers.py`, `test_russian_orthography.py`, `test_learning_lab_workflow.py` и `test_self_assessment_validator.py` уже присутствовали в workflow на #414. Между #414 и #415 не добавлялись новые pre-inference test suites; изменился trigger policy (удалён `push.paths`), а два assertions не были синхронизированы. Ранее я неверно назвал эти suites новыми для #415 — эту неточность также фиксирую.
+
+## 2026-12-07 — Пользователь потребовал не ждать бесполезно #418 и сделать исправленный тест
+
+Пользователь заметил, что #418 запущен без изменений на том же SHA, что и #417, и решил отменить его, чтобы не ждать повторный двухчасовой прогон.
+
+Установлено по артефакту #417:
+- finish_reason=stop, 1945 output tokens из 4096, truncated=0; timeout и token cap не срабатывали.
+- Qwen3-4B штатно завершила ответ после девяти заголовков, но пропустила ряд обязательных критериев; также заявила неподключённые внешние источники.
+- Восемь FAIL от Python validator были превращены в PASS из-за ненадёжной обработки exit code в PowerShell pipeline.
+- Дополнительный аудит выявил false FAIL/false PASS внутри validator: «запоминание» не принималось как память; «развитые знания» не распознавались как граница списка слабых сторон, что пропускало недостаточное число слабых сторон.
+
+Пользователь дал указание сделать нормальный тест с исправлениями. На ветке integration/pr1-plus-ci-diagnostics:
+- введён отдельный ProcessStartInfo runner с явным ExitCode;
+- добавлен Windows PowerShell regression test на valid=0 / invalid=1;
+- выровнены prompt и validator без ослабления полноты;
+- в prompt добавлен фактический capability profile текущей CI сборки, чтобы модель не выдумывала web search, файлы, плагины, системные команды, голос и внешние источники;
+- workflow запускает exit-code regression до сборки llama.cpp и загрузки модели;
+- лимиты 8192 context / 4096 output / 2700 s provider / 47 min GUI / 150 min job не менялись.
+
+Source read-back выполнен; статические проверки PASS. Python suite и PowerShell runtime regression пока NOT RUN; новый полный GUI workflow NOT RUN. Последний code/test commit: e0cc9d6b529f4e704d86154bc11640094e84417e. #418 на старом SHA da1e3d7... последнее состояние step 12 RUNNING; отмена ещё не подтверждена.
+
+
