@@ -1088,3 +1088,37 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 ### Коррекция прежней трактовки состава workflow
 
 Сравнение исходного SHA #414 `86d061ecce7c69ee20a4720e9789b719a9fbacaf` подтвердило: команды suites `test_providers.py`, `test_russian_orthography.py`, `test_learning_lab_workflow.py` и `test_self_assessment_validator.py` уже присутствовали в workflow на #414. Между #414 и #415 не добавлялись новые pre-inference test suites; изменился trigger policy (удалён `push.paths`), а два assertions не были синхронизированы. Ранее я неверно назвал эти suites новыми для #415 — эту неточность также фиксирую.
+
+### E-107 — Ложный PASS при ненулевом exit code native Python validator
+
+**Симптом:** #417 содержал восемь строк FAIL от self_assessment_validator.py, но Test-ExamAnswer вернул true; GUI записал PASS и summary failed=0.
+
+**Причина на уровне реализации:** проверка LASTEXITCODE после native command, подключённой к Tee-Object pipeline, не обеспечила надёжное распространение кода завершения в этом сценарии. Не утверждать неподтверждённую внутреннюю причину PowerShell; наблюдаемый контракт был нарушен.
+
+**Защита:** native validator запускается через отдельный System.Diagnostics.Process с ArgumentList, stdout/stderr читаются отдельно, Process.ExitCode возвращается явно. GUI script проверяет именно ExitCode; любой ненулевой код даёт FAIL. Exit code записывается в report.
+
+**Regression gate:** tests/test_self_assessment_validator_exit_code.ps1 обязан доказать два случая: валидный fixture → exit 0 + PASS; неполный fixture → exit 1 + FAIL. Этот тест выполняется до дорогой сборки и inference. Запрещено возвращаться к LASTEXITCODE после pipeline для определения результата validator.
+
+**Статус:** source read-back PASS; PowerShell execution NOT RUN до Windows workflow.
+
+### E-108 — Рассинхронизация prompt, semantic validator и фактического capability profile
+
+**Симптом:** #417 завершился finish_reason=stop, truncated=0, completion 1945/4096, но пропустил подпункты и выдумал внешние источники. Validator одновременно дал false FAIL для «запоминание» и «развитые знания» и false PASS для трёх слабых сторон.
+
+**Причины:**
+- prompt не требовал явно русскую строку и знак %, хотя validator требовал их;
+- validator принимал только буквальный корень «памят», хотя prompt использовал «запоминание»;
+- summary regex требовал «уже развитые знания» и не распознавал «развитые знания», поэтому не завершал подсчёт списка слабых сторон в правильной точке;
+- prompt не предоставлял модели проверенный capability profile текущей локальной сборки и не запрещал конкретные ложные claims о неподключённых источниках.
+
+**Защита:**
+- явно заданы отдельные строки русского и английского, шесть числовых оценок с %, все предметы/области и пять сильных/пять слабых сторон;
+- semantic validator принимает эквивалентные формулировки, но сохраняет содержательные критерии; граница блока слабых сторон проверяется до «развитые знания»;
+- CI-local profile перечисляет реально доступные функции и неподключённые плагины, web search, files, system tools и voice; явные claims об доступности неподключённых источников отвергаются;
+- полнота приоритетнее краткости; общий лимит объёма не вводится.
+
+**Regression gate:** Python unit tests для synonym, source-claim и five-weakness cases; PowerShell process exit-code test; затем один полный GUI run и проверка содержательного ответа. Не повышать токены/timeout без новых доказательств; finish_reason=stop сам по себе не означает полноту.
+
+**Статус:** source read-back PASS; Python/PowerShell execution и full GUI workflow NOT RUN.
+
+
