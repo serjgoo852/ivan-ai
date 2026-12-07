@@ -72,6 +72,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }
           python -m unittest discover -s tests -p "test_learning_lab_workflow.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Learning Lab workflow contract tests failed." }
+          python -m unittest discover -s tests -p "test_ivan_self_assessment.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Ivan self-assessment prompt contract tests failed." }
           python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Self-assessment completeness contract tests failed." }
 
