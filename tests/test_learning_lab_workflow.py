@@ -79,7 +79,7 @@ class LearningLabWorkflowTests(unittest.TestCase):
         self.assertIn("1100", validator_tests)
         self.assertIn("test_missing_subject_level_fails", validator_tests)
         self.assertIn("test_every_listed_language_row_must_have_six_ratings", validator_tests)
-        self.assertIn('"qwen3.context_length": 40960', workflow)
+        self.assertIn('"gemma3.context_length": 131072', workflow)
         fixture = (ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json").read_text(encoding="utf-8")
         self.assertNotIn("не более чем на 1000 слов", fixture)
         self.assertNotRegex(fixture, r"(?i)(?:не превышай|ограничь(?:ся)? до)\s*\d+\s*(?:слов|символ)")
