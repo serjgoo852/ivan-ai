@@ -1,73 +1,41 @@
-# Preliminary local model catalog
+# Active local model catalog
 
-This is an evidence register, not an approved installer manifest. A model must not be offered for automatic installation until its target-hardware memory, speed, and stability measurements are recorded.
+This file records the single active model candidate. A pinned download manifest is not proof of conversational quality or target-device compatibility.
 
-## Candidates already exercised in CI
+## Gemma 3 4B IT — Q4_K_M
 
-| Model file | Published file size | SHA-256 | License | Current evidence | Status |
-|---|---:|---|---|---|---|
-| Qwen3-0.6B-Q4_0.gguf | 428,970,080 bytes (429 MB) | `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4` | Apache-2.0 | 4/5 deterministic Russian checks in completed CI baseline; exact output-format check failed | Baseline only; not a production recommendation |
-| Qwen3-1.7B-Q4_K_M.gguf | 1,282,439,264 bytes (1.28 GB) | `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5` | Apache-2.0 | 5/5 deterministic Russian checks and real LocalLlamaServerProvider E2E on GitHub-hosted Windows runner | Leading technical candidate; not approved for target hardware |
+| Field | Verified value |
+|---|---|
+| Model | Google Gemma 3 4B Instruction Tuned |
+| GGUF source | [bartowski/google_gemma-3-4b-it-GGUF](https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF) |
+| Immutable source revision | `aacc4e309559a829f07b79687968a3a4b003b212` |
+| File | `google_gemma-3-4b-it-Q4_K_M.gguf` |
+| Exact file size | 2,489,758,112 bytes (about 2.49 GB) |
+| SHA-256 | `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94` |
+| GGUF architecture | `gemma3` |
+| Model context capacity | 131,072 tokens |
+| App's initial CPU context profile | 16,384 tokens; output budget 4,096 tokens |
+| Model architecture reference | 34 layers, 8 attention heads, 4 KV heads |
+| License | Google Gemma Terms of Use; not Apache-2.0 |
 
-Sources:
-- [ggml-org/Qwen3-0.6B-GGUF model card](https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF) — repository license and model metadata.
-- [Qwen3-0.6B-Q4_0.gguf file details](https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/blob/main/Qwen3-0.6B-Q4_0.gguf) — 429 MB file and SHA-256.
-- [ggml-org/Qwen3-1.7B-GGUF model card](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF) — Apache-2.0 license and quantization sizes.
-- [Qwen3-1.7B-Q4_K_M.gguf file details](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/blob/main/Qwen3-1.7B-Q4_K_M.gguf) — 1.28 GB file and SHA-256.
-- [llama.cpp source repository](https://github.com/ggml-org/llama.cpp) — runtime source; its current LICENSE is MIT.
+File evidence: [immutable file record, exact size and SHA-256](https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/blob/aacc4e309559a829f07b79687968a3a4b003b212/google_gemma-3-4b-it-Q4_K_M.gguf).
 
-## Measurements deliberately not inferred
+Google's Gemma 3 model card documents 128K context for 4B, 12B and 27B models and multilingual training across more than 140 languages: [Gemma 3 model card](https://gemma.ai/models/gemma-3/). These are model-family specifications, not a guarantee of quality in every language or on a particular PC.
 
-No model profile in this register claims a minimum or recommended system RAM, available RAM, CPU instruction-set requirement, generation speed, or ASUS X751SA compatibility. The previous CI peak working-set value was measured for a separate llama-cli process on a GitHub-hosted runner; it is not a full desktop-app memory measurement and must not be copied into a target-device profile.
+### Hardware and quality status
 
-Before an executable profile can be added to `app/ivan_ai/hardware.py`, collect and record:
-- runtime + model + GUI peak working set during representative multi-turn chat;
-- minimum available RAM and stable context size under memory pressure;
-- CPU architecture and required instruction-set compatibility;
-- model load time, first-token latency, and sustained token rate;
-- disk space for download, temporary file, verified final file, and rollback;
-- exact runtime release, model URL, file size, SHA-256, and license notices.
+- The 2.49 GB file size is storage use only; it is not the full runtime RAM requirement.
+- The application's initial 16K context is intentionally lower than the model's 128K maximum to control memory use on CPU-only Windows systems.
+- A GitHub-hosted Windows run can measure model process working set and speed, but it cannot certify compatibility with the user's laptop.
+- The target device has an 8 GB RAM upgrade planned. Actual memory pressure, load time, tokens/second, stability and long-dialogue quality remain unverified on that device.
+- Do not install or download the model onto the user's ASUS laptop without separate explicit permission.
+- The next model gate must include Russian spelling, grammar, meaning preservation, fact updates, long context, multilingual handling, server lifecycle and packaged GUI evidence. A green infrastructure check alone is not language-quality approval.
 
-Qwen3-1.7B Q4_K_M remains the stronger CI candidate, not a final production model. No model is downloaded or installed on the user's ASUS X751SA by this catalog.
+### Licensing and user notice
 
-## Additional verified CI measurements (2026-11-30)
+Gemma is governed by the [Gemma Terms of Use](https://gemma.ai/resources/terms/) and the incorporated [Gemma Prohibited Use Policy](https://gemma.ai/resources/prohibited_use_policy/). The model download confirmation displays both links. Do not redistribute a copy of the model or a derivative in an installer unless the distribution package also satisfies the Gemma redistribution conditions, including providing recipients a copy of the Terms, the required use restrictions and the required Notice text.
 
-The completed real-model run `46278931754` recorded the peak working set of the separate `llama-cli` inference process on a GitHub-hosted Windows runner:
+Required Notice text for any distribution of Gemma weights:
+`Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms`.
 
-| Candidate | Peak llama-cli working set | Short Russian instruction checks |
-|---|---:|---:|
-| Qwen3-0.6B Q4_0 | 820,506,624 bytes | 4/5 |
-| Qwen3-1.7B Q4_K_M | 1,931,599,872 bytes | 5/5 |
-
-These figures are **not** whole desktop-application memory measurements, minimum system RAM requirements, or measurements on the user's ASUS X751SA. They must not be used as device compatibility claims. The 1.7B model also passed the real packaged-GUI arithmetic smoke test, local provider lifecycle, loopback-only server binding, API-key rejection/acceptance, and clean shutdown. This remains a smoke gate, not a full language-quality approval.
-
-
-## Pinned download manifest
-
-The exact file sizes and hashes are pinned in `app/ivan_ai/model_manifest.py`. The two entries are still candidates only; importing the manifest does not download anything, and no UI currently invokes the downloader.
-
-The source is the ggml-org Hugging Face repository. The redirect allowlist follows the current official Hub download documentation and includes the documented US/EU Xet and CDN hosts. Hugging Face explicitly notes that these hosts may change; update the allowlist from the official documentation / machine-readable metadata before a future release rather than silently broadening it to arbitrary hosts.
-
-- Qwen3-0.6B pointer metadata: size 428,970,080 bytes and SHA-256 `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`.
-- Qwen3-1.7B pointer metadata: size 1,282,439,264 bytes and SHA-256 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`.
-- Official download redirect host guidance: `https://huggingface.co/docs/hub/models-downloading`; machine-readable metadata: `https://huggingface.co/.well-known/meta.json`.
-
-
-
-Both model source URLs are pinned to immutable Hugging Face revisions, not the moving `main` branch:
-- Qwen3-0.6B: `a41486f827d17edd055fe6b3b0ba3f8d427c0519`
-- Qwen3-1.7B: `daeb8e2d528a760970442092f6bf1e55c3b659eb`
-
-This makes the manifest's URL, expected byte count, and SHA-256 a single immutable file identity. A future model update must be a reviewed manifest change with new metadata and tests.
-
-
-## Qwen3-4B Q4_K_M — exploratory candidate (not approved)
-
-- Source: [ggml-org/Qwen3-4B-GGUF](https://huggingface.co/ggml-org/Qwen3-4B-GGUF)
-- Immutable revision: `2f3b082b1356a6123f7ed71e65aea340da25d53c`
-- File: `Qwen3-4B-Q4_K_M.gguf`
-- Size: 2,497,280,640 bytes (about 2.50 GB)
-- SHA-256: `ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328`
-- License: Apache-2.0
-- Evidence source: [immutable file record and checksum](https://huggingface.co/ggml-org/Qwen3-4B-GGUF/blob/2f3b082b1356a6123f7ed71e65aea340da25d53c/Qwen3-4B-Q4_K_M.gguf)
-- Status: candidate for CI-only comparative quality/resource testing. Not in `model_manifest.py`, not approved for user download, not measured on ASUS X751SA. Do not infer target-device compatibility from model size or cloud runner metrics.
+No model weights are bundled into this repository or installer by this manifest; the application downloads the pinned file only after user confirmation and verifies its exact size and SHA-256.
