@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Qwen3-4B must not be sent to the grade-three knowledge exam while basic Russian spelling and written-form accuracy remain weak. Orthography is now a separate prerequisite stage, not a few extra questions inside the school-knowledge exam.
+Gemma 3 4B must not be sent to the grade-three knowledge exam while basic Russian spelling and written-form accuracy remain weak. Orthography is now a separate prerequisite stage, not a few extra questions inside the school-knowledge exam.
 
 ## Important technical distinction
 
-The current packaged `Qwen3-4B-Q4_K_M.gguf` is an inference artifact. Sending lessons, adding examples to a prompt, or running practice conversations does **not** update its model weights. Such prompting can improve answers only while the examples remain in the active context. A durable learned capability requires a real supervised fine-tuning (SFT) step on the original trainable model weights (or an explicitly documented alternative), followed by export/quantization and independent evaluation.
+The current packaged `Gemma 3 4B-Q4_K_M.gguf` is an inference artifact. Sending lessons, adding examples to a prompt, or running practice conversations does **not** update its model weights. Such prompting can improve answers only while the examples remain in the active context. A durable learned capability requires a real supervised fine-tuning (SFT) step on the original trainable model weights (or an explicitly documented alternative), followed by export/quantization and independent evaluation.
 
-Do not claim that Qwen3-4B has been trained merely because this corpus exists or a prompt-based exercise passes.
+Do not claim that Gemma 3 4B has been trained merely because this corpus exists or a prompt-based exercise passes.
 
 ## Current corpus
 
@@ -30,7 +30,7 @@ Each JSONL record contains a user request and a canonical Russian response with 
 
 1. **Corpus audit (no model exam):** review every training pair for spelling, grammar, rule accuracy, ambiguity, and age-appropriate explanations. Add counterexamples and varied contexts; remove duplicates and accidental label noise.
 2. **Expand the corpus:** build a balanced set across spelling rules, morphology, punctuation, sentence construction, common homophones, and error correction. Keep a held-out evaluation set separate from training examples. Never train on the held-out answers.
-3. **Choose a real training route:** obtain the matching original, trainable Qwen3-4B base/instruct weights and a compatible training stack. The current Q4_K_M GGUF alone is not a suitable source for standard LoRA/SFT training. Do not start a resource-heavy run on the constrained Windows runner or the user's ASUS.
+3. **Choose a real training route:** obtain the matching original, trainable Gemma 3 4B base/instruct weights and a compatible training stack. The current Q4_K_M GGUF alone is not a suitable source for standard LoRA/SFT training. Do not start a resource-heavy run on the constrained Windows runner or the user's ASUS.
 4. **Fine-tune:** train an adapter (for example LoRA/QLoRA if the chosen base and hardware support it), track exact dataset revision, base-model revision, hyperparameters, and training logs. No purchase or paid VM is authorized by this document.
 5. **Export and verify:** merge or apply the adapter as supported, export a compatible model, quantize only after training, and record SHA-256. Keep the previous model available for rollback.
 6. **Orthography practice phase:** before any knowledge exam, run a separate teaching/practice workflow with feedback and repeated varied examples. Practice data must not be the held-out evaluation set.
@@ -56,7 +56,7 @@ The orthography training corpus is now part of a broader Russian-language refere
 - `data/dictionaries/ru_pronunciation_seed.jsonl` — a tiny manually authored stress seed; all entries are marked `seed_unverified` and must not be presented as an authoritative dictionary.
 - Existing `data/training/ru_orthography_seed.jsonl` remains a 24-example supervised seed. Existing `tests/fixtures/russian_orthography_training_22.json` remains the separate 22-turn memory-plus-orthography practice scenario.
 
-The practice scenario is useful for observing model behavior, but it does not itself query a dictionary, validate every generated sentence, or modify model weights. A future runtime implementation must provide deterministic dictionary lookup and a post-generation checker, then prove the behavior with unit tests and real-Qwen3 A/B runs.
+The practice scenario is useful for observing model behavior, but it does not itself query a dictionary, validate every generated sentence, or modify model weights. A future runtime implementation must provide deterministic dictionary lookup and a post-generation checker, then prove the behavior with unit tests and real-Gemma 3 A/B runs.
 
 ## Current status — 2026-12-05
 
