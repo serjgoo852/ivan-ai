@@ -1078,3 +1078,9 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 - Commit `305413dc3db2ae09a927181bfecc756123a371d7` diff checked: only two obsolete path-filter assertions were deleted from `tests/test_learning_lab_workflow.py`; no workflow, provider, GUI, prompt, validator, or acceptance criteria changed.
 - Final source read-back confirms the existing manual-only trigger assertion, validator invocation check, validator-suite exit-code gate, all nine-section prompt requirements, output budget 4096, context 8192, provider timeout 2700 s, GUI deadline 47 min, workflow timeout 150 min, and grade-three gates remain present. This is source consistency verification, not execution of the Python suite or real inference.
 - Python suite on the new commit and full GUI workflow remain **NOT RUN**. Run #415 is still FAILURE on its older SHA and cannot validate this fix.
+
+### Дополнительная сверка повторного run #416
+
+- После #415 обнаружен ещё один manual run #416: ID `47726285064`, job `146325204752`, tested SHA `4ce9ef611cf0643ee3feea08d24d3aa6eb18681e`, FAILURE на том же step 6 до сборки и inference. Полный log повторно показывает тот же assertion в строке 79 о несуществующем `push.paths` entry. Следовательно, #416 был повторным запуском того же старого SHA и не проверял исправление.
+- На текущем исправленном branch этот старый assertion удалён commit `305413dc3db2ae09a927181bfecc756123a371d7`; действующие проверки manual-only trigger и реального validator execution сохранены. #415 и #416 оба остаются историческими FAIL на SHA `4ce9ef6...`, не доказательством отказа модели.
+- В списке последних workflow runs активных запусков нет. Новый run на актуальном PR head `fbe5d89310eaa596570a8df65f06ad074f3252fa` ещё не создан; workflow manual-only, доступного dispatch действия нет.
