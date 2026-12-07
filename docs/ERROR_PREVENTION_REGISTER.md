@@ -1384,3 +1384,12 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Защита:** Последнее прямое указание пользователя для текущего теста имеет приоритет: локальная Gemma 3 4B IT Q4_K_M использует `temperature=0.8`. Синхронно проверять LocalLlamaServerProvider default, фактический request payload, provider tests и GUI report/contract. Остальные параметры (`top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0`, seed unset) и generic/remote provider не менять.
 
 **Статус:** Source, tests и GUI evidence обновлены; focused Python tests и Windows Gemma inference после изменения ещё не запускались. Предыдущий FAIL #425 на raw-model missing-vowel gate остаётся отдельным открытым ограничением.
+
+
+## E-129 — Не выдавать source read-back за тест после смены sampling profile (2026-12-07)
+
+**Риск:** после изменения локальной температуры Gemma на 0.8 конфигурация, assertions и GUI evidence могут выглядеть согласованными в исходниках, хотя Python tests и реальный inference не запускались.
+
+**Защита:** фиксировать отдельно source read-back, focused Python execution и Windows real-model runtime. PASS допускается только при завершённом запуске на точном SHA с просмотром полного результата. Для manual-only workflow не заявлять запуск, если dispatch недоступен; не rerun старый SHA и не обходить model-quality gate.
+
+**Статус:** source read-back подтверждён на ветке integration/pr1-plus-ci-diagnostics; focused Python tests и Windows Gemma runtime после temperature=0.8 NOT RUN. Последний runtime #425 остаётся FAIL на raw output `Сбака`.
