@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Turn the existing manual Windows Checks workflow path into one Lab entry point that runs the unit gate, dispatches the existing Windows package, GUI-recording, and real-Qwen3 workflows on the same SHA, monitors them, and publishes one report with video/artifact links.
+**Goal:** Turn the existing manual Windows Checks workflow path into one Lab entry point that runs the unit gate, dispatches the existing Windows package, GUI-recording, and real-Gemma 3 workflows on the same SHA, monitors them, and publishes one report with video/artifact links.
 
 **Architecture:** Reuse `.github/workflows/windows-checks.yml` as the parent entry point because that workflow file already exists on the default branch and therefore satisfies GitHub's `workflow_dispatch` availability rule. Its working-branch copy stays manual-only, preserves JS/DXGI/pywebview checks, runs Python compileall and unit tests, then uses a standard-library Python orchestrator and the ephemeral GitHub token to dispatch the three existing manual-only child workflows. The children remain the source of truth for packaging and recordings.
 
@@ -16,7 +16,7 @@
 - Do not change `main`; do not merge PR #3.
 - Every workflow trigger on the working branch remains manual-only: `workflow_dispatch` only.
 - Parent workflow path must be the existing `.github/workflows/windows-checks.yml`; do not add a new unmerged workflow entry point.
-- Existing child workflow files remain the source of truth for Windows packaging, GUI recording, and real-Qwen3 smoke.
+- Existing child workflow files remain the source of truth for Windows packaging, GUI recording, and real-Gemma 3 smoke.
 - Parent workflow permissions are limited to `contents: read` and `actions: write`. Parent and Windows Package concurrency use `cancel-in-progress: false`.
 - Never log or persist `GITHUB_TOKEN`; use only the ephemeral workflow token.
 - No paid services, new external dependencies, or third-party browser services.
