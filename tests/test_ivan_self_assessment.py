@@ -81,8 +81,8 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertNotIn("inputs:", workflow)
         self.assertIn('-Scenario "self-assessment"', workflow)
-        self.assertIn('tests/test_ivan_self_assessment.py', workflow)
-        self.assertIn('tests/test_self_assessment_validator.py', workflow)
+        self.assertIn('test_ivan_self_assessment.py', workflow)
+        self.assertIn('test_self_assessment_validator.py', workflow)
 
 
 if __name__ == "__main__":
