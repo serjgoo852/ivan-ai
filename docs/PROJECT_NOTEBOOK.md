@@ -5115,3 +5115,8 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 Commits: 610b2da01d89a68183fc79b3e1e9ec68e53f6845; 8d73320cf1451a56ac89c67083c8762e348edad5; a29ac132bf330d35223dc839014b81d87433a4ec; 3403182b337b6f0ddf046e194f4fbaacce72cced.
 
 Проверка read-back подтвердила правки в smoke и новый contract test. Тесты не запускались: доступная среда не содержит clone/исполняемой копии репозитория; GitHub workflow для реальной модели manual-only (workflow_dispatch), а доступное GitHub-подключение не предоставляет dispatch. По SHA a29ac132... workflow runs отсутствуют; последняя правка кода после него — 3403182..., для неё также запуск не подтверждён. Не объявлять PASS и не просить пользователя запускать большой тест до выполнения focused suite и полного unit suite. Следующий шаг — focused test_local_provider_smoke_contract.py, test_russian_orthography.py, provider/Learning Lab/self-assessment tests, затем полный python tools/learning_lab.py run --suite unit; после PASS — один Windows/Gemma run на актуальном SHA.
+
+
+## 2026-12-07 — CI quick checks made push/PR-capable
+
+The lightweight ci.yml workflow now supports push and pull_request in addition to workflow_dispatch, so future ordinary code pushes and PR updates request the full Python unittest suite automatically. This workflow does not download/run Gemma; the expensive Windows real-model smoke remains manual-only. No run was returned for the workflow-file update commit 4c8f74bcd9e62e778a9731d4f8ad8d763359aef7, so this change is not a test result. The next safe user action is to start the lightweight Basic Checks workflow only; do not start the long Gemma workflow until Basic Checks and the focused gates are green. No PR merge performed.
