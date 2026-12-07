@@ -109,6 +109,10 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
         self.assertIn("real-model-gui-evidence/", workflow)
         self.assertIn("smoke-test.txt", workflow)
+        self.assertIn("llama-cli --help", workflow)
+        self.assertIn("cli-help.txt", workflow)
+        self.assertIn("'--offline'", workflow)
+        self.assertIn("'--single-turn'", workflow)
 
 
 if __name__ == "__main__":
