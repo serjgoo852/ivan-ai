@@ -1837,3 +1837,8 @@ Source read-back выполнен; статические проверки PASS.
 Восстановлен профиль производителя только для локального Gemma provider: temperature 1.0; top_k 64; top_p 0.95; min_p 0.0; repeat_penalty 1.0; seed unset. Generic/remote provider не изменён. Синхронизированы provider assertions и GUI evidence contract. Commits: 2b92ed986109c7854a382fc16c093244d3779d3d, 18156b0f942a5b5f4a46448f64e937b99365a0db, c3db5a206d46f579409359c5e02b739cc6deb397, 7cae1b6d4585f3e8c68346f048e3ab94e909c0ef.
 
 Отдельно проверен первичный лог #425: provider startup и arithmetic ответ 42 прошли; run остановился на raw Gemma Russian missing-vowels gate (Сбака), а GUI/video были пропущены. Это не provider startup failure. После текущего исправления focused tests и новый Windows runtime ещё НЕ запускались; прежние 69/69 на 0.7 не считать проверкой текущего состояния. PR #3 остаётся OPEN/DRAFT, merge не выполнять.
+
+
+## 2026-12-07 — Решение пользователя перед тестированием
+
+Пользователь распорядился установить температуру локальной Gemma 3 4B IT Q4_K_M на `0.8` перед подготовкой к тестированию. Это заменяет предыдущий локальный default `1.0` только для текущего профиля. `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0` и отсутствие фиксированного seed сохраняются. Generic/remote provider не затрагивается. Provider tests, GUI report и GUI contract должны отражать `0.8`. После изменения focused Python и Windows real-model проверки ещё не выполнены.
