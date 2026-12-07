@@ -475,6 +475,7 @@ class ChatProviderTests(unittest.TestCase):
             temperature=0.0,
             context_size=512,
             max_output_tokens=8,
+            seed=0,
         )
         messages = [
             {"role": "system", "content": "ACTIVE POLICY: keep all rules."},
@@ -801,6 +802,30 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 context_size=999999,
             )
 
+    def test_gemma_default_profile_uses_full_output_budget_and_natural_sampling(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime,
+                model,
+                root,
+                hashlib.sha256(b"model").hexdigest(),
+                context_size=16384,
+            )
+            self.assertEqual(provider._temperature, 0.7)
+            self.assertEqual(provider._context_size, 16384)
+            self.assertEqual(provider._max_output_tokens, 4096)
+            self.assertIsNone(provider._seed)
+
     def test_small_context_uses_a_safe_default_output_budget(self):
         import hashlib
         import tempfile
@@ -866,7 +891,8 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
                 port_factory=lambda: 43123,
             )
             provider._start_locked()
-            self.assertEqual(provider._chat_provider._temperature, 0.0)
+            self.assertEqual(provider._chat_provider._temperature, 0.7)
+            self.assertIsNone(provider._chat_provider._seed)
             self.assertEqual(provider._chat_provider._max_output_tokens, 1024)
             self.assertEqual(provider._chat_provider._timeout, 2700.0)
             options = process_factory.call_args.kwargs
