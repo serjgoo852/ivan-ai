@@ -55,6 +55,8 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         self.assertIn("ivan_self_assessment_8_sections.json", script)
         self.assertIn("ivan-self-assessment.md", script)
         self.assertIn("tools/self_assessment_validator.py", script)
+        self.assertIn('$prompts[0].Prompt -match "9\\. Итоговое резюме"', script)
+        self.assertNotIn('$prompts[0].Prompt -notmatch "9\\. Итоговое резюме"', script)
         self.assertIn("tools/SelfAssessmentValidatorRunner.psm1", script)
         self.assertIn("Invoke-IvanSelfAssessmentValidator", script)
         self.assertIn("if ([int]$validatorResult.ExitCode -ne 0) { return $false }", script)
