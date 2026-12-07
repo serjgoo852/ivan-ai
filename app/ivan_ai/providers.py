@@ -99,6 +99,17 @@ def _normalize_gemma3_messages(messages: list[dict[str, str]]) -> list[dict[str,
     return turns
 
 
+def _merge_adjacent_gemma3_turns(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Coalesce selected same-role turns so Gemma always receives alternating roles."""
+    merged: list[dict[str, str]] = []
+    for item in messages:
+        if merged and merged[-1]["role"] == item["role"]:
+            merged[-1]["content"] += "\n\n" + item["content"]
+        else:
+            merged.append(dict(item))
+    return merged
+
+
 class OpenAICompatibleChatProvider:
     """Small OpenAI-compatible chat adapter configured only through environment.
 
@@ -279,6 +290,10 @@ class OpenAICompatibleChatProvider:
                 item for index, item in enumerate(conversation_messages)
                 if index in selected_positions
             ]
+            if self._chat_template_family == "gemma3":
+                # Selection can leave consecutive user turns when old assistant
+                # replies are omitted. Gemma's template rejects that role sequence.
+                recent_messages = _merge_adjacent_gemma3_turns(recent_messages)
         clean_messages = [*system_messages, *recent_messages]
 
         headers = {"Content-Type": "application/json"}
@@ -342,15 +357,33 @@ class OpenAICompatibleChatProvider:
                     break
 
                 conversation_only = clean_messages[len(system_messages):]
-                protected_messages = [anchor_message, latest_message]
-                protected_messages.extend(
-                    conversation_messages[index]
-                    for index in memory_positions | memory_reply_positions
-                )
-                mandatory_indexes = {
-                    index for index, item in enumerate(conversation_only)
-                    if any(item is protected for protected in protected_messages)
-                }
+                if self._chat_template_family == "gemma3":
+                    # Recompute protected turns after coalescing/pruning. A merged
+                    # user turn stays protected if it contains a memory request.
+                    memory_positions = {
+                        index for index, item in enumerate(conversation_only)
+                        if item["role"] == "user"
+                        and memory_request_pattern.search(item["content"])
+                    }
+                    memory_reply_positions = {
+                        index + 1 for index in memory_positions
+                        if index + 1 < len(conversation_only)
+                        and conversation_only[index + 1]["role"] == "assistant"
+                    }
+                    mandatory_indexes = {
+                        0, len(conversation_only) - 1,
+                        *memory_positions, *memory_reply_positions,
+                    }
+                else:
+                    protected_messages = [anchor_message, latest_message]
+                    protected_messages.extend(
+                        conversation_messages[index]
+                        for index in memory_positions | memory_reply_positions
+                    )
+                    mandatory_indexes = {
+                        index for index, item in enumerate(conversation_only)
+                        if any(item is protected for protected in protected_messages)
+                    }
                 # First discard old assistant wording, which must never outrank
                 # the user's source facts. Only if the user messages alone exceed
                 # the token budget may an optional user turn be removed.
@@ -390,11 +423,15 @@ class OpenAICompatibleChatProvider:
                         and next_index not in mandatory_indexes
                     ):
                         remove_indexes.add(next_index)
-                clean_messages = [
-                    item for index, item in enumerate(clean_messages)
-                    if index < len(system_messages)
-                    or (index - len(system_messages)) not in remove_indexes
+                remaining_conversation = [
+                    item for index, item in enumerate(conversation_only)
+                    if index not in remove_indexes
                 ]
+                if self._chat_template_family == "gemma3":
+                    remaining_conversation = _merge_adjacent_gemma3_turns(
+                        remaining_conversation
+                    )
+                clean_messages = [*system_messages, *remaining_conversation]
 
         payload = build_payload(clean_messages)
         if self._context_size is not None:
