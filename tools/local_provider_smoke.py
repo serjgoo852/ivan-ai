@@ -447,7 +447,8 @@ def main() -> int:
                 "Отвечай по-русски.", GEMMA_PRODUCTION_SAMPLING["temperature"]
             ),
             "self_check_temp_0": (
-                "Отвечай по-русски. Соблюдай нормы русской орфографии и грамматики. "                "Перед отправкой проверь написание слов и окончания. Отвечай кратко и по существу.",
+                "Отвечай по-русски. Соблюдай нормы русской орфографии и грамматики. "
+                "Перед отправкой проверь написание слов и окончания. Отвечай кратко и по существу.",
                 0.0,
             ),
             "reference_policy_temp_0": (reference_policy, 0.0),
@@ -660,6 +661,7 @@ def main() -> int:
 
         transcript.append({
             "case": "local_provider_sampling_configuration",
+            "sampling": dict(GEMMA_PRODUCTION_SAMPLING),
             "temperature": local_temperature,
             "passed": True,
         })
