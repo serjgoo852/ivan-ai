@@ -5163,3 +5163,9 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - #418 run 47738182599 всё ещё на старом SHA da1e3d7...; последнее состояние — job in_progress, step 12 RUNNING. Отмена пользователем ожидается, но пока не подтверждена.
 
 
+### Follow-up read-back — согласование assertions с финальной формулировкой prompt
+
+- Исправлены только текстовые ожидания в tests/test_ivan_self_assessment.py: assertions теперь проверяют фактические формулировки нового prompt, а не прежние буквальные фразы. Сам prompt и acceptance criteria не менялись.
+- Повторный GitHub read-back выполнен для prompt, self-assessment tests, Learning Lab tests, validator, GUI script, Process runner module, PowerShell regression script, shared valid fixture и workflow.
+- Все 10 статических проверок согласованности вернули true: exact prompt guard phrases, prompt assertions, отсутствие прежней фразы краткости, использование runner, явный ExitCode, удаление pipeline, подключение regression script в workflow, общий fixture и semantic/source guards.
+- Последний code/test commit: 2b1d98c857c896c264715c014a257b9c6d43d294. Python и PowerShell execution всё ещё NOT RUN; source read-back не является runtime PASS.
