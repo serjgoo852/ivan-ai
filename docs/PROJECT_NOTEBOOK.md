@@ -4797,3 +4797,8 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Итоговый минимальный diff: только удаление двух устаревших assertions, которые предполагали старый push-path filter. Существующие проверки ручного trigger, вызова validator из GUI script и запуска validator unit suite сохранены. Workflow, production-код, лимиты, prompt и validator не менялись.
 - Следующий обязательный шаг — один новый manual workflow на текущем branch tip. Dispatch недоступен через подключённые GitHub actions; до ручного запуска результат остаётся NOT VERIFIED.
 
+### Final source read-back after commit 305413d
+
+- Commit `305413dc3db2ae09a927181bfecc756123a371d7` diff checked: only two obsolete path-filter assertions were deleted from `tests/test_learning_lab_workflow.py`; no workflow, provider, GUI, prompt, validator, or acceptance criteria changed.
+- Final source read-back confirms the existing manual-only trigger assertion, validator invocation check, validator-suite exit-code gate, all nine-section prompt requirements, output budget 4096, context 8192, provider timeout 2700 s, GUI deadline 47 min, workflow timeout 150 min, and grade-three gates remain present. This is source consistency verification, not execution of the Python suite or real inference.
+- Python suite on the new commit and full GUI workflow remain **NOT RUN**. Run #415 is still FAILURE on its older SHA and cannot validate this fix.
