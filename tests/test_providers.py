@@ -499,7 +499,7 @@ class ChatProviderTests(unittest.TestCase):
                 "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
                 "IVAN_AI_MODEL": "local-model",
             },
-            temperature=0.0,
+            temperature=1.0,
             context_size=512,
             max_output_tokens=8,
             seed=0,
@@ -533,7 +533,7 @@ class ChatProviderTests(unittest.TestCase):
         prepared = payload["messages"]
         self.assertEqual(payload["max_tokens"], 8)
         self.assertEqual(payload["seed"], 0)
-        self.assertEqual(payload["temperature"], 0.0)
+        self.assertEqual(payload["temperature"], 1.0)
         self.assertEqual(payload["top_k"], 64)
         self.assertEqual(payload["top_p"], 0.95)
         self.assertEqual(payload["min_p"], 0.0)
