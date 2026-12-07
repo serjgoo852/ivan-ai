@@ -486,7 +486,7 @@ class LocalLlamaServerProvider:
         port_factory=None,
         runtime_root=None,
         chat_template_family: str = "generic",
-        temperature: float = 0.7,
+        temperature: float = 1.0,
         seed: int | None = None,
         top_k: int = 64,
         top_p: float = 0.95,
