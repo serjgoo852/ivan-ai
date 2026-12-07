@@ -1,6 +1,6 @@
 """Pinned, evidence-backed local model download manifest.
 
-These entries are candidates for an explicit user choice, not a default model.
+Only Gemma 3 4B IT Q4_K_M is offered as the active local model.
 No download occurs by importing this module.
 """
 from __future__ import annotations
@@ -20,18 +20,22 @@ HUGGING_FACE_DOWNLOAD_HOSTS = (
     "cdn-lfs-eu-1.hf.co",
 )
 
-QWEN3_4B_Q4_K_M = ModelAssetSpec(
-    filename="Qwen3-4B-Q4_K_M.gguf",
-    size_bytes=2497280256,
-    sha256="7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
-    license_id="Apache-2.0",
+GEMMA3_4B_IT_Q4_K_M = ModelAssetSpec(
+    filename="google_gemma-3-4b-it-Q4_K_M.gguf",
+    size_bytes=2489758112,
+    sha256="4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94",
+    license_id="Gemma Terms of Use",
     source_url=(
-        "https://huggingface.co/Qwen/Qwen3-4B-GGUF/"
-        "resolve/a9a60d009fa7ff9606305047c2bf77ac25dbec49/Qwen3-4B-Q4_K_M.gguf"
+        "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/"
+        "resolve/aacc4e309559a829f07b79687968a3a4b003b212/"
+        "google_gemma-3-4b-it-Q4_K_M.gguf"
     ),
     allowed_hosts=HUGGING_FACE_DOWNLOAD_HOSTS,
+    license_url="https://gemma.ai/resources/terms/",
+    use_policy_url="https://gemma.ai/resources/prohibited_use_policy/",
+    recommended_context_size=16384,
 )
 
 MODEL_CANDIDATES = {
-    "qwen3-4b-q4_k_m": QWEN3_4B_Q4_K_M,
+    "gemma-3-4b-it-q4_k_m": GEMMA3_4B_IT_Q4_K_M,
 }
