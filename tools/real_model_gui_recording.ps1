@@ -366,8 +366,18 @@ public static class IvanRealModelWindow {
       if (!(Test-Path $assessmentPath -PathType Leaf)) { throw "Complete self-assessment response file is missing." }
       $validatorPath = Join-Path $root "tools/self_assessment_validator.py"
       if (!(Test-Path $validatorPath -PathType Leaf)) { throw "Self-assessment contract validator is missing." }
-      & python -X utf8 $validatorPath $assessmentPath 2>&1 | Tee-Object -FilePath $report -Append
-      if ($LASTEXITCODE -ne 0) { return $false }
+      $validatorRunnerPath = Join-Path $root "tools/SelfAssessmentValidatorRunner.psm1"
+      if (!(Test-Path $validatorRunnerPath -PathType Leaf)) { throw "Self-assessment validator process runner is missing." }
+      Import-Module -Name $validatorRunnerPath -Force -ErrorAction Stop | Out-Null
+      $pythonExecutable = (Get-Command python -CommandType Application -ErrorAction Stop).Source
+      $validatorResult = Invoke-IvanSelfAssessmentValidator -PythonExecutable $pythonExecutable -ValidatorPath $validatorPath -AssessmentPath $assessmentPath
+      foreach ($line in ($validatorResult.StandardOutput -split "`r?`n")) {
+        if ($line) { Write-Report $line }
+      }
+      foreach ($line in ($validatorResult.StandardError -split "`r?`n")) {
+        if ($line) { Write-Report "STDERR: $line" }
+      }
+      if ([int]$validatorResult.ExitCode -ne 0) { return $false }
       return $true
     }
 
