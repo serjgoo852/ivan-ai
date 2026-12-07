@@ -182,6 +182,7 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertEqual(provider._model_path, model.resolve())
             self.assertEqual(provider._model_sha256, main_module.MODEL_CANDIDATES["gemma-3-4b-it-q4_k_m"].sha256)
             self.assertEqual(provider._context_size, 16384)
+            self.assertEqual(provider._chat_template_family, "gemma3")
 
     def test_saved_local_selection_does_not_fall_back_when_runtime_is_missing(self):
         import json
