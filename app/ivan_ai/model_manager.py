@@ -23,35 +23,41 @@ class ModelManager:
         self._status: dict[str, Any] = {"state": "idle", "model_id": None, "downloaded": 0, "total": 0, "message": "Загрузка не запускалась."}
 
     def _remove_retired_model_assets(self) -> None:
-        """Remove only known retired Qwen model files and stale selection state."""
-        retired_names = (
-            "Qwen3-4B-Q4_K_M.gguf",
-            "Qwen3-1.7B-Q4_K_M.gguf",
-            "Qwen3-0.6B-Q4_0.gguf",
+        """Remove Qwen model artifacts from managed storage and stale selection state."""
+        model_suffixes = (
+            ".gguf", ".gguf.part", ".safetensors", ".safetensors.part",
+            ".bin", ".bin.part", ".pt", ".pt.part", ".pth", ".pth.part",
         )
-        for name in retired_names:
-            for candidate in (
-                self.root / name,
-                self.root / (name + ".part"),
-                self.root / ".downloads" / (name + ".part"),
-            ):
-                try:
-                    reject_reparse_point(candidate)
-                    if candidate.is_file():
-                        candidate.unlink()
-                except (OSError, ValueError):
-                    # Never follow or delete a reparse point during cleanup.
+        for directory in (self.root, self.root / ".downloads"):
+            try:
+                reject_reparse_point(directory)
+                if not directory.is_dir():
                     continue
-        try:
-            reject_reparse_point(self.selection_path)
-            if self.selection_path.is_file():
-                value = json.loads(self.selection_path.read_text(encoding="utf-8"))
-                model_id = value.get("model_id") if isinstance(value, dict) else None
-                if isinstance(model_id, str) and model_id.casefold().startswith("qwen"):
-                    self.selection_path.unlink()
-        except (OSError, ValueError, AttributeError):
-            # Corrupt or unsafe selection state is handled by normal validation.
-            pass
+                for candidate in directory.iterdir():
+                    if not candidate.name.casefold().startswith("qwen"):
+                        continue
+                    if not candidate.name.casefold().endswith(model_suffixes):
+                        continue
+                    try:
+                        reject_reparse_point(candidate)
+                        if candidate.is_file():
+                            candidate.unlink()
+                    except (OSError, ValueError):
+                        # Never follow or delete a reparse point during cleanup.
+                        continue
+            except (OSError, ValueError):
+                continue
+        for selection in (self.selection_path, self.selection_path.with_suffix(".tmp")):
+            try:
+                reject_reparse_point(selection)
+                if selection.is_file():
+                    value = json.loads(selection.read_text(encoding="utf-8"))
+                    model_id = value.get("model_id") if isinstance(value, dict) else None
+                    if isinstance(model_id, str) and model_id.casefold().startswith("qwen"):
+                        selection.unlink()
+            except (OSError, ValueError, AttributeError):
+                # Corrupt or unsafe selection state is handled by normal validation.
+                pass
 
     def _validate_managed_path(self, *paths: Path) -> None:
         reject_reparse_point(self.root)
