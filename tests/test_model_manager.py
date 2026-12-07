@@ -148,6 +148,10 @@ class ModelManagerTests(unittest.TestCase):
     def test_initialization_removes_only_known_retired_qwen_model_assets(self):
         retired = self.root / "Qwen3-4B-Q4_K_M.gguf"
         retired.write_bytes(b"retired model")
+        retired_safetensors = self.root / "qwen3-other.safetensors"
+        retired_safetensors.write_bytes(b"retired weights")
+        unrelated = self.root / "notes.txt"
+        unrelated.write_text("keep", encoding="utf-8")
         downloads = self.root / ".downloads"
         downloads.mkdir()
         partial = downloads / "Qwen3-4B-Q4_K_M.gguf.part"
@@ -159,6 +163,8 @@ class ModelManagerTests(unittest.TestCase):
         manager = ModelManager(self.root)
 
         self.assertFalse(retired.exists())
+        self.assertFalse(retired_safetensors.exists())
+        self.assertTrue(unrelated.exists())
         self.assertFalse(partial.exists())
         self.assertFalse(manager.selection_path.exists())
         self.assertIsNone(manager.selected())
