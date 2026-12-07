@@ -1150,3 +1150,16 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 **Обязательное правило предотвращения:** после переноса логики между языками/модулями обновлять source-contract tests в том же изменении. Перед дорогим workflow запуском проверять assertions не только против тестируемого файла, но и против фактического call chain и тестов, где живёт поведенческий контракт. Проверять отрицательные cases и подтверждать, что workflow реально запускает этот suite. Не принимать статический read-back за runtime PASS.
 
 **Статус:** #420 подтверждает старый тестовый дефект; исправление закоммичено в b1e0a5d8904f4a1b197bbb7ab3b0a761b694da62 и f28cbfcfa62f1ca0ced5d4836533de38fc6ecec3. Seven-file read-back / 10 static consistency checks PASS; runtime CI after fix NOT RUN.
+
+
+### E-110 — Повторный небезопасный executable lookup в packaged GUI и отсутствие native exit gates
+
+**Симптом:** После исправления Get-Command python ... .Source в preflight PowerShell test аналогичный lookup остался в реальном self-assessment GUI path. Поэтому тестовый gate мог стать зелёным, а packaged GUI на позднем этапе повторно упасть при передаче PythonExecutable в typed [string] parameter.
+
+**Исправление:** В tools/real_model_gui_recording.ps1 Python, FFmpeg и FFprobe разрешаются как ApplicationInfo, выбирается первый .Path, значение явно приводится к string и проверяется Test-Path -PathType Leaf. Старый Python .Source expression запрещён контрактным тестом.
+
+**Дополнительное предотвращение поздних падений:** Workflow немедленно проверяет $LASTEXITCODE для git clone, CMake configure/build, GGUF metadata tooling, metadata validator и provider smoke. CLI options, используемые в inference stage, проверяются через llama-cli --help сразу после сборки, до скачивания модели. FFmpeg/FFprobe executable path и version checks также явные.
+
+**Правило:** Исправление executable lookup в одном скрипте не считается завершённым, пока не выполнен поиск по всему репозиторию по всем аналогичным Get-Command/.Source участкам и не проверены конечные call paths. Каждый native executable invocation должен иметь немедленную проверку кода возврата; pipeline через Tee-Object не должен маскировать ошибку. Проверки help/flags выполняются до дорогого model stage.
+
+**Статус:** Source fixes and read-back complete; Windows runtime, real model, packaged GUI, MP4 and uploads not yet executed. Commits: 551246ef8dbdd97ed4d947920fac4549bd55420f, e300e495456f4ea8b5c85045088652a479109f17, 6b0bc34d58ad09d7961acb24003a124990ece0e9.
