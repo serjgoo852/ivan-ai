@@ -2036,3 +2036,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Ручная экспертная оценка для сопоставимого полного набора: #430 (0.9) — 19 PASS / 7 PARTIAL / 8 FAIL; #431 (0.75) — 18 / 8 / 8; #432 (0.8) — 15 / 9 / 10. Это оценка содержимого ответов, не автоматический benchmark; технический SUCCESS не влияет на баллы. #430 и #431 повторно оценены по сохранённым JSON с единым fixture/rubric.
 - Сводная динамика: #430→#431 — −1 PASS, без изменения FAIL; #431→#432 — −3 PASS и +2 FAIL. Наиболее устойчивые ошибки: коробки (#1), календарь (#2), публикация «Войны и мира» (#11), квантовая запутанность (#13), неподтверждённое воспоминание (#22), 30-дневный план (#24). Температура сама по себе пока не устранила эти ошибки.
 - Новый run #433 при temperature 0.7 пока NOT RUN: GitHub workflow `local-model-smoke-test.yml` доступен только через manual `workflow_dispatch`, а подключённый GitHub action не предоставляет dispatch. После публикации изменений дождаться Basic Checks; затем пользователь запускает один ручной workflow на этой ветке. Только после JSON/MP4 review обновить итоговую сравнительную таблицу. Не запускать повторно #429–#432.
+
+
+## 2026-12-08 — проверка подготовки temperature 0.7: Basic Checks #978
+
+- Commit подготовки: `b87040c6b7621a37dd3ea6edac820eb01aaa8e18`. Basic Checks #978, run `47926362177`, job `147002676496`, SUCCESS. Python compile/syntax PASS, JavaScript syntax PASS, consolidated suite **313 passed, 1 skipped, 0 failures**. В том числе обновлённый contract test для GUI temperature 0.7 прошёл.
+- Read-back после commit: recorder устанавливает `IVAN_AI_LOCAL_TEMPERATURE=0.7`; run report и JSON Sampling также записывают 0.7; contract assertion ожидает 0.7. Остальные параметры: seed 42, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0.
+- Это подтверждает корректность подготовки и контрактов, но не реальный inference. Gemma GUI run #433 остаётся **NOT RUN**. Workflow `local-model-smoke-test.yml` имеет только `workflow_dispatch`; GitHub-подключение не предоставляет dispatch action. Нужен один ручной запуск на ветке `integration/pr1-plus-ci-diagnostics`, затем проверка JSON и MP4.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED. Production sampling default 0.8 не менялся.

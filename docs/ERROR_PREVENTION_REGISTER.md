@@ -1621,3 +1621,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** сохранять JSON каждого 34-вопросного прогона; перед сравнением проверять 34 отдельных turn records, sampling read-back и соответствие каждого ответа исходному prompt. Повреждённые прогоны (например, #429 после вопроса №21) не получают общий балл. Сравнивать PASS/PARTIAL/FAIL по одной рубрике; отдельно учитывать технический workflow status.
 
 **Текущая проверка:** #430 (0.9) — 19/7/8; #431 (0.75) — 18/8/8; #432 (0.8) — 15/9/10. #433 (0.7) подготовлен, runtime ещё NOT RUN. Production default 0.8 не менялся.
+
+
+## 2026-12-08 — проверка подготовки temperature 0.7: Basic Checks #978
+
+- Commit подготовки: `b87040c6b7621a37dd3ea6edac820eb01aaa8e18`. Basic Checks #978, run `47926362177`, job `147002676496`, SUCCESS. Python compile/syntax PASS, JavaScript syntax PASS, consolidated suite **313 passed, 1 skipped, 0 failures**. В том числе обновлённый contract test для GUI temperature 0.7 прошёл.
+- Read-back после commit: recorder устанавливает `IVAN_AI_LOCAL_TEMPERATURE=0.7`; run report и JSON Sampling также записывают 0.7; contract assertion ожидает 0.7. Остальные параметры: seed 42, top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0.
+- Это подтверждает корректность подготовки и контрактов, но не реальный inference. Gemma GUI run #433 остаётся **NOT RUN**. Workflow `local-model-smoke-test.yml` имеет только `workflow_dispatch`; GitHub-подключение не предоставляет dispatch action. Нужен один ручной запуск на ветке `integration/pr1-plus-ci-diagnostics`, затем проверка JSON и MP4.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED. Production sampling default 0.8 не менялся.
