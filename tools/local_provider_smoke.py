@@ -668,7 +668,8 @@ def main() -> int:
         print("PASS: local model sampling profile matches production defaults.")
 
         # Exercise a continuous Russian-only IvanBridge conversation and verify memory recall.
-        bridge = IvanBridge(chat_provider=provider)        bridge_history: list[dict[str, str]] = []
+        bridge = IvanBridge(chat_provider=provider)
+        bridge_history: list[dict[str, str]] = []
         bridge_conversation_cases = [
             {
                 "name": "bridge_memory_ack_ru",
