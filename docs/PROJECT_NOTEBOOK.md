@@ -28,7 +28,7 @@
 
 ## Текущая рабочая точка — 2026-12-07: #422 forensic review и переход на Gemma 3 4B
 
-- Последний проверенный до этой записи code SHA: `28986caeb9cc3560658b7f336508d97de6e17985`. Ветка: `integration/pr1-plus-ci-diagnostics`. PR #3 остаётся OPEN / DRAFT / NOT MERGED; main не менялся.
+- Последний проверенный до этой записи code SHA: `6266ac184ca20018405e84b10ee7ebc26fa57fc1`. Ветка: `integration/pr1-plus-ci-diagnostics`. PR #3 остаётся OPEN / DRAFT / NOT MERGED; main не менялся.
 - CI #422: run `47744940961`, job `146384489288`, тестовый SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`. Шаги 1–13 прошли; шаг 14 packaged GUI завершился FAIL; шаги 15–16 загрузили evidence/report. Модель скачалась и прошла SHA/metadata, inference/resource, server/API-key/shutdown, LocalLlamaServerProvider и FFmpeg gates.
 - Причина GUI FAIL установлена по артефакту `ivan-real-model-diagnostics.txt`: девятираздельный self-assessment был остановлен до генерации, потому что system instructions + facts + latest message не помещались в контекст 8192 при output budget 4096. Это preflight отказ отправки, а не неправильный ответ модели. Запрос не был обрезан и модель на него не отвечала.
 - Provider transcript #422 дополнительно показал две реальные проблемы старой модели/цепочки: для антонима «смелый» модель ответила «слабый» вместо «трусливый/робкий»; задание с пропущенными гласными было заблокировано post-generation словарным checker. Эти результаты раньше оставались диагностическими MISMATCH, хотя contract step 6 был PASS; теперь они разделены на raw model output и IvanBridge post-generation result и включены в fail gates.
