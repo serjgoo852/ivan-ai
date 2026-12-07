@@ -25,6 +25,22 @@
 **Запрет на тяп-ляп:** нельзя считать работу качественной из-за быстрого изменения нескольких строк или зелёного промежуточного теста. Цель — корректно работающая программа целиком, а не очередная галочка.
 
 
+
+## Текущая рабочая точка — 2026-12-07: #422 forensic review и переход на Gemma 3 4B
+
+- Последний проверенный до этой записи code SHA: `28986caeb9cc3560658b7f336508d97de6e17985`. Ветка: `integration/pr1-plus-ci-diagnostics`. PR #3 остаётся OPEN / DRAFT / NOT MERGED; main не менялся.
+- CI #422: run `47744940961`, job `146384489288`, тестовый SHA `ce1b7f1344f5f7bb43141315fe6553d0ede1d3d1`. Шаги 1–13 прошли; шаг 14 packaged GUI завершился FAIL; шаги 15–16 загрузили evidence/report. Модель скачалась и прошла SHA/metadata, inference/resource, server/API-key/shutdown, LocalLlamaServerProvider и FFmpeg gates.
+- Причина GUI FAIL установлена по артефакту `ivan-real-model-diagnostics.txt`: девятираздельный self-assessment был остановлен до генерации, потому что system instructions + facts + latest message не помещались в контекст 8192 при output budget 4096. Это preflight отказ отправки, а не неправильный ответ модели. Запрос не был обрезан и модель на него не отвечала.
+- Provider transcript #422 дополнительно показал две реальные проблемы старой модели/цепочки: для антонима «смелый» модель ответила «слабый» вместо «трусливый/робкий»; задание с пропущенными гласными было заблокировано post-generation словарным checker. Эти результаты раньше оставались диагностическими MISMATCH, хотя contract step 6 был PASS; теперь они разделены на raw model output и IvanBridge post-generation result и включены в fail gates.
+- Решение пользователя от 2026-12-07: Qwen3 полностью снимается; активная модель проекта — Gemma 3 4B IT Q4_K_M. К прежней модели не возвращаться. Исторические записи не переписывать; единственные оставшиеся технические упоминания в активном коде нужны для безопасного удаления старых Qwen-файлов/выбора из managed storage при обновлении.
+- Новый manifest содержит только Gemma 3 4B IT Q4_K_M: файл `google_gemma-3-4b-it-Q4_K_M.gguf`, 2,489,758,112 bytes, SHA-256 `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94`, immutable source revision `aacc4e309559a829f07b79687968a3a4b003b212`. GGUF metadata gate проверяет `gemma3`, context 131072, 34 layers, 8 attention heads, 4 KV heads.
+- Приложение использует начальный context 16384 и output budget 4096, а не весь модельный 128K context. Для Gemma добавлена нормализация диалога: объединение системных инструкций в один блок и чередование user/assistant; она применяется и при выборе через manifest, и в packaged GUI explicit-path режиме.
+- Local provider smoke теперь отдельно фиксирует raw Gemma output и финальный IvanBridge output. Baseline Russian model gate требует 8/8 правильных raw ответов; отдельный post-generation gate требует 8/8 корректных ответов после словарного checker. Diagnostic reference-policy A/B не выдаётся за production prompt.
+- Qwen удалён из активного model manifest, smoke/runtime-bundle workflows, Learning Lab, TTS proof-of-concept и соответствующих тестов. ModelManager при следующем запуске удалит Qwen model artifacts и устаревший selection из своей managed-папки; произвольные файлы вне managed storage не затрагиваются.
+- UI до скачивания показывает Gemma Terms of Use и Prohibited Use Policy. Notice-файл и release gate для возможной будущей перепоставки весов добавлены. Веса не включаются в installer; приложение скачивает pinned GGUF после подтверждения и проверяет size/SHA-256.
+- GitHub read-back и статический аудит изменённого пути: 13/13 PASS. Это только source-level consistency, не выполнение Python/PowerShell, не запуск Gemma и не подтверждение качества/памяти на целевом ПК. После migration code SHA runtime tests = NOT RUN.
+- Следующий gate: один ручной запуск `Ivan AI local model smoke test` на последнем branch HEAD после синхронизации четырёх журналов. Проверить все 16 шагов, transcript, девятираздельный ответ, MP4 и оба evidence/report artifacts. Не запускать дубликаты и не устанавливать/скачивать модель на пользовательский компьютер без отдельного разрешения.
+
 ---
 
 
