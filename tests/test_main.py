@@ -415,7 +415,8 @@ class DesktopLifecycleTests(unittest.TestCase):
 
         self.assertTrue(result["ok"])
         prepared = provider.complete.call_args.args[0]
-        self.assertEqual(prepared[0]["content"], "Reply in French.")
+        self.assertTrue(prepared[0]["content"].startswith("Reply in French."))
+        self.assertIn("Give a complete, well-reasoned answer", prepared[0]["content"])
         self.assertEqual(prepared[1:], messages)
 
     def test_latest_language_controls_reply_after_thirty_turns_without_losing_history(self):
