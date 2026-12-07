@@ -444,7 +444,7 @@ class PinnedModelManifestTests(unittest.TestCase):
             "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94",
         )
         self.assertEqual(spec.filename, "google_gemma-3-4b-it-Q4_K_M.gguf")
-        self.assertEqual(spec.license_id, "Apache-2.0")
+        self.assertEqual(spec.license_id, "Gemma Terms of Use")
         self.assertTrue(spec.source_url.startswith("https://huggingface.co/"))
         self.assertNotIn("/resolve/main/", spec.source_url)
         self.assertIn("huggingface.co", spec.allowed_hosts)
