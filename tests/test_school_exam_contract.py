@@ -66,7 +66,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
     def test_one_manual_workflow_runs_one_gui_session_and_uploads_one_evidence_bundle(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertEqual(top_level_trigger_keys(workflow), {"workflow_dispatch"})
-        self.assertIn("34 сообщений", workflow)
+        self.assertIn("34 сообщения", workflow)
         self.assertIn("runs-on: windows-2022", workflow)
         self.assertIn("timeout-minutes: 360", workflow)
         self.assertIn("google_gemma-3-4b-it-Q4_K_M.gguf", workflow)
