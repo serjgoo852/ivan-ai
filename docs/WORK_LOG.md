@@ -5252,3 +5252,14 @@ Read-only аудит app/ivan_ai/providers.py, tools/real_model_gui_recording.ps
 - Custom system prompts retain their existing override behavior. Correction and authoritative-fact logic remain intact.
 - Added/updated regression assertions in tests/test_main.py for ordinary Russian/English turns, correction turns and language policy. Commits: 0e96a0f6178b03fbb9b26b1902ae735df82b4e29 and b545e23dee53cbbe7a63d6f7bf6f028cb6881aa0.
 - Runtime Gemma quality remains NOT RUN.
+
+
+## 2026-12-07 — Gemma runtime smoke #423: semantic FAIL
+
+- Inspected manual workflow run #423 / ID `47762463349`, job `146439895602`, branch SHA `433b8a75f15df8e982b8beeadd548168bb8de439`.
+- Steps 1–9 PASS, including pinned llama.cpp CPU build, Gemma SHA verification, GGUF metadata validation, and pre-inference suites.
+- Step 10 failed on the word-count case only. Raw stdout: prompt `Сколько слов в выражении кот спит?`; completion `РЕЗУЛЬТАТ: 3`; expected `РЕЗУЛЬТАТ: 2`. Other four cases passed (17+25, Paris, sunrise direction, apple translation). CLI exit code 0; therefore this is a wrong model answer, not runtime termination.
+- Measured CLI peak working set: 4,172,083,200 bytes; total five-case inference time 27.74 s. Per-case ~5.3–5.9 s. CPU-only; no usable GPU. Treat memory figure as hosted runner evidence only, not a target-device benchmark.
+- Steps 11–14 (HTTP server, provider integration, FFmpeg, packaged desktop/video) SKIPPED because the required inference gate failed. Smoke artifact uploaded: ID `16034528510`; GUI evidence folder had no files.
+- Verified the word-count prompt and regex at the tested SHA; expected answer is correct. Do not change the expected result or label this as infrastructure failure. No retry was launched.
+- Next: investigate whether the error is model behavior or CLI/template/prompt formatting; add semantically equivalent word-count probes and verify raw-vs-Bridge output on the production route. Preserve the failing gate until the model reliably answers. No acceptance, no PR merge.
