@@ -1,75 +1,39 @@
-# Ivan Learning Lab
+# Школьная проверка Ивана — один видеозапуск
 
-Ivan Learning Lab is the single manual entry point for the main Windows test cycle. It coordinates the existing project test runner and three Windows workflows; it does not train model weights or automatically modify production source.
+Цель: проверить ответы настоящей локальной модели в реальном окне Windows и сохранить одну видеозапись всего прохождения.
 
-## Start the full Lab
+## Состав экзамена
 
-Open the existing Windows Checks workflow page:
+Источник вопросов: `tests/fixtures/school_exam_30.json`.
 
-https://github.com/serjgoo852/ivan-ai/actions/workflows/windows-checks.yml
+- Всего 30 вопросов.
+- Порядок классов: 3 → 5 → 7 → 9 → 11.
+- На каждом уровне ровно 6 вопросов: 2 по русскому языку, 2 по математике, 2 по истории.
+- Все задания и ответы — на русском языке.
+- Никаких дополнительных предметов, переводов, задач на память, самооценки или технических диалогов в экзамене нет.
 
-1. In the **Branch** dropdown, select `integration/pr1-plus-ci-diagnostics`.
-2. Click **Run workflow** once.
-3. On this branch, the workflow is displayed as **Ivan AI Learning Lab**. The workflow file path remains `windows-checks.yml` because GitHub requires a `workflow_dispatch` workflow to exist on the default branch before it can be dispatched against another branch.
-4. The parent run performs the preflight and unit gate, dispatches the child workflows, waits for them, and uploads a consolidated report.
+Скрипт перед запуском проверяет общее число вопросов, порядок пяти классов и распределение по трём предметам.
 
-Do not select `main`: the Lab implementation and manual-only trigger configuration are on the integration branch. Do not start the three child workflows separately when running the full Lab.
+## Единственный запуск
 
-## Test stages
+GitHub Actions → **Ivan AI school exam video** → **Run workflow**.
 
-1. **Windows preflight:** JavaScript syntax, DXGI GPU probe, and pywebview import.
-2. **Python gate:** compileall followed by the complete unittest discovery suite. If this gate fails, the expensive child workflows are not started.
-3. **Windows Package:** builds the app/runtime/installer and validates clean install/uninstall.
-4. **Windows GUI Recording:** exercises the packaged GUI with a CI fake server and records an H.264 MP4.
-5. **Local Model Smoke:** builds llama.cpp, downloads and verifies the pinned Gemma 3 4B model, tests local inference/provider lifecycle, then records the real-Gemma 3 GUI technical smoke as MP4. The technical scenario covers arithmetic, conversation memory, reasoning, geometry, physics, chemistry, history, geography, biology, multilingual prompts, and long-context extraction.
+Workflow:
+1. Собирает закреплённый llama.cpp CPU server.
+2. Загружает единственную модель Gemma 3 4B IT Q4_K_M и проверяет SHA-256.
+3. Собирает приложение Иван для Windows с локальным runtime и моделью.
+4. Открывает настоящее окно приложения, последовательно задаёт 30 вопросов и записывает весь экран в MP4.
+5. Загружает только один артефакт с видеозаписью: `IvanAI-School-Exam-Video-<run-id>`.
 
-The three child workflows are dispatched on the exact branch and SHA selected for the parent run. The orchestrator records the new run IDs, checks branch/SHA, polls to terminal status, and retrieves job and artifact metadata. It reuses an already-running child on the same SHA. If an older-SHA run is still active on the branch, it refuses to start another run that could cancel it.
+Другие workflow и тестовые наборы не входят в этот школьный прогон. Не запускать одновременно другие GUI/model workflows.
 
-## Reports and video
+## Оценка
 
-The parent run uploads `IvanAI-Learning-Lab-<run-id>` with:
-- timestamped JSON report;
-- readable Markdown summary;
-- the unit-suite JSON report and diagnostics.
+Каждый ответ проверяется по ожидаемому ключу соответствующего вопроса. Видеозапись нужна для ручной проверки формулировок, объяснений и случаев, которые нельзя надёжно оценить одним ключом. Успешная загрузка MP4 сама по себе не означает, что все ответы правильные.
 
-The summary links to child runs and their artifacts. The two video artifacts are:
-- `IvanAI-Windows-GUI-MP4` — GUI recording with the CI fake server;
-- `IvanAI-Real-Gemma3-4B-GUI-<run-id>` — GUI recording using the real local Gemma 3 4B model.
+## Ограничения
 
-
-The real-model GUI recorder defaults to `technical-smoke`. It does **not** load or run the 31-question grade-three exam. The dormant `grade3-exam` scenario requires both a passed held-out Russian orthography gate (`IVAN_AI_ORTHOGRAPHY_GATE_PASSED=1`) and explicit approval (`IVAN_AI_GRADE3_EXAM_APPROVED=1`). Do not set these variables until the separate gate passes and the exam is explicitly authorized.
-
-To view a recording, open its child run from the summary, download the corresponding artifact ZIP, and open the MP4 inside. The parent Lab report is retained for 14 days; child artifact retention follows each child workflow's configured retention period.
-
-The Windows Package child also publishes the installer and packaged app folder. Local Model Smoke publishes its diagnostic report/transcript artifact.
-
-## Running the local runner
-
-From the repository root:
-
-```powershell
-# Fast project regression suite
-python tools/learning_lab.py run --suite unit
-
-# Full local unit + real-model smoke (requires runtime/model paths and verified model hash)
-python tools/learning_lab.py run --suite all --runtime .\\runtime\\llama-server.exe --model .\\models\\google_gemma-3-4b-it-Q4_K_M.gguf --managed-root .\\lab-data --sha256 <verified-model-sha256>
-
-# Compare against a prior saved report
-python tools/learning_lab.py run --suite unit --baseline .\\artifacts\\learning-lab\\results\\learning-lab-<timestamp>-<commit>.json
-```
-
-`tools/learning_lab_dispatch.py` is the GitHub Actions orchestrator. It requires the workflow's short-lived `GITHUB_TOKEN` and should not be run locally with a personal token.
-
-## Evidence and limits
-
-- Unit suite status is based on the actual unittest exit code and parsed individual test outcomes.
-- Real-model suite status is based on the existing smoke process exit code. Transcript entries without an explicit pass/fail marker remain INCONCLUSIVE.
-- A smoke pass is not full language-quality approval. Model capability approval still requires explicit scenario coverage and transcript review.
-- The Lab gathers evidence; ChatGPT analyzes logs, proposes a minimal fix, and prepares the next test cycle. The CI runner does not autonomously rewrite application code.
-- The connected GitHub tools in the current ChatGPT session can read runs, jobs, logs, and artifacts, but do not expose a new-workflow dispatch action. Until a dispatch-capable ChatGPT connection is available, starting a Lab cycle requires the single **Run workflow** action above. Once started, all three child workflows run and are monitored automatically.
-
-## School knowledge assessment (Russian-only)
-
-The assessment ladder is: grade 3 → grade 5 → grade 7 → grade 9 → grade 11 → vocational school / PTU → institute. Only one level is active at a time; the next level is blocked until the previous level is fully passed. The current active level is grade 3. Exam prompts, model answers, and grading are in Russian; foreign-language translation and language-switching are excluded.
-
-The grade-three source of truth is `tests/fixtures/grade3_exam_31.json`. The packaged GUI recorder sends all 31 questions and stores answers/video. Automated validation is a screening layer, not a substitute for checking explanations, semantic correctness, logic, safety, and contradictions. Provider smoke remains a separate technical gate. Do not start grade 5 before grade 3 is passed on the current active model.
+- Используется только ветка `integration/pr1-plus-ci-diagnostics`.
+- Модель и runtime закреплены версиями и SHA-256.
+- Сценарий работает в hosted Windows runner; это не подтверждает скорость на пользовательском ноутбуке.
+- Не менять PR #3 и не выполнять merge без отдельного разрешения.
