@@ -39,7 +39,7 @@ class ProviderSelectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             runtime = root / "runtime" / "llama-server.exe"
-            model = root / "models" / "qwen.gguf"
+            model = root / "models" / "model.gguf"
             runtime.parent.mkdir()
             model.parent.mkdir()
             runtime.write_bytes(b"runtime")
@@ -47,7 +47,7 @@ class ProviderSelectionTests(unittest.TestCase):
             provider = main_module.create_chat_provider(
                 environ={
                     main_module.LOCAL_RUNTIME_ENV: "runtime/llama-server.exe",
-                    main_module.LOCAL_MODEL_ENV: "models/qwen.gguf",
+                    main_module.LOCAL_MODEL_ENV: "models/model.gguf",
                     main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
                     main_module.LOCAL_CONTEXT_SIZE_ENV: "2048",
                     main_module.LOCAL_MAX_OUTPUT_TOKENS_ENV: "1024",
@@ -58,7 +58,7 @@ class ProviderSelectionTests(unittest.TestCase):
             self.assertEqual(provider._max_output_tokens, 1024)
             self.assertTrue(provider.configuration()["local"])
             self.assertTrue(provider.configuration()["configured"])
-            self.assertEqual(provider.configuration()["model"], "qwen.gguf")
+            self.assertEqual(provider.configuration()["model"], "model.gguf")
 
     def test_explicit_data_root_rejects_symlink_parent_traversal_before_creation(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -76,7 +76,7 @@ class ProviderSelectionTests(unittest.TestCase):
                 main_module.create_chat_provider(
                     environ={
                         main_module.LOCAL_RUNTIME_ENV: "runtime/llama-server.exe",
-                        main_module.LOCAL_MODEL_ENV: "models/qwen.gguf",
+                        main_module.LOCAL_MODEL_ENV: "models/model.gguf",
                         main_module.LOCAL_MODEL_SHA256_ENV: "0" * 64,
                     },
                     data_root=data_root,
@@ -105,7 +105,7 @@ class ProviderSelectionTests(unittest.TestCase):
             data_root = base / "managed"
             data_root.mkdir()
             outside = base / "outside-selection.json"
-            outside.write_text('{"model_id":"qwen3-4b-q4_k_m"}', encoding="utf-8")
+            outside.write_text('{"model_id":"gemma-3-4b-it-q4_k_m"}', encoding="utf-8")
             selection = data_root / "selected-model.json"
             try:
                 selection.symlink_to(outside)
@@ -119,13 +119,13 @@ class ProviderSelectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             runtime = root / "local-model" / "llama-server.exe"
-            model = root / "local-model" / "qwen.gguf"
+            model = root / "local-model" / "model.gguf"
             runtime.parent.mkdir()
             runtime.write_bytes(b"runtime")
             model.write_bytes(b"model")
             provider = main_module.create_chat_provider(environ={
                 main_module.LOCAL_RUNTIME_ENV: "local-model/llama-server.exe",
-                main_module.LOCAL_MODEL_ENV: "local-model/qwen.gguf",
+                main_module.LOCAL_MODEL_ENV: "local-model/model.gguf",
                 main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
                 main_module.DATA_ROOT_ENV: str(root),
             }, bundle_root=root)
@@ -142,7 +142,7 @@ class ProviderSelectionTests(unittest.TestCase):
             bundle.mkdir()
             data.mkdir()
             runtime = bundle / "local-model" / "llama-server.exe"
-            model = data / "models" / "qwen.gguf"
+            model = data / "models" / "model.gguf"
             runtime.parent.mkdir()
             model.parent.mkdir()
             runtime.write_bytes(b"runtime")
@@ -150,7 +150,7 @@ class ProviderSelectionTests(unittest.TestCase):
             provider = main_module.create_chat_provider(
                 environ={
                     main_module.LOCAL_RUNTIME_ENV: "local-model/llama-server.exe",
-                    main_module.LOCAL_MODEL_ENV: "models/qwen.gguf",
+                    main_module.LOCAL_MODEL_ENV: "models/model.gguf",
                     main_module.LOCAL_MODEL_SHA256_ENV: hashlib.sha256(b"model").hexdigest(),
                 },
                 data_root=data,
@@ -167,20 +167,21 @@ class ProviderSelectionTests(unittest.TestCase):
             bundle = root / "bundle"
             data = root / "user-data"
             runtime = bundle / "_internal" / "local-model" / "llama-server.exe"
-            model = data / "Qwen3-4B-Q4_K_M.gguf"
+            model = data / "google_gemma-3-4b-it-Q4_K_M.gguf"
             runtime.parent.mkdir(parents=True)
             data.mkdir()
             runtime.write_bytes(b"runtime")
             model.write_bytes(b"model")
             (data / "selected-model.json").write_text(
-                json.dumps({"model_id": "qwen3-4b-q4_k_m"}), encoding="utf-8"
+                json.dumps({"model_id": "gemma-3-4b-it-q4_k_m"}), encoding="utf-8"
             )
             with patch.object(main_module, "get_managed_data_root", return_value=data):
                 provider = main_module.create_chat_provider(environ={}, bundle_root=bundle)
             self.assertIsInstance(provider, LocalLlamaServerProvider)
             self.assertEqual(provider._runtime_exe, runtime.resolve())
             self.assertEqual(provider._model_path, model.resolve())
-            self.assertEqual(provider._model_sha256, main_module.MODEL_CANDIDATES["qwen3-4b-q4_k_m"].sha256)
+            self.assertEqual(provider._model_sha256, main_module.MODEL_CANDIDATES["gemma-3-4b-it-q4_k_m"].sha256)
+            self.assertEqual(provider._context_size, 16384)
 
     def test_saved_local_selection_does_not_fall_back_when_runtime_is_missing(self):
         import json
@@ -189,7 +190,7 @@ class ProviderSelectionTests(unittest.TestCase):
             data = root / "user-data"
             data.mkdir()
             (data / "selected-model.json").write_text(
-                json.dumps({"model_id": "qwen3-4b-q4_k_m"}), encoding="utf-8"
+                json.dumps({"model_id": "gemma-3-4b-it-q4_k_m"}), encoding="utf-8"
             )
             with patch.object(main_module, "get_managed_data_root", return_value=data):
                 with self.assertRaisesRegex(ChatProviderError, "не найден локальный движок"):
