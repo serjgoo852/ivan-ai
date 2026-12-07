@@ -149,13 +149,15 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("showHistoryError(error?.message", self.js)
         self.assertIn("initializeHistory();", self.js)
 
-    def test_grade_three_exam_fixture_has_31_distinct_questions_and_books_regression(self):
-        fixture = json.loads((ROOT / "tests" / "fixtures" / "grade3_exam_31.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(fixture), 31)
-        self.assertEqual(len({item["Name"] for item in fixture}), 31)
-        self.assertIn("книгами", fixture[30]["Name"])
-        self.assertIn("4", fixture[30]["Expected"])
-        self.assertIn("3 книги", fixture[30]["Prompt"])
+    def test_school_exam_fixture_has_thirty_questions_across_five_grade_levels(self):
+        fixture = json.loads((ROOT / "tests" / "fixtures" / "school_exam_30.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(fixture), 30)
+        self.assertEqual(list(dict.fromkeys(item["Grade"] for item in fixture)), [3, 5, 7, 9, 11])
+        for grade in (3, 5, 7, 9, 11):
+            grade_items = [item for item in fixture if item["Grade"] == grade]
+            self.assertEqual(len(grade_items), 6)
+            for subject in ("Русский язык", "Математика", "История"):
+                self.assertEqual(sum(item["Subject"] == subject for item in grade_items), 2)
 
     def test_enter_submits_shift_enter_inserts_newline_and_ime_is_preserved(self):
         self.assertIn('input.addEventListener("keydown"', self.js)
