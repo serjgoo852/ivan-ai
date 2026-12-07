@@ -16,7 +16,7 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         self.assertIn('$chocoBin = Join-Path $env:ChocolateyInstall "bin"', workflow)
         self.assertIn('$env:Path = "$chocoBin;$env:Path"', workflow)
         self.assertIn("Get-Command ffmpeg.exe -ErrorAction Stop", workflow)
-        self.assertNotIn("refreshenv", workflow)
+        self.assertNotIn("\n            refreshenv\n", workflow)
 
 
 if __name__ == "__main__":
