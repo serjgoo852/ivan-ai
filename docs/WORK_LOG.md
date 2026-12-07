@@ -5359,3 +5359,14 @@ GitHub read-back PASS for the three changed source/test files and all four requi
 - Scope limitation: this is not a Windows runner and did not execute real Gemma inference, packaged GUI, video evidence, or Windows installer checks.
 - Manual local-model workflow is `workflow_dispatch` only; current GitHub connector does not expose a dispatch action. Therefore no Windows workflow run was started. Do not mark the real-model runtime stage PASS.
 - Commits: `e83b0af0ff922ec18e5f9bb6863c9ed09a1d551e`, `0442035612ed4cefcdf7ba06d6848064c3615029`.
+
+
+## 2026-12-07 — исправлено расхождение Gemma sampling profile с последним указанием пользователя
+
+- Повторно проверены live source files на ветке integration/pr1-plus-ci-diagnostics. Найдено: LocalLlamaServerProvider.__init__ имел default temperature=0.7; GUI evidence и его contract assertion также фиксировали 0.7. Последнее действующее указание пользователя — использовать профиль производителя Gemma, то есть temperature 1.0.
+- Изменён только локальный Gemma default на 1.0. Generic OpenAICompatibleChatProvider default (remote/general provider path) не менялся. Остальные локальные sampling values остались: top_k 64, top_p 0.95, min_p 0.0, repeat_penalty 1.0; seed unset.
+- Синхронизированы две локальные provider assertions, GUI report line и GUI source-contract assertion.
+- Commits: provider 2b92ed986109c7854a382fc16c093244d3779d3d; provider tests 18156b0f942a5b5f4a46448f64e937b99365a0db; GUI evidence c3db5a206d46f579409359c5e02b739cc6deb397; GUI contract test 7cae1b6d4585f3e8c68346f048e3ab94e909c0ef.
+- Tests after these changes: NOT RUN. The previous 69/69 Linux result was for the old 0.7 profile and is not evidence for the current HEAD. No Windows workflow was launched. Do not claim PASS.
+- Forensic clarification of Local Model Smoke #425 (run 47767575083, job 146456217959): model CLI checks 5/5 PASS; local HTTP/API-key/shutdown PASS; LocalLlamaServerProvider started and returned 42; then its combined quality script failed because raw Gemma output missed the vowel in Сбака twice. FFmpeg and packaged GUI/video were skipped. Root cause is the raw-model quality gate, not provider startup. Keep this failure visible; do not bypass it by rewriting the model response.
+- Next: run focused Python tests on the corrected branch HEAD; inspect their complete output. Only after they pass, arrange one manual Windows Gemma smoke on the new SHA. PR #3 remains OPEN/DRAFT; do not merge.
