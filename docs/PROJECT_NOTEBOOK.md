@@ -4761,3 +4761,12 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Commit `2c65411dbc2d42f1b0030613f41b9803f31568cb` created and branch read-back confirmed. Runtime/PowerShell execution and GitHub Actions remain NOT RUN. Required verification: run Python contract tests and PowerShell parser/guard on the committed SHA, then one manual full GUI workflow; inspect all nine sections/subpoints, full response, finish reason, MP4 and shutdown.
 - Google recommendation assessment: 4096 output tokens is already in place; 180 s is rejected as too short for measured CPU inference; 2700 s provider timeout / 47 min GUI deadline / 150 min workflow deadline retained. Streaming is deferred until the full non-streaming path is verified; it does not increase decode speed and would require separate chunk/error/cancel/shutdown tests.
 
+
+
+## 2026-12-07 — Согласование точной фразы GUI guard с обновлённым prompt
+
+- При повторном read-back найдено ещё одно буквальное условие PowerShell guard: он требует фразу `без пропусков`. Обновлённый prompt содержал эквивалентное «ничего не пропускай», но не точную строку, поэтому guard мог остановить GUI до запуска модели.
+- В prompt добавлена явная фраза «Ответь на все девять разделов без пропусков»; Python contract test теперь фиксирует её наличие. Это не меняет объём задания и не ослабляет проверку.
+- Предыдущий commit `dfea9404e5e59dc25476e9a77ad9adedcea88b58` исправил ошибочную область видимости assertion и расширил PowerShell regex для формата «не более 1000 слов». Эти изменения сохранены.
+- Следующий commit — fixture/test/docs only. Runtime, модель, timeout, token budget, validator acceptance rules и PR merge не затрагиваются. GitHub read-back будет выполнен после сохранения.
+

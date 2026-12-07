@@ -28,6 +28,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
         ):
             self.assertIn(heading, prompt)
         self.assertIn("каждый явно перечисленный подпункт", prompt)
+        self.assertIn("без пропусков", prompt)
         self.assertIn("это не ограничение на весь раздел или ответ", prompt)
         self.assertIn("Общего ограничения по количеству слов или символов нет", prompt)
         self.assertNotIn("не более чем на 1000 слов", prompt)
