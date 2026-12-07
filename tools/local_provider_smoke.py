@@ -140,8 +140,8 @@ def main() -> int:
         chat_template_family="gemma3",
         context_size=2048,
         max_output_tokens=512,
-        temperature=0.0,
-        seed=0,
+        temperature=0.8,
+        seed=None,
         startup_timeout=240,
     )
     transcript: list[dict[str, object]] = []
@@ -217,8 +217,7 @@ def main() -> int:
             "history_system_after_assistant": greeting_history + [
                 {"role": "system", "content": full_system},
                 {"role": "user", "content": user_prompt},
-            ],
-            "russian_system_with_assistant_history": [
+            ],            "russian_system_with_assistant_history": [
                 {"role": "system", "content": "Отвечай по-русски."},
             ] + greeting_history + [{"role": "user", "content": user_prompt}],
             "no_system_with_assistant_history_removed": [
@@ -404,9 +403,8 @@ def main() -> int:
                     f"regression run {repetition}: {answer!r}"
                 )
 
-        # Diagnostic A/B: measure whether an explicit Russian orthography
-        # self-check improves the pinned 4B model without changing production
-        # behavior or weakening any existing regression gate.
+        # Orthography acceptance uses the same sampling profile as production.
+        # Other A/B variants remain diagnostic only and cannot satisfy this gate.
         orthography_prompts = (
             (
                 "missing_vowels",
@@ -435,10 +433,9 @@ def main() -> int:
         )
         reference_policy = _load_russian_language_policy()
         orthography_variants = {
-            "baseline_russian_temp_0": ("Отвечай по-русски.", 0.0),
+            "baseline_russian_temp_08": ("Отвечай по-русски.", 0.8),
             "self_check_temp_0": (
-                "Отвечай по-русски. Соблюдай нормы русской орфографии и грамматики. "
-                "Перед отправкой проверь написание слов и окончания. Отвечай кратко и по существу.",
+                "Отвечай по-русски. Соблюдай нормы русской орфографии и грамматики. "                "Перед отправкой проверь написание слов и окончания. Отвечай кратко и по существу.",
                 0.0,
             ),
             "reference_policy_temp_0": (reference_policy, 0.0),
@@ -486,7 +483,7 @@ def main() -> int:
 
                     final_answer = raw_answer
                     application_passed = None
-                    if variant_name == "baseline_russian_temp_0":
+                    if variant_name == "baseline_russian_temp_08":
                         result = bridge.chat(bridge_messages)
                         final_answer = str(result.get("answer", result.get("error", ""))).strip()
                         normalized_final = _normalize_diagnostic_answer(final_answer)
@@ -504,7 +501,7 @@ def main() -> int:
                             "passed": application_passed,
                             "answer": final_answer,
                         })
-                    if variant_name == "baseline_russian_temp_0":
+                    if variant_name == "baseline_russian_temp_08":
                         baseline_model_results.append({
                             "test": case_name,
                             "repetition": repetition,
@@ -582,7 +579,7 @@ def main() -> int:
 
         local_chat_provider = getattr(provider, "_chat_provider", None)
         local_temperature = getattr(local_chat_provider, "_temperature", None)
-        if local_temperature != 0.0:
+        if local_temperature != 0.8:
             raise RuntimeError(
                 "LocalLlamaServerProvider must use deterministic temperature 0.0; "
                 f"received {local_temperature!r}"
@@ -654,11 +651,10 @@ def main() -> int:
             "temperature": local_temperature,
             "passed": True,
         })
-        print("PASS: local model sampling temperature is 0.0.")
+        print("PASS: local model sampling temperature matches production profile (0.8).")
 
         # Exercise a continuous Russian-only IvanBridge conversation and verify memory recall.
-        bridge = IvanBridge(chat_provider=provider)
-        bridge_history: list[dict[str, str]] = []
+        bridge = IvanBridge(chat_provider=provider)        bridge_history: list[dict[str, str]] = []
         bridge_conversation_cases = [
             {
                 "name": "bridge_memory_ack_ru",
@@ -877,8 +873,7 @@ def main() -> int:
                     "Город и бюджет 35 000 рублей оставь прежними. Назови актуальный план."
                 ),
                 "checks": ["КАЗАНЬ", "20 ИЮЛЯ", "35 000"],
-                "forbidden": ["15 ИЮЛЯ"],
-                "description": "update date again while retaining the independent budget correction",
+                "forbidden": ["15 ИЮЛЯ"],                "description": "update date again while retaining the independent budget correction",
             },
             {
                 "name": "planning_budget_recall_after_history_window",
@@ -1097,8 +1092,7 @@ def main() -> int:
         transcript.append({
             "case": "local_token_guard_oversized_mandatory_prompt",
             "message_characters": len(oversized_text),
-            "input_tokens": oversized_input_tokens,
-            "input_budget": provider._context_size - provider._chat_provider._max_output_tokens,
+            "input_tokens": oversized_input_tokens,            "input_budget": provider._context_size - provider._chat_provider._max_output_tokens,
             "inference_performed": False,
             "error": oversized_guard_error,
             "passed": True,
