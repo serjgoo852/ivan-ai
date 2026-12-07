@@ -1533,3 +1533,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - First verification run #955 (47805448393) exposed an over-broad assertion in the newly added regression test: it matched the explanatory comment containing the word refreshenv, not an executable call. The test was narrowed to reject the actual command line; workflow implementation was unchanged.
 - Basic Checks #956: run 47805489102, job 146582239807, commit 216956847e04065d2f617dd79c9da8388a42e208 — SUCCESS, compileall PASS, regression test PASS, 312 tests / 1 skipped / 0 failures.
 - This confirms static/contract validation only. The real Gemma GUI workflow has not yet been rerun after the fix; #427 remains failed on the old SHA and must not be rerun. Next step: one fresh manual dispatch of the Gemma 34-message workflow on this branch, then inspect the one MP4 and JSON artifact.
+
+## 2026-12-07 — Gemma 3: обязательная проверка role alternation после отбора истории
+
+**Риск:** выборка сообщений в пределах лимита окна или token-budget pruning может удалить отдельные assistant/user сообщения и оставить соседние одинаковые роли. Gemma 3 llama.cpp chat template отклоняет такой запрос ещё на endpoint подсчёта токенов.
+
+**Предотвращение:** для `chat_template_family == "gemma3"` объединять соседние сообщения одинаковой роли в исходном хронологическом порядке после отбора окна и после каждого удаления при token pruning. После объединения заново вычислять защищённые memory requests и следующие за ними assistant acknowledgements. Не менять sampling и поведение других provider families.
+
+**Регрессия:** `test_gemma3_long_history_keeps_valid_roles_during_token_count_and_pruning` моделирует 13 пользовательских ходов и token-budget pruning; проверяет, что и endpoint `input_tokens`, и endpoint генерации получают одну system-инструкцию, финальный user turn и строго чередующиеся user/assistant роли, а пользовательские сообщения и memory acknowledgement остаются в запросе.
+
+**Проверка:** Basic Checks #958 — SUCCESS, 313 tests / 1 skipped. Перед признанием реального теста пройденным нужен отдельный свежий Windows/Gemma GUI запуск и проверка всех 34 ответов.
