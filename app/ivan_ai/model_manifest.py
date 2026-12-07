@@ -11,6 +11,7 @@ from .model_assets import ModelAssetSpec
 HUGGING_FACE_DOWNLOAD_HOSTS = (
     "huggingface.co",
     "cas-server.xethub.hf.co",
+    "cas-bridge.xethub.hf.co",
     "cas-server.xethub-eu.hf.co",
     "transfer.xethub.hf.co",
     "transfer.xethub-eu.hf.co",
