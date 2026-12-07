@@ -5511,3 +5511,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - First verification run #955 (47805448393) exposed an over-broad assertion in the newly added regression test: it matched the explanatory comment containing the word refreshenv, not an executable call. The test was narrowed to reject the actual command line; workflow implementation was unchanged.
 - Basic Checks #956: run 47805489102, job 146582239807, commit 216956847e04065d2f617dd79c9da8388a42e208 — SUCCESS, compileall PASS, regression test PASS, 312 tests / 1 skipped / 0 failures.
 - This confirms static/contract validation only. The real Gemma GUI workflow has not yet been rerun after the fix; #427 remains failed on the old SHA and must not be rerun. Next step: one fresh manual dispatch of the Gemma 34-message workflow on this branch, then inspect the one MP4 and JSON artifact.
+
+## 2026-12-07 — Gemma 3: исправление role sequence при сокращении истории
+
+- Разобран evidence bundle run #428 (`47806245868`): 12 ответов модели были записаны; при отправке вопроса №13 приложение завершило чат до inference. stderr llama.cpp содержит HTTP 400 от Jinja template: `Conversation roles must alternate user/assistant`. Диагностика provider показала, что ошибка пришла из `/chat/completions/input_tokens`, а не из генерации.
+- Root cause: 24-message selector сохранял все user messages, а свободные слоты заполнял assistant replies; при пропуске старых ответов образовывались последовательные user роли. Тот же риск существовал после token-budget удаления сообщений.
+- В `app/ivan_ai/providers.py` добавлено объединение соседних сообщений одинаковой роли для Gemma 3 после выбора истории и после каждого шага token pruning. Для Gemma3 защита обязательных memory user/assistant turns пересчитывается по уже объединённой истории. Другие provider families не затронуты.
+- В `tests/test_providers.py` добавлен regression test на 13 user turns, сохранение memory request/ack и обязательную проверку чередования ролей как на input_tokens, так и на inference; test искусственно запускает token pruning.
+- Basic Checks #958 (`47811555892`), job `146603072974`, commit `22124db83a8e541df61d574d43173f3741c4d93a`: SUCCESS; compileall PASS; 313 tests, 1 skipped, 0 failures. Run #957 на source-only commit также SUCCESS (312 tests, 1 skipped).
+- Не менялись sampling, 34-вопросный fixture, recorder, workflow и UI. Реальный Gemma прогон после фикса ещё не выполнен. Следующий шаг — один свежий ручной dispatch workflow на этой ветке; старый #428 не rerun-ить. PR #3 не сливать.
