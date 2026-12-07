@@ -4869,3 +4869,15 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Commits: test correction b1e0a5d8904f4a1b197bbb7ab3b0a761b694da62; follow-up correction to match unittest discover command names f28cbfcfa62f1ca0ced5d4836533de38fc6ecec3.
 - Seven-file GitHub read-back and 10 static consistency checks passed. Runtime tests remain NOT RUN after the fix. #420 did not reach build/model/server/provider/FFmpeg/GUI stages.
 - Current next action: run one new manual workflow on the latest branch tip after this documentation update. Do not rerun #420 or start overlapping jobs. Treat source read-back as unverified until actual CI passes.
+
+
+### Full workflow static audit after CI #420 (2026-12-07)
+
+- Do not treat the earlier 10/10 source checks as full workflow verification. User asked explicitly to verify the path through the final GUI and artifact stages. Audit enumerated 15 named workflow steps through the two artifact uploads.
+- A second stale Python executable lookup was found inside tools/real_model_gui_recording.ps1 self-assessment execution: Get-Command ... .Source. Corrected to python.exe ApplicationInfo.Path + explicit string/existing-file validation. GUI FFmpeg and FFprobe resolution also uses validated ApplicationInfo.Path.
+- Hardened workflow native process failure gates around llama.cpp clone/configure/build, GGUF reader install/extraction/metadata validation, LocalLlamaServerProvider smoke, and FFmpeg/FFprobe lookup/version checks.
+- Added early llama-cli --help validation for every CLI option used by inference before model download; save cli-help.txt as an artifact. Confirmed options exist in pinned llama.cpp v1.1.0 common/arg.cpp.
+- Expanded contract test to prevent regression in GUI executable path and workflow build/provider/recorder/artifact checks.
+- Relevant commits: 551246ef8dbdd97ed4d947920fac4549bd55420f, adc04494fc8eaaa8738c480e935733efc1d2b6c8, e300e495456f4ea8b5c85045088652a479109f17, 6b0bc34d58ad09d7961acb24003a124990ece0e9, 97b44ec7bc63db11de91798a408d8a59ccf918cf, ea84d29304ced2c860b4e0427da3ccae4d296d98.
+- Static read-back completed for workflow, GUI recorder, process runner, Python validator and tests, provider smoke, fixture and PS exit-code test. No actual Windows runtime or model/video run was performed. All claims of PASS are limited to static consistency.
+- Current status: code hardening committed; no new CI run. The only valid confirmation of all 15 steps, including GUI and both uploads, is a completed Windows run plus inspection of its artifacts. Do not start a duplicate run.
