@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "fixtures" / "ivan_self_assessment_9_sections.json"
+FIXTURE = ROOT / "tests" / "fixtures" / "ivan_self_assessment_8_sections.json"
 GUI_SCRIPT = ROOT / "tools" / "real_model_gui_recording.ps1"
 VALIDATOR = ROOT / "tools" / "self_assessment_validator.py"
 VALIDATOR_RUNNER = ROOT / "tools" / "SelfAssessmentValidatorRunner.psm1"
@@ -52,7 +52,7 @@ class IvanSelfAssessmentContractTests(unittest.TestCase):
     def test_gui_runner_delegates_to_the_python_completeness_validator(self):
         script = GUI_SCRIPT.read_text(encoding="utf-8")
         self.assertIn('"self-assessment"', script)
-        self.assertIn("ivan_self_assessment_9_sections.json", script)
+        self.assertIn("ivan_self_assessment_8_sections.json", script)
         self.assertIn("ivan-self-assessment.md", script)
         self.assertIn("tools/self_assessment_validator.py", script)
         self.assertIn("tools/SelfAssessmentValidatorRunner.psm1", script)
