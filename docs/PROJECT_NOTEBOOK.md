@@ -5078,3 +5078,12 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - Focused Python suite после этой правки: NOT RUN. Windows packaged GUI и реальная Gemma inference после этой правки: NOT RUN.
 - Предыдущий Local Model Smoke #425 остаётся FAIL на raw Gemma missing-vowel gate (`Сбака` вместо `Собака`); provider startup/API-key/shutdown и arithmetic request прошли, GUI/video были SKIPPED. Не подменять raw output post-processing и не объявлять модель принятой до нового полного анализа.
 - Следующий этап: выполнить focused Python suite на новом HEAD, затем один ручной Windows Gemma smoke после прохождения focused gates. Не rerun #425 на старом SHA. PR #3 остаётся OPEN/DRAFT; merge без отдельного разрешения запрещён. PRIZORA, Android и ASUS не затрагивать.
+
+
+## 2026-12-07 — восстановление контекста и аудит актуального HEAD
+
+- Проверен актуальный branch ref: HEAD `96d7fc37820292122b1c62e0f1eb256486b8a064`, commit message `docs: set current Gemma test profile temperature 0.8`; это docs-only commit. PR #3 OPEN/DRAFT/NOT MERGED.
+- GitHub read-back актуальных исходников подтверждает LocalLlamaServerProvider temperature=0.8, top_k=64, top_p=0.95, min_p=0.0, repeat_penalty=1.0; generic/remote provider не затронут. GUI evidence и contract assertion также содержат 0.8.
+- Focused Python suite после temperature=0.8: NOT RUN. Windows packaged GUI и реальная Gemma inference после изменения: NOT RUN. На HEAD 96d7fc3 workflow runs и combined statuses не обнаружены. Workflow local-model-smoke-test.yml запускается только через workflow_dispatch; доступный GitHub connector не предоставляет dispatch action, а локальное клонирование в текущей среде заблокировано отсутствием DNS/network. Не объявлять source read-back тестовым PASS.
+- Последний подтверждённый runtime — Local Model Smoke #425 (run 47767575083, job 146456217959, SHA 932f6abbf54a7e7244278ec848b93354f870e674): FAIL на raw Gemma missing-vowel gate `Сбака`; provider startup/API/shutdown и arithmetic 42 прошли, packaged GUI/video SKIPPED. Не rerun старый SHA.
+- Следующий gate: focused Python tests на текущем code state; затем один ручной Windows Gemma smoke только после прохождения focused gates. Не менять sampling profile и не сливать PR без разрешения. PRIZORA, Android и ASUS не затрагивать.
