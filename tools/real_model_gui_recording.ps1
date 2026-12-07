@@ -68,7 +68,7 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  # Keep enough input context and a generous output budget for all nine sections.
+  # Keep enough input context and a generous output budget for all eight sections.
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
   Write-Report "Self-assessment generation budget: context=16384 tokens, output=4096 tokens; Gemma 3 4B model context capacity is 131072 tokens, while this CPU profile deliberately uses a bounded 16K window."
@@ -354,7 +354,7 @@ public static class IvanRealModelWindow {
     $assessmentFixture = Join-Path $root "tests/fixtures/ivan_self_assessment_9_sections.json"
     if (!(Test-Path $assessmentFixture -PathType Leaf)) { throw "Ivan self-assessment fixture is missing: $assessmentFixture" }
     $prompts = @(Get-Content -LiteralPath $assessmentFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
-    if ($prompts.Count -ne 1 -or $prompts[0].Name -notmatch "Самооценка Ивана") { throw "Self-assessment fixture must contain exactly one nine-section interview prompt." }
+    if ($prompts.Count -ne 1 -or $prompts[0].Name -notmatch "Самооценка Ивана") { throw "Self-assessment fixture must contain exactly one eight-section interview prompt." }
     $hasForbiddenLengthCap = $prompts[0].Prompt -match "(?i)(?:не более(?: чем на)?\s+\d+|не превышать\s+\d+|максимум\s+\d+|лимит(?:\s+ответа)?\s*[:=]?\s*\d+|ограничение\s+(?:в|до)\s*\d+)\s*(?:слов|символ)"
     if ($hasForbiddenLengthCap -or $prompts[0].Prompt -notmatch "без пропусков" -or $prompts[0].Prompt -notmatch "каждый явно перечисленный подпункт" -or $prompts[0].Prompt -notmatch "это не ограничение на весь раздел или ответ" -or $prompts[0].Prompt -notmatch "Общего ограничения по количеству слов или символов нет" -or $prompts[0].Prompt -notmatch "1\. Общие сведения" -or $prompts[0].Prompt -notmatch "9\. Итоговое резюме") { throw "Self-assessment prompt must request every listed subpoint without a total word/character cap." }
     Write-Report "Ivan self-assessment selected: one real GUI turn covering all eight requested sections. Grade-three exam and orthography-training fixtures were not loaded."
