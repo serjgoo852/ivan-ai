@@ -1510,3 +1510,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Исправление:** frontend contract переведён на новый 34-turn fixture; строка теста согласована с заголовком workflow. Basic Checks #953 (run `47800616457`, job `146565426450`) SUCCESS: 311 tests, 1 skipped, 0 failures.
 
 **Правило:** перед удалением/переименованием fixture искать все ссылки по репозиторию и обновлять не только основной contract test, но и frontend/build/packaging contracts. Не считать первый зелёный статический анализ заменой полного unittest.
+
+
+## E-136 — Seed должен быть явно закреплён в удалённом Gemma acceptance run (2026-12-07)
+
+**Риск:** Если seed оставить unset на GitHub-runner, одинаковый тестовый сценарий может давать разные последовательности генерации, что ухудшит воспроизводимость сравнения.
+
+**Проверка/защита:** `tools/real_model_gui_recording.ps1` явно устанавливает `IVAN_AI_LOCAL_SEED=42` вместе с `IVAN_AI_LOCAL_TEMPERATURE=0.9`; workflow вызывает этот recorder. `app/ivan_ai/main.py` читает seed override и передаёт его локальному provider. `top_k=64`, `top_p=0.95`, `min_p=0.0`, `repeat_penalty=1.0` подтверждены contract test относительно provider defaults; JSON evidence записывает весь профиль.
+
+**Статус:** Source read-back подтверждён; Basic Checks #953 SUCCESS (311 tests, 1 skipped). Это не runtime-подтверждение одинаковых ответов: реальный Windows/Gemma workflow ещё NOT RUN. Production defaults приложения не меняются.
