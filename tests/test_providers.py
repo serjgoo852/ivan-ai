@@ -321,6 +321,80 @@ class ChatProviderTests(unittest.TestCase):
         self.assertNotIn("OLD ASSISTANT REPLY 0.", [item["content"] for item in prepared])
 
     @patch("urllib.request.urlopen")
+    def test_gemma3_long_history_keeps_valid_roles_during_token_count_and_pruning(self, urlopen):
+        token_count_calls = []
+
+        def response(body):
+            item = io.BytesIO(json.dumps(body).encode("utf-8"))
+            item.__enter__ = lambda: item
+            item.__exit__ = lambda *args: False
+            return item
+
+        def valid_roles(messages):
+            roles = [item["role"] for item in messages]
+            self.assertEqual(roles.count("system"), 1)
+            self.assertEqual(roles[0], "system")
+            turns = roles[1:]
+            self.assertTrue(turns)
+            self.assertEqual(turns[0], "user")
+            self.assertEqual(turns[-1], "user")
+            self.assertTrue(all(left != right for left, right in zip(turns, turns[1:])))
+
+        def route(request, timeout):
+            payload = json.loads(request.data.decode("utf-8"))
+            if request.full_url.endswith("/chat/completions/input_tokens"):
+                valid_roles(payload["messages"])
+                token_count_calls.append(payload["messages"])
+                count = 9999 if len(token_count_calls) == 1 else 100
+                return response({"input_tokens": count})
+            valid_roles(payload["messages"])
+            return response({"choices": [{"message": {"content": "Готово."}}]})
+
+        urlopen.side_effect = route
+        provider = OpenAICompatibleChatProvider(
+            environ={
+                "IVAN_AI_BASE_URL": "http://127.0.0.1:12345/v1",
+                "IVAN_AI_MODEL": "gemma-3-4b",
+            },
+            context_size=4096,
+            max_output_tokens=512,
+            chat_template_family="gemma3",
+        )
+        messages = [{"role": "system", "content": "Отвечай по-русски."}]
+        for index in range(13):
+            user_text = (
+                "Запомни: кодовое слово — СЕВЕР."
+                if index == 3 else f"Вопрос номер {index + 1}."
+            )
+            messages.append({"role": "user", "content": user_text})
+            if index < 12:
+                answer = "Кодовое слово — СЕВЕР." if index == 3 else f"Ответ номер {index + 1}."
+                messages.append({"role": "assistant", "content": answer})
+
+        self.assertEqual(provider.complete(messages), "Готово.")
+        self.assertEqual(len(token_count_calls), 2)
+        inference_requests = [
+            call.args[0] for call in urlopen.call_args_list
+            if call.args[0].full_url.endswith("/chat/completions")
+        ]
+        self.assertEqual(len(inference_requests), 1)
+        prepared = json.loads(inference_requests[0].data.decode("utf-8"))["messages"]
+        valid_roles(prepared)
+        combined_user_content = "\n".join(
+            item["content"] for item in prepared if item["role"] == "user"
+        )
+        for index in range(13):
+            expected = (
+                "Запомни: кодовое слово — СЕВЕР."
+                if index == 3 else f"Вопрос номер {index + 1}."
+            )
+            self.assertIn(expected, combined_user_content)
+        self.assertTrue(any(
+            "Кодовое слово — СЕВЕР." in item["content"]
+            for item in prepared if item["role"] == "assistant"
+        ))
+
+    @patch("urllib.request.urlopen")
     def test_local_message_window_preserves_explicit_remember_request(self, urlopen):
         def response(body):
             item = io.BytesIO(json.dumps(body).encode("utf-8"))
