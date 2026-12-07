@@ -131,7 +131,7 @@ class RussianOrthographyChecker:
             candidate = candidates[0]
             mask_answer_re = re.compile(
                 "^" + re.escape(prefix) + r"[а-яё]" + re.escape(suffix)
-                + r"[а-яё]*$",
+                + r"[а-яё]{0,3}$",
                 re.IGNORECASE,
             )
             matching_tokens = []

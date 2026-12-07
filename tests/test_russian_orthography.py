@@ -106,6 +106,16 @@ class RussianOrthographyTests(unittest.TestCase):
             self.assertFalse(review.unresolved)
 
 
+    def test_does_not_rewrite_a_longer_unrelated_word_for_a_mask(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checker = self.make_checker(Path(directory))
+            answer, fixes = checker.complete_masked_words(
+                "Собака, трава, морозильник.",
+                "Вставь пропущенные буквы: с_бака, тр_ва, м_роз.",
+            )
+            self.assertEqual(answer, "Собака, трава, морозильник.")
+            self.assertEqual(fixes, (("с_бака", "собака"), ("тр_ва", "трава")))
+
     def test_does_not_guess_when_a_mask_has_multiple_dictionary_matches(self):
         class AmbiguousDictionary(Dictionary):
             def suggest(self, word):
