@@ -349,7 +349,7 @@
             const row = document.createElement("div"); row.className = "model-row";
             const details = document.createElement("div"); details.className = "model-details";
             const name = document.createElement("strong"); name.textContent = model.name;
-            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / (1024 ** 3)).toFixed(2) + " " + t("ГБ") + " · " + model.license + " · " + (model.installed ? t("Файл найден · проверка SHA-256 при выборе") : t("Не установлена")) + (model.selected ? " · " + t("Выбрана") : "");
+            const meta = document.createElement("span"); meta.textContent = (model.size_bytes / 1e9).toFixed(2) + " " + t("ГБ") + " · " + model.license + " · " + (model.installed ? t("Файл найден · проверка SHA-256 при выборе") : t("Не установлена")) + (model.selected ? " · " + t("Выбрана") : "");
             details.append(name, meta);
             if (model.license_url) {
               const licenseLink = document.createElement("a");
@@ -372,7 +372,7 @@
             if (!model.installed) {
               const download = document.createElement("button"); download.type = "button"; download.textContent = t("Загрузить");
               download.addEventListener("click", async () => {
-                const size = (model.size_bytes / (1024 ** 3)).toFixed(2);
+                const size = (model.size_bytes / 1e9).toFixed(2);
                 const accepted = window.confirm(t("Загрузить ") + model.name + t("?\\nРазмер: ") + size + " " + t("ГБ") + t("\\nЛицензия: ") + model.license + t("\\nУсловия: ") + (model.license_url || "—") + t("\\nПолитика использования: ") + (model.use_policy_url || "—") + t("\\nИсточник: ") + model.source + t("\\n\\nПродолжая, вы подтверждаете, что ознакомились с условиями и ограничениями модели. Файл будет сохранён в пользовательской папке Иван AI и проверен по SHA-256."));
                 if (!accepted) return;
                 try {
