@@ -1035,11 +1035,11 @@ class IvanBridge:
             # Orthography is observational diagnostics only. The checker must
             # never rewrite, retry, reject, or otherwise constrain a model reply.
             if last_user_index is not None and language_instruction == "Отвечай по-русски.":
-                if self._orthography_checker is None:
-                    self._orthography_checker = RussianOrthographyChecker(
-                        APP_ROOT / "data" / "dictionaries"
-                    )
                 try:
+                    if self._orthography_checker is None:
+                        self._orthography_checker = RussianOrthographyChecker(
+                            APP_ROOT / "data" / "dictionaries"
+                        )
                     review = self._orthography_checker.review(answer)
                     if review.corrected_words or review.unresolved:
                         _write_diagnostic(
