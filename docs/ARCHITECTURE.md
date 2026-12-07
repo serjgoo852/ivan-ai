@@ -63,7 +63,7 @@
 - **Ресурсные профили:** размер и квантование локальной модели выбираются после измерения RAM, CPU, свободного диска и скорости на целевых Windows-компьютерах. Не скачивать тяжёлые модели и не обещать приемлемую скорость без тестов.
 - **Проверка автономности:** отдельный Windows-тест должен запускать приложение с отключённой сетью, проверять генерацию ответа локальной моделью, чтение/запись локальной памяти и отсутствие сетевых запросов в этом сценарии.
 
-В desktop host уже интегрирован `LocalLlamaServerProvider`: он управляет `llama-server` как дочерним процессом, слушающим только `127.0.0.1`, генерирует временный API key, проверяет SHA-256 модели и закрывает процесс вместе с окном приложения. Полный smoke/E2E с Qwen3-1.7B Q4_K_M и packaged GUI прошёл на GitHub-hosted Windows runner (run 46273067606); это подтверждает CI-прототип, но не работу на целевом ноутбуке. Runtime и веса модели ещё не включены в пользовательский пакет, автономный installer отсутствует, Qwen3 не утверждена как production-модель. `OpenAICompatibleChatProvider` остаётся отдельным дополнительным адаптером; он не является автоматическим fallback при ошибке локального provider. Следующий этап — безопасная поставка runtime/model и тестирование на целевом Windows после отдельного согласия пользователя.
+В desktop host уже интегрирован `LocalLlamaServerProvider`: он управляет `llama-server` как дочерним процессом, слушающим только `127.0.0.1`, генерирует временный API key, проверяет SHA-256 модели и закрывает процесс вместе с окном приложения. Предыдущие CI-smoke результаты относятся к снятой модели и не являются доказательством качества новой. Активный кандидат — Gemma 3 4B IT Q4_K_M; переход манифеста и workflow внесён, но новый полный inference/packaged-GUI прогон ещё должен пройти. Это не подтверждает работу на целевом ноутбуке. `OpenAICompatibleChatProvider` остаётся отдельным дополнительным адаптером; он не является автоматическим fallback при ошибке локального provider. Следующий этап — безопасная поставка runtime/model и тестирование на целевом Windows после отдельного согласия пользователя.
 
 ## Предварительный выбор локального runtime — исследование checkpoint 0019
 
@@ -71,11 +71,11 @@
 
 Важная граница терминов: локальный процесс/библиотека внутри приложения — не внешний сервер. Даже если для первого прототипа будет использован loopback HTTP endpoint, он должен слушать только `127.0.0.1`, запускаться/останавливаться самим приложением и не требовать интернета; предпочтительнее прямой API библиотеки/встроенный процесс, если это стабильно упаковывается.
 
-Кандидат для проверки совместимости модели: `Qwen/Qwen3-0.6B-GGUF` (Apache-2.0), вариант Q4_0 около 429 MB по карточке ggml-org; другие конверсии Q4_K_M указывают около 484 MB. Это только минимальный smoke-test кандидат, а не утверждённая модель для релиза: качество небольшого 0.6B класса может быть недостаточным для полноценного ассистента, а файл модели не равен полной потребности в RAM. Нужно измерить пиковую память, скорость генерации, качество русских ответов, стабильность Windows и поддержку CPU-инструкций.
+Активный кандидат: Gemma 3 4B IT Q4_K_M, GGUF размером 2,489,758,112 байт. Модельный контекст — 131,072 токена; первоначальный профиль приложения ограничен 16,384 токенами и output budget 4,096 для контроля RAM. Это не утверждение совместимости с 8 GB ноутбуком: нужны реальные измерения пикового working set, скорости, качества русского языка, стабильности Windows и CPU-инструкций.
 
 Не добавлять runtime/model в `requirements.txt` или установщик до проверки Windows 10 x64, лицензий всех бинарных компонентов, размера пакета и реального профиля целевого оборудования. Не загружать модель на компьютер пользователя автоматически. Сначала провести контролируемый тест на CI runner/отдельной тестовой среде, затем подобрать профиль под конкретное устройство по фактически определённым CPU, RAM, GPU, архитектуре ОС и доступному месту. ASUS X751SA — только одно из возможных тестовых устройств, а не аппаратное ограничение проекта.
 
-Официальные технические ориентиры: `https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md`; модель и лицензия: `https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF`.
+Официальные технические ориентиры: `https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md`; Gemma 3 GGUF: `https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF`; условия: `https://gemma.ai/resources/terms/`.
 
 ## Аппаратно-независимый выбор локальной модели — контрольная точка 0022
 
@@ -161,12 +161,12 @@
 - `ModelAssetSpec` требует безопасное кроссплатформенное имя, точный размер, SHA-256 и лицензию. Сетевой источник обязан быть HTTPS/443 и иметь exact hostname в manifest allowlist; redirect на неизвестный host или downgrade на HTTP запрещён.
 - `install_verified_model` принимает только staged-файл внутри managed root, проверяет точный размер и hash, запрещает symlink staging и молча перезаписывать существующий файл; только после проверки выполняется `os.replace`.
 - Для download preflight используется требуемый размер плюс резерв свободного места по умолчанию 512 MiB. Прерванный partial сохраняется для resume; bad hash/oversized file не продвигается в финальную модель.
-- Функция downloader пока не вызывается приложением: UI согласия/выбора модели, license acknowledgement, progress/cancel presentation, model removal и runtime archive extraction ещё не реализованы. Импорт manifest не выполняет сетевых запросов.
+- UI показывает точные размер, лицензию, Terms и Prohibited Use Policy до подтверждения загрузки; progress/cancel, выбор и удаление модели подключены. Полное юридическое сопровождение любой будущей перепоставки весов остаётся отдельным release gate. Импорт manifest не выполняет сетевых запросов.
 
 
 ### Model manifest and resumable download boundary
 
-- `app/ivan_ai/model_manifest.py` pins the two Qwen3 candidates with exact file byte counts, SHA-256, Apache-2.0 license identifier, fixed Hugging Face resolve URL, and an explicit HTTPS redirect-host allowlist. Importing the manifest has no network side effects.
+- `app/ivan_ai/model_manifest.py` pins one Gemma 3 4B IT Q4_K_M file with exact byte count, SHA-256, immutable Hugging Face revision, Gemma Terms URL, Prohibited Use Policy URL and explicit HTTPS redirect-host allowlist. Importing the manifest has no network side effects.
 - `download_model_asset` is an explicit callable, not an app-startup action. Its caller must first obtain user consent for the model, license, download size, and destination. The UI/consent flow is not yet implemented and no production code calls this function automatically.
 - The downloader supports HTTPS only, exact allowed hostnames on port 443, redirect validation, identity transfer encoding, HTTP Range resume, restart if the server ignores Range, progress callback, cancellation with partial-file retention, exact Content-Length/Content-Range checks, exact byte count, SHA-256 verification, and atomic promotion into the managed data root.
 - A corrupted complete file is discarded; an interrupted partial file is retained for retry. Existing final models are never overwritten silently. Downloads are staged under `.downloads` inside the managed root to keep promotion on the same filesystem.
