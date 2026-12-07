@@ -1609,3 +1609,14 @@ Workflow остаётся manual-only. Следующая проверка до�
 - Предыдущий commit `dfea9404e5e59dc25476e9a77ad9adedcea88b58` исправил ошибочную область видимости assertion и расширил PowerShell regex для формата «не более 1000 слов». Эти изменения сохранены.
 - Следующий commit — fixture/test/docs only. Runtime, модель, timeout, token budget, validator acceptance rules и PR merge не затрагиваются. GitHub read-back будет выполнен после сохранения.
 
+
+
+## 2026-12-07 — Итоговая фиксация подготовленного ручного прогона
+
+- Актуальный code/test branch HEAD: `75cfc2a3a0c512adb98de27bf374e4f8b2c894b0`; branch `integration/pr1-plus-ci-diagnostics`.
+- Изменения сохранены в трёх последовательных commits: `2c65411dbc2d42f1b0030613f41b9803f31568cb` (fixture, Python contract, PowerShell guard и документация), `dfea9404e5e59dc25476e9a77ad9adedcea88b58` (исправление области видимости assertion и numeric-cap regex, документация), `75cfc2a3a0c512adb98de27bf374e4f8b2c894b0` (точная фраза «без пропусков» в prompt и regression test, документация).
+- GitHub read-back выполнен для актуального branch HEAD, fixture, Python test, PowerShell GUI script и всех четырёх журналов. PR #3 остаётся OPEN / DRAFT / NOT MERGED; `main` не изменялся.
+- Static contract read-back: все девять разделов сохранены; каждый явно перечисленный подпункт обязателен; общий word/character cap отсутствует; PowerShell guard проверяет числовые положительные ограничения и не должен принимать отрицательную фразу «общего ограничения нет» за cap. Python test больше не требует старый 1000-word cap.
+- Полный Python/PowerShell execution и GitHub Actions на SHA `75cfc2a3a0c512adb98de27bf374e4f8b2c894b0` ещё NOT RUN. Combined commit status пока без checks. Старые #413/#414 не перезапускались. Workflow `Ivan AI local model smoke test` manual-only (`workflow_dispatch`), inputs отсутствуют; доступного dispatch action нет.
+- Следующий gate — один ручной запуск этого workflow на ветке `integration/pr1-plus-ci-diagnostics`; шаг 2 должен пройти contract tests, далее нужен полный GUI self-assessment, полный ответ, проверка всех девяти разделов/подпунктов, finish reason, MP4 и shutdown. Не считать подготовку или отдельный зелёный шаг VERIFIED.
+
