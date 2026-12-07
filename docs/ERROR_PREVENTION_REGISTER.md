@@ -1065,3 +1065,11 @@ Run #414 (ID 47697016648, commit 86d061ecce7c69ee20a4720e9789b719a9fbacaf) бы�
 
 **Статус:** GitHub source read-back PASS; локальное выполнение и новый full workflow NOT RUN. Не считать исправление VERIFIED до успешного выполнения контрактного шага и реального GUI self-assessment.
 
+### Дополнение к E-106 — точная первопричина и минимальная финальная правка
+
+Сравнение двух реальных версий workflow показало источник рассинхронизации: на SHA #414 workflow имел `push.paths` file list; к SHA #415 workflow стал manual-only (`workflow_dispatch`) и список `push.paths` был удалён, однако два связанных assertions в `test_learning_lab_workflow.py` не были обновлены. Это не проблема validator path как такового, а забытая синхронизация теста после изменения trigger policy.
+
+Первый follow-up commit `e29ceb9938e2b6af074d3c54c46f981b4e084f2c` заменил ошибочные ожидания на проверки фактического пути, но повторный аудит обнаружил дублирование уже существующих assertions. Поэтому окончательная правка `305413dc3db2ae09a927181bfecc756123a371d7` удаляет только два устаревших path-list assertions. Проверки реального validator invocation, запуска его unit suite и manual-only trigger остаются на месте. Это не ослабляет функциональные критерии и не добавляет gates.
+
+**Итоговый статус:** final source read-back требуется на commit `305413d...`; локальный test execution и новый full GUI workflow — NOT RUN.
+
