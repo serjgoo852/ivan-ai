@@ -4997,3 +4997,13 @@ Code commits: provider `b4091ff8475faeb0ef2d6e0d478bb37ce5975025`; provider time
 - GitHub read-back PASS for `app/ivan_ai/russian_orthography.py`, `tests/test_russian_orthography.py`, and `tools/local_provider_smoke.py`. Confirmed the exhaustive single-letter dictionary lookup, bounded suffix matcher, regression tests, and exact anchored smoke regex.
 - GitHub read-back PASS for all four required project journals after the #425 entry. No workflow run started after these commits; latest model smoke remains #425. Focused Python tests and the changed Windows runtime path remain NOT RUN.
 - Source read-back was performed against code commit `e846d318bb38daa4adac33dadaffc638c68373ed`; the final journal synchronization was committed separately. No workflow run started after these changes. PR #3 remains OPEN/DRAFT.
+
+
+## Resume audit — 2026-12-07, branch HEAD 7227dc2c473bfc8067171d16dfd1463fe2a47d21
+
+- Повторно восстановлен контекст по всем четырём обязательным документам. Текущая ветка: `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED; main не изменён. HEAD — `7227dc2c473bfc8067171d16dfd1463fe2a47d21`, на 7 commits впереди tested SHA #425 `932f6abbf54a7e7244278ec848b93354f870e674`; эти 7 commits изменяют только исправление masked-word checker, его tests и четыре журнала.
+- Последний runtime run остаётся #425 (run `47767575083`, job `146456217959`): FAIL на raw Gemma output `Сбака, трава, мороз.`; FFmpeg и packaged GUI/video SKIPPED. После #425 runtime не запускался; новый Python suite NOT RUN.
+- Source review подтвердил полный маршрут: prompt mask → `IvanBridge.chat` → `complete_masked_words` → Hunspell dictionary lookup → обычный `review` → возможный repair turn. Тесты новой логики используют fake dictionary; это проверяет алгоритм, но не реальное поведение pinned Spylls/Hunspell.
+- Обнаружен дополнительный риск для проверки до принятия исправления: matcher разрешает до трёх любых конечных букв после точного кандидата; необходимо focused-проверкой исключить случайное усечение производных/других слов. Это пока риск, не доказанный дефект; код не менялся.
+- Первый следующий gate: выполнить только focused `tests/test_russian_orthography.py` на точном HEAD и проверить реальные Hunspell dictionary cases, включая exact word-form, ambiguous mask и защиту производных/длинных слов. Полный Local Model Smoke не запускать, пока этот gate не пройден и не решён raw Gemma FAIL.
+- В текущем чате нет доступного механизма запуска локальных Python/PowerShell тестов или создания нового workflow_dispatch; не подменять отсутствие выполнения source read-back результатом PASS. PR не сливать. PRIZORA, Android и ASUS не трогать.
