@@ -118,6 +118,9 @@ def main() -> int:
         model_sha256=args.sha256,
         chat_template_family="gemma3",
         context_size=2048,
+        max_output_tokens=512,
+        temperature=0.0,
+        seed=0,
         startup_timeout=240,
     )
     transcript: list[dict[str, object]] = []
