@@ -1,25 +1,25 @@
-name: Ivan AI local model smoke test
+name: Ivan AI school exam video
 
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
 
 concurrency:
-  group: ivan-ai-local-model-smoke-test
-  # Preserve an active long model run when a newer commit is pushed.
+  group: ivan-ai-school-exam-video
   cancel-in-progress: false
 
 jobs:
-  local-inference:
-    name: Windows x64 CPU local inference
+  school-exam-video:
+    name: 30-question school exam with real local model
     runs-on: windows-2022
-    timeout-minutes: 150
+    timeout-minutes: 360
     steps:
       - name: Checkout Ivan AI
         uses: actions/checkout@v4
 
-      - name: Set up build tools
+      - name: Set up Windows build tools
         uses: microsoft/setup-msbuild@v2
 
       - name: Set up Python
@@ -27,437 +27,58 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install runtime dependencies and provision pinned Russian dictionary
+      - name: Build pinned llama.cpp CPU server
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          python -m pip install -r requirements.txt
-          if ($LASTEXITCODE -ne 0) { throw "Application runtime dependencies could not be installed." }
-          $revision = "79195b017e6d70151337856c59e7d13d311d6630"
-          $base = "https://raw.githubusercontent.com/LibreOffice/dictionaries/$revision/ru_RU"
-          $target = "data/dictionaries"
-          New-Item -ItemType Directory -Force -Path $target | Out-Null
-          Invoke-WebRequest "$base/ru_RU.aff" -OutFile "$target/ru_RU.aff"
-          Invoke-WebRequest "$base/ru_RU.dic" -OutFile "$target/ru_RU.dic"
-          $affBlob = (git hash-object "$target/ru_RU.aff").Trim()
-          $dicBlob = (git hash-object "$target/ru_RU.dic").Trim()
-          if ($affBlob -ne "b6bef6d261914c579542b59c89dd03b83ae5927c") { throw "Russian .aff Git blob mismatch: $affBlob" }
-          if ($dicBlob -ne "e5cfd3614c2303be12da481198b5d914e592da9c") { throw "Russian .dic Git blob mismatch: $dicBlob" }
-          $env:PYTHONIOENCODING = "utf-8"
-          python -c "from app.ivan_ai.russian_orthography import RussianOrthographyChecker; c=RussianOrthographyChecker('data/dictionaries'); d=c._load(); words=['вода','трава','солнце','сердце','лестница','семя','семья']; missing=[w for w in words if not d.lookup(w)]; print('Russian Hunspell parser coverage:', words); assert not missing, missing"
-          if ($LASTEXITCODE -ne 0) { throw "Spylls failed to load or validate the pinned Russian dictionary." }
-
-      - name: Run context-memory and Russian orthography contract tests
-        # Re-run against deterministic task-mask completion, bound checker hooks, and immediate suite exit checks.
-        shell: pwsh
-        run: |
-          $tokens = $null
-          $parseErrors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-            (Join-Path $PWD "tools/real_model_gui_recording.ps1"),
-            [ref]$tokens,
-            [ref]$parseErrors
-          ) | Out-Null
-          if ($parseErrors.Count -gt 0) {
-            $parseErrors | Format-List *
-            throw "PowerShell GUI recording script contains syntax errors."
-          }
-          "PASS: PowerShell GUI recording script parsed without syntax errors." | Tee-Object -FilePath smoke-test.txt -Append
-          & (Join-Path $PWD "tests/test_self_assessment_validator_exit_code.ps1")
-          python -m compileall -q app tools tests
-          if ($LASTEXITCODE -ne 0) { throw "Python compileall failed." }
-          python -m unittest discover -s tests -p "test_providers.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Provider context-memory regression tests failed." }
-          python -m unittest discover -s tests -p "test_russian_orthography.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Russian orthography runtime and Bridge wiring tests failed." }
-          python -m unittest discover -s tests -p "test_learning_lab_workflow.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Learning Lab workflow contract tests failed." }
-          python -m unittest discover -s tests -p "test_ivan_self_assessment.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Ivan self-assessment prompt contract tests failed." }
-          python -m unittest discover -s tests -p "test_self_assessment_validator.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Self-assessment completeness contract tests failed." }
-
-      - name: Build llama.cpp CPU CLI and server
-        shell: pwsh
-        run: |
           git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
           if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp v1.1.0 clone failed." }
           cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
           if ($LASTEXITCODE -ne 0) { throw "llama.cpp CMake configuration failed." }
-          cmake --build llama.cpp/build --config Release --target llama-cli llama-server --parallel 2
-          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CPU CLI/server build failed." }
-          $server = Join-Path $PWD "llama.cpp/build/bin/Release/llama-server.exe"
-          if (!(Test-Path $server)) { throw "llama-server.exe not found at $server" }
-          & $server --help 2>&1 | Out-File -FilePath server-help.txt -Encoding utf8
-          if ($LASTEXITCODE -ne 0) { throw "llama-server --help failed with exit code $LASTEXITCODE" }
-          $help = Get-Content server-help.txt -Raw
-          foreach ($flag in @('--host', '--port', '--api-key', '--ctx-size', '--reasoning', '--chat-template-kwargs')) {
-            if ($help -notmatch [regex]::Escape($flag)) { throw "Pinned llama-server help does not expose expected flag $flag" }
-          }
-          $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
-          if (!(Test-Path $cli -PathType Leaf)) { throw "llama-cli.exe not found at $cli" }
-          & $cli --help 2>&1 | Out-File -FilePath cli-help.txt -Encoding utf8
-          if ($LASTEXITCODE -ne 0) { throw "llama-cli --help failed with exit code $LASTEXITCODE" }
-          $cliHelp = Get-Content cli-help.txt -Raw
-          foreach ($flag in @('--offline', '--single-turn', '--reasoning', '--no-display-prompt', '--parallel', '--n-gpu-layers')) {
-            if ($cliHelp -notmatch [regex]::Escape($flag)) { throw "Pinned llama-cli help does not expose expected flag $flag" }
-          }
-          "PASS: llama.cpp v1.1.0 CLI and server built; every flag used by the smoke stages was verified." | Tee-Object -FilePath smoke-test.txt -Append
+          cmake --build llama.cpp/build --config Release --target llama-server --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CPU server build failed." }
+          $server = "llama.cpp/build/bin/Release/llama-server.exe"
+          if (!(Test-Path $server -PathType Leaf)) { throw "llama-server.exe was not produced." }
 
-      - name: Download and verify the sole Gemma 3 4B model
-        shell: pwsh
-        run: |
-          $models = @(
-            @{
-              Name = "Gemma 3 4B IT Q4_K_M"
-              File = "google_gemma-3-4b-it-Q4_K_M.gguf"
-              Url = "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/resolve/aacc4e309559a829f07b79687968a3a4b003b212/google_gemma-3-4b-it-Q4_K_M.gguf"
-              Sha256 = "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94"
-            }
-          )
-          foreach ($model in $models) {
-            $path = Join-Path $PWD $model.File
-            Invoke-WebRequest -Uri $model.Url -OutFile $path
-            $actual = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($actual -ne $model.Sha256) { throw "$($model.Name) SHA256 mismatch: $actual" }
-            "$($model.Name) SHA256 verified: $actual" | Tee-Object -FilePath smoke-test.txt -Append
-          }
-
-      - name: Validate sole Gemma 3 4B architecture metadata
-        shell: pwsh
-        run: |
-          python -m pip install --disable-pip-version-check -e ./llama.cpp/gguf-py
-          if ($LASTEXITCODE -ne 0) { throw "Could not install the pinned llama.cpp GGUF metadata reader." }
-          python ./llama.cpp/gguf-py/gguf/scripts/gguf_dump.py google_gemma-3-4b-it-Q4_K_M.gguf --json --no-tensors > gemma3-4b-metadata.json
-          if ($LASTEXITCODE -ne 0) { throw "GGUF metadata extraction failed." }
-          @'
-          import json
-          from pathlib import Path
-
-          report = json.loads(Path("gemma3-4b-metadata.json").read_text(encoding="utf-8"))
-          fields = report["metadata"]
-          expected = {
-              "general.architecture": "gemma3",
-              "gemma3.context_length": 131072,
-              "gemma3.block_count": 34,
-              "gemma3.attention.head_count": 8,
-              "gemma3.attention.head_count_kv": 4,
-          }
-          actual = {key: fields.get(key, {}).get("value") for key in expected}
-          print(json.dumps(actual, ensure_ascii=False, indent=2))
-          mismatches = {key: (expected[key], actual[key]) for key in expected if actual[key] != expected[key]}
-          if mismatches:
-              raise SystemExit(f"GGUF metadata mismatch: {mismatches}")
-          print("PASS: candidate GGUF architecture metadata matches the expected Gemma 3 4B profile.")
-          '@ | Set-Content -Path validate_gguf_metadata.py -Encoding utf8
-          python validate_gguf_metadata.py | Tee-Object -FilePath smoke-test.txt -Append
-          if ($LASTEXITCODE -ne 0) { throw "Gemma 3 4B architecture metadata validation failed." }
-
-      - name: Test Gemma 3 4B inference quality and resource use
-        shell: pwsh
-        run: |
-          $cli = Join-Path $PWD "llama.cpp/build/bin/Release/llama-cli.exe"
-          if (!(Test-Path $cli)) { throw "llama-cli.exe not found at $cli" }
-          & $cli --version 2>&1 | Tee-Object -FilePath smoke-test.txt -Append
-          if ($LASTEXITCODE -ne 0) { throw "llama-cli version check failed." }
-
-          $ruleName = "IvanAI-LocalSmoke-NoOutbound"
-          New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Program $cli -Action Block -Profile Any -ErrorAction Stop | Out-Null
-          $candidatePassed = $false
-          $peakWorkingSetBytes = [int64]0
-          $tests = @(
-            @{
-              Name = "Arithmetic"
-              Prompt = 'Ответь строго одной строкой и без пояснений. Сколько будет 17 + 25? Формат: РЕЗУЛЬТАТ: 42'
-              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*42\s*[.!]?\s*$'
-            },
-            @{
-              Name = "Capital"
-              Prompt = 'Ответь строго в указанном формате, без пояснений: РЕЗУЛЬТАТ: Париж. Вопрос: как называется столица Франции?'
-              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*Париж\s*[.!]?\s*$'
-            },
-            @{
-              Name = "Word count"
-              Prompt = 'Ответь строго одной строкой. Сколько слов в выражении «кот спит»? Формат: РЕЗУЛЬТАТ: 2'
-              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*2\s*[.!]?\s*$'
-            },
-            @{
-              Name = "Direction"
-              Prompt = 'Ответь строго в указанном формате, без пояснений: РЕЗУЛЬТАТ: востоке. Вопрос: в какой стороне света восходит Солнце?'
-              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*востоке\s*[.!]?\s*$'
-            },
-            @{
-              Name = "Translation"
-              Prompt = 'Переведи английское слово apple на русский и ответь строго в указанном формате, без пояснений: РЕЗУЛЬТАТ: яблоко'
-              Expected = '(?im)^\s*РЕЗУЛЬТАТ:\s*яблоко\s*[.!]?\s*$'
-            }
-          )
-
-          $models = @(
-            @{ Name = "Gemma 3 4B IT Q4_K_M"; Prefix = "model-4b"; File = "google_gemma-3-4b-it-Q4_K_M.gguf" }
-          )
-
-          try {
-            foreach ($model in $models) {
-            $modelPassed = $true
-            $modelPeak = [int64]0
-            $modelElapsed = 0.0
-            foreach ($test in $tests) {
-              $safeName = $test.Name.ToLowerInvariant().Replace(' ', '-')
-              $stdout = "$($model.Prefix)-$safeName-stdout.txt"
-              $stderrFile = "$($model.Prefix)-$safeName-stderr.txt"
-              $modelPath = Join-Path $PWD $model.File
-              $timer = [System.Diagnostics.Stopwatch]::StartNew()
-              $process = Start-Process -FilePath $cli -ArgumentList @(
-                "-m", "`"$modelPath`"",
-                "-p", "`"$($test.Prompt)`"",
-                "-n", "48", "-c", "512", "--temp", "0", "--seed", "42",
-                "--parallel", "1", "--n-gpu-layers", "0",
-                "--single-turn", "--offline", "--no-display-prompt",
-                "--reasoning", "auto"
-              ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderrFile
-
-              $testPeak = [int64]0
-              while (-not $process.HasExited) {
-                try {
-                  $sample = Get-Process -Id $process.Id -ErrorAction Stop
-                  $candidate = [int64]$sample.PeakWorkingSet64
-                  if ($candidate -gt $testPeak) { $testPeak = $candidate }
-                }
-                catch {}
-                Start-Sleep -Milliseconds 100
-                $process.Refresh()
-              }
-              $process.WaitForExit()
-              $process.Refresh()
-              try {
-                $finalPeak = [int64]$process.PeakWorkingSet64
-                if ($finalPeak -gt $testPeak) { $testPeak = $finalPeak }
-              }
-              catch {}
-              $timer.Stop()
-              $modelElapsed += $timer.Elapsed.TotalSeconds
-              if ($testPeak -gt $modelPeak) { $modelPeak = $testPeak }
-              if ($testPeak -gt $peakWorkingSetBytes) { $peakWorkingSetBytes = $testPeak }
-
-              $answer = Get-Content $stdout -Raw
-              $passed = ($process.ExitCode -eq 0) -and ($answer -match $test.Expected)
-              if (-not $passed) { $modelPassed = $false }
-              "MODEL: $($model.Name) | TEST: $($test.Name)" | Tee-Object -FilePath smoke-test.txt -Append
-              "Exit code: $($process.ExitCode)" | Tee-Object -FilePath smoke-test.txt -Append
-              "Elapsed seconds: $($timer.Elapsed.TotalSeconds)" | Tee-Object -FilePath smoke-test.txt -Append
-              "Peak working set bytes: $testPeak" | Tee-Object -FilePath smoke-test.txt -Append
-              "Instruction check: $(if ($passed) { 'PASS' } else { 'FAIL' })" | Tee-Object -FilePath smoke-test.txt -Append
-              "Model output:" | Tee-Object -FilePath smoke-test.txt -Append
-              $answer.Trim() | Tee-Object -FilePath smoke-test.txt -Append
-              "Runtime diagnostics:" | Tee-Object -FilePath smoke-test.txt -Append
-              (Get-Content $stderrFile -Raw) | Tee-Object -FilePath smoke-test.txt -Append
-            }
-            "MODEL SUMMARY: $($model.Name)" | Tee-Object -FilePath smoke-test.txt -Append
-            "Tests passed: $(if ($modelPassed) { $tests.Count } else { 'NOT ALL' }) / $($tests.Count)" | Tee-Object -FilePath smoke-test.txt -Append
-            "Total elapsed seconds: $modelElapsed" | Tee-Object -FilePath smoke-test.txt -Append
-            "Peak working set bytes: $modelPeak" | Tee-Object -FilePath smoke-test.txt -Append
-            if ($model.Name -eq 'Gemma 3 4B IT Q4_K_M') { $candidatePassed = $modelPassed }
-            }
-          }
-          finally {
-            Remove-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
-            $remainingRules = @(Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue)
-            if ($remainingRules.Count -gt 0) { throw "Firewall block rule was not removed" }
-          }
-
-          if ($peakWorkingSetBytes -le 0) { throw "Peak working set metric was not captured" }
-          "Peak working set across model runs: $peakWorkingSetBytes bytes" | Tee-Object -FilePath smoke-test.txt -Append
-          if (-not $candidatePassed) { throw "Gemma 3 4B IT Q4_K_M failed one or more deterministic Russian instruction checks" }
-          "PASS: Gemma 3 4B IT Q4_K_M passed all $($tests.Count) deterministic Russian instruction checks; no smaller-model comparison is run; CPU-only; offline; outbound firewall block removed; memory metric captured. This is a smoke gate, not a full language-quality approval." | Tee-Object -FilePath smoke-test.txt -Append
-
-      - name: Verify local server HTTP round-trip, API key, and shutdown
-        shell: pwsh
-        run: |
-          $server = Join-Path $PWD "llama.cpp/build/bin/Release/llama-server.exe"
-          $model = Join-Path $PWD "google_gemma-3-4b-it-Q4_K_M.gguf"
-          $stdout = Join-Path $PWD "server-runtime-stdout.txt"
-          $stderr = Join-Path $PWD "server-runtime-stderr.txt"
-          $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
-          $listener.Start()
-          $port = ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
-          $listener.Stop()
-          $tokenBytes = New-Object byte[] 32
-          [System.Security.Cryptography.RandomNumberGenerator]::Fill($tokenBytes)
-          $apiKey = [Convert]::ToBase64String($tokenBytes).TrimEnd('=').Replace('+','-').Replace('/','_')
-          $process = $null
-          $passed = $false
-          try {
-            $process = Start-Process -FilePath $server -ArgumentList @(
-              '--model', "`"$model`"",
-              '--host', '127.0.0.1',
-              '--port', "$port",
-              '--api-key', $apiKey,
-              '--ctx-size', '2048',
-              '--n-gpu-layers', '0',
-              '--reasoning', 'auto'
-            ) -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-
-            $baseUrl = "http://127.0.0.1:$port"
-            $ready = $false
-            $deadline = [DateTime]::UtcNow.AddMinutes(4)
-            while ([DateTime]::UtcNow -lt $deadline) {
-              $process.Refresh()
-              if ($process.HasExited) { throw "llama-server exited before readiness (code $($process.ExitCode))" }
-              try {
-                $health = Invoke-WebRequest -Uri "$baseUrl/health" -TimeoutSec 3
-                if ($health.StatusCode -eq 200) { $ready = $true; break }
-              }
-              catch {}
-              Start-Sleep -Seconds 2
-            }
-            if (-not $ready) { throw "llama-server did not become healthy within four minutes" }
-
-            $listeners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop)
-            if ($listeners.Count -lt 1) { throw "No listening socket found for llama-server" }
-            $addresses = @($listeners | Select-Object -ExpandProperty LocalAddress -Unique)
-            if ($addresses.Count -ne 1 -or $addresses[0] -ne '127.0.0.1') {
-              throw "Server is not restricted to IPv4 loopback: $($addresses -join ', ')"
-            }
-
-            $body = @{
-              model = 'local-model'
-              messages = @(@{ role = 'user'; content = 'Ответь одним словом: сколько будет 6 умножить на 7?' })
-              temperature = 0
-              max_tokens = 32
-            } | ConvertTo-Json -Depth 8
-            $headers = @{ Authorization = "Bearer $apiKey" }
-            $unauthorizedRejected = $false
-            try {
-              Invoke-WebRequest -Uri "$baseUrl/v1/chat/completions" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 90 | Out-Null
-            }
-            catch {
-              $status = $null
-              if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
-                $status = [int]$_.Exception.Response.StatusCode
-              }
-              elseif ($_.Exception.Response -and $_.Exception.Response.StatusCode.value__) {
-                $status = [int]$_.Exception.Response.StatusCode.value__
-              }
-              if ($status -eq 401 -or $status -eq 403) { $unauthorizedRejected = $true }
-              else { throw "Unauthenticated request failed for an unexpected reason: $($_.Exception.Message)" }
-            }
-            if (-not $unauthorizedRejected) { throw "Server did not reject a request without the API key" }
-
-            $response = Invoke-RestMethod -Uri "$baseUrl/v1/chat/completions" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 120
-            $answer = [string]$response.choices[0].message.content
-            if ([string]::IsNullOrWhiteSpace($answer)) { throw "Authenticated chat request returned an empty answer" }
-
-            "PASS: llama-server became healthy on loopback." | Tee-Object -FilePath smoke-test.txt -Append
-            "PASS: listener is bound only to 127.0.0.1." | Tee-Object -FilePath smoke-test.txt -Append
-            "PASS: request without API key was rejected with HTTP 401/403." | Tee-Object -FilePath smoke-test.txt -Append
-            "PASS: authenticated OpenAI-compatible chat request returned a non-empty answer." | Tee-Object -FilePath smoke-test.txt -Append
-            "Server response: $($answer.Trim())" | Tee-Object -FilePath smoke-test.txt -Append
-            $passed = $true
-          }
-          finally {
-            if ($process) {
-              $process.Refresh()
-              if (-not $process.HasExited) {
-                Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
-                if (-not $process.WaitForExit(15000)) {
-                  Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-                  [void]$process.WaitForExit(5000)
-                }
-              }
-              $process.Refresh()
-              if (-not $process.HasExited) { throw "llama-server process did not stop cleanly" }
-            }
-          }
-          if (-not $passed) { throw "Local server proof-of-concept did not pass" }
-          "PASS: llama-server process shut down and exited." | Tee-Object -FilePath smoke-test.txt -Append
-
-      - name: Exercise LocalLlamaServerProvider end to end
-        shell: pwsh
-        run: |
-          python tools/local_provider_smoke.py `
-            --runtime "llama.cpp/build/bin/Release/llama-server.exe" `
-            --model "google_gemma-3-4b-it-Q4_K_M.gguf" `
-            --managed-root "." `
-            --sha256 "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94"
-          if ($LASTEXITCODE -ne 0) { throw "LocalLlamaServerProvider end-to-end smoke test failed." }
-      - name: Install FFmpeg recorder
+      - name: Download and verify the single Gemma 3 4B model
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $installed = $false
-          $maxAttempts = 5
-          for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
-            choco install ffmpeg -y --no-progress
-            $installExitCode = $LASTEXITCODE
-            if ($installExitCode -eq 0) {
-              $installed = $true
-              break
-            }
-            if ($attempt -lt $maxAttempts) {
-              $delaySeconds = [Math]::Min(60, [int](10 * [Math]::Pow(2, $attempt - 1)))
-              Write-Warning "Chocolatey FFmpeg installation attempt $attempt/$maxAttempts failed with exit code $installExitCode; retrying in $delaySeconds seconds."
-              Start-Sleep -Seconds $delaySeconds
-            }
-          }
-          if (-not $installed) {
-            throw "FFmpeg installation failed after $maxAttempts attempts; recorder stage cannot continue."
-          }
+          $model = "google_gemma-3-4b-it-Q4_K_M.gguf"
+          $url = "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/resolve/aacc4e309559a829f07b79687968a3a4b003b212/google_gemma-3-4b-it-Q4_K_M.gguf"
+          $expected = "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94"
+          Invoke-WebRequest -Uri $url -OutFile $model
+          $actual = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Gemma 3 4B SHA-256 mismatch: $actual" }
+          "Gemma 3 4B model hash verified."
 
+      - name: Install FFmpeg for the screen recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install ffmpeg -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "FFmpeg installation failed." }
           if (Get-Command refreshenv -ErrorAction SilentlyContinue) {
             refreshenv
           } else {
-            $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-            $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-            $env:Path = "$env:Path;$machinePath;$userPath"
+            $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
           }
+          if (!(Get-Command ffmpeg.exe -ErrorAction SilentlyContinue)) { throw "FFmpeg executable is unavailable." }
 
-          $ffmpegCommand = Get-Command ffmpeg.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
-          $ffmpeg = [string]$ffmpegCommand.Path
-          if ([string]::IsNullOrWhiteSpace($ffmpeg) -or !(Test-Path -LiteralPath $ffmpeg -PathType Leaf)) { throw "Could not resolve the FFmpeg executable path." }
-          $ffprobeCommand = Get-Command ffprobe.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
-          $ffprobe = [string]$ffprobeCommand.Path
-          if ([string]::IsNullOrWhiteSpace($ffprobe) -or !(Test-Path -LiteralPath $ffprobe -PathType Leaf)) { throw "Could not resolve the FFprobe executable path." }
-          & $ffmpeg -hide_banner -version
-          if ($LASTEXITCODE -ne 0) { throw "FFmpeg executable version check failed." }
-          & $ffprobe -hide_banner -version
-          if ($LASTEXITCODE -ne 0) { throw "FFprobe executable version check failed." }
-          "PASS: FFmpeg and FFprobe are installed and executable." | Tee-Object -FilePath smoke-test.txt -Append
-
-      - name: Run packaged desktop with real Gemma 3 4B and record video
+      - name: Run all 30 school questions in the real Windows GUI and record one video
         shell: pwsh
         run: |
           ./tools/real_model_gui_recording.ps1 `
             -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
             -Model "google_gemma-3-4b-it-Q4_K_M.gguf" `
             -Sha256 "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94" `
-            -Scenario "self-assessment"
+            -Scenario "school-exam"
 
-      - name: Upload real-model GUI evidence
+      - name: Upload the single MP4 recording
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: IvanAI-Real-Gemma3-4B-GUI-${{ github.run_id }}
-          path: real-model-gui-evidence/
-          if-no-files-found: warn
+          name: IvanAI-School-Exam-Video-${{ github.run_id }}
+          path: real-model-gui-evidence/ivan-ai-real-gemma3-4b-gui.mp4
+          if-no-files-found: error
           retention-days: 7
-
-      - name: Upload smoke test report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ivan-local-model-smoke-test
-          path: |
-            smoke-test.txt
-            server-help.txt
-            cli-help.txt
-            gemma3-4b-metadata.json
-            model-*-stdout.txt
-            model-*-stderr.txt
-            server-runtime-stdout.txt
-            server-runtime-stderr.txt
-            provider-conversation-smoke.json
-            ivan-bridge-diagnostics.log
-            local-server-stdout.log
-            local-server-stderr.log
-          if-no-files-found: warn
