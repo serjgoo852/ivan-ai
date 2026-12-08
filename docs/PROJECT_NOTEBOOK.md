@@ -5596,3 +5596,10 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Workflow blob в рабочей ветке: `e6cf6356feb99f289ba39c4049a1f0f22bcec0fc`. В default branch `main` добавлен только этот workflow, commit `a205674a06243ba20382c9adc5854ab0aa608724`; read-back blob SHA совпадает.
 - На main Basic Checks run `48003637581` — SUCCESS; Windows checks run `48003637325` на момент последней проверки ещё IN_PROGRESS. Не считать Windows checks завершёнными до повторной проверки.
 - Сам Gemma 4 workflow не запускался: он остаётся workflow_dispatch only. После регистрации в main требуется ручной запуск на branch `integration/pr1-plus-ci-diagnostics`.
+
+
+## 2026-12-08 — окончательный статус CI после регистрации Gemma 4 workflow
+
+- Main Windows checks run [#48003637325](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637325): **SUCCESS**. Main Basic Checks [#48003637581](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637581): SUCCESS.
+- После обновления журналов Basic Checks на текущем documentation commit [#48003892146](https://github.com/serjgoo852/ivan-ai/actions/runs/48003892146): **SUCCESS**, 319 tests, 1 skipped, 0 failures.
+- Workflow Gemma 4 зарегистрирован в main и готов к ручному запуску. Model acceptance по-прежнему NOT RUN до нажатия Run workflow на ветке `integration/pr1-plus-ci-diagnostics`.

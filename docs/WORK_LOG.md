@@ -5857,3 +5857,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Basic Checks на commit `b251a19c6061309168dc6c451dbf07801ed0ee1f`, run [#48003605958](https://github.com/serjgoo852/ivan-ai/actions/runs/48003605958): SUCCESS; 319 tests, 1 skipped, 0 failures; Python и JavaScript syntax PASS; новый Gemma 4 workflow contract test PASS.
 - В `main` добавлен только `.github/workflows/gemma4-e4b-local-model-test.yml`, commit `a205674a06243ba20382c9adc5854ab0aa608724`; main Basic Checks `48003637581` SUCCESS. Windows checks `48003637325` на момент записи IN_PROGRESS.
 - Gemma 4 acceptance пока NOT RUN. Доступные GitHub tools не содержат действия создания нового workflow_dispatch; автоматический push-trigger не добавлялся. Для старта нужен один ручной Run workflow с branch `integration/pr1-plus-ci-diagnostics`.
+
+
+## 2026-12-08 — финальная сверка CI и журналов
+
+- Main Windows checks [#48003637325](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637325) завершились **SUCCESS**; main Basic Checks [#48003637581](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637581) также SUCCESS.
+- Basic Checks на documentation commit после read-back [#48003892146](https://github.com/serjgoo852/ivan-ai/actions/runs/48003892146): SUCCESS, **319 tests, 1 skipped, 0 failures**.
+- Все четыре журнала перечитаны после обновления. Gemma 4 acceptance не запускался; новый workflow остаётся manual-only.

@@ -1917,3 +1917,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - E-161: Gemma 4 workflow закреплён на llama.cpp b8665 и проверяет полный commit SHA до сборки; contract test PASS.
 - E-162: зафиксированы размер модели 5.15 GB и риск памяти. Это не проверено реальным acceptance запуском; не утверждать совместимость с ASUS или hosted runner заранее.
 - Basic Checks #48003605958: SUCCESS, 319 tests, 1 skipped, 0 failures. Gemma 4 model acceptance пока NOT RUN.
+
+
+### Финальная проверка регистрации и CI — 2026-12-08
+
+- Gemma 4 workflow зарегистрирован в `main`; рабочая ветка содержит тот же файл, blob SHA совпадает.
+- Main Windows checks #48003637325 PASS; main Basic Checks #48003637581 PASS.
+- Basic Checks #48003892146 после обновления журналов PASS: 319 tests, 1 skipped, 0 failures.
+- Модельный acceptance не считать запущенным до появления фактического workflow run. Ручной trigger сохранён; push-trigger не добавлялся.

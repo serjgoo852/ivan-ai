@@ -2260,3 +2260,8 @@ Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существу�
 ## 2026-12-08 — подготовка Gemma 4 завершена, Basic Checks PASS
 
 По команде пользователя Gemma 3 Q5 отложена, следующей подготовлена Gemma 4 E4B Instruct QAT Q4_0. Workflow опубликован в рабочей ветке и зарегистрирован в `main`; fixture из 46 вопросов и утверждённые параметры сравнения сохранены. Basic Checks [#48003605958](https://github.com/serjgoo852/ivan-ai/actions/runs/48003605958) прошёл: 319 тестов, 1 пропуск, 0 ошибок; новый workflow contract test PASS. Main Basic Checks также SUCCESS; Windows checks на момент записи ещё выполнялись. Сам модельный workflow остаётся NOT RUN, поскольку его trigger только ручной и доступного действия dispatch нет. Пользователю предоставляется ссылка для запуска с нужной веткой.
+
+
+## 2026-12-08 — подтверждение готовности Gemma 4 workflow
+
+После записи результата CI проверены дополнительные runs: main Windows checks и main Basic Checks оба SUCCESS; повторный Basic Checks после обновления четырёх журналов также SUCCESS (319 tests, 1 skipped, 0 failures). Gemma 4 E4B workflow зарегистрирован в main и подготовлен. Пользовательский acceptance ещё не запускался: нужен ручной Run workflow с выбором integration-ветки. Gemma 3 Q5 остаётся отложенной.
