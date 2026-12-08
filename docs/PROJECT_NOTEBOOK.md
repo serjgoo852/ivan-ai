@@ -5827,3 +5827,17 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - В default branch main одноимённый workflow остаётся старой копией с runtime commit b8635075ffe27b135c49afb9a8b5c434bd42c502; для следующего запуска выбирать integration branch. Не запускать workflow из main и не менять main без отдельного разрешения.
 - Никаких изменений приложения, fixture, workflow, production defaults или ASUS не выполнено в рамках текущей подготовки. Actions не dispatch-ился. ASUS с 12 GB RAM не проверялся и не должен использоваться для загрузки/запуска модели без отдельного согласования.
 - Следующий шаг: дождаться пользовательского тестового набора, проверить его контракт и встроить в существующий recorder/workflow минимальным изменением; затем Basic Checks и ручной Start пользователем. PR #3 не сливать.
+
+
+
+## 2026-12-08 — Gemma 4: подготовлен пользовательский тест «Живой собеседник»
+
+- Пользователь предоставил системную инструкцию, sampling-профиль для 12 GB RAM и единый промпт из шести заданий. Все шесть заданий оформлены как **одно пользовательское сообщение / один GUI turn**; ответы оцениваются отдельно по каждому заданию. Никаких дополнительных вопросов в fixture не добавлено.
+- Добавлены fixtures: `tests/fixtures/gemma4_live_conversation_system_prompt.txt` и `tests/fixtures/gemma4_live_conversation_6_tasks.json`. Эталонные ответы находятся только в поле `ReviewFocus` recorder-отчёта и не включаются в prompt модели.
+- Workflow `.github/workflows/gemma4-e4b-local-model-test.yml` переведён со старого 46-turn fixture на новый единый 6-task prompt. Точный GGUF не менялся: `google/gemma-4-E4B-it-qat-q4_0-gguf`, revision `4b4a2c1d584be7264f87aac328a1bc739ce81b6c`, file `gemma-4-E4B_q4_0-it.gguf`, size 5,154,941,280 bytes, SHA-256 `676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee`. Это QAT Q4_0, не Q4_K_M.
+- Для нового workflow заданы: temperature 0.75; top_p 0.95; top_k 64; repeat_penalty 1.05; min_p 0.05; context 8192; max output 2048; GPU offload 0; Flash Attention on; CPU threads = фактическое число физических ядер runner. Seed 42 оставлен для воспроизводимости результатов.
+- Системный prompt подхватывается только через CI-диагностику `IVAN_AI_CI_VERBOSE_DIAGNOSTICS=1`; в обычном запуске приложения эта инструкция не активируется. Sampling overrides читаются из env, а значения по умолчанию в приложении не менялись.
+- Общий recorder получил параметры для контекста/вывода/top-k/top-p/repeat penalty/Flash Attention/physical CPU cores. Его старые значения по умолчанию сохранены (context 16384, output 4096, temperature 0.35), чтобы не изменить другие модельные workflows.
+- Обновлены контрактные тесты fixture, system prompt, sampling и provider env. Basic Checks run [#48056524429](https://github.com/serjgoo852/ivan-ai/actions/runs/48056524429) — SUCCESS: 323 tests, 1 skipped. В промежуточном CI был обнаружен небезопасный JSON diagnostic для Mock-провайдера; исправлено сериализацией с `default=str`, финальный Basic Checks прошёл.
+- Модельный workflow **не запускался**: download, model load, inference и запись MP4 ещё не выполнялись. ASUS не затрагивался; проверка на hosted Windows runner не доказывает производительность ASUS с 12 GB RAM.
+- Текущий код и fixtures находятся только в `integration/pr1-plus-ci-diagnostics`; `main` и PR #3 не изменялись/не сливались. Следующий шаг — пользователь вручную запускает Gemma4 workflow из integration branch, когда будет готов. Не dispatch-ить автоматически.
