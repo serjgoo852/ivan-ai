@@ -2449,3 +2449,12 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - Текущий статус: integration HEAD `41238502ca276dca64c56b48d070ea29910dddb5`; Basic Checks #48056765363 PASS (323 tests, 1 skipped). PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 - Продолжаем только с Gemma 4 E4B QAT Q4_0 и подготовленного пользовательского теста из шести заданий одним сообщением. Сам модельный workflow ещё не запускался; требуется ручной Start пользователем на integration ref. Не запускать автоматически.
 - Не менять обычные defaults, не сливать PR и не трогать ASUS, Android или PRIZORA без отдельного разрешения.
+
+## 2026-12-08 — восстановление текущей контрольной точки (22:44 UTC+10)
+
+- Проверены актуальные ветка, HEAD, PR #3, последние commits и GitHub Actions. Ветка `integration/pr1-plus-ci-diagnostics`; HEAD на момент записи `96052f255f3b94149b854a78128e2a4e7f5562da`. PR #3 остаётся OPEN / DRAFT / NOT MERGED; не сливать.
+- Последний Basic Checks run [#48061722839](https://github.com/serjgoo852/ivan-ai/actions/runs/48061722839) на HEAD `96052f2`: SUCCESS. Предыдущий run #48058618712 на `40e9cfc` также SUCCESS.
+- Пользовательский Gemma 4 E4B workflow уже запущен вручную: [#48060001037](https://github.com/serjgoo852/ivan-ai/actions/runs/48060001037), tested SHA `40e9cfcd5c7416ba19ec18480a3baa7918f14d84`. На момент проверки статус IN_PROGRESS. Сборка pinned llama.cpp, загрузка GGUF с проверкой SHA-256 и установка FFmpeg — SUCCESS; шаг одного GUI-turn с шестью заданиями и записью MP4 — RUNNING; upload artifact — PENDING. Job logs пока недоступны (404 для активного job), это не считать ошибкой теста. Не запускать дубликат и не отменять текущий run.
+- Следующий технический шаг — наблюдать за существующим run #48060001037 до завершения, затем скачать/проверить transcript, diagnostics и MP4 и оценить шесть заданий отдельно. Basic Checks не подменяют модельный acceptance.
+- Ограничения сохраняются: не менять production defaults, не сливать PR #3, не трогать ASUS, Android и PRIZORA.
+
