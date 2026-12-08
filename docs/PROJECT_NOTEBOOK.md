@@ -5715,3 +5715,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Подготовлен manual-only workflow `.github/workflows/vikhr-7b-instruct-46-acceptance.yml`: pinned llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b`, immutable GGUF revision + size + SHA-256 checks, один и тот же fixture из 46 сообщений, один GUI-сеанс и одна MP4. Сравнительный sampling не меняется: temperature 0.35, min_p 0.05; остальные параметры остаются recorder defaults.
 - Workflow и recorder scenario находятся только в `integration/pr1-plus-ci-diagnostics`; `main` не менялся. Поскольку default branch — `main`, manual dispatch станет доступен только после отдельного разрешения добавить workflow в `main`; PR #3 не сливать. Model acceptance NOT RUN. Basic Checks для нового атомарного commit ожидается.
 - Gemma 4 остаётся provisional leader до сравнительной оценки. Hosted CI acceptance не доказывает, что 7B модель поместится/будет работать быстро на ASUS; компьютер пользователя не затрагивался.
+
+
+## 2026-12-08 — удалены оставшиеся Tiny Aya contract tests; причина первого Basic Checks failure
+
+- Basic Checks run #48032942857 на commit `6edd5ff656797c4fe0bcf526da9d39f5746e8fbc`, job `147362335066`: Python syntax PASS, JavaScript syntax PASS; consolidated suite — 323 tests, 1 skipped, 2 errors.
+- Обе ошибки оказались orphaned Tiny Aya contract tests в `tests/test_tiny_aya_l2_workflow_contract.py`: после согласованного исключения модели workflow уже удалён, но отдельный тестовый модуль всё ещё открывал удалённый YAML и завершался FileNotFoundError. Это несогласованность тестового инвентаря, не дефект Vikhr workflow.
+- Удалён оставшийся Tiny Aya-only test module. Новый Vikhr contract test и проверка отсутствия Tiny Aya workflow сохранены. Модельный acceptance не запускался.
+- Исправлена запись chat template в этом журнале: формат указан как `<s>{role}\n{content}</s>\n`. Следующий атомарный commit должен пройти Basic Checks повторно.

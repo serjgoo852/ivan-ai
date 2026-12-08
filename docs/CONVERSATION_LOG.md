@@ -2343,3 +2343,8 @@ Basic Checks #48030139777 завершился SUCCESS (321 tests, 1 skipped, 0 
 Пользователь прямо распорядился полностью убрать Tiny Aya L2-Thinker из дальнейшего использования, поскольку CC-BY-NC-4.0 не подходит для коммерческого приложения. Зафиксировано: Tiny Aya не кандидат, не тестировать, не просить HF-регистрацию/токен; YandexGPT также остаётся исключённым по прежнему решению.
 
 Следующий кандидат — Vikhr 7B Instruct; далее EuroLLM 9B. Для теста выбран публичный GGUF `oblivious/Vikhr-7B-instruct-GGUF` с заявленной Apache-2.0 лицензией. Закреплены revision, Q4_K_M filename, size и SHA-256; новый workflow подготовлен для того же 46-вопросного acceptance и того же sampling. Никаких изменений в main, ASUS, Android или PRIZORA не разрешено этим разговором.
+
+
+## 2026-12-08 — завершена очистка Tiny Aya-only тестового модуля
+
+Первый Basic Checks после исключения Tiny Aya показал две ошибки не в Vikhr: отдельный `tests/test_tiny_aya_l2_workflow_contract.py` продолжал читать удалённый workflow. Пользовательское решение не менялось. Оставшийся Tiny Aya-only модуль удалён, общий regression test на отсутствие Tiny Aya workflow/scenario оставлен. Следующий Basic Checks должен подтвердить чистый suite.

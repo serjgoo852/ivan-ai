@@ -2062,3 +2062,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Риск:** семейство содержит разные поколения и конвертации; лицензия/шаблон одной модели не доказывает условия другой. В частности, Vikhr 0.4 не имеет подтверждённой в этой проверке явной коммерческой лицензии.
 
 **Защита:** тестировать только явно зафиксированный кандидат `oblivious/Vikhr-7B-instruct-GGUF` (base Vikhr-7B-instruct), который декларирует Apache-2.0 и публикует шаблон диалога. Не подменять его на Vikhr 0.4 или Vikhr 7b-0.1 без отдельной проверки license, artifact revision и chat template.
+
+
+## E-177 — orphaned model-specific tests после удаления кандидата
+
+**Наблюдение:** после удаления Tiny Aya workflow и recorder scenario в репозитории остался отдельный тестовый модуль `tests/test_tiny_aya_l2_workflow_contract.py`, который напрямую открывал уже удалённый workflow. Basic Checks #48032942857 завершился с двумя FileNotFoundError.
+
+**Защита:** при окончательном исключении модельного кандидата инвентаризировать не только workflow и recorder ValidateSet, но и отдельные тестовые модули, fixtures, model-specific secrets/configuration references. Оставить один общий regression assertion, подтверждающий отсутствие исключённого кандидата, а его специализированные contract tests удалить. После этого запустить Basic Checks на точном новом SHA.
+
+**Применение 2026-12-08:** удалён Tiny Aya-only contract test module; общий тест отсутствия Tiny Aya workflow/scenario сохранён.

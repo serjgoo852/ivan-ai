@@ -5972,3 +5972,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Подготовлен workflow `.github/workflows/vikhr-7b-instruct-46-acceptance.yml` с manual-only trigger, pinned llama.cpp `db1165480c214ae0634bb6ad8a6ddc3783f6022b`, обязательной проверкой размера/hash, прежним 46-message fixture и неизменным sampling. Добавлен отдельный contract test и сценарий `vikhr-acceptance`; benchmark questions, recorder flow и production defaults не менялись.
 - Изменения сгруппированы в один атомарный commit вместе со всеми четырьмя журналами; Tiny Aya workflow удалён тем же commit. Model acceptance не запускался. Новый Basic Checks должен подтвердить синтаксис и contract suite; его результат будет проверен отдельно.
 - Workflow пока только в integration branch. Не менять `main` и не сливать PR #3 без отдельного согласия; поэтому Run workflow пока недоступен через GitHub Actions. Следующий кандидат после Vikhr — EuroLLM 9B.
+
+
+## 2026-12-08 — устранены orphaned Tiny Aya tests после исключения модели
+
+- Basic Checks #48032942857 / run ID `48032942857`, job `147362335066`, commit `6edd5ff656797c4fe0bcf526da9d39f5746e8fbc`: Python syntax PASS, JavaScript syntax PASS; consolidated tests FAILED (323 tests, 1 skipped, 2 errors).
+- Причина обоих errors подтверждена job log: `tests/test_tiny_aya_l2_workflow_contract.py` пытался читать удалённый `.github/workflows/tiny-aya-l2-thinker-46-acceptance.yml` и получал FileNotFoundError. Это оставшийся Tiny Aya-only тестовый модуль, а не проблема Vikhr.
+- Удалён `tests/test_tiny_aya_l2_workflow_contract.py`; общий contract test, проверяющий отсутствие Tiny Aya workflow/scenario, сохранён. Другие acceptance tests, fixture и параметры не менялись.
+- Документы обновлены синхронно; следующий Basic Checks обязателен. Tiny Aya и её токены/веса не используются.
