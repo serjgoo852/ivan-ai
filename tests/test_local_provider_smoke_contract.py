@@ -29,11 +29,15 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         parameters = inspect.signature(LocalLlamaServerProvider.__init__).parameters
         self.assertEqual(parameters["temperature"].default, 0.8)
         self.assertIsNone(parameters["seed"].default)
+        self.assertEqual(parameters["min_p"].default, 0.0)
         source = Path(main.__file__).read_text(encoding="utf-8")
         self.assertIn('LOCAL_TEMPERATURE_ENV = "IVAN_AI_LOCAL_TEMPERATURE"', source)
         self.assertIn('LOCAL_SEED_ENV = "IVAN_AI_LOCAL_SEED"', source)
+        self.assertIn('LOCAL_MIN_P_ENV = "IVAN_AI_LOCAL_MIN_P"', source)
+        self.assertEqual(source.count('min_p=float(source.get(LOCAL_MIN_P_ENV, "0.0"))'), 2)
         recorder = (Path(__file__).resolve().parents[1] / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
-        self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = "0.7"', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = $temperatureText', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_MIN_P = $minPText', recorder)
         self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
 
 
@@ -52,7 +56,10 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertIn('-FixturePath "tests/fixtures/phi4_mini_acceptance_46.json"', workflow)
         self.assertIn("46 сообщений", workflow)
         self.assertIn("-ModelContextCapacity 131072", workflow)
-        self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = "0.7"', recorder)
+        self.assertIn("-Temperature 0.35", workflow)
+        self.assertIn("-MinP 0.05", workflow)
+        self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = $temperatureText', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_MIN_P = $minPText', recorder)
         self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
         self.assertIn('"phi4-mini-acceptance"', recorder)
         self.assertIn("Model = $ModelDisplayName", recorder)

@@ -33,6 +33,7 @@ LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
 LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
 LOCAL_MAX_OUTPUT_TOKENS_ENV = "IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS"
 LOCAL_TEMPERATURE_ENV = "IVAN_AI_LOCAL_TEMPERATURE"
+LOCAL_MIN_P_ENV = "IVAN_AI_LOCAL_MIN_P"
 LOCAL_SEED_ENV = "IVAN_AI_LOCAL_SEED"
 DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
 DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
@@ -337,6 +338,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                     managed_root=managed_root,
                     model_sha256=spec.sha256,
                     temperature=float(source.get(LOCAL_TEMPERATURE_ENV, "0.8")),
+                    min_p=float(source.get(LOCAL_MIN_P_ENV, "0.0")),
                     seed=(int(source[LOCAL_SEED_ENV]) if source.get(LOCAL_SEED_ENV, "").strip() else None),
                     chat_template_family=spec.chat_template_family,
                     runtime_root=runtime.parent,
@@ -387,6 +389,7 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             managed_root=managed_root,
             model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
             temperature=float(source.get(LOCAL_TEMPERATURE_ENV, "0.8")),
+            min_p=float(source.get(LOCAL_MIN_P_ENV, "0.0")),
             seed=(int(source[LOCAL_SEED_ENV]) if source.get(LOCAL_SEED_ENV, "").strip() else None),
             chat_template_family=chat_template_family,
             runtime_root=runtime_root,
@@ -1091,6 +1094,10 @@ class IvanBridge:
                 _write_diagnostic(
                     "IvanBridge.chat CI local sampling temperature: "
                     + str(getattr(local_chat_provider, "_temperature", "<unknown>"))
+                )
+                _write_diagnostic(
+                    "IvanBridge.chat CI local sampling min_p: "
+                    + str(getattr(local_chat_provider, "_min_p", "<unknown>"))
                 )
                 _write_diagnostic(
                     "IvanBridge.chat CI response metadata JSON: "
