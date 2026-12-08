@@ -336,7 +336,7 @@ class OpenAICompatibleChatProvider:
             headers["Authorization"] = "Bearer " + api_key
         base_url = self._environ["IVAN_AI_BASE_URL"].strip().rstrip("/")
 
-        def build_payload(selected_messages):
+        def build_payload(selected_messages, max_tokens=None):
             body = {
                 "model": config["model"],
                 "messages": selected_messages,
@@ -351,7 +351,10 @@ class OpenAICompatibleChatProvider:
             if self._repeat_penalty is not None:
                 body["repeat_penalty"] = self._repeat_penalty
             if self._context_size is not None:
-                body["max_tokens"] = self._max_output_tokens
+                body["max_tokens"] = min(
+                    self._max_output_tokens,
+                    max_tokens if max_tokens is not None else self._max_output_tokens,
+                )
                 # Normal chat leaves sampling stochastic, matching llama.cpp's
                 # default random seed. Diagnostics may opt into a fixed seed.
                 if self._seed is not None:
@@ -383,11 +386,26 @@ class OpenAICompatibleChatProvider:
                 ) from None
 
         if self._context_size is not None:
-            input_budget = self._context_size - self._max_output_tokens
+            # When the configured generation ceiling equals the context window,
+            # reserve the actual prompt first and cap generation to the remaining
+            # context. The configured 4096 remains an upper bound, not a promise
+            # that 4096 output tokens fit after a non-empty prompt.
+            output_ceiling_fills_context = self._max_output_tokens == self._context_size
+            input_budget = (
+                self._context_size - 1
+                if output_ceiling_fills_context
+                else self._context_size - self._max_output_tokens
+            )
             while True:
                 payload = build_payload(clean_messages)
                 input_tokens = count_local_prompt(payload)
                 if input_tokens <= input_budget:
+                    if output_ceiling_fills_context:
+                        available_output_tokens = self._context_size - input_tokens
+                        payload = build_payload(
+                            clean_messages,
+                            max_tokens=available_output_tokens,
+                        )
                     break
 
                 conversation_only = clean_messages[len(system_messages):]
