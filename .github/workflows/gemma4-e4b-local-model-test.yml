@@ -101,6 +101,13 @@ jobs:
             -VideoFileName "ivan-ai-real-gemma4-e4b-gui.mp4" `
             -Temperature 0.75 `
             -MinP 0.05 `
+            -ContextSize 8192 `
+            -MaxOutputTokens 2048 `
+            -TopK 64 `
+            -TopP 0.95 `
+            -RepeatPenalty 1.05 `
+            -FlashAttention "on" `
+            -UsePhysicalCpuCores `
             -RuntimeDisplayName "llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b"
 
       - name: Upload one evidence bundle containing the single MP4 and result report
