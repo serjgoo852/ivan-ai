@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Ivan AI (pinned tested integration snapshot)
         uses: actions/checkout@v4
         with:
-          ref: 89619c4d5a9c6f0017d1854d039bdcddb6f019b9
+          ref: 1bd32b3c82afe686d35f9ac548c43cead64b20ed
 
       - name: Set up Windows build tools
         uses: microsoft/setup-msbuild@v2
