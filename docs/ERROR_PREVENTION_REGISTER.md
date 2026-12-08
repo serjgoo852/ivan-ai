@@ -1993,3 +1993,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 
 
 **Дополнение к E-168:** документационные изменения прошли Basic Checks #48026260032 на SHA `4ade2eea9a8525c01dbb7e3f1de0786b69c97118`, job `147339554661` — SUCCESS. Runtime, загрузка GGUF и Cohere2 chat template в этом workflow не проверялись; E-168 остаётся BLOCKED.
+
+
+## E-169 — поисковая карточка GGUF не подтверждает доступность и целостность Tiny Aya
+**Наблюдение:** поисковые результаты показывают сторонние AMAImedia GGUF-конвертации Tiny Aya L2-Thinker и заявляют Q4_K_M. Однако актуальный прямой fetch страниц/дерева вернул 401/404, а структурированный Hugging Face Hub lookup — not_found. Для конкретного файла не получены immutable revision, filename, размер и SHA-256. Официальный CohereLabs checkpoint gated и лицензирован CC-BY-NC-4.0. В pinned llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b` регистрация архитектуры `cohere2` присутствует, но это не доказывает загрузку данного GGUF или корректность chat template.
+
+**Риск:** поисковый индекс/README может быть устаревшим или описывать недоступный артефакт; плавающая ссылка способна привести к 404, изменившемуся файлу либо непроверяемой модели. Наличие архитектуры в runtime нельзя приравнивать к end-to-end совместимости.
+
+**Защита:** до workflow закрепить действующий источник, immutable commit, точное имя quantized GGUF, размер и SHA-256; проверить фактическую загрузку и первый inference на pinned llama.cpp, а также корректность Tiny Aya `/think` chat template. Если использовать официальный gated checkpoint — заранее обеспечить принятие условий Cohere и законный токен доступа; учитывать NC-ограничение для коммерческого продукта. Не менять benchmark fixture/sampling и не оценивать модель до полного 46/46 acceptance.
+
+**Статус:** artifact access/hash NOT VERIFIED; workflow NOT CREATED; acceptance NOT RUN.
