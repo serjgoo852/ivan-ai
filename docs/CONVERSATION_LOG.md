@@ -2539,3 +2539,10 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - Docs-only commit `2b7343779b4edbd93b25a973ba8ae63c9fecd9a1` запустил Basic Checks #1172, run `48081895726`: SUCCESS; 326 tests passed, 1 skipped; Python syntax, JavaScript syntax и consolidated tests PASS.
 - Ветка подтверждена: `integration/pr1-plus-ci-diagnostics`. Текущая конфигурация №5 и оба workflow read-back проверены. Модельные workflow не запущены: GitHub connector не предоставляет ручной workflow_dispatch. Math push run #33 с нулём jobs не считать запуском модели.
 - Следующий пользовательский шаг: вручную запустить math diagnostic (4 задачи) на этой ветке; после проверки его artifact запустить основной GUI acceptance (6 заданий, одна MP4). Результаты сравнить с Gemma 4 run №4 `48064539907`.
+
+
+## 2026-12-09 — решение пользователя: исправить доступность двух Gemma тестов
+- Пользователь подтвердил «Делай» на подготовку отдельного PR, чтобы GitHub Actions показывал актуальные тесты вместо старого 46-сообщенного workflow.
+- Создан PR #4: https://github.com/serjgoo852/ivan-ai/pull/4. Он меняет только два workflow-файла: добавляет math diagnostic (4 задачи) и заменяет старый 46-message workflow на six-task live-conversation test с конфигурацией №5.
+- PR открыт, mergeable, не объединён. Основную ветку самостоятельно не менял. Следующий шаг после merge — запуск обоих workflow на ref `integration/pr1-plus-ci-diagnostics`, сначала математика, затем полный тест.
+- Реальные тесты модели пока не запускались; push run #37 завершился с нулём jobs.
