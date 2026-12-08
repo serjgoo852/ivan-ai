@@ -59,7 +59,7 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         workflow = (root / ".github" / "workflows" / "gemma4-e4b-local-model-test.yml").read_text(encoding="utf-8")
         recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
 
-        self.assertIn('-Temperature 0.75', workflow)
+        self.assertIn('-Temperature 0.3', workflow)
         self.assertIn('-ContextSize 8192', workflow)
         self.assertIn('-MaxOutputTokens 4096', workflow)
         self.assertIn('-TopK 64', workflow)
