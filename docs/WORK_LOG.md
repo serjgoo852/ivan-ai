@@ -5790,3 +5790,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Sampling: temperature 0.35, min_p 0.05; fixture remains tests/fixtures/phi4_mini_acceptance_46.json. Q4 workflow untouched. New scenario/transcript/video/artifact names are isolated to avoid overwriting baseline evidence.
 - Workflow has NOT RUN; user has not been asked to launch yet. No Basic Checks or model acceptance run was manually dispatched as part of this preparation. No code, fixture, production defaults, local machine or device changed.
 - Note: hosted runner result does not establish that Q5 is suitable for the ASUS 12 GB laptop. Q5 file is 2.83 GB vs Q4 2.49 GB; runtime peak RAM and tokens/sec must be evaluated separately before local deployment.
+
+
+## 2026-12-08 — запись по итогам разговора: журналы и исключение YandexGPT
+
+- Пользователь указал, что ассистент снова упомянул YandexGPT после многократного прямого запрета и потребовал восстановить исходный список моделей из предыдущего чата.
+- Ассистент подтвердил, что YandexGPT полностью исключён из актуальных кандидатов из-за платного облачного API. Однако в ответе он перечислил его среди исключённых моделей; пользователь справедливо отметил, что само повторное появление названия в списке выглядит как нарушение решения.
+- Пользователь повторно потребовал после каждого согласованного разговора фиксировать все решения и договорённости в проектных журналах, а не оставлять их только в контексте/«облаках».
+- В рамках текущего цикла выполнено обновление всех четырёх документов и последующий read-back. Это запись о договорённости и корректирующем действии; код, workflow, тесты и настройки модели не менялись.
