@@ -43,6 +43,7 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         self.assertIn('-TopK 40', workflow)
         self.assertIn('-TopP 0.9', workflow)
         self.assertIn('-RepeatPenalty 1.02', workflow)
+        self.assertIn('-Temperature 0.3', workflow)
         self.assertIn('-MaxOutputTokens 4096', workflow)
         self.assertIn('-FixturePath "tests/fixtures/gemma4_live_conversation_6_tasks.json"', workflow)
         self.assertEqual(len(fixture), 1)
@@ -58,6 +59,13 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
         self.assertIn('"gemma4-math-diagnostic"', recorder)
         self.assertIn('"tests/fixtures/gemma4_math_diagnostic_4_tasks.json" { 4 }', recorder)
+        math_workflow = (root / ".github" / "workflows" / "gemma4-e4b-math-diagnostic.yml").read_text(encoding="utf-8")
+        self.assertIn('-Temperature 0.3', math_workflow)
+        self.assertIn('-ContextSize 8192', math_workflow)
+        self.assertIn('-MaxOutputTokens 4096', math_workflow)
+        self.assertIn('-TopK 40', math_workflow)
+        self.assertIn('-TopP 0.9', math_workflow)
+        self.assertIn('-RepeatPenalty 1.02', math_workflow)
 
 
 if __name__ == "__main__":
