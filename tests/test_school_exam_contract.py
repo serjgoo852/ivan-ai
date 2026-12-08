@@ -52,6 +52,20 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         for item in turns[34:]:
             self.assertTrue(item["ReviewFocus"].strip())
 
+    def test_gemma4_live_conversation_fixture_is_one_user_message_with_six_tasks(self):
+        fixture = ROOT / "tests" / "fixtures" / "gemma4_live_conversation_6_tasks.json"
+        turns = json.loads(fixture.read_text(encoding="utf-8"))
+        self.assertEqual(len(turns), 1)
+        self.assertEqual(turns[0]["Category"], "Комплексный тест")
+        self.assertIn("Вопрос 1.1", turns[0]["Prompt"])
+        self.assertIn("ЗАДАНИЕ 6", turns[0]["Prompt"])
+        self.assertIn("25 000 руб.", turns[0]["Prompt"])
+        self.assertIn("+7 999 123-45-67", turns[0]["Prompt"])
+        self.assertIn("50%", turns[0]["ReviewFocus"])
+        self.assertIn("urgency high", turns[0]["ReviewFocus"])
+        self.assertIn("1 задача", turns[0]["ReviewFocus"])
+        self.assertIn("[Точно не помню, лучше перепроверь]", turns[0]["ReviewFocus"])
+
     def test_context_memory_checks_have_two_intervening_user_turns(self):
         turns = json.loads(FIXTURE.read_text(encoding="utf-8"))
         names = [item["Name"] for item in turns]
@@ -63,8 +77,9 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
 
     def test_recorder_uses_only_the_custom_fixture_and_records_review_metrics(self):
         script = RECORDER.read_text(encoding="utf-8")
-        self.assertIn('[ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance"', script)
+        self.assertIn('[ValidateSet("gemma-acceptance","gemma4-live-conversation","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance"', script)
         self.assertIn('tests/fixtures/gemma_acceptance_34.json', script)
+        self.assertIn('tests/fixtures/gemma4_live_conversation_6_tasks.json', script)
         self.assertIn("$expectedTurnCount", script)
         self.assertIn('"tests/fixtures/phi4_mini_acceptance_46.json" { 46 }', script)
         self.assertIn("predicted_per_second", script)
@@ -88,8 +103,9 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn("timeout-minutes: 360", workflow)
         self.assertIn("google_gemma-3-4b-it-Q4_K_M.gguf", workflow)
         self.assertIn('-Scenario "gemma-acceptance"', workflow)
-        self.assertIn('-FixturePath "tests/fixtures/phi4_mini_acceptance_46.json"', workflow)
-        self.assertIn('-Temperature 0.35', workflow)
+        self.assertIn('-FixturePath "tests/fixtures/gemma4_live_conversation_6_tasks.json"', workflow)
+        self.assertIn('-SystemPromptFilePath "tests/fixtures/gemma4_live_conversation_system_prompt.txt"', workflow)
+        self.assertIn('-Temperature 0.75', workflow)
         self.assertIn('-MinP 0.05', workflow)
         self.assertIn("ivan-ai-real-gemma3-4b-gui.mp4", workflow)
         self.assertIn("gemma-acceptance-results.json", workflow)
@@ -102,7 +118,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         workflow_path = ROOT / ".github" / "workflows" / "gemma4-e4b-local-model-test.yml"
         workflow = workflow_path.read_text(encoding="utf-8")
         self.assertEqual(top_level_trigger_keys(workflow), {"workflow_dispatch"})
-        self.assertIn("46 сообщений", workflow)
+        self.assertIn("6 заданий одним сообщением", workflow)
         self.assertIn("runs-on: windows-2022", workflow)
         self.assertIn("db1165480c214ae0634bb6ad8a6ddc3783f6022b", workflow)
         self.assertIn("git -C llama.cpp fetch --depth 1 origin $expectedCommit", workflow)
@@ -119,8 +135,15 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn('-MinP 0.05', workflow)
         self.assertIn("gemma4-e4b-acceptance-results.json", workflow)
         self.assertIn("ivan-ai-real-gemma4-e4b-gui.mp4", workflow)
+        self.assertIn("gemma4-live-conversation", workflow)
         recorder = RECORDER.read_text(encoding="utf-8")
         self.assertIn('[string]$RuntimeDisplayName = "llama.cpp v1.1.0"', recorder)
+        self.assertIn('[string]$SystemPromptFilePath = ""', recorder)
+        self.assertIn('"tests/fixtures/gemma4_live_conversation_6_tasks.json" { 1 }', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "2048"', recorder)
+        self.assertIn('$env:LLAMA_ARG_FLASH_ATTN = "on"', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_REPEAT_PENALTY = $repeatPenaltyText', recorder)
         self.assertIn('Write-Report "Runtime: $RuntimeDisplayName;', recorder)
         self.assertIn('Runtime = $RuntimeDisplayName', recorder)
         self.assertEqual(workflow.count("uses: actions/upload-artifact@v4"), 1)
