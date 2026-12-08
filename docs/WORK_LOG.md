@@ -5849,3 +5849,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Сохранён согласованный сравнительный профиль: temperature 0.35, min_p 0.05, context 16384, max output 4096, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0; output context capacity 131072.
 - Один 46-turn GUI acceptance; один MP4, один transcript и один artifact. Модельный файл ~5.15 GB; hosted runner и ASUS memory footprint должны быть оценены отдельно. ASUS/Android/PRIZORA не тронуты.
 - Workflow должен присутствовать в default branch для ручного запуска. Нового dispatch через доступные GitHub actions инструменты выполнить нельзя; после публикации workflow в main требуется ручной Run workflow с branch `integration/pr1-plus-ci-diagnostics`. До фактического запуска статус PREPARED / NOT RUN.
+
+
+## 2026-12-08 — результат проверки Gemma 4 workflow
+
+- Read-back всех четырёх журналов и нового workflow выполнен. Новый Gemma 4 workflow в рабочей ветке и в `main` совпадает побайтно (blob SHA `e6cf6356feb99f289ba39c4049a1f0f22bcec0fc`).
+- Basic Checks на commit `b251a19c6061309168dc6c451dbf07801ed0ee1f`, run [#48003605958](https://github.com/serjgoo852/ivan-ai/actions/runs/48003605958): SUCCESS; 319 tests, 1 skipped, 0 failures; Python и JavaScript syntax PASS; новый Gemma 4 workflow contract test PASS.
+- В `main` добавлен только `.github/workflows/gemma4-e4b-local-model-test.yml`, commit `a205674a06243ba20382c9adc5854ab0aa608724`; main Basic Checks `48003637581` SUCCESS. Windows checks `48003637325` на момент записи IN_PROGRESS.
+- Gemma 4 acceptance пока NOT RUN. Доступные GitHub tools не содержат действия создания нового workflow_dispatch; автоматический push-trigger не добавлялся. Для старта нужен один ручной Run workflow с branch `integration/pr1-plus-ci-diagnostics`.

@@ -5588,3 +5588,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Fixture текстовый; multimodal projector не загружается и vision/audio этим тестом не оцениваются. Размер официального QAT Q4_0 файла около 5.15 GB: возможное давление памяти на hosted Windows runner и тем более на ASUS с 12 GB RAM учитывать отдельно; CI не доказывает локальную пригодность.
 - Новый workflow `.github/workflows/gemma4-e4b-local-model-test.yml` предназначен только для `workflow_dispatch`. Q5 workflow не переиспользуется и не изменяется. PR #3 не сливается; production defaults, ASUS, Android и PRIZORA не затрагиваются.
 - Запуск модели не считается начатым до фактического workflow_dispatch. Подключённый GitHub action-интерфейс не предоставляет операцию создания нового workflow dispatch; после регистрации workflow в default branch пользователь должен один раз нажать Run workflow и выбрать `integration/pr1-plus-ci-diagnostics`.
+
+
+## 2026-12-08 — CI-проверка Gemma 4 workflow
+
+- Рабочая ветка commit `b251a19c6061309168dc6c451dbf07801ed0ee1f`; Basic Checks run [#48003605958](https://github.com/serjgoo852/ivan-ai/actions/runs/48003605958): **SUCCESS**, Python syntax PASS, JavaScript syntax PASS, consolidated suite **319 tests, 1 skipped, 0 failures**. Новый contract test `test_gemma4_e4b_workflow_uses_official_qat_and_pinned_runtime` PASS.
+- Workflow blob в рабочей ветке: `e6cf6356feb99f289ba39c4049a1f0f22bcec0fc`. В default branch `main` добавлен только этот workflow, commit `a205674a06243ba20382c9adc5854ab0aa608724`; read-back blob SHA совпадает.
+- На main Basic Checks run `48003637581` — SUCCESS; Windows checks run `48003637325` на момент последней проверки ещё IN_PROGRESS. Не считать Windows checks завершёнными до повторной проверки.
+- Сам Gemma 4 workflow не запускался: он остаётся workflow_dispatch only. После регистрации в main требуется ручной запуск на branch `integration/pr1-plus-ci-diagnostics`.

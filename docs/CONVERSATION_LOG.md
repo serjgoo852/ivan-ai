@@ -2255,3 +2255,8 @@ Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существу�
 ## 2026-12-08 — пользователь распорядился отложить Gemma Q5 и перейти к Gemma 4 E4B
 
 Пользователь прямо указал отложить текущую Gemma 3 Q5 и готовить следующую модель из очереди — Gemma 4 E4B — для запуска. Решение: Q5 повторно не запускать; следующий acceptance — Gemma 4 E4B Instruct. Для честного сравнения оставить тот же 46-вопросный fixture и ранее утверждённые параметры temperature 0.35 / min_p 0.05 и остальные неизменные параметры. В качестве весов выбрана официальная Google QAT Q4_0 GGUF-конфигурация с immutable revision и SHA-256 pin; runtime должен быть новым Gemma4-совместимым llama.cpp, а не старым v1.1.0. Пользователь не разрешал менять production defaults, ASUS, Android или PRIZORA. Сам тест не считать запущенным до фактического workflow dispatch.
+
+
+## 2026-12-08 — подготовка Gemma 4 завершена, Basic Checks PASS
+
+По команде пользователя Gemma 3 Q5 отложена, следующей подготовлена Gemma 4 E4B Instruct QAT Q4_0. Workflow опубликован в рабочей ветке и зарегистрирован в `main`; fixture из 46 вопросов и утверждённые параметры сравнения сохранены. Basic Checks [#48003605958](https://github.com/serjgoo852/ivan-ai/actions/runs/48003605958) прошёл: 319 тестов, 1 пропуск, 0 ошибок; новый workflow contract test PASS. Main Basic Checks также SUCCESS; Windows checks на момент записи ещё выполнялись. Сам модельный workflow остаётся NOT RUN, поскольку его trigger только ручной и доступного действия dispatch нет. Пользователю предоставляется ссылка для запуска с нужной веткой.

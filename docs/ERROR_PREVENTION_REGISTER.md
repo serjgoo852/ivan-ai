@@ -1909,3 +1909,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** закреплять один GGUF и SHA; не скачивать mmproj для текстового fixture; не менять контекст 16K и output budget 4K без согласования; в отчёте отдельно фиксировать фактическую доступность памяти/ошибки загрузки и не смешивать OOM с оценкой качества ответов. Не устанавливать модель на ASUS без отдельного разрешения.
 
 **Статус:** риск зафиксирован; требует наблюдения в первом Gemma 4 запуске.
+
+
+### Обновление E-160 / E-161 / E-162 — Gemma 4 workflow
+
+- E-160: для нового `.github/workflows/gemma4-e4b-local-model-test.yml` соблюдено требование default branch: файл добавлен в `main` отдельным commit `a205674a06243ba20382c9adc5854ab0aa608724`; read-back SHA совпадает с рабочей веткой. Run вручную должен использовать `integration/pr1-plus-ci-diagnostics`.
+- E-161: Gemma 4 workflow закреплён на llama.cpp b8665 и проверяет полный commit SHA до сборки; contract test PASS.
+- E-162: зафиксированы размер модели 5.15 GB и риск памяти. Это не проверено реальным acceptance запуском; не утверждать совместимость с ASUS или hosted runner заранее.
+- Basic Checks #48003605958: SUCCESS, 319 tests, 1 skipped, 0 failures. Gemma 4 model acceptance пока NOT RUN.
