@@ -138,7 +138,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn('-SystemPromptFilePath "tests/fixtures/gemma4_live_conversation_system_prompt.txt"', workflow)
         self.assertIn('-Temperature 0.75', workflow)
         self.assertIn('-ContextSize 8192', workflow)
-        self.assertIn('-MaxOutputTokens 2048', workflow)
+        self.assertIn('-MaxOutputTokens 4096', workflow)
         self.assertIn('-RepeatPenalty 1.05', workflow)
         self.assertIn('-FlashAttention "on"', workflow)
         self.assertIn('-UsePhysicalCpuCores', workflow)

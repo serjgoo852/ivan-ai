@@ -61,7 +61,7 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
 
         self.assertIn('-Temperature 0.75', workflow)
         self.assertIn('-ContextSize 8192', workflow)
-        self.assertIn('-MaxOutputTokens 2048', workflow)
+        self.assertIn('-MaxOutputTokens 4096', workflow)
         self.assertIn('-TopK 64', workflow)
         self.assertIn('-TopP 0.95', workflow)
         self.assertIn('-RepeatPenalty 1.05', workflow)
