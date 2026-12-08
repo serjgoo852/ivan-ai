@@ -32,14 +32,41 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertEqual(parameters["min_p"].default, 0.0)
         source = Path(main.__file__).read_text(encoding="utf-8")
         self.assertIn('LOCAL_TEMPERATURE_ENV = "IVAN_AI_LOCAL_TEMPERATURE"', source)
+        self.assertIn('LOCAL_TOP_K_ENV = "IVAN_AI_LOCAL_TOP_K"', source)
+        self.assertIn('LOCAL_TOP_P_ENV = "IVAN_AI_LOCAL_TOP_P"', source)
         self.assertIn('LOCAL_SEED_ENV = "IVAN_AI_LOCAL_SEED"', source)
         self.assertIn('LOCAL_MIN_P_ENV = "IVAN_AI_LOCAL_MIN_P"', source)
+        self.assertIn('LOCAL_REPEAT_PENALTY_ENV = "IVAN_AI_LOCAL_REPEAT_PENALTY"', source)
         self.assertEqual(source.count('min_p=float(source.get(LOCAL_MIN_P_ENV, "0.0"))'), 2)
+        self.assertEqual(source.count('repeat_penalty=float(source.get(LOCAL_REPEAT_PENALTY_ENV, "1.0"))'), 2)
+        self.assertIn('IVAN_AI_CI_SYSTEM_PROMPT', source)
         recorder = (Path(__file__).resolve().parents[1] / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
         self.assertIn('$env:IVAN_AI_LOCAL_TEMPERATURE = $temperatureText', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_TOP_K = $topKText', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_TOP_P = $topPText', recorder)
         self.assertIn('$env:IVAN_AI_LOCAL_MIN_P = $minPText', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_REPEAT_PENALTY = $repeatPenaltyText', recorder)
         self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
+        self.assertIn('$env:LLAMA_ARG_FLASH_ATTN = "on"', recorder)
+        self.assertIn('$env:LLAMA_ARG_THREADS = [string]$physicalCoreCount', recorder)
+        self.assertIn('$env:IVAN_AI_CI_SYSTEM_PROMPT = $testSystemPrompt.Trim()', recorder)
 
+
+    def test_gemma4_live_conversation_workflow_uses_user_sampling_and_memory_profile(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "gemma4-e4b-local-model-test.yml").read_text(encoding="utf-8")
+        recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+
+        self.assertIn('-Temperature 0.75', workflow)
+        self.assertIn('gemma4_live_conversation_6_tasks.json', workflow)
+        self.assertIn('gemma4_live_conversation_system_prompt.txt', workflow)
+        self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "2048"', recorder)
+        self.assertIn('$repeatPenaltyText = "1.05"', recorder)
+        self.assertIn('$env:LLAMA_ARG_FLASH_ATTN = "on"', recorder)
+        self.assertIn('$env:LLAMA_ARG_THREADS = [string]$physicalCoreCount', recorder)
 
     def test_gemma_46_turn_workflow_uses_fixed_cross_model_sampling_profile(self):
         from pathlib import Path
