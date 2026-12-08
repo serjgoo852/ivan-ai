@@ -2092,3 +2092,14 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** если workflow публикуется отдельно от незавершённой integration branch, явно закрепить checkout на проверенном commit, содержащем все совместимые runtime/recorder/fixture файлы. Проверить workflow API state=active и SHA checkout перед передачей пользователю кнопки запуска.
 
 **Применение 2026-12-08:** Vikhr workflow добавлен в main отдельным коммитом `88304dadfcae3741388ce126a66a92ea6573f0ff`; checkout закреплён на `47d3332912b1760bdb3a95725a610b20b3667dfc`. Workflow ID 445321624 активен.
+
+
+## E-180 — Xet GGUF download must use a Hub-aware client
+
+**Наблюдение:** Vikhr acceptance run #48035379888 на SHA `f33251f8f8984bef3d72d37e70900d4bb859a89f` собрал pinned llama.cpp, но PowerShell `Invoke-WebRequest` на Hugging Face resolve URL завершился сообщением `Entry not found`. При этом прямое чтение файла на той же immutable revision подтвердило наличие GGUF pointer, размер 4,413,985,472 bytes и ожидаемый SHA-256. Следовательно, нельзя объявлять revision отсутствующей только по сбою конкретного HTTP-клиента.
+
+**Риск:** ошибочная смена revision может закрепить другой snapshot или скрыть исходную проблему транспорта; загрузка Xet-backed больших файлов простым HTTP-клиентом может завершаться ошибкой до проверок целостности.
+
+**Защита:** сохранять проверенную immutable revision и ожидаемые size/SHA-256; скачивать Xet-backed файл через официальный `huggingface_hub` с `hf-xet`; использовать ограниченные повторы для временных ошибок; после загрузки обязательно проверять точный размер и SHA-256. Не запускать модель, если любая проверка не пройдена. Не менять fixture, sampling или runtime ради обхода download failure.
+
+**Применение 2026-12-08:** Vikhr workflow переведён на `hf_hub_download` с pinned revision `1aa2089a0a6b1d2389f2df0565aa9480ecd2194e`; контрактный тест проверяет выбранный клиент. Реальный повторный download/acceptance пока NOT RUN.

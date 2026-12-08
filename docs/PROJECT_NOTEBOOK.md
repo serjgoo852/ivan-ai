@@ -5750,3 +5750,12 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Workflow API подтверждает `state=active`, ID `445321624`; кнопка Run workflow доступна в GitHub Actions.
 - Чтобы не запускать несовместимый старый код из `main`, workflow checkout-ит зафиксированный проверенный snapshot integration branch `47d3332912b1760bdb3a95725a610b20b3667dfc`, содержащий Vikhr recorder scenario, 46-message fixture и application implementation.
 - Модельный acceptance ещё не запускался. Пользователь должен нажать Run workflow → Run workflow (Start). Ожидается один Windows GUI-сеанс, 46 сообщений, MP4 и единый evidence artifact.
+
+
+## 2026-12-08 — исправление загрузки Vikhr GGUF после первого acceptance
+
+- Разобран реальный run [#48035379888](https://github.com/serjgoo852/ivan-ai/actions/runs/48035379888), job `147370686904`, исходный SHA `f33251f8f8984bef3d72d37e70900d4bb859a89f`. Сборка pinned llama.cpp прошла; workflow завершился FAIL на шаге скачивания: PowerShell `Invoke-WebRequest` вернул `Entry not found`. Проверки размера/hash, запуск сервера, 46 сообщений и видеозапись не выполнялись; артефакт с результатами не создан.
+- Первоначальная гипотеза о неверной revision опровергнута прямой проверкой Hugging Face: revision `1aa2089a0a6b1d2389f2df0565aa9480ecd2194e` действительно содержит `Vikhr-7B-instruct-Q4_K_M.gguf`; страница файла на этой revision показывает 4,413,985,472 bytes и SHA-256 `2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13`. Файл добавлен в историю commit `95fc0af7b7748f9b07cd3181bcbc913fa1fcc364`. Revision, filename, размер и hash поэтому НЕ меняются.
+- Минимальное исправление: заменить только транспорт загрузки на официальный `huggingface_hub==0.34.4` с Xet-клиентом `hf-xet`, используя `hf_hub_download` с той же immutable revision и тремя попытками. После загрузки прежние строгие проверки размера и SHA-256 остаются обязательными.
+- Контрактный тест дополнен проверкой downloader; fixture 46 сообщений, recorder, модель, runtime commit, sampling, контекст, output budget и video flow не менялись.
+- Статус после изменения: download-client fix committed; Basic Checks pending; реальная загрузка и модельный acceptance NOT RUN до нового ручного запуска. PR #3 остаётся OPEN / DRAFT / NOT MERGED; ASUS, Android и PRIZORA не затрагивались.
