@@ -41,6 +41,20 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
 
 
+    def test_gemma_46_turn_workflow_uses_fixed_cross_model_sampling_profile(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "local-model-smoke-test.yml").read_text(encoding="utf-8")
+
+        self.assertIn("google_gemma-3-4b-it-Q4_K_M.gguf", workflow)
+        self.assertIn("4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94", workflow)
+        self.assertIn('-FixturePath "tests/fixtures/phi4_mini_acceptance_46.json"', workflow)
+        self.assertIn("-Temperature 0.35", workflow)
+        self.assertIn("-MinP 0.05", workflow)
+        self.assertIn('-ModelContextCapacity 131072', workflow)
+        self.assertIn("46 сообщений", workflow)
+
     def test_phi4_mini_acceptance_workflow_is_pinned_and_reuses_gemma_suite(self):
         from pathlib import Path
 

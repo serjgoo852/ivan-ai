@@ -1,4 +1,4 @@
-name: Иван AI — тест Gemma 3 4B (34 сообщения, одна видеозапись)
+name: Иван AI — сравнительный тест Gemma 3 4B (46 сообщений, одна видеозапись)
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   gemma-acceptance-video:
-    name: 34 пользовательских сообщения на реальной локальной модели
+    name: 46 пользовательских сообщений на Gemma 3 4B
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -76,14 +76,21 @@ jobs:
           }
           "FFmpeg ready: $($ffmpeg.Source)"
 
-      - name: Run all 34 Gemma acceptance messages in one real Windows GUI session and record one video
+      - name: Run all 46 Gemma acceptance messages in one real Windows GUI session and record one video
         shell: pwsh
         run: |
           ./tools/real_model_gui_recording.ps1 `
             -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
             -Model "google_gemma-3-4b-it-Q4_K_M.gguf" `
             -Sha256 "4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94" `
-            -Scenario "gemma-acceptance"
+            -Scenario "gemma-acceptance" `
+            -ModelDisplayName "Gemma 3 4B IT Q4_K_M" `
+            -ModelContextCapacity 131072 `
+            -FixturePath "tests/fixtures/phi4_mini_acceptance_46.json" `
+            -TranscriptFileName "gemma3-4b-acceptance-46-results.json" `
+            -VideoFileName "ivan-ai-real-gemma3-4b-gui.mp4" `
+            -Temperature 0.35 `
+            -MinP 0.05
 
       - name: Upload one evidence bundle containing the single MP4 and result report
         if: always()
