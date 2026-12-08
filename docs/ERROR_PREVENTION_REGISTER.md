@@ -2264,3 +2264,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Docs-only commit `2b7343779b4edbd93b25a973ba8ae63c9fecd9a1` запустил Basic Checks #1172, run `48081895726`: SUCCESS; 326 tests passed, 1 skipped; Python syntax, JavaScript syntax и consolidated tests PASS.
 - Ветка подтверждена: `integration/pr1-plus-ci-diagnostics`. Текущая конфигурация №5 и оба workflow read-back проверены. Модельные workflow не запущены: GitHub connector не предоставляет ручной workflow_dispatch. Math push run #33 с нулём jobs не считать запуском модели.
 - Следующий пользовательский шаг: вручную запустить math diagnostic (4 задачи) на этой ветке; после проверки его artifact запустить основной GUI acceptance (6 заданий, одна MP4). Результаты сравнить с Gemma 4 run №4 `48064539907`.
+
+
+## 2026-12-09 — предотвращение запуска устаревшего Gemma workflow
+- Причина: `main` содержал старый workflow на 46 сообщений, тогда как нужные fixtures и актуальные workflow находятся в `integration/pr1-plus-ci-diagnostics`; math workflow в `main` отсутствовал.
+- Исправление подготовлено отдельным PR #4: https://github.com/serjgoo852/ivan-ai/pull/4. В PR ровно два workflow YAML; PR открыт, mergeable, не объединён.
+- После merge обязательно выбрать branch/ref `integration/pr1-plus-ci-diagnostics` в форме Run workflow. Не запускать на `main`: в этой ветке отсутствуют соответствующие fixture files, System Prompt и обновлённый recorder/provider.
+- Push-triggered math run #37 с нулём jobs не считать запуском модели. Требовать реальные jobs, transcript и MP4 перед оценкой.
