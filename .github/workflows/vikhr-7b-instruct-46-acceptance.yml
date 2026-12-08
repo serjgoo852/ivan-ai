@@ -1,0 +1,123 @@
+name: Иван AI — Vikhr 7B Instruct Q4_K_M (46 сообщений, одна видеозапись)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-vikhr-7b-instruct-acceptance-video
+  cancel-in-progress: false
+
+jobs:
+  vikhr-7b-instruct-acceptance-video:
+    name: 46 пользовательских сообщений на Vikhr 7B Instruct
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Ivan AI (pinned tested integration snapshot)
+        uses: actions/checkout@v4
+        with:
+          ref: 47d3332912b1760bdb3a95725a610b20b3667dfc
+
+      - name: Set up Windows build tools
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build pinned llama.cpp CPU server
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expectedCommit = "db1165480c214ae0634bb6ad8a6ddc3783f6022b"
+          git init llama.cpp
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp repository initialization failed." }
+          git -C llama.cpp remote add origin https://github.com/ggml-org/llama.cpp.git
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp remote configuration failed." }
+          git -C llama.cpp fetch --depth 1 origin $expectedCommit
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp commit fetch failed." }
+          git -C llama.cpp checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp checkout failed." }
+          $actualCommit = (git -C llama.cpp rev-parse HEAD).Trim()
+          if ($actualCommit -ne $expectedCommit) { throw "llama.cpp commit mismatch: $actualCommit" }
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CMake configuration failed." }
+          cmake --build llama.cpp/build --config Release --target llama-server --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CPU server build failed." }
+          $server = "llama.cpp/build/bin/Release/llama-server.exe"
+          if (!(Test-Path $server -PathType Leaf)) { throw "llama-server.exe was not produced." }
+
+      - name: Download and verify public Vikhr 7B Instruct GGUF (Apache-2.0)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $model = "Vikhr-7B-instruct-Q4_K_M.gguf"
+          $revision = "1aa2089a0a6b1d2389f2df0565aa9480ecd2194e"
+          $url = "https://huggingface.co/oblivious/Vikhr-7B-instruct-GGUF/resolve/$revision/$model?download=true"
+          $expectedBytes = 4413985472
+          $expectedSha256 = "2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13"
+          Invoke-WebRequest -Uri $url -OutFile $model
+          $actualBytes = (Get-Item $model).Length
+          if ($actualBytes -ne $expectedBytes) { throw "Vikhr GGUF size mismatch: expected $expectedBytes, received $actualBytes." }
+          $actualSha256 = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) { throw "Vikhr GGUF SHA-256 mismatch: $actualSha256" }
+          @"
+          model_id=oblivious/Vikhr-7B-instruct-GGUF
+          base_model=Vikhr-7B-instruct (Vikhrmodels)
+          model_revision=$revision
+          model_file=$model
+          model_size_bytes=$actualBytes
+          model_sha256=$actualSha256
+          license=Apache-2.0
+          architecture=Mistral/llama GGUF
+          context_capacity=32768
+          chat_template=<s>{role}\n{content}</s>\n (as documented by the model repository)
+          "@ | Set-Content -LiteralPath "vikhr-model-manifest.txt" -Encoding UTF8
+          "Public Vikhr 7B Instruct Q4_K_M artifact, revision, size and SHA-256 verified."
+
+      - name: Install FFmpeg for the screen recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install ffmpeg -y --no-progress
+          $chocoExitCode = $LASTEXITCODE
+          if ($chocoExitCode -ne 0) { throw "FFmpeg installation failed with Chocolatey exit code $chocoExitCode." }
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          if (!(Test-Path -LiteralPath $chocoBin -PathType Container)) { throw "Chocolatey bin directory is unavailable: $chocoBin" }
+          if (($env:Path -split ';') -notcontains $chocoBin) { $env:Path = "$chocoBin;$env:Path" }
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          if (!(Test-Path -LiteralPath $ffmpeg.Source -PathType Leaf)) { throw "FFmpeg executable was resolved but is missing: $($ffmpeg.Source)" }
+          "FFmpeg ready: $($ffmpeg.Source)"
+
+      - name: Run all 46 Vikhr 7B Instruct acceptance messages in one real Windows GUI session and record one video
+        shell: pwsh
+        run: |
+          ./tools/real_model_gui_recording.ps1 `
+            -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            -Model "Vikhr-7B-instruct-Q4_K_M.gguf" `
+            -Sha256 "2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13" `
+            -Scenario "vikhr-acceptance" `
+            -ModelDisplayName "Vikhr 7B Instruct Q4_K_M" `
+            -ModelContextCapacity 32768 `
+            -FixturePath "tests/fixtures/phi4_mini_acceptance_46.json" `
+            -TranscriptFileName "vikhr-7b-instruct-acceptance-results.json" `
+            -VideoFileName "ivan-ai-real-vikhr-7b-instruct-gui.mp4" `
+            -Temperature 0.35 `
+            -MinP 0.05 `
+            -RuntimeDisplayName "llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b"
+          if ($LASTEXITCODE -ne 0) { throw "Vikhr 7B Instruct 46-question GUI acceptance failed." }
+
+      - name: Upload one evidence bundle containing the single MP4, transcript, diagnostics and model manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Vikhr-7B-Instruct-Результаты-${{ github.run_id }}
+          path: |
+            real-model-gui-evidence/
+            vikhr-model-manifest.txt
+          if-no-files-found: warn
+          retention-days: 7
