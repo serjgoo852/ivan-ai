@@ -2,6 +2,11 @@ name: Иван AI — Gemma 4 E4B: отдельная диагностика м�
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/gemma4-e4b-math-diagnostic.yml
 
 permissions:
   contents: read
