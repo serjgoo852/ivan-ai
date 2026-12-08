@@ -33,7 +33,10 @@ LOCAL_MODEL_SHA256_ENV = "IVAN_AI_LOCAL_MODEL_SHA256"
 LOCAL_CONTEXT_SIZE_ENV = "IVAN_AI_LOCAL_CONTEXT_SIZE"
 LOCAL_MAX_OUTPUT_TOKENS_ENV = "IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS"
 LOCAL_TEMPERATURE_ENV = "IVAN_AI_LOCAL_TEMPERATURE"
+LOCAL_TOP_K_ENV = "IVAN_AI_LOCAL_TOP_K"
+LOCAL_TOP_P_ENV = "IVAN_AI_LOCAL_TOP_P"
 LOCAL_MIN_P_ENV = "IVAN_AI_LOCAL_MIN_P"
+LOCAL_REPEAT_PENALTY_ENV = "IVAN_AI_LOCAL_REPEAT_PENALTY"
 LOCAL_SEED_ENV = "IVAN_AI_LOCAL_SEED"
 DIAGNOSTICS_ENV = "IVAN_AI_DIAGNOSTICS_FILE"
 DATA_ROOT_ENV = "IVAN_AI_DATA_ROOT"
@@ -338,7 +341,10 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
                     managed_root=managed_root,
                     model_sha256=spec.sha256,
                     temperature=float(source.get(LOCAL_TEMPERATURE_ENV, "0.8")),
+                    top_k=int(source.get(LOCAL_TOP_K_ENV, "64")),
+                    top_p=float(source.get(LOCAL_TOP_P_ENV, "0.95")),
                     min_p=float(source.get(LOCAL_MIN_P_ENV, "0.0")),
+                    repeat_penalty=float(source.get(LOCAL_REPEAT_PENALTY_ENV, "1.0")),
                     seed=(int(source[LOCAL_SEED_ENV]) if source.get(LOCAL_SEED_ENV, "").strip() else None),
                     chat_template_family=spec.chat_template_family,
                     runtime_root=runtime.parent,
@@ -389,7 +395,10 @@ def create_chat_provider(environ=None, data_root: Path | None = None, bundle_roo
             managed_root=managed_root,
             model_sha256=local_values[LOCAL_MODEL_SHA256_ENV],
             temperature=float(source.get(LOCAL_TEMPERATURE_ENV, "0.8")),
+            top_k=int(source.get(LOCAL_TOP_K_ENV, "64")),
+            top_p=float(source.get(LOCAL_TOP_P_ENV, "0.95")),
             min_p=float(source.get(LOCAL_MIN_P_ENV, "0.0")),
+            repeat_penalty=float(source.get(LOCAL_REPEAT_PENALTY_ENV, "1.0")),
             seed=(int(source[LOCAL_SEED_ENV]) if source.get(LOCAL_SEED_ENV, "").strip() else None),
             chat_template_family=chat_template_family,
             runtime_root=runtime_root,
@@ -1149,7 +1158,12 @@ def main(webview_module=None) -> None:
             raise RuntimeError("pywebview is required to launch the desktop application.") from exc
     else:
         webview = webview_module
-    bridge = IvanBridge()
+    ci_system_prompt = (
+        os.environ.get("IVAN_AI_CI_SYSTEM_PROMPT", "").strip()
+        if os.environ.get("IVAN_AI_CI_VERBOSE_DIAGNOSTICS", "").strip() == "1"
+        else ""
+    )
+    bridge = IvanBridge(system_prompt=ci_system_prompt or None)
     try:
         window = webview.create_window(
             "Иван", UI_FILE.as_uri(), js_api=bridge,
