@@ -6076,3 +6076,17 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Аудит workflow: integration copy использует исправленный runtime db116548..., FFmpeg setup без refreshenv, hash gate перед packaging, один GUI-сеанс, transcript/diagnostics/server logs/MP4 и artifact. Fixture сейчас жёстко зарегистрирован на 46 сообщений; новый пользовательский набор пока не получен, поэтому его интеграцию отложить.
 - Важный dispatch caveat: default-branch main содержит устаревшую копию Gemma4 workflow, закреплённую на b8635075...; новый запуск следует делать только из integration/pr1-plus-ci-diagnostics. Никаких workflow/model Actions runs в этой сессии не запускалось.
 - Код, fixture, workflow, runtime defaults, production settings, ASUS, Android и PRIZORA не менялись. Подготовка ограничилась чтением и статическим аудитом. Следующий шаг — принять пользовательский тестовый набор и проверить его схему/количество/ожидания до любого изменения.
+
+
+
+## 2026-12-08 — подготовлен единый Gemma 4 live-conversation test (6 заданий)
+
+- Получена пользовательская конфигурация: system prompt «живой собеседник», honesty trigger, sampling-профиль и шесть заданий в одном сообщении. Зафиксировано требование: один user turn, не шесть отдельных сообщений.
+- Созданы `tests/fixtures/gemma4_live_conversation_system_prompt.txt` и `tests/fixtures/gemma4_live_conversation_6_tasks.json`. ReviewFocus содержит ожидаемые результаты (50%; отсутствие гарантийного срока; JSON/high urgency; 1 задача; деловой рерайт с цифрами; естественный юмор; точный honesty prefix), но эталоны не подаются модели.
+- Обновлён Gemma4 workflow: вместо старого 46-turn fixture используется один новый fixture; точный Google Gemma4 QAT Q4_0 file/revision/SHA и llama.cpp pin db116548... сохранены. Workflow по-прежнему manual `workflow_dispatch` на `windows-2022`, один GUI-сеанс, transcript, diagnostics, server logs, MP4 и один artifact.
+- Расширен recorder параметрами `ContextSize`, `MaxOutputTokens`, `TopK`, `TopP`, `RepeatPenalty`, `FlashAttention`, `UsePhysicalCpuCores`, `SystemPromptFilePath`. Старые defaults оставлены неизменными: 16K context / 4096 output / temperature 0.35 / Flash Attention auto / llama.cpp default threads. Новый workflow явно задаёт 8K / 2048 / 0.75 / 64 / 0.95 / 1.05 / 0.05 / Flash Attention on / physical CPU cores.
+- В `app/ivan_ai/main.py` добавлены opt-in env overrides для top-k, top-p и repeat penalty; их defaults совпадают с прежними provider defaults. CI system prompt передаётся в IvanBridge только при `IVAN_AI_CI_VERBOSE_DIAGNOSTICS=1`. Production prompt и production model defaults не менялись.
+- В diagnostics добавлена запись top_k/top_p/repeat_penalty. Первый Basic Checks выявил, что Mock-поля не сериализуются стандартным JSON encoder; добавлен `default=str`. Контракты тестов также скорректированы после обнаружения неверно адресованных промежуточных ожиданий для старого Gemma3 workflow.
+- Финальный Basic Checks [#48056524429](https://github.com/serjgoo852/ivan-ai/actions/runs/48056524429) — SUCCESS, 323 tests, 1 skipped. Проверены Python syntax, JavaScript syntax и consolidated tests.
+- Никакой model workflow не dispatch-ился; модель не скачивалась и не запускалась. ASUS/Android/PRIZORA не тронуты. main/PR #3 не менялись.
+- Следующая точка: пользователь готовит ручной Start workflow из `integration/pr1-plus-ci-diagnostics`; затем разбирать transcript и MP4, включая шесть заданий по отдельности. Не считать hosted runner тестом локальной производительности ASUS.
