@@ -99,13 +99,13 @@ jobs:
             -SystemPromptFilePath "tests/fixtures/gemma4_live_conversation_system_prompt.txt" `
             -TranscriptFileName "gemma4-e4b-acceptance-results.json" `
             -VideoFileName "ivan-ai-real-gemma4-e4b-gui.mp4" `
-            -Temperature 0.75 `
-            -MinP 0.05 `
+            -Temperature 0.3 `
+            -MinP 0.0 `
             -ContextSize 8192 `
             -MaxOutputTokens 4096 `
-            -TopK 64 `
-            -TopP 0.95 `
-            -RepeatPenalty 1.05 `
+            -TopK 40 `
+            -TopP 0.9 `
+            -RepeatPenalty 1.02 `
             -FlashAttention "on" `
             -UsePhysicalCpuCores `
             -RuntimeDisplayName "llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b"
