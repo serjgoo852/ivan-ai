@@ -5806,3 +5806,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Подтверждены: `workflow_dispatch` only; 46 вопросов; llama.cpp v1.1.0; Windows 2022 hosted runner; один GUI-сеанс; одна MP4; один evidence bundle; temperature 0.35; min_p 0.05; pinned model SHA-256 `7b2da98f1f31f3467ca8812122809ff6da3fa3f33bd181b350b9a21996db6cef`.
 - Проверка запусков workflow по commit подготовки вернула 0 runs. Статус Q5 acceptance — NOT RUN. Изменений кода/параметров и запуска не производилось.
 - Пользователю повторно сообщена ссылка для ручного запуска. Следующий шаг зависит от ручного запуска пользователем.
+
+
+## 2026-12-08 — устранено несоответствие Scenario в Gemma Q5 workflow (до запуска)
+
+- Исходное состояние: branch `integration/pr1-plus-ci-diagnostics`, parent HEAD `c412721ded7e0f9f881075b8a848ed7ecc5ebcdb`; Q5 workflow blob `627a273de9e36e71f307b62887a652b730e9355f`.
+- Подтверждён дефект: `.github/workflows/gemma3-4b-q5-local-model-test.yml` передавал `gemma-q5-acceptance`, которого не было в `ValidateSet` файла `tools/real_model_gui_recording.ps1`. При вызове PowerShell это вызвало бы parameter validation error до выполнения теста.
+- В recorder добавлено только разрешённое значение `gemma-q5-acceptance`. В `tests/test_gemma_workflow_contract.py` добавлен regression test, проверяющий, что scenario из Q5 workflow входит в ValidateSet recorder.
+- Сохранены без изменений: 46-question fixture, Q5 GGUF URL/revision/SHA-256, llama.cpp v1.1.0, Windows 2022, temp 0.35, min_p 0.05, context 16384, max output 4096, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0, одна GUI-сессия/MP4/evidence bundle.
+- Q5 acceptance НЕ запускался. Следующая проверка — новый Basic Checks на commit исправления; только после PASS передать пользователю ручной workflow_dispatch. PR не сливался; ASUS, Android, PRIZORA не затрагивались.

@@ -5543,3 +5543,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Подтверждён pinned GGUF и SHA-256 `7b2da98f1f31f3467ca8812122809ff6da3fa3f33bd181b350b9a21996db6cef`; размер файла 2.83 GB. Q4 baseline не изменён.
 - GitHub workflow-dispatch runs lookup по workflow commit `a84ce9747284f949a397ed184604a599a284bf08` вернул пустой список: Q5 acceptance не запускался. Не запускать без явного ручного действия пользователя.
 - Следующий шаг: пользователь открывает workflow и вручную запускает его через Run workflow. Hosted runner не доказывает пригодность модели для ASUS; локальную RAM/скорость оценивать отдельно.
+
+
+## 2026-12-08 — исправление блокирующего несоответствия сценария Gemma Q5
+
+- Перед запуском Q5 выявлена подтверждённая несовместимость: workflow передаёт `-Scenario "gemma-q5-acceptance"`, но PowerShell recorder разрешал только `gemma-acceptance` и `phi4-mini-acceptance`. Из-за `ValidateSet` запуск останавливался бы при разборе аргументов до старта теста.
+- Полный путь проверен: Q5 workflow → вызов recorder → параметр `Scenario` → `ValidateSet`; далее значение только записывается в отчёт, отдельной ветвящейся логики по Scenario нет.
+- Минимальное исправление: добавить `gemma-q5-acceptance` в разрешённые значения; добавить regression contract test, который сверяет сценарий Q5 workflow со списком recorder. Остальные параметры, fixture из 46 вопросов, model SHA, sampling, GUI/MP4 path и production defaults не меняются.
+- Q5 acceptance не запускать автоматически. Сначала дождаться Basic Checks PASS на новом commit, затем передать пользователю ручной запуск. ASUS, Android и PRIZORA не затрагивать.

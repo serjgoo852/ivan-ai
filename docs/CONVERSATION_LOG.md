@@ -2230,3 +2230,8 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существует в `integration/pr1-plus-ci-diagnostics` (blob SHA `627a273de9e36e71f307b62887a652b730e9355f`). В нём сохранены 46 вопросов, temp 0.35, min_p 0.05, llama.cpp v1.1.0, одна видеозапись и отдельный artifact. Pinned model SHA-256: `7b2da98f1f31f3467ca8812122809ff6da3fa3f33bd181b350b9a21996db6cef`.
 
 Проверка GitHub workflow-dispatch runs по commit подготовки вернула пустой список. Q5 тест не запускался. Пользователю дана ссылка на ручной запуск; автоматический запуск не выполнялся.
+
+
+## 2026-12-08 — продолжение подготовки Gemma 3 4B IT Q5_K_M
+
+Пользователь подтвердил продолжение работы и ожидал результата. При проверке перед запуском обнаружено несоответствие: Q5 workflow передавал scenario `gemma-q5-acceptance`, отсутствующий в PowerShell recorder ValidateSet. Это блокировало бы тест до запуска GUI и загрузки вопросов. Согласованный объём исправления ограничен добавлением этого значения в ValidateSet и regression test, связывающего Q5 workflow с recorder. Q5 acceptance не запускать; сначала Basic Checks, затем предоставить ссылку для ручного запуска. Параметры модели и теста не менять; PR не сливать; ASUS, Android и PRIZORA не трогать.

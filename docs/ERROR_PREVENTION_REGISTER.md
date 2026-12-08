@@ -1848,3 +1848,14 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** перед передачей ссылки на следующий модельный тест перечитать workflow на активной ветке, проверить trigger, fixture, sampling, model URL/hash, output artifacts и проверить workflow runs для commit подготовки. Отделять PREPARED от RUNNING и NOT RUN. Не запускать `workflow_dispatch` без явного действия пользователя.
 
 **Текущий статус:** Q5 workflow повторно проверен; commit подготовки `a84ce9747284f949a397ed184604a599a284bf08`; файл blob `627a273de9e36e71f307b62887a652b730e9355f`; workflow-dispatch runs — 0; статус PREPARED / NOT RUN.
+
+
+## E-158 — несогласованный Scenario между Q5 workflow и PowerShell recorder
+
+**Наблюдение:** Q5 workflow передавал `-Scenario "gemma-q5-acceptance"`, но параметр recorder имел ValidateSet только с `gemma-acceptance` и `phi4-mini-acceptance`. PowerShell отклонил бы аргумент на этапе parameter binding до выполнения тестового сценария.
+
+**Риск:** подготовленный workflow выглядит корректным по YAML и model settings, но фактически не может начать acceptance; без контрактной проверки дефект обнаружился бы только после ручного запуска.
+
+**Защита:** regression test должен извлекать Scenario из Q5 workflow и проверять его наличие в ValidateSet recorder. При добавлении нового workflow/scenario проверять полный контракт вызываемого скрипта, а не только YAML.
+
+**Статус:** минимальное исправление и regression test внесены; ожидается Basic Checks. Q5 acceptance остаётся NOT RUN до ручного запуска пользователя.
