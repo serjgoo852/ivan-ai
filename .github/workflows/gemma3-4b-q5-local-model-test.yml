@@ -1,0 +1,102 @@
+name: Иван AI — сравнительный тест Gemma 3 4B Q5_K_M (46 сообщений, одна видеозапись)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-gemma-q5-acceptance-video
+  cancel-in-progress: false
+
+jobs:
+  gemma-q5-acceptance-video:
+    name: 46 пользовательских сообщений на Gemma 3 4B Q5_K_M
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Ivan AI
+        uses: actions/checkout@v4
+
+      - name: Set up Windows build tools
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build pinned llama.cpp CPU server
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          git clone --depth 1 --branch v1.1.0 https://github.com/ggml-org/llama.cpp.git llama.cpp
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp v1.1.0 clone failed." }
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CMake configuration failed." }
+          cmake --build llama.cpp/build --config Release --target llama-server --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CPU server build failed." }
+          $server = "llama.cpp/build/bin/Release/llama-server.exe"
+          if (!(Test-Path $server -PathType Leaf)) { throw "llama-server.exe was not produced." }
+
+      - name: Download and verify the single Gemma 3 4B Q5_K_M model
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $model = "google_gemma-3-4b-it-Q5_K_M.gguf"
+          $url = "https://huggingface.co/bartowski/google_gemma-3-4b-it-GGUF/resolve/8f885785cbcc2e4be3a061f4c86739339e76856e/google_gemma-3-4b-it-Q5_K_M.gguf"
+          $expected = "7b2da98f1f31f3467ca8812122809ff6da3fa3f33bd181b350b9a21996db6cef"
+          Invoke-WebRequest -Uri $url -OutFile $model
+          $actual = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Gemma 3 4B Q5_K_M SHA-256 mismatch: $actual" }
+          "Gemma 3 4B Q5_K_M model hash verified."
+
+      - name: Install FFmpeg for the screen recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install ffmpeg -y --no-progress
+          $chocoExitCode = $LASTEXITCODE
+          if ($chocoExitCode -ne 0) { throw "FFmpeg installation failed with Chocolatey exit code $chocoExitCode." }
+
+          # refreshenv is not supported from a GitHub Actions PowerShell process.
+          # Chocolatey creates command shims in its bin directory; add it directly.
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          if (!(Test-Path -LiteralPath $chocoBin -PathType Container)) {
+            throw "Chocolatey bin directory is unavailable: $chocoBin"
+          }
+          if (($env:Path -split ';') -notcontains $chocoBin) {
+            $env:Path = "$chocoBin;$env:Path"
+          }
+
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          if (!(Test-Path -LiteralPath $ffmpeg.Source -PathType Leaf)) {
+            throw "FFmpeg executable was resolved but is missing: $($ffmpeg.Source)"
+          }
+          "FFmpeg ready: $($ffmpeg.Source)"
+
+      - name: Run all 46 Gemma Q5 acceptance messages in one real Windows GUI session and record one video
+        shell: pwsh
+        run: |
+          ./tools/real_model_gui_recording.ps1 `
+            -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            -Model "google_gemma-3-4b-it-Q5_K_M.gguf" `
+            -Sha256 "7b2da98f1f31f3467ca8812122809ff6da3fa3f33bd181b350b9a21996db6cef" `
+            -Scenario "gemma-q5-acceptance" `
+            -ModelDisplayName "Gemma 3 4B IT Q5_K_M" `
+            -ModelContextCapacity 131072 `
+            -FixturePath "tests/fixtures/phi4_mini_acceptance_46.json" `
+            -TranscriptFileName "gemma-q5-acceptance-results.json" `
+            -VideoFileName "ivan-ai-real-gemma3-4b-q5-gui.mp4" `
+            -Temperature 0.35 `
+            -MinP 0.05
+
+      - name: Upload one evidence bundle containing the single MP4 and result report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Gemma-Q5-Результаты-${{ github.run_id }}
+          path: real-model-gui-evidence/
+          if-no-files-found: error
+          retention-days: 7
