@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Ivan AI (pinned tested integration snapshot)
         uses: actions/checkout@v4
         with:
-          ref: 47d3332912b1760bdb3a95725a610b20b3667dfc
+          ref: 89619c4d5a9c6f0017d1854d039bdcddb6f019b9
 
       - name: Set up Windows build tools
         uses: microsoft/setup-msbuild@v2
@@ -57,10 +57,48 @@ jobs:
           $ErrorActionPreference = "Stop"
           $model = "Vikhr-7B-instruct-Q4_K_M.gguf"
           $revision = "1aa2089a0a6b1d2389f2df0565aa9480ecd2194e"
-          $url = "https://huggingface.co/oblivious/Vikhr-7B-instruct-GGUF/resolve/$revision/$model?download=true"
           $expectedBytes = 4413985472
           $expectedSha256 = "2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13"
-          Invoke-WebRequest -Uri $url -OutFile $model
+          python -m pip install --disable-pip-version-check "huggingface_hub==0.34.4"
+          if ($LASTEXITCODE -ne 0) { throw "Hugging Face Hub downloader installation failed." }
+          $env:HF_HUB_DISABLE_PROGRESS_BARS = "1"
+          $env:HF_HUB_DOWNLOAD_TIMEOUT = "600"
+          $downloadScript = @'
+          import time
+          from importlib.metadata import version
+          from pathlib import Path
+
+          import hf_xet
+          from huggingface_hub import hf_hub_download
+
+          repo_id = "oblivious/Vikhr-7B-instruct-GGUF"
+          revision = "1aa2089a0a6b1d2389f2df0565aa9480ecd2194e"
+          filename = "Vikhr-7B-instruct-Q4_K_M.gguf"
+          print(f"Downloader: huggingface_hub {version('huggingface_hub')}, hf-xet {version('hf-xet')}")
+          for attempt in range(1, 4):
+              try:
+                  downloaded = hf_hub_download(
+                      repo_id=repo_id,
+                      filename=filename,
+                      revision=revision,
+                      local_dir=".",
+                      force_download=True,
+                  )
+                  model_path = Path(downloaded)
+                  if not model_path.is_file() or model_path.name != filename:
+                      raise FileNotFoundError(f"Expected downloaded GGUF at {model_path}")
+                  print(f"Downloaded pinned Vikhr artifact to {model_path}")
+                  break
+              except Exception as exc:
+                  if attempt == 3:
+                      raise
+                  print(f"Download attempt {attempt}/3 failed: {type(exc).__name__}: {exc}")
+                  time.sleep(15)
+          '@
+          Set-Content -LiteralPath "download_vikhr.py" -Value $downloadScript -Encoding UTF8
+          python download_vikhr.py
+          if ($LASTEXITCODE -ne 0) { throw "Vikhr GGUF download failed via the Hugging Face Hub/Xet client." }
+          Remove-Item -LiteralPath "download_vikhr.py" -Force
           $actualBytes = (Get-Item $model).Length
           if ($actualBytes -ne $expectedBytes) { throw "Vikhr GGUF size mismatch: expected $expectedBytes, received $actualBytes." }
           $actualSha256 = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -69,6 +107,7 @@ jobs:
           model_id=oblivious/Vikhr-7B-instruct-GGUF
           base_model=Vikhr-7B-instruct (Vikhrmodels)
           model_revision=$revision
+          download_client=huggingface_hub==0.34.4 with hf-xet
           model_file=$model
           model_size_bytes=$actualBytes
           model_sha256=$actualSha256
