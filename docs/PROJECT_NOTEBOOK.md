@@ -5525,3 +5525,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Workflow is workflow_dispatch only; it has NOT RUN. No model acceptance run was launched automatically. User must manually start it after review. The hosted runner is separate from the user's ASUS; this CI run measures comparative model quality/runtime on hosted Windows, not proof that Q5 will fit or run acceptably on the ASUS 12 GB configuration.
 - Q5 GGUF is listed at 2.83 GB versus Q4_K_M 2.49 GB (+0.34 GB / ~13.7% model-file size). This does not by itself predict total RAM or latency; preserve the earlier condition and measure runtime peak memory and tokens/sec before considering local deployment.
 - No production defaults, recorder code, fixture questions, tests, ASUS, Android, or PRIZORA were changed. No cache/restore step was added.
+
+
+## 2026-12-08 — обязательная фиксация решений после каждого согласованного разговора
+
+- Пользователь повторно подтвердил обязательное правило: после каждого разговора, в котором принято/подтверждено решение или согласован следующий шаг по Иван AI, сразу синхронно обновлять все четыре документа — Notebook, Work Log, Conversation Log и Error Prevention Register — в этом же рабочем цикле, а затем перечитывать их через GitHub read-back.
+- Нельзя откладывать записи «на потом», оставлять договорённости только в переписке/контексте ассистента или ограничиваться обновлением документов лишь после крупных технических этапов.
+- Повторно подтверждено исключение YandexGPT из всех актуальных списков и очередей кандидатов: пользователь неоднократно потребовал полностью убрать Яндекс из-за платного облачного API. Не возвращать его как активную, запасную или альтернативную модель без нового прямого решения пользователя.
+- В предыдущем ответе ассистент вновь упомянул YandexGPT в историческом перечне, хотя одновременно назвал его исключённым. Это создало впечатление повторного включения. Исправление: в актуальных списках YandexGPT отсутствует; историческое упоминание допустимо только при объяснении прошлого решения и с явной пометкой «исключён, не кандидат».
