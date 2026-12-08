@@ -63,7 +63,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
 
     def test_recorder_uses_only_the_custom_fixture_and_records_review_metrics(self):
         script = RECORDER.read_text(encoding="utf-8")
-        self.assertIn('[ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance","tiny-aya-l2-acceptance")][string]$Scenario = "gemma-acceptance"', script)
+        self.assertIn('[ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance"', script)
         self.assertIn('tests/fixtures/gemma_acceptance_34.json', script)
         self.assertIn("$expectedTurnCount", script)
         self.assertIn('"tests/fixtures/phi4_mini_acceptance_46.json" { 46 }', script)
@@ -125,6 +125,36 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn('Runtime = $RuntimeDisplayName', recorder)
         self.assertEqual(workflow.count("uses: actions/upload-artifact@v4"), 1)
         self.assertNotIn("google_gemma-3-4b-it-Q5_K_M.gguf", workflow)
+
+
+    def test_tiny_aya_workflow_is_removed_after_noncommercial_license_exclusion(self):
+        tiny_workflow = ROOT / ".github" / "workflows" / "tiny-aya-l2-thinker-46-acceptance.yml"
+        self.assertFalse(tiny_workflow.exists())
+        script = RECORDER.read_text(encoding="utf-8")
+        self.assertNotIn("tiny-aya-l2-acceptance", script)
+
+    def test_vikhr_7b_instruct_workflow_uses_pinned_apache_gguf_and_fixed_acceptance(self):
+        workflow_path = ROOT / ".github" / "workflows" / "vikhr-7b-instruct-46-acceptance.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertEqual(top_level_trigger_keys(workflow), {"workflow_dispatch"})
+        self.assertIn("46 сообщений", workflow)
+        self.assertIn("runs-on: windows-2022", workflow)
+        self.assertIn("oblivious/Vikhr-7B-instruct-GGUF", workflow)
+        self.assertIn("1aa2089a0a6b1d2389f2df0565aa9480ecd2194e", workflow)
+        self.assertIn("Vikhr-7B-instruct-Q4_K_M.gguf", workflow)
+        self.assertIn("2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13", workflow)
+        self.assertIn("4413985472", workflow)
+        self.assertIn("Apache-2.0", workflow)
+        self.assertIn("db1165480c214ae0634bb6ad8a6ddc3783f6022b", workflow)
+        self.assertIn('-Scenario "vikhr-acceptance"', workflow)
+        self.assertIn('-ModelContextCapacity 32768', workflow)
+        self.assertIn('-FixturePath "tests/fixtures/phi4_mini_acceptance_46.json"', workflow)
+        self.assertIn('-Temperature 0.35', workflow)
+        self.assertIn('-MinP 0.05', workflow)
+        self.assertIn("vikhr-7b-instruct-acceptance-results.json", workflow)
+        self.assertIn("ivan-ai-real-vikhr-7b-instruct-gui.mp4", workflow)
+        self.assertEqual(workflow.count("uses: actions/upload-artifact@v4"), 1)
+        self.assertNotIn("HF_TOKEN", workflow)
 
     def test_video_capture_has_no_fixed_duration_cutoff(self):
         script = RECORDER.read_text(encoding="utf-8")

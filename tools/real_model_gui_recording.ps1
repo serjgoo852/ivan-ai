@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance","tiny-aya-l2-acceptance")][string]$Scenario = "gemma-acceptance",
+  [ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance",
   [string]$ModelDisplayName = "Gemma 3 4B IT Q4_K_M",
   [int]$ModelContextCapacity = 131072,
   [string]$FixturePath = "tests/fixtures/phi4_mini_acceptance_46.json",

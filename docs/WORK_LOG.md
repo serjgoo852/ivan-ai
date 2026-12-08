@@ -5963,3 +5963,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Default branch репозитория — `main`. Новый Tiny Aya workflow пока отсутствует в `main`, поэтому GitHub не даст вручную запустить его до появления workflow-файла в default branch. Не объединять PR #3 и не менять `main` без отдельного согласия пользователя.
 - До первого модельного запуска также нужен принятый на Hugging Face доступ к gated Cohere checkpoint и GitHub Actions secret `HF_TOKEN`. Ни токен, ни модельные веса пока не использованы; Q4_K_M hash и runtime smoke появятся только при первом запуске workflow.
 - Статус: WORKFLOW CODE PREPARED / BASIC CHECKS PASS / MANUAL DISPATCH BLOCKED BY DEFAULT-BRANCH PLACEMENT / HF GATED ACCESS REQUIRED / MODEL ACCEPTANCE NOT RUN.
+
+
+## 2026-12-08 — исключение Tiny Aya и подготовка Vikhr 7B Instruct
+
+- По прямому распоряжению пользователя Tiny Aya L2-Thinker исключена: лицензия CC-BY-NC-4.0 не подходит для планируемого коммерческого Иван AI. Удалён Tiny Aya manual workflow из integration branch, удалён её сценарий из PowerShell recorder; HF token/secret не создавались, модель не скачивалась и не запускалась.
+- В качестве следующего кандидата подготовлен Vikhr 7B Instruct Q4_K_M. Выбран публичный GGUF repository `oblivious/Vikhr-7B-instruct-GGUF`, заявленная лицензия Apache-2.0. Закреплены revision `1aa2089a0a6b1d2389f2df0565aa9480ecd2194e`, файл `Vikhr-7B-instruct-Q4_K_M.gguf`, размер 4,413,985,472 bytes и SHA-256 `2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13`.
+- Подготовлен workflow `.github/workflows/vikhr-7b-instruct-46-acceptance.yml` с manual-only trigger, pinned llama.cpp `db1165480c214ae0634bb6ad8a6ddc3783f6022b`, обязательной проверкой размера/hash, прежним 46-message fixture и неизменным sampling. Добавлен отдельный contract test и сценарий `vikhr-acceptance`; benchmark questions, recorder flow и production defaults не менялись.
+- Изменения сгруппированы в один атомарный commit вместе со всеми четырьмя журналами; Tiny Aya workflow удалён тем же commit. Model acceptance не запускался. Новый Basic Checks должен подтвердить синтаксис и contract suite; его результат будет проверен отдельно.
+- Workflow пока только в integration branch. Не менять `main` и не сливать PR #3 без отдельного согласия; поэтому Run workflow пока недоступен через GitHub Actions. Следующий кандидат после Vikhr — EuroLLM 9B.

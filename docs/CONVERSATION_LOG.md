@@ -2336,3 +2336,10 @@ Basic Checks #48009221088 — SUCCESS (319 tests, 1 skipped, 0 failures); Gemma4
 ## 2026-12-08 — результат подготовки Tiny Aya
 
 Basic Checks #48030139777 завершился SUCCESS (321 tests, 1 skipped, 0 failures). При проверке запуска обнаружено, что default branch — `main`, а Tiny Aya workflow находится только в рабочей ветке PR #3. Не сообщать пользователю, что можно нажать Run workflow, пока workflow не появится в `main`. PR не сливать без разрешения. Для доступа к официальным gated весам дополнительно требуется HF read token в Actions secret `HF_TOKEN`.
+
+
+## 2026-12-08 — пользователь исключил Tiny Aya и поручил готовить следующую модель
+
+Пользователь прямо распорядился полностью убрать Tiny Aya L2-Thinker из дальнейшего использования, поскольку CC-BY-NC-4.0 не подходит для коммерческого приложения. Зафиксировано: Tiny Aya не кандидат, не тестировать, не просить HF-регистрацию/токен; YandexGPT также остаётся исключённым по прежнему решению.
+
+Следующий кандидат — Vikhr 7B Instruct; далее EuroLLM 9B. Для теста выбран публичный GGUF `oblivious/Vikhr-7B-instruct-GGUF` с заявленной Apache-2.0 лицензией. Закреплены revision, Q4_K_M filename, size и SHA-256; новый workflow подготовлен для того же 46-вопросного acceptance и того же sampling. Никаких изменений в main, ASUS, Android или PRIZORA не разрешено этим разговором.
