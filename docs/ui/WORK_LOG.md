@@ -105,3 +105,15 @@
 - Workflow initial run #1 47497634502 was triggered on earlier SHA 33cb10f...; UI tests, JS syntax, PyInstaller and asset verification passed; Inno Setup installation was in progress at last read. This does not validate the later DEMO changes.
 - Final SHA run #7 47497745635 pending at time of record; its result must be checked before declaring anything ready.
 - Installer not yet confirmed, downloaded or user-delivered.
+
+
+## 2026-12-09 — Исправление единой ленты переписки
+
+- Проверены ветки UI и журналы. Актуальная ветка с полированным макетом и утверждённым mascot: `ui/approved-mockup-polished-static`.
+- Найден локальный образ персонажа: `ui/assets/ivan-approved-mascot.webp`, blob SHA `36efed1d388a3f39848ad553fdd59f0d6353242e`. Ветка содержит уже проверенную заставку, светлую рабочую область, тёмно-синюю левую навигацию и правую панель персонажа.
+- Найдено несоответствие пользовательскому решению: CSS `.message-row` ставил пользовательские сообщения вправо, а assistant row — влево. Тест `test_chat_messages_stack_vertically_in_one_conversation` ошибочно закреплял это поведение.
+- Изменения: в `ui/styles.css` обе роли теперь начинаются слева в одной вертикальной ленте; в `tests/test_frontend_contract.py` ожидаемое правило обновлено и добавлена проверка, запрещающая правое выравнивание строки сообщения.
+- Commit: `de4efbac8242d16074d71fcf0f9a0daba6e9f8b0` (`fix(ui): keep all chat messages in one left-aligned flow`). Только два файла; без изменений model/runtime, backend, установщика, заставки, mascot или панели персонажа.
+- Read-back: GitHub commit показывает ровно два ожидаемых файла и diff из одной CSS-строки плюс корректировки теста.
+- CI: после обновления ref новый workflow run пока не найден; предыдущий run #13 / ID `47507857853` — SUCCESS для предыдущего SHA `ca912e6fca6e4fe3b0f914de86506ea0b3e4de74`, поэтому он не подтверждает текущий CSS fix.
+- Следующий шаг: получить актуальный UI test/screenshot/installer workflow result. Не передавать старый installer как сборку с этим исправлением.
