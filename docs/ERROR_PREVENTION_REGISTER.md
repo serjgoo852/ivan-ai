@@ -1870,3 +1870,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** при изменении допустимых Scenario обновлять все assertions, фиксирующие полный список; сохранять проверки старых значений и явно проверять новое. Не удалять assertion и не ослаблять проверку до простого поиска случайного подстрочного совпадения.
 
 **Статус:** expected ValidateSet contract обновлён; повторный Basic Checks ожидается.
+
+
+### Обновление статусов E-158 и E-159 — 2026-12-08
+
+- E-158: исправлено — `gemma-q5-acceptance` добавлен в ValidateSet; отдельный Q5 workflow contract test PASS.
+- E-159: исправлено — ожидаемая полная ValidateSet строка в `tests/test_school_exam_contract.py` обновлена; проверка не удалялась и не ослаблялась.
+- Basic Checks #47999078080: SUCCESS, 318 tests, 1 skipped, 0 failures. Оба связанных regression tests PASS.

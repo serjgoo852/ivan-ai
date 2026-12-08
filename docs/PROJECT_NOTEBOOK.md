@@ -5559,3 +5559,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Basic Checks run `47998941431`: Python compileall PASS, JavaScript syntax PASS; suite завершилась с 1 FAIL / 1 SKIP из 318 тестов.
 - Причина FAIL: `tests/test_school_exam_contract.py::test_recorder_uses_only_the_custom_fixture_and_records_review_metrics` сравнивал ValidateSet с прежней точной строкой из двух значений. После корректного добавления третьего сценария assertion продолжал требовать старый список. Это устаревший тестовый контракт, а не новый дефект recorder.
 - Минимальное исправление: обновить ожидаемую точную строку ValidateSet, сохранив проверку двух старых сценариев и нового Q5 сценария. После исправления дождаться следующего Basic Checks; Q5 acceptance не запускать до PASS.
+
+
+## 2026-12-08 — Basic Checks PASS после исправления Gemma Q5 Scenario
+
+- Исправляющий тестовый commit `cfdadb4ee32878e267dfe0098c073550faf99220` обновил устаревшее точное ожидание ValidateSet в `tests/test_school_exam_contract.py`; новый Q5 scenario regression test сохранён.
+- Basic Checks run [#47999078080](https://github.com/serjgoo852/ivan-ai/actions/runs/47999078080), commit `cfdadb4ee32878e267dfe0098c073550faf99220`: **SUCCESS**. Python compileall PASS, JavaScript syntax PASS, consolidated suite **318 tests, 1 skipped, 0 failures**. Оба затронутых contract tests PASS.
+- Исправление recorder находится в предыдущем commit `b3a57c9de23fd2331bda9c4b8a789ac944ae34a9`; актуальный branch HEAD на момент записи — `cfdadb4ee32878e267dfe0098c073550faf99220`.
+- Q5 workflow остаётся PREPARED / NOT RUN. Следующий шаг — пользовательский ручной запуск workflow_dispatch после предоставления ссылки; автоматически не запускать.

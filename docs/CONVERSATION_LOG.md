@@ -2240,3 +2240,8 @@ Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существу�
 ## 2026-12-08 — разбор первого CI после исправления Gemma Q5 Scenario
 
 Первый regression test для Q5 прошёл, но полный Basic Checks выявил второй, устаревший assertion в `tests/test_school_exam_contract.py`, который жёстко ожидал старую ValidateSet строку из двух сценариев. Зафиксировано, что это несоответствие теста новому допустимому сценарию, а не отказ Q5 workflow. Исправление ограничено обновлением expected string; новый Basic Checks обязателен. Q5 acceptance по-прежнему не запускался.
+
+
+## 2026-12-08 — исправление Q5 Scenario и подтверждение Basic Checks PASS
+
+Устранено несоответствие между Q5 workflow и ValidateSet recorder. Первый CI выявил устаревший assertion, который жёстко ожидал только два старых сценария; assertion обновлён без ослабления проверки. Basic Checks #47999078080 завершился SUCCESS: 318 тестов, 1 пропуск, 0 ошибок; Python и JavaScript syntax PASS. Q5 acceptance остаётся NOT RUN и ждёт ручного запуска пользователя. PR не сливался.

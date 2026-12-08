@@ -5822,3 +5822,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Run `47998941431`, commit `b3a57c9de23fd2331bda9c4b8a789ac944ae34a9`: compileall PASS, node --check PASS, unittest: 318 tests, 1 failure, 1 skipped.
 - Единственный FAIL — `test_recorder_uses_only_the_custom_fixture_and_records_review_metrics`: assertion ожидал точную старую ValidateSet строку только с `gemma-acceptance` и `phi4-mini-acceptance`. Изменённый recorder корректно содержит также `gemma-q5-acceptance`; новый Q5 scenario regression test прошёл.
 - Исправлен только expected contract string в `tests/test_school_exam_contract.py`; production-код, recorder, workflow, fixture и sampling не менялись на этом этапе. Новый Basic Checks запущен push-trigger; результат ожидается.
+
+
+## 2026-12-08 — Basic Checks #47999078080: PASS после исправления контрактов
+
+- Run [#47999078080](https://github.com/serjgoo852/ivan-ai/actions/runs/47999078080), job `147249497508`, commit `cfdadb4ee32878e267dfe0098c073550faf99220`: **SUCCESS**.
+- Python compileall PASS; JavaScript `node --check ui/app.js` PASS; consolidated unittest suite: **318 tests, 1 skipped, 0 failures**.
+- Regression `test_q5_workflow_scenario_is_accepted_by_recorder` PASS; ранее падавший `test_recorder_uses_only_the_custom_fixture_and_records_review_metrics` PASS после актуализации ожидаемой ValidateSet строки.
+- Q5 model acceptance не запускался. Все четыре документа обновлены и подлежат read-back. Следующий шаг — ручной запуск пользователем workflow_dispatch; не менять модельные параметры.
