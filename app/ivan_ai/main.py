@@ -1109,6 +1109,14 @@ class IvanBridge:
                     + str(getattr(local_chat_provider, "_min_p", "<unknown>"))
                 )
                 _write_diagnostic(
+                    "IvanBridge.chat CI local sampling top_k/top_p/repeat_penalty: "
+                    + json.dumps({
+                        "top_k": getattr(local_chat_provider, "_top_k", None),
+                        "top_p": getattr(local_chat_provider, "_top_p", None),
+                        "repeat_penalty": getattr(local_chat_provider, "_repeat_penalty", None),
+                    })
+                )
+                _write_diagnostic(
                     "IvanBridge.chat CI response metadata JSON: "
                     + json.dumps(getattr(local_chat_provider, "_last_response_diagnostics", None), ensure_ascii=False, default=str)
                 )
