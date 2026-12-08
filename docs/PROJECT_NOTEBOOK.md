@@ -5936,3 +5936,10 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - В доступных GitHub действиях нет workflow_dispatch; фактические model inference пока не запускались. Требуется вручную нажать Run workflow для math diagnostic и primary six-task workflow, каждый раз выбрать ref `integration/pr1-plus-ci-diagnostics`. Сначала выполнить math-only четыре задачи, затем полный тест №5; после завершения проверить transcript и MP4, сравнить с run №4. Не выдавать CI SUCCESS за качество модели.
 - База сравнения — Gemma 4 E4B run №4, run `48064539907`, artifact `16170521678`: 2,143 completion tokens, 399.016 s, 6.30 tokens/s; задание 1 PASS, 2 PARTIAL (потерян срок), 3 FAIL (13 вместо 1), 4 PARTIAL (искажены сроки), 5 FAIL (список из трёх пунктов вместо пары советов), 6 PASS. Это зафиксированная ручная оценка содержимого.
 - Изменения относятся только к test workflow/provider contract и документации в integration branch. Production defaults, main, PR #3 merge status, ASUS, Android и PRIZORA не менялись.
+
+
+## 2026-12-09 — повторная проверка CI после фиксации журналов
+
+- Docs-only commit `2b7343779b4edbd93b25a973ba8ae63c9fecd9a1` запустил Basic Checks #1172, run `48081895726`: SUCCESS; 326 tests passed, 1 skipped; Python syntax, JavaScript syntax и consolidated tests PASS.
+- Ветка подтверждена: `integration/pr1-plus-ci-diagnostics`. Текущая конфигурация №5 и оба workflow read-back проверены. Модельные workflow не запущены: GitHub connector не предоставляет ручной workflow_dispatch. Math push run #33 с нулём jobs не считать запуском модели.
+- Следующий пользовательский шаг: вручную запустить math diagnostic (4 задачи) на этой ветке; после проверки его artifact запустить основной GUI acceptance (6 заданий, одна MP4). Результаты сравнить с Gemma 4 run №4 `48064539907`.
