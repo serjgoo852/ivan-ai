@@ -5665,3 +5665,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Проверен runtime: в llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b` присутствует `LLM_ARCH_COHERE2` в `src/llama-arch.cpp`. Это подтверждает наличие регистрации архитектуры, но ещё не подтверждает загрузку конкретного Tiny Aya GGUF и корректность его chat template.
 - Текущий статус: MODEL IDENTIFIED / RUNTIME ARCH REGISTRATION CONFIRMED / ARTIFACT ACCESS AND HASH UNVERIFIED / WORKFLOW NOT CREATED / ACCEPTANCE NOT RUN. Следующее действие: проверить получение официальных gated weights после принятия лицензии либо восстановить живой доступ к конкретному стороннему Q4_K_M GGUF, зафиксировать immutable revision и SHA-256; затем сделать отдельный manual-only workflow на том же fixture и sampling.
 - Сравнительный профиль не менять: 46 сообщений; temperature 0.35; min_p 0.05; top_k 64; top_p 0.95; repeat_penalty 1.0; seed 42; один GUI-сеанс, одна MP4. PR #3 не сливать; ASUS, Android, PRIZORA не трогать.
+
+
+## 2026-12-08 — результат проверки документации Tiny Aya
+
+- Четыре документа обновлены и повторно прочитаны; read-back подтвердил новые записи.
+- Basic Checks #48028630284 на HEAD `a3751260d9dcbed377aea5f0fda22ae63ab0204b` — SUCCESS; job `147347618406`. Модельный workflow не запускался.
+- Подготовка Tiny Aya остаётся на gate проверки реального GGUF-артефакта/доступа. Не считать найденную поисковую карточку доказательством файла; workflow и 46-вопросный acceptance ещё не созданы/не запущены.
+- Следующее действие: получить законный доступ к официальным gated weights (после принятия NC-условий и при наличии HF token для runner) либо найти доступный сторонний Q4_K_M GGUF с immutable revision и SHA-256. После этого проверить загрузку и chat template на pinned llama.cpp и подготовить manual-only workflow.
