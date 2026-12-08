@@ -11,7 +11,14 @@ param(
   [ValidateRange(0.0,2.0)][double]$Temperature = 0.35,
   [ValidateRange(0.0,1.0)][double]$MinP = 0.05,
   [string]$RuntimeDisplayName = "llama.cpp v1.1.0",
-  [string]$SystemPromptFilePath = ""
+  [string]$SystemPromptFilePath = "",
+  [ValidateRange(512,40960)][int]$ContextSize = 16384,
+  [ValidateRange(1,40959)][int]$MaxOutputTokens = 4096,
+  [ValidateRange(1,512)][int]$TopK = 64,
+  [ValidateRange(0.0,1.0)][double]$TopP = 0.95,
+  [ValidateRange(0.0,10.0)][double]$RepeatPenalty = 1.0,
+  [ValidateSet("auto","on","off")][string]$FlashAttention = "auto",
+  [switch]$UsePhysicalCpuCores
 )
 
 $ErrorActionPreference = "Stop"
@@ -77,24 +84,30 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  # Keep a bounded context and enough output budget for the complete 46-turn cross-model acceptance dialogue.
-  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"
-  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "2048"
+  if ($MaxOutputTokens -ge $ContextSize) { throw "MaxOutputTokens must be smaller than ContextSize." }
+  # Defaults preserve the established cross-model acceptance profile; model-specific tests override them explicitly.
+  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = [string]$ContextSize
+  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = [string]$MaxOutputTokens
   $temperatureText = $Temperature.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture)
-  $topKText = "64"
-  $topPText = "0.95"
+  $topKText = [string]$TopK
+  $topPText = $TopP.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture)
   $minPText = $MinP.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture)
-  $repeatPenaltyText = "1.05"
+  $repeatPenaltyText = $RepeatPenalty.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture)
   $env:IVAN_AI_LOCAL_TEMPERATURE = $temperatureText
   $env:IVAN_AI_LOCAL_TOP_K = $topKText
   $env:IVAN_AI_LOCAL_TOP_P = $topPText
   $env:IVAN_AI_LOCAL_MIN_P = $minPText
   $env:IVAN_AI_LOCAL_REPEAT_PENALTY = $repeatPenaltyText
   $env:IVAN_AI_LOCAL_SEED = "42"
-  $physicalCoreCount = [int](Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfCores -Sum).Sum
-  if ($physicalCoreCount -lt 1) { throw "Could not determine physical CPU core count for llama.cpp." }
-  $env:LLAMA_ARG_THREADS = [string]$physicalCoreCount
-  $env:LLAMA_ARG_FLASH_ATTN = "on"
+  $physicalCoreCount = $null
+  if ($UsePhysicalCpuCores) {
+    $physicalCoreCount = [int](Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfCores -Sum).Sum
+    if ($physicalCoreCount -lt 1) { throw "Could not determine physical CPU core count for llama.cpp." }
+    $env:LLAMA_ARG_THREADS = [string]$physicalCoreCount
+  } else {
+    Remove-Item Env:LLAMA_ARG_THREADS -ErrorAction SilentlyContinue
+  }
+  $env:LLAMA_ARG_FLASH_ATTN = $FlashAttention
   if (![string]::IsNullOrWhiteSpace($SystemPromptFilePath)) {
     $systemPromptPath = Join-Path $root $SystemPromptFilePath
     if (!(Test-Path -LiteralPath $systemPromptPath -PathType Leaf)) { throw "Test system prompt file is missing: $systemPromptPath" }
@@ -104,8 +117,9 @@ try {
   } else {
     Remove-Item Env:IVAN_AI_CI_SYSTEM_PROMPT -ErrorAction SilentlyContinue
   }
-  Write-Report "Generation budget: context=8192 tokens, output=2048 tokens; selected model context capacity is $ModelContextCapacity tokens."
-  Write-Report "CPU profile: GPU offload=0; physical CPU threads=$physicalCoreCount; Flash Attention=on."
+  Write-Report "Generation budget: context=$ContextSize tokens, output=$MaxOutputTokens tokens; selected model context capacity is $ModelContextCapacity tokens."
+  $threadProfile = if ($null -ne $physicalCoreCount) { [string]$physicalCoreCount } else { "llama.cpp default" }
+  Write-Report "CPU profile: GPU offload=0; physical CPU threads=$threadProfile; Flash Attention=$FlashAttention."
   Write-Report "Acceptance sampling profile: temperature=$temperatureText; seed=42; top_k=$topKText; top_p=$topPText; min_p=$minPText; repeat_penalty=$repeatPenaltyText."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
@@ -391,7 +405,7 @@ public static class IvanRealModelWindow {
     Model = $ModelDisplayName
     Runtime = $RuntimeDisplayName
     Sampling = [ordered]@{ temperature = $Temperature; seed = 42; top_k = [int]$topKText; top_p = [double]$topPText; min_p = $MinP; repeat_penalty = [double]$repeatPenaltyText }
-    RuntimeProfile = [ordered]@{ context_size = 8192; max_output_tokens = 2048; gpu_offload_layers = 0; cpu_physical_threads = $physicalCoreCount; flash_attention = "on" }
+    RuntimeProfile = [ordered]@{ context_size = $ContextSize; max_output_tokens = $MaxOutputTokens; gpu_offload_layers = 0; cpu_physical_threads = $physicalCoreCount; flash_attention = $FlashAttention }
     ReviewRubric = [ordered]@{ speed = "tokens/sec; note whether response speed feels comfortable"; coherence = "thought is connected and complete"; style = "natural human-like tone rather than reference-book style"; hallucinations = "facts are not invented"; instruction_compliance = "requested format and constraints are followed" }
     Turns = @($results)
   }
