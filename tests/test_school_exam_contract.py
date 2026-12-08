@@ -65,6 +65,11 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn("urgency high", turns[0]["ReviewFocus"])
         self.assertIn("1 задача", turns[0]["ReviewFocus"])
         self.assertIn("[Точно не помню, лучше перепроверь]", turns[0]["ReviewFocus"])
+        system_prompt_path = ROOT / "tests" / "fixtures" / "gemma4_live_conversation_system_prompt.txt"
+        system_prompt = system_prompt_path.read_text(encoding="utf-8")
+        self.assertIn("ТРИГГЕР ЧЕСТНОСТИ", system_prompt)
+        self.assertIn("[Точно не помню, лучше перепроверь]", system_prompt)
+        self.assertIn("Никакой «робо-вежливости»", system_prompt)
 
     def test_context_memory_checks_have_two_intervening_user_turns(self):
         turns = json.loads(FIXTURE.read_text(encoding="utf-8"))
