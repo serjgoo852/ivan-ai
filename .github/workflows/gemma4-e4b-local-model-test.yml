@@ -1,4 +1,4 @@
-name: Иван AI — Gemma 4 E4B Instruct QAT Q4_0 (46 сообщений, одна видеозапись)
+name: Иван AI — Gemma 4 E4B Instruct QAT Q4_0 (6 заданий одним сообщением, одна видеозапись)
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   gemma4-e4b-acceptance-video:
-    name: 46 пользовательских сообщений на Gemma 4 E4B Instruct
+    name: Один комплексный пользовательский запрос на Gemma 4 E4B Instruct
     runs-on: windows-2022
     timeout-minutes: 360
     steps:
@@ -85,20 +85,21 @@ jobs:
           }
           "FFmpeg ready: $($ffmpeg.Source)"
 
-      - name: Run all 46 Gemma 4 E4B acceptance messages in one real Windows GUI session and record one video
+      - name: Run the six-task live-conversation prompt in one real Windows GUI session and record one video
         shell: pwsh
         run: |
           ./tools/real_model_gui_recording.ps1 `
             -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
             -Model "gemma-4-E4B_q4_0-it.gguf" `
             -Sha256 "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee" `
-            -Scenario "gemma-acceptance" `
+            -Scenario "gemma4-live-conversation" `
             -ModelDisplayName "Gemma 4 E4B IT QAT Q4_0" `
             -ModelContextCapacity 131072 `
-            -FixturePath "tests/fixtures/phi4_mini_acceptance_46.json" `
+            -FixturePath "tests/fixtures/gemma4_live_conversation_6_tasks.json" `
+            -SystemPromptFilePath "tests/fixtures/gemma4_live_conversation_system_prompt.txt" `
             -TranscriptFileName "gemma4-e4b-acceptance-results.json" `
             -VideoFileName "ivan-ai-real-gemma4-e4b-gui.mp4" `
-            -Temperature 0.35 `
+            -Temperature 0.75 `
             -MinP 0.05 `
             -RuntimeDisplayName "llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b"
 
