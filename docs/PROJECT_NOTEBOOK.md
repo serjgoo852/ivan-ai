@@ -5492,3 +5492,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Gemma workflow по-прежнему явно задаёт temperature 0.35, min_p 0.05, context 16384, max output 4096, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0; закреплены файл модели и SHA-256. В workflow нет restore/cache шага; каждый hosted Windows runner изолирован, модель скачивается и проверяется по SHA-256 в конкретном запуске.
 - На момент аудита старый Phi run `47976553915` имел статус **IN_PROGRESS**. Доступного cancel-действия через подключённый GitHub интерфейс нет; его завершение/отмена не заявлять без повторной проверки.
 - После изменения выполнить только Basic Checks. Новый Gemma acceptance run не запускать без отдельной команды пользователя.
+
+
+## 2026-12-08 — итоговая проверка очистки тестового контура
+
+- Итоговый кодовый commit: `922383db1e373fb58a7a27b1e78ec346c5687246`.
+- Basic Checks run [#47979492750](https://github.com/serjgoo852/ivan-ai/actions/runs/47979492750) — **SUCCESS**: Python syntax PASS, JavaScript syntax PASS, **317 tests passed, 1 skipped, 0 failures**. Новый тест `test_recorder_defaults_to_shared_46_turn_acceptance_profile` — PASS.
+- Read-back подтвердил fallback recorder: fixture `phi4_mini_acceptance_46.json`, temperature 0.35, min_p 0.05. Phi workflow содержит только `workflow_dispatch`; push-trigger отсутствует.
+- Существующий Phi run [#47976553915](https://github.com/serjgoo852/ivan-ai/actions/runs/47976553915) при последней проверке всё ещё **IN_PROGRESS** на реальном GUI inference. Через доступный интерфейс отменить его нельзя; он не считается остановленным.
+- Gemma workflow остаётся доступным для ручного запуска; новый Gemma acceptance в рамках очистки **NOT RUN**. В его конфигурации нет GitHub Actions cache/restore шага; запуск использует отдельный hosted Windows runner, скачивает pinned GGUF и проверяет SHA-256.
+- Production defaults и `tools/local_provider_smoke.py` не менялись. Исторические результаты, старый fixture и диагностические прогоны не удалялись.
