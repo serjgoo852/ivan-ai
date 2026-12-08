@@ -1,6 +1,6 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
-* **Последний коммит / сборка:** HEAD `d236de574655848211fc4f77476140069930b308` (docs-only quick-start refresh); последний подтверждённый Basic Checks #1178 / run `48086209888` на кодовом SHA `d7b1be91897882310fe3a7bc409957721af4de6d`: SUCCESS, 326 tests passed, 1 skipped.
+* **Последний проверенный кодовый коммит / сборка:** SHA `d7b1be91897882310fe3a7bc409957721af4de6d`; Basic Checks #1178 / run `48086209888`: SUCCESS, 326 tests passed, 1 skipped. Более поздние изменения в блоке — только документация.
 * **Статус ядра:** синтаксис и unit/contract checks на указанном code SHA прошли; реальный Gemma inference, math diagnostic и полный GUI/MP4 acceptance НЕ подтверждены. Runs #45/#46 с `jobs: []` не запускали модель.
 * **Целевое железо:** Windows 10/11, 12 ГБ RAM; тестируемая модель — Gemma 4 E4B.
 
