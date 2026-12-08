@@ -6090,3 +6090,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Финальный Basic Checks [#48056524429](https://github.com/serjgoo852/ivan-ai/actions/runs/48056524429) — SUCCESS, 323 tests, 1 skipped. Проверены Python syntax, JavaScript syntax и consolidated tests.
 - Никакой model workflow не dispatch-ился; модель не скачивалась и не запускалась. ASUS/Android/PRIZORA не тронуты. main/PR #3 не менялись.
 - Следующая точка: пользователь готовит ручной Start workflow из `integration/pr1-plus-ci-diagnostics`; затем разбирать transcript и MP4, включая шесть заданий по отдельности. Не считать hosted runner тестом локальной производительности ASUS.
+
+
+## 2026-12-08 — восстановление контекста; актуальный Basic Checks PASS
+
+- Прочитаны четыре обязательных документа и проверены актуальные GitHub branch/HEAD, PR, последние commits и Actions runs.
+- Branch `integration/pr1-plus-ci-diagnostics`; исходный HEAD `41238502ca276dca64c56b48d070ea29910dddb5`; PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- Последний Basic Checks run [#48056765363](https://github.com/serjgoo852/ivan-ai/actions/runs/48056765363), job `147444333869`, SHA `41238502ca276dca64c56b48d070ea29910dddb5`: SUCCESS. Job log подтверждает `Ran 323 tests` и `OK (skipped=1)`; Python syntax и JavaScript syntax steps также SUCCESS.
+- Проверена готовность Gemma4 workflow и fixture: шесть заданий отправляются одним сообщением; test-only sampling/system prompt изолированы от обычных defaults; модель и runtime pins сохранены.
+- Реальный Gemma4 workflow не запускался. Download/hash verification, model load, шесть ответов и MP4 остаются NOT RUN. Не считать Basic Checks подтверждением model acceptance.
+- Никакие исходники, fixture, workflow, production settings, main, ASUS, Android или PRIZORA не менялись в рамках восстановления контекста. Эта запись — документация и фиксация CI evidence.
+- Следующий шаг: ручной Start пользователем на ref `integration/pr1-plus-ci-diagnostics`; затем forensic review transcript/MP4 и шести ответов.

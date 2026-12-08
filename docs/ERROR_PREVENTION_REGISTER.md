@@ -2166,3 +2166,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Предотвращение:** test-specific значения передавать явными параметрами recorder/workflow и opt-in environment variables. Сохранить defaults recorder (16K/4096/0.35/Flash Attention auto/default threads) и provider. CI system prompt разрешать только при включённой CI verbose diagnostics; не включать его в обычную пользовательскую сессию. Проверять контрактные тесты на отсутствие утечки настроек.
 - **Дополнительная защита:** Flash Attention, CPU threads и GPU offload должны соответствовать выбранному runtime/backend; не считать успешный Basic Checks подтверждением фактического model load или локальной производительности ASUS.
 - **Статус:** изолированный Gemma4 live profile подготовлен; Basic Checks #48056524429 PASS (323 tests, 1 skipped); model inference не запускался.
+
+
+## 2026-12-08 — контрольная проверка Gemma4 workflow после восстановления контекста
+
+- Подтверждён актуальный Basic Checks run [#48056765363](https://github.com/serjgoo852/ivan-ai/actions/runs/48056765363), SHA `41238502ca276dca64c56b48d070ea29910dddb5`: 323 tests, 1 skipped, 0 failures; Python/JavaScript syntax checks PASS.
+- Защита от ложного acceptance: Basic Checks проверяет код и контрактные тесты, но не скачивает модель и не выполняет inference. Gemma4 model workflow остаётся NOT RUN; не объявлять модель протестированной до подтверждения download size/SHA, runtime load, шести фактических ответов и MP4.
+- Защита от запуска не той версии: запускать только ref `integration/pr1-plus-ci-diagnostics`, где лежат новый six-task fixture и обновлённый recorder/workflow; не выбирать старую 46-message конфигурацию из `main`. Ручной dispatch не выполнять от имени пользователя без прямой команды.
+- На момент проверки PR #3 OPEN / DRAFT / NOT MERGED. ASUS, Android и PRIZORA не затрагивались.

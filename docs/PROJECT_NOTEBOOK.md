@@ -5841,3 +5841,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Обновлены контрактные тесты fixture, system prompt, sampling и provider env. Basic Checks run [#48056524429](https://github.com/serjgoo852/ivan-ai/actions/runs/48056524429) — SUCCESS: 323 tests, 1 skipped. В промежуточном CI был обнаружен небезопасный JSON diagnostic для Mock-провайдера; исправлено сериализацией с `default=str`, финальный Basic Checks прошёл.
 - Модельный workflow **не запускался**: download, model load, inference и запись MP4 ещё не выполнялись. ASUS не затрагивался; проверка на hosted Windows runner не доказывает производительность ASUS с 12 GB RAM.
 - Текущий код и fixtures находятся только в `integration/pr1-plus-ci-diagnostics`; `main` и PR #3 не изменялись/не сливались. Следующий шаг — пользователь вручную запускает Gemma4 workflow из integration branch, когда будет готов. Не dispatch-ить автоматически.
+
+
+## 2026-12-08 — восстановление контекста и проверка актуальной контрольной точки
+
+- В новом сеансе заново прочитаны все четыре обязательных документа: `docs/PROJECT_NOTEBOOK.md`, `docs/WORK_LOG.md`, `docs/ERROR_PREVENTION_REGISTER.md`, `docs/CONVERSATION_LOG.md`; сверены актуальные ветка, HEAD, PR, workflow и Actions.
+- Актуальная ветка: `integration/pr1-plus-ci-diagnostics`; HEAD до этой записи: `41238502ca276dca64c56b48d070ea29910dddb5`. PR #3 — OPEN / DRAFT / NOT MERGED; не сливался.
+- Последняя проверка Basic Checks: run [#48056765363](https://github.com/serjgoo852/ivan-ai/actions/runs/48056765363), job `147444333869`, тот же SHA `41238502ca276dca64c56b48d070ea29910dddb5`: SUCCESS, 323 tests, 1 skipped, 0 failures; Python/JavaScript syntax checks прошли.
+- Текущая рабочая задача остаётся прежней: Gemma 4 E4B Instruct QAT Q4_0, один пользовательский prompt с шестью заданиями, один GUI turn и одна MP4. Workflow, fixture и system prompt подготовлены в integration branch; старые production defaults сохранены. Сам model workflow не dispatch-ился: скачивание GGUF, SHA verification, model load, inference и MP4 — NOT RUN.
+- Для запуска выбирать именно `integration/pr1-plus-ci-diagnostics`, не старую версию workflow из `main`. Ручной Start остаётся действием пользователя; без отдельной команды не dispatch-ить. ASUS, Android и PRIZORA не затрагивались.
+- Следующий шаг: пользователь вручную запускает Gemma4 workflow на integration ref; после завершения разобрать transcript и MP4 по каждому из шести заданий, отдельно отделяя инфраструктурный статус от качества модели.
