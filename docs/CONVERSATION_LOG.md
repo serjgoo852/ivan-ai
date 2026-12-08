@@ -2507,3 +2507,14 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - В LocalLlamaServerProvider добавлено безопасное распределение: при равном output ceiling/context сначала считается фактический размер prompt, а max_tokens запроса ограничивается оставшимся местом в 4096-token context. Следовательно, 4096 — верхний предел генерации, а не обещание получить 4096 выходных токенов сверх prompt; это сохраняет корректность общего окна контекста.
 - Добавлен regression test принятия равных лимитов и обновлены workflow contract assertions. Затронуты только test/runtime файлы в integration/pr1-plus-ci-diagnostics; production defaults, main, ASUS, Android и PRIZORA не менялись.
 - После кода и тестовых правок Basic Checks ожидает автоматического push-trigger запуска; результат ещё не подтверждён. Реальные Gemma inference workflows не запускались. После успешного CI требуется ручной запуск с integration branch и разбор transcript/MP4.
+
+
+## 2026-12-09 — CI correction and verification for Gemma configuration №5
+
+- Basic Checks #1164/#1165 first exposed two stale contract assertions still expecting ContextSize=8192; after those were updated, #1166 exposed one additional stale assertion in tests/test_local_provider_smoke_contract.py. These were test expectations only; Python/JavaScript syntax checks passed throughout.
+- Updated all three stale assertions to the user-approved 4096 context setting. No production defaults were changed.
+- Final Basic Checks [#48081018511](https://github.com/serjgoo852/ivan-ai/actions/runs/48081018511), run 1167, HEAD `91ee58bbbf1a5399d10841517986b1eb666a9182`: SUCCESS; 326 tests passed, 1 skipped; Python syntax, JavaScript syntax and consolidated tests PASS.
+- Math diagnostic workflow push run #29 ended with no jobs; it was not a model inference run. Both Gemma workflows remain manual workflow_dispatch tasks. No real model test has been launched yet.
+- Next: user manually starts the six-task primary Gemma 4 workflow from `integration/pr1-plus-ci-diagnostics` at the verified current branch head; inspect the uploaded transcript and single MP4 before starting any separate diagnostic. Preserve the approved profile: temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context 4096, output ceiling 4096, System Prompt №5.
+- The 4096 output setting is an upper bound: provider measures the prompt and caps each request to the remaining capacity of the 4096-token context window. This avoids rejecting all non-empty prompts while preserving the requested settings.
+- PR #3 remains OPEN / DRAFT / NOT MERGED. ASUS, Android and PRIZORA remain untouched.
