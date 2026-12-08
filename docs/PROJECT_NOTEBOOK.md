@@ -5656,3 +5656,12 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 
 
 - Проверка документационного commit `4ade2eea9a8525c01dbb7e3f1de0786b69c97118`: Basic Checks #48026260032 — SUCCESS; job `147339554661`; Python syntax, JavaScript syntax и consolidated tests — SUCCESS. Это подтверждает только корректность документационного изменения; Tiny Aya остаётся BLOCKED / NOT PREPARED / NOT RUN.
+
+
+## 2026-12-08 — повторная проверка доступности Tiny Aya L2-Thinker GGUF
+- По просьбе пользователя продолжена подготовка Tiny Aya L2-Thinker к неизменному 46-вопросному acceptance.
+- Уточнено: официальная CohereLabs/tiny-aya-l2-thinker — 3.35B, Cohere2ForCausalLM, контекст 32K, L2 reasoning на языке запроса; лицензия CC-BY-NC-4.0, официальный репозиторий gated и требует принятия условий. Для личного некоммерческого тестирования лицензия допускает использование при соблюдении условий; коммерческое распространение/включение в продукт не разрешено без отдельного разрешения.
+- Поисковый индекс показывает две сторонние конвертации AMAImedia (`Tiny-Aya-3.3B-L2-Thinker-GGUF` и `Tiny-Aya-3.3B-L2-Thinker-BF16-GGUF`) и указывает Q4_K_M для второй, однако live fetch обеих страниц/дерева возвращает 401/404, а структурированный Hub lookup — not_found. Поэтому это пока не подтверждённые доступные артефакты: commit, filename, размер и SHA-256 не получены. Не закреплять и не скачивать их по предположению.
+- Проверен runtime: в llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b` присутствует `LLM_ARCH_COHERE2` в `src/llama-arch.cpp`. Это подтверждает наличие регистрации архитектуры, но ещё не подтверждает загрузку конкретного Tiny Aya GGUF и корректность его chat template.
+- Текущий статус: MODEL IDENTIFIED / RUNTIME ARCH REGISTRATION CONFIRMED / ARTIFACT ACCESS AND HASH UNVERIFIED / WORKFLOW NOT CREATED / ACCEPTANCE NOT RUN. Следующее действие: проверить получение официальных gated weights после принятия лицензии либо восстановить живой доступ к конкретному стороннему Q4_K_M GGUF, зафиксировать immutable revision и SHA-256; затем сделать отдельный manual-only workflow на том же fixture и sampling.
+- Сравнительный профиль не менять: 46 сообщений; temperature 0.35; min_p 0.05; top_k 64; top_p 0.95; repeat_penalty 1.0; seed 42; один GUI-сеанс, одна MP4. PR #3 не сливать; ASUS, Android, PRIZORA не трогать.
