@@ -1942,3 +1942,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Риск:** журнал может ошибочно показывать NOT RUN, когда фактический workflow уже выполнялся; дальнейшая очередь моделей будет основана на неполной истории.
 
 **Защита:** при каждом восстановлении сверять список Actions runs на активной ветке с последними записями документов; все обнаруженные расхождения фиксировать с run ID, SHA, job, artifact и точной причиной. После обновления выполнить read-back всех четырёх документов.
+
+## E-165 — Gemma 4 shared-KV GGUF требует optional K tensors в runtime
+
+Наблюдение: Gemma 4 E4B QAT Q4_0 run #48006858692 завершился на первом пользовательском сообщении. llama-server из исходного pin b8635075ffe27b135c49afb9a8b5c434bd42c502 сообщил missing tensor 'blk.24.attn_k.weight'. В GGUF есть gemma4.attention.shared_kv_layers=18; у shared-KV слоёв отдельные K tensors отсутствуют.
+
+Причина: исходная версия имела базовую обработку архитектуры Gemma 4, но в tensor loader wk и attn_k_norm создавались обязательными даже для слоёв без собственного KV. Архитектурная поддержка сама по себе не подтверждает совместимость с конкретной схемой shared-KV GGUF.
+
+Защита: для Gemma 4 закреплять runtime revision, в которой K/K-norm tensors используют hparams.has_kv(i) и TENSOR_NOT_REQUIRED для shared-KV слоёв. В workflow pin установлен на db1165480c214ae0634bb6ad8a6ddc3783f6022b; contract test фиксирует точный SHA. Перед оценкой качества модель должна успешно загрузиться и выдать ответ; loader startup failure не считать model-quality failure.
+
+Дополнительная защита: evidence обязан указывать фактическую runtime revision. Не оставлять общую/устаревшую подпись llama.cpp v1.1.0 для другого runtime.

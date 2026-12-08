@@ -2274,3 +2274,11 @@ Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существу�
 Актуальная очередь по последнему утверждённому решению: Gemma 3 4B IT Q5_K_M отложена; следующий кандидат — Gemma 4 E4B Instruct QAT Q4_0. Проверка Actions обнаружила фактический Q5 run #48000057214: он остановился на 13-м сообщении из-за ошибки предварительной проверки размера запроса в LocalLlamaServerProvider; это не является доказательством плохого ответа модели. Q5 повторно не запускать.
 
 Gemma 4 workflow проверен в обеих ветках, blob SHA совпадает; 46 вопросов, temp 0.35, min_p 0.05, один MP4, workflow_dispatch only. На момент восстановления Gemma 4 run отсутствует. Пользователь ожидает продолжения и запуска Gemma 4; доступные GitHub-инструменты позволяют читать состояние и артефакты, но не dispatch workflow. Для фактического старта требуется ручное нажатие Run workflow с branch `integration/pr1-plus-ci-diagnostics`. PR #3 не сливать; PRIZORA, Android и ASUS не трогать.
+
+## 2026-12-08 — разбор сбоя Gemma 4 и исправление pin
+
+Пользователь сообщил об ошибке в текущем Gemma 4 acceptance. Проверен именно Gemma 4 run #48006858692 (не старый Q5). Он упал на первом вопросе «01 — Коробки с фруктами»; ответ модели отсутствует. Artifact #16143732637 подтверждает отказ llama-server при загрузке модели: отсутствует blk.24.attn_k.weight. GGUF содержит 42 слоя и shared_kv_layers=18; начиная с shared-KV слоёв отдельные K tensors не ожидаются. Первоначальный runtime commit от 2026-04-04 не делал K tensor optional, хотя распознавал архитектуру Gemma 4.
+
+Сверка upstream-кода показала исправленную обработку в commit db1165480c214ae0634bb6ad8a6ddc3783f6022b: wk и attn_k_norm создаются с флагом optional для слоёв без собственного KV. Workflow переключён на этот точный commit. Дополнительно исправлена подпись runtime в отчёте/transcript: для Gemma 4 теперь фиксируется фактический commit, а не прежняя общая строка v1.1.0. Модельный файл, его SHA, 46 вопросов, temp 0.35, min_p 0.05, GUI и MP4 не менялись.
+
+Basic Checks #48009221088 — SUCCESS (319 tests, 1 skipped, 0 failures); Gemma4 pin contract PASS. Исправленный model acceptance пока не запускался: нужен ручной workflow_dispatch. PR #3 остаётся открытым, не слитым.
