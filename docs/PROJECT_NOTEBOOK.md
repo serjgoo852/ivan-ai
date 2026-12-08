@@ -5769,3 +5769,12 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Main Basic Checks run [#48038527037](https://github.com/serjgoo852/ivan-ai/actions/runs/48038527037) на SHA `2ef1c20367d3c6a9d464bb40a2abf39525927c30`: SUCCESS (197 tests, 0 failures). Main Windows checks [#48038526936](https://github.com/serjgoo852/ivan-ai/actions/runs/48038526936): SUCCESS; dependency install, Python/JS syntax, test suite, DXGI GPU probe, compilation, probe validation and desktop host imports прошли.
 - Сравнение commit подтверждает ограниченный diff: integration — только Vikhr workflow, его contract test и четыре обязательных журнала; main — только Vikhr workflow. Fixture, recorder, приложение, Gemma, EuroLLM, PR #3 и остальные проекты не изменялись. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 - Итоговый статус: downloader change and contracts PASS; main workflow active and ready for manual dispatch; actual GGUF download/hash verification and 46-message model acceptance NOT RUN. Следующий шаг — пользователь запускает тот же Vikhr workflow вручную; не делать автоматический повторный запуск.
+
+
+## 2026-12-08 — второй сбой Vikhr downloader: отсутствовал пакет hf-xet
+
+- Ручной acceptance run [#48039349526](https://github.com/serjgoo852/ivan-ai/actions/runs/48039349526), job `147384266019`, SHA `3d1782cd7a21194edbdec42919f027271623f5b3`: сборка pinned llama.cpp завершилась SUCCESS; шаг загрузки модели завершился FAIL до сетевого скачивания.
+- Точная причина из job log: после установки только `huggingface_hub==0.34.4` Python завершился на `import hf_xet` с `ModuleNotFoundError: No module named 'hf_xet'`. Повторные попытки загрузки не начинались. Размер/SHA, runtime, 46 сообщений и MP4 не проверялись; это ошибка комплектации downloader dependencies, не модели и не её revision.
+- Исправление ограничено явной установкой пакета `hf-xet` рядом с закреплённым `huggingface_hub==0.34.4`; контрактный тест теперь требует обе зависимости и импорт Xet. Revision, файл, размер, SHA-256, llama.cpp commit, fixture, recorder, sampling и видеозапись не меняются.
+- Не запускать повторный acceptance автоматически. Сначала пройти Basic Checks, затем обновить единственный workflow в `main` на проверенный integration snapshot и вернуть пользователю ту же кнопку Run workflow.
+- Статус: ROOT CAUSE CONFIRMED / DEPENDENCY FIX PREPARED / MODEL ACCEPTANCE NOT RUN.

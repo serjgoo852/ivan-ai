@@ -142,6 +142,8 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn("oblivious/Vikhr-7B-instruct-GGUF", workflow)
         self.assertIn("1aa2089a0a6b1d2389f2df0565aa9480ecd2194e", workflow)
         self.assertIn('huggingface_hub==0.34.4', workflow)
+        self.assertIn('"hf-xet"', workflow)
+        self.assertIn('import hf_xet', workflow)
         self.assertIn('hf_hub_download(', workflow)
         self.assertIn('force_download=True', workflow)
         self.assertNotIn('Invoke-WebRequest -Uri $url', workflow)

@@ -57,7 +57,7 @@ jobs:
           $revision = "1aa2089a0a6b1d2389f2df0565aa9480ecd2194e"
           $expectedBytes = 4413985472
           $expectedSha256 = "2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13"
-          python -m pip install --disable-pip-version-check "huggingface_hub==0.34.4"
+          python -m pip install --disable-pip-version-check "huggingface_hub==0.34.4" "hf-xet"
           if ($LASTEXITCODE -ne 0) { throw "Hugging Face Hub downloader installation failed." }
           $env:HF_HUB_DISABLE_PROGRESS_BARS = "1"
           $env:HF_HUB_DOWNLOAD_TIMEOUT = "600"

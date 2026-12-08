@@ -2113,3 +2113,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Main Basic Checks run [#48038527037](https://github.com/serjgoo852/ivan-ai/actions/runs/48038527037) на SHA `2ef1c20367d3c6a9d464bb40a2abf39525927c30`: SUCCESS (197 tests, 0 failures). Main Windows checks [#48038526936](https://github.com/serjgoo852/ivan-ai/actions/runs/48038526936): SUCCESS; dependency install, Python/JS syntax, test suite, DXGI GPU probe, compilation, probe validation and desktop host imports прошли.
 - Сравнение commit подтверждает ограниченный diff: integration — только Vikhr workflow, его contract test и четыре обязательных журнала; main — только Vikhr workflow. Fixture, recorder, приложение, Gemma, EuroLLM, PR #3 и остальные проекты не изменялись. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
 - Итоговый статус: downloader change and contracts PASS; main workflow active and ready for manual dispatch; actual GGUF download/hash verification and 46-message model acceptance NOT RUN. Следующий шаг — пользователь запускает тот же Vikhr workflow вручную; не делать автоматический повторный запуск.
+
+
+## E-181 — Xet Python package must be installed, not merely imported
+
+**Наблюдение:** Vikhr acceptance run #48039349526 собрал llama.cpp, но downloader завершился на `import hf_xet` с `ModuleNotFoundError`. Workflow устанавливал только `huggingface_hub==0.34.4`; импорт Xet не устанавливает пакет автоматически.
+
+**Защита:** если downloader явно импортирует `hf_xet` и рассчитывает на Xet transport, устанавливать пакет `hf-xet` отдельной зависимостью в том же pip install. Contract test должен проверять и установку `hf-xet`, и импорт. После изменения обязательны Basic Checks; только затем ручной acceptance.
+
+**Применение 2026-12-08:** Vikhr workflow и contract test дополнены явной установкой `hf-xet`. Модель, revision, fixture, runtime и sampling не меняются; повторный acceptance ожидает ручного запуска.
