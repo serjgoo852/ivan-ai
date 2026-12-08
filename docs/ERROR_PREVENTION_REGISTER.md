@@ -1760,3 +1760,6 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** сохранять существующее имя evidence файла, если переименование не даёт функциональной пользы; при любом переименовании синхронно проверять все ссылки в workflow, recorder и contract tests. Не считать workflow configuration failure ошибкой модели.
 
 **Текущий статус:** имя возвращено к `gemma-acceptance-results.json`; подтверждение новым Basic Checks ещё ожидается.
+
+
+**E-149 — разрешение:** workflow transcript filename возвращён к `gemma-acceptance-results.json`. Basic Checks #47976946473 на commit `99b744794bc6ad0b488bb45c0c95ffee225a1225` подтвердил исправление: 316 tests, 1 skipped, 0 failures. Gemma GUI acceptance остаётся NOT RUN.

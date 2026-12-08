@@ -5471,3 +5471,12 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Причина: workflow был настроен писать transcript как `gemma3-4b-acceptance-46-results.json`, а существующий контракт и artifact layout ожидают `gemma-acceptance-results.json`. Это несовпадение имени файла, не проблема inference/модели.
 - Минимальное исправление: вернуть совместимое имя `gemma-acceptance-results.json`; модель, SHA-256, 46 prompts, GUI path и sampling не меняются. Тестовые файлы не изменялись, чтобы не запускать повторный Phi workflow через его path filter.
 - Новый Basic Checks после этого исправления ожидается; до его завершения Gemma workflow **NOT RUN**.
+
+
+## 2026-12-08 — Gemma workflow contract исправлен, Basic Checks PASS
+
+- Исправляющий commit: `99b744794bc6ad0b488bb45c0c95ffee225a1225`; read-back подтвердил, что Gemma workflow использует общий 46-question fixture и transcript filename `gemma-acceptance-results.json`, совпадающий с существующим contract.
+- Basic Checks run [`47976946473`](https://github.com/serjgoo852/ivan-ai/actions/runs/47976946473): **SUCCESS** на commit `99b744794bc6ad0b488bb45c0c95ffee225a1225`; Python syntax PASS, JavaScript syntax PASS, consolidated suite **316 tests, 1 skipped, 0 failures**.
+- Gemma 3 4B workflow готов к ручному запуску, но **NOT RUN**. Он pinned на прежний Gemma 3 4B IT Q4_K_M и SHA-256 `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94`; 46 вопросов; temperature 0.35; min_p 0.05; context 16384; output 4096; seed 42; top_k 64; top_p 0.95; repeat_penalty 1.0.
+- Непреднамеренный Phi run [`47976553915`](https://github.com/serjgoo852/ivan-ai/actions/runs/47976553915) всё ещё **IN_PROGRESS** на build llama.cpp; шаг загрузки модели и inference ещё не начались на последней проверке. Доступного действия отмены нет. Не запускать Gemma параллельно с ним; пользователь может отменить run вручную.
+- Никаких production defaults, кода приложения, ASUS или локальных файлов пользователя не меняли.
