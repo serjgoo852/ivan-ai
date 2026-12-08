@@ -5603,3 +5603,12 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Main Windows checks run [#48003637325](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637325): **SUCCESS**. Main Basic Checks [#48003637581](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637581): SUCCESS.
 - После обновления журналов Basic Checks на текущем documentation commit [#48003892146](https://github.com/serjgoo852/ivan-ai/actions/runs/48003892146): **SUCCESS**, 319 tests, 1 skipped, 0 failures.
 - Workflow Gemma 4 зарегистрирован в main и готов к ручному запуску. Model acceptance по-прежнему NOT RUN до нажатия Run workflow на ветке `integration/pr1-plus-ci-diagnostics`.
+
+
+## 2026-12-08 — восстановление контекста в новом чате и сверка актуального GitHub
+
+- Повторно прочитаны четыре обязательных документа на ветке `integration/pr1-plus-ci-diagnostics`; последние записи указывают на переход с отложенной Gemma 3 4B IT Q5_K_M к следующему кандидату Gemma 4 E4B Instruct QAT Q4_0.
+- Фактический branch HEAD при восстановлении: `865e374bce7f930262a6768689967439e81f17ae`. Последний Basic Checks run [#48004086018](https://github.com/serjgoo852/ivan-ai/actions/runs/48004086018) завершён SUCCESS. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- Дополнительно обнаружен и проверен ранее не отражённый в конце журнала Gemma Q5 run [#48000057214](https://github.com/serjgoo852/ivan-ai/actions/runs/48000057214), commit `10efda4b7905254a10197cd97a9efcdcc9365842`: workflow завершился FAILURE на 13-м сообщении («Квантовая запутанность»). Diagnostics фиксирует отказ LocalLlamaServerProvider: «Не удалось безопасно проверить размер запроса к локальной модели. Запрос не отправлен». Artifact #16141374521 сохранён; это provider/request-size failure, а не доказанная ошибка качества ответа модели. Q5 остаётся SET ASIDE / NOT ACCEPTED; повторно не запускать.
+- Gemma 4 workflow `.github/workflows/gemma4-e4b-local-model-test.yml` перечитан в рабочей ветке и `main`; blob SHA совпадает: `e6cf6356feb99f289ba39c4049a1f0f22bcec0fc`. Trigger — только `workflow_dispatch`; актуальных Gemma 4 runs нет. Конфигурация: официальный Google Gemma 4 E4B IT QAT Q4_0, llama.cpp b8665 pinned, 46 сообщений, temperature 0.35, min_p 0.05, один GUI-сеанс и одна MP4.
+- Следующий шаг: ручной запуск Gemma 4 workflow пользователем с выбором branch `integration/pr1-plus-ci-diagnostics`. Доступные GitHub-инструменты не предоставляют dispatch-действия; автоматический запуск не имитировать. PR не сливать; PRIZORA, Android и ASUS не трогать.
