@@ -5911,3 +5911,14 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Изменённые файлы: app/ivan_ai/providers.py; tools/real_model_gui_recording.ps1; tests/test_providers.py; tests/test_gemma_workflow_contract.py; .github/workflows/gemma4-e4b-local-model-test.yml; .github/workflows/gemma4-e4b-math-diagnostic.yml. Последующие обновления журналов фиксируют это решение.
 - Basic Checks после последних code/test commits ещё требуют проверки по Actions. Реальные model inference не запускались; workflow_dispatch остаётся ручным. Следующий шаг — проверить CI на актуальном HEAD, исправить только выявленные ошибки и повторно проверить все затронутые тесты.
 - Никаких изменений production defaults, main, ASUS, Android или PRIZORA не производилось. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+
+
+## 2026-12-09 — CI correction and verification for Gemma configuration №5
+
+- Basic Checks #1164/#1165 first exposed two stale contract assertions still expecting ContextSize=8192; after those were updated, #1166 exposed one additional stale assertion in tests/test_local_provider_smoke_contract.py. These were test expectations only; Python/JavaScript syntax checks passed throughout.
+- Updated all three stale assertions to the user-approved 4096 context setting. No production defaults were changed.
+- Final Basic Checks [#48081018511](https://github.com/serjgoo852/ivan-ai/actions/runs/48081018511), run 1167, HEAD `91ee58bbbf1a5399d10841517986b1eb666a9182`: SUCCESS; 326 tests passed, 1 skipped; Python syntax, JavaScript syntax and consolidated tests PASS.
+- Math diagnostic workflow push run #29 ended with no jobs; it was not a model inference run. Both Gemma workflows remain manual workflow_dispatch tasks. No real model test has been launched yet.
+- Next: user manually starts the six-task primary Gemma 4 workflow from `integration/pr1-plus-ci-diagnostics` at the verified current branch head; inspect the uploaded transcript and single MP4 before starting any separate diagnostic. Preserve the approved profile: temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context 4096, output ceiling 4096, System Prompt №5.
+- The 4096 output setting is an upper bound: provider measures the prompt and caps each request to the remaining capacity of the 4096-token context window. This avoids rejecting all non-empty prompts while preserving the requested settings.
+- PR #3 remains OPEN / DRAFT / NOT MERGED. ASUS, Android and PRIZORA remain untouched.
