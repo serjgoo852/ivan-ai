@@ -5839,3 +5839,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Перед записью источник прочитан из рабочей ветки; после записи файл в `main` перечитан. Blob SHA совпал (`627a273de9e36e71f307b62887a652b730e9355f`), длина 4466 символов. Commit diff содержит ровно один добавленный файл (102 строки).
 - Содержимое workflow, fixture, model URL/SHA, параметры и тестовые шаги не изменялись. PR #3 не сливался; никаких других файлов в `main` не меняли.
 - Для запуска выбрать branch `integration/pr1-plus-ci-diagnostics` в Run workflow. Gemma Q5 acceptance не запускался; статус NOT RUN.
+
+
+## 2026-12-08 — подготовка Gemma 4 E4B Instruct QAT Q4_0
+
+- Gemma 3 Q5 по решению пользователя переведена в статус SET ASIDE / NOT ACCEPTED; никакого rerun Q5 не планируется.
+- Подготовлен отдельный Gemma 4 E4B workflow: официальный Google QAT Q4_0 GGUF с pinned revision `4b4a2c1d584be7264f87aac328a1bc739ce81b6c`, SHA-256 `676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee`; llama.cpp b8665 commit `b8635075ffe27b135c49afb9a8b5c434bd42c502`.
+- Runtime обновлён именно для совместимости Gemma 4; старый llama.cpp v1.1.0 не используется. Добавлен workflow contract test, проверяющий ручной trigger, модель/revision/SHA, runtime pin, 46-question fixture, фиксированный sampling и единый evidence artifact.
+- Сохранён согласованный сравнительный профиль: temperature 0.35, min_p 0.05, context 16384, max output 4096, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0; output context capacity 131072.
+- Один 46-turn GUI acceptance; один MP4, один transcript и один artifact. Модельный файл ~5.15 GB; hosted runner и ASUS memory footprint должны быть оценены отдельно. ASUS/Android/PRIZORA не тронуты.
+- Workflow должен присутствовать в default branch для ручного запуска. Нового dispatch через доступные GitHub actions инструменты выполнить нельзя; после публикации workflow в main требуется ручной Run workflow с branch `integration/pr1-plus-ci-diagnostics`. До фактического запуска статус PREPARED / NOT RUN.

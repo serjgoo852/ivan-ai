@@ -2250,3 +2250,8 @@ Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существу�
 ## 2026-12-08 — устранена ошибка «Такого рабочего процесса не существует» для Gemma Q5
 
 Пользователь сообщил, что GitHub Actions не находит workflow. Проверка подтвердила, что `.github/workflows/gemma3-4b-q5-local-model-test.yml` был только в `integration/pr1-plus-ci-diagnostics`; в default branch `main` файла не было. По прямому разрешению пользователя добавлен только этот файл в `main`, commit `463dc523085c953cf713e4dbaeeaef6da8ee80c6`. После записи файл перечитан; SHA содержимого совпадает с исходным файлом рабочей ветки. Commit содержит ровно один добавленный workflow. Другие файлы не затрагивались, PR #3 не сливался. Для ручного запуска требуется выбрать branch `integration/pr1-plus-ci-diagnostics`; Gemma Q5 acceptance ещё не запускался.
+
+
+## 2026-12-08 — пользователь распорядился отложить Gemma Q5 и перейти к Gemma 4 E4B
+
+Пользователь прямо указал отложить текущую Gemma 3 Q5 и готовить следующую модель из очереди — Gemma 4 E4B — для запуска. Решение: Q5 повторно не запускать; следующий acceptance — Gemma 4 E4B Instruct. Для честного сравнения оставить тот же 46-вопросный fixture и ранее утверждённые параметры temperature 0.35 / min_p 0.05 и остальные неизменные параметры. В качестве весов выбрана официальная Google QAT Q4_0 GGUF-конфигурация с immutable revision и SHA-256 pin; runtime должен быть новым Gemma4-совместимым llama.cpp, а не старым v1.1.0. Пользователь не разрешал менять production defaults, ASUS, Android или PRIZORA. Сам тест не считать запущенным до фактического workflow dispatch.

@@ -1888,3 +1888,24 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** перед выдачей ссылки на ручной запуск проверять наличие workflow-файла в default branch и рабочей ветке; после добавления в default branch выбирать в Run workflow целевую рабочую ветку, если тестовые скрипты и fixtures обновлены только там.
 
 **Статус:** исправлено 2026-12-08. В `main` добавлен только `.github/workflows/gemma3-4b-q5-local-model-test.yml`, commit `463dc523085c953cf713e4dbaeeaef6da8ee80c6`; read-back и совпадение blob SHA подтверждены. Q5 acceptance остаётся NOT RUN до ручного запуска пользователя.
+
+
+## E-161 — несовместимый llama.cpp runtime для Gemma 4
+
+**Наблюдение:** предыдущие Gemma 3 workflows используют llama.cpp v1.1.0. Нельзя механически копировать этот runtime pin в Gemma 4 workflow.
+
+**Причина:** архитектура `gemma4` требует llama.cpp не ниже build b8637; для корректной обработки Gemma 4 chat template добавлен отдельный parser в b8665.
+
+**Защита:** для Gemma 4 закреплять проверенный release tag и полный commit SHA, сверять `git rev-parse HEAD` в workflow до сборки, не наследовать старый runtime pin по умолчанию. В новом workflow используется b8665 / `b8635075ffe27b135c49afb9a8b5c434bd42c502`.
+
+**Статус:** учтено в `.github/workflows/gemma4-e4b-local-model-test.yml`; Basic Checks и реальный acceptance ещё должны подтвердить сборку и inference.
+
+## E-162 — повышенная потребность Gemma 4 E4B в памяти
+
+**Наблюдение:** официальный Gemma 4 E4B QAT Q4_0 GGUF весит 5,154,941,280 bytes (около 5.15 GB), что заметно больше ранее тестированной Gemma 3 4B Q5.
+
+**Риск:** загрузка модели, KV cache, UI и Windows могут вызвать paging или исчерпание памяти на hosted runner; CI runner не эквивалентен ASUS пользователя с 12 GB RAM.
+
+**Защита:** закреплять один GGUF и SHA; не скачивать mmproj для текстового fixture; не менять контекст 16K и output budget 4K без согласования; в отчёте отдельно фиксировать фактическую доступность памяти/ошибки загрузки и не смешивать OOM с оценкой качества ответов. Не устанавливать модель на ASUS без отдельного разрешения.
+
+**Статус:** риск зафиксирован; требует наблюдения в первом Gemma 4 запуске.

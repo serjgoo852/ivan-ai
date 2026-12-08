@@ -98,6 +98,27 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertNotIn("self-assessment", workflow)
         self.assertNotIn("technical-smoke", workflow)
 
+    def test_gemma4_e4b_workflow_uses_official_qat_and_pinned_runtime(self):
+        workflow_path = ROOT / ".github" / "workflows" / "gemma4-e4b-local-model-test.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertEqual(top_level_trigger_keys(workflow), {"workflow_dispatch"})
+        self.assertIn("46 сообщений", workflow)
+        self.assertIn("runs-on: windows-2022", workflow)
+        self.assertIn("b8665", workflow)
+        self.assertIn("b8635075ffe27b135c49afb9a8b5c434bd42c502", workflow)
+        self.assertIn("google/gemma-4-E4B-it-qat-q4_0-gguf", workflow)
+        self.assertIn("4b4a2c1d584be7264f87aac328a1bc739ce81b6c", workflow)
+        self.assertIn("gemma-4-E4B_q4_0-it.gguf", workflow)
+        self.assertIn("676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", workflow)
+        self.assertIn('-ModelContextCapacity 131072', workflow)
+        self.assertIn('-FixturePath "tests/fixtures/phi4_mini_acceptance_46.json"', workflow)
+        self.assertIn('-Temperature 0.35', workflow)
+        self.assertIn('-MinP 0.05', workflow)
+        self.assertIn("gemma4-e4b-acceptance-results.json", workflow)
+        self.assertIn("ivan-ai-real-gemma4-e4b-gui.mp4", workflow)
+        self.assertEqual(workflow.count("uses: actions/upload-artifact@v4"), 1)
+        self.assertNotIn("google_gemma-3-4b-it-Q5_K_M.gguf", workflow)
+
     def test_video_capture_has_no_fixed_duration_cutoff(self):
         script = RECORDER.read_text(encoding="utf-8")
         recorder_line = next(line for line in script.splitlines() if "$recorderArgs =" in line)

@@ -5576,3 +5576,15 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Содержимое скопировано без изменений из проверенного файла рабочей ветки; blob SHA совпал (`627a273de9e36e71f307b62887a652b730e9355f`). Commit diff подтверждает добавление только этого workflow, без merge PR и без других файлов в `main`.
 - Для реального запуска в Actions выбрать branch `integration/pr1-plus-ci-diagnostics` в выпадающем поле Run workflow, чтобы workflow использовал актуальные recorder, fixture и regression fixes из рабочей ветки.
 - Basic Checks на предыдущем commit рабочей ветки PASS (318 tests, 1 skipped). Добавление workflow в `main` не запускает Gemma acceptance. Q5 остаётся NOT RUN до ручного запуска пользователя.
+
+
+## 2026-12-08 — Gemma 3 Q5 отложена; подготовка следующей модели Gemma 4 E4B
+
+- По прямому решению пользователя Gemma 3 4B IT Q5_K_M отложена в сторону: повторный полный прогон не выполнять, техническую остановку Q5 ради повторного экзамена не исправлять. Результат Q5 сохраняется как не принятый; модель не является активным кандидатом.
+- Следующий кандидат очереди — **Gemma 4 E4B Instruct**, а не ещё одно квантование Gemma 3.
+- Для сопоставимого текстового acceptance выбрана официальная Google QAT GGUF-конфигурация **Gemma 4 E4B IT QAT Q4_0**: репозиторий `google/gemma-4-E4B-it-qat-q4_0-gguf`, revision `4b4a2c1d584be7264f87aac328a1bc739ce81b6c`, файл `gemma-4-E4B_q4_0-it.gguf`, размер 5,154,941,280 bytes, SHA-256 `676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee`. Файл и revision закреплены; загрузка обязана завершиться SHA-256 проверкой.
+- Runtime закреплён на llama.cpp **b8665**, commit `b8635075ffe27b135c49afb9a8b5c434bd42c502`. Более старый проектный pin `v1.1.0` не переиспользуется: архитектура Gemma 4 требует llama.cpp не ниже b8637; b8665 также содержит специализированный Gemma 4 chat-template parser.
+- Acceptance остаётся тем же: один GUI-сеанс, fixture `tests/fixtures/phi4_mini_acceptance_46.json` (46 сообщений), одна MP4, один JSON transcript и один evidence artifact. Сравнительный профиль без изменений: temperature 0.35, min_p 0.05, context 16384, max output 4096, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0. Модельный context capacity в recorder: 131072.
+- Fixture текстовый; multimodal projector не загружается и vision/audio этим тестом не оцениваются. Размер официального QAT Q4_0 файла около 5.15 GB: возможное давление памяти на hosted Windows runner и тем более на ASUS с 12 GB RAM учитывать отдельно; CI не доказывает локальную пригодность.
+- Новый workflow `.github/workflows/gemma4-e4b-local-model-test.yml` предназначен только для `workflow_dispatch`. Q5 workflow не переиспользуется и не изменяется. PR #3 не сливается; production defaults, ASUS, Android и PRIZORA не затрагиваются.
+- Запуск модели не считается начатым до фактического workflow_dispatch. Подключённый GitHub action-интерфейс не предоставляет операцию создания нового workflow dispatch; после регистрации workflow в default branch пользователь должен один раз нажать Run workflow и выбрать `integration/pr1-plus-ci-diagnostics`.
