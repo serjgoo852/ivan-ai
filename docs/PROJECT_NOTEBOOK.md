@@ -5567,3 +5567,12 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Basic Checks run [#47999078080](https://github.com/serjgoo852/ivan-ai/actions/runs/47999078080), commit `cfdadb4ee32878e267dfe0098c073550faf99220`: **SUCCESS**. Python compileall PASS, JavaScript syntax PASS, consolidated suite **318 tests, 1 skipped, 0 failures**. Оба затронутых contract tests PASS.
 - Исправление recorder находится в предыдущем commit `b3a57c9de23fd2331bda9c4b8a789ac944ae34a9`; актуальный branch HEAD на момент записи — `cfdadb4ee32878e267dfe0098c073550faf99220`.
 - Q5 workflow остаётся PREPARED / NOT RUN. Следующий шаг — пользовательский ручной запуск workflow_dispatch после предоставления ссылки; автоматически не запускать.
+
+
+## 2026-12-08 — исправлена видимость Gemma Q5 workflow в GitHub Actions
+
+- Причина сообщения «Такого рабочего процесса не существует»: workflow-файл находился только в `integration/pr1-plus-ci-diagnostics`, а GitHub требует, чтобы `workflow_dispatch` workflow был зарегистрирован в default branch.
+- В default branch `main` добавлен ровно один файл: `.github/workflows/gemma3-4b-q5-local-model-test.yml`. Commit: `463dc523085c953cf713e4dbaeeaef6da8ee80c6`.
+- Содержимое скопировано без изменений из проверенного файла рабочей ветки; blob SHA совпал (`627a273de9e36e71f307b62887a652b730e9355f`). Commit diff подтверждает добавление только этого workflow, без merge PR и без других файлов в `main`.
+- Для реального запуска в Actions выбрать branch `integration/pr1-plus-ci-diagnostics` в выпадающем поле Run workflow, чтобы workflow использовал актуальные recorder, fixture и regression fixes из рабочей ветки.
+- Basic Checks на предыдущем commit рабочей ветки PASS (318 tests, 1 skipped). Добавление workflow в `main` не запускает Gemma acceptance. Q5 остаётся NOT RUN до ручного запуска пользователя.
