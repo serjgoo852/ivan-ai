@@ -2157,3 +2157,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Факты:** Gemma 4 E4B acceptance run 48010102333 завершился SUCCESS (46/46, artifact 16151230684, MP4). Качество осталось условно принятым: в предыдущей ручной оценке перечислены замечания №4, 13, 14, 17, 20, 23, 34, 43 и 44; JSON ManualReview не заполнен. Исправленная integration workflow использует llama.cpp db1165480c214ae0634bb6ad8a6ddc3783f6022b; main workflow всё ещё указывает b8635075ffe27b135c49afb9a8b5c434bd42c502.
 - **Предотвращение:** не повторять старый fixture без отдельной цели; сохранить все прежние ошибки как регрессионные проверки; пользовательский новый fixture сначала валидировать отдельно. До обновления/публикации workflow использовать integration branch и не запускать устаревший main workflow. Не dispatch-ить без прямой команды пользователя.
 - **Статус:** правило зарегистрировано; новых тестов и запусков не выполнялось.
+
+
+
+## E-087 — тестовые настройки модели не должны менять defaults остальных сценариев
+
+- **Риск:** применение профиля одного Gemma4 теста (8K context, 2048 output, temperature 0.75, repeat penalty 1.05, Flash Attention on) ко всем остальным model workflows или к обычному desktop запуску.
+- **Предотвращение:** test-specific значения передавать явными параметрами recorder/workflow и opt-in environment variables. Сохранить defaults recorder (16K/4096/0.35/Flash Attention auto/default threads) и provider. CI system prompt разрешать только при включённой CI verbose diagnostics; не включать его в обычную пользовательскую сессию. Проверять контрактные тесты на отсутствие утечки настроек.
+- **Дополнительная защита:** Flash Attention, CPU threads и GPU offload должны соответствовать выбранному runtime/backend; не считать успешный Basic Checks подтверждением фактического model load или локальной производительности ASUS.
+- **Статус:** изолированный Gemma4 live profile подготовлен; Basic Checks #48056524429 PASS (323 tests, 1 skipped); model inference не запускался.
