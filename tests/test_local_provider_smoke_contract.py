@@ -60,7 +60,7 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
 
         self.assertIn('-Temperature 0.3', workflow)
-        self.assertIn('-ContextSize 8192', workflow)
+        self.assertIn('-ContextSize 4096', workflow)
         self.assertIn('-MaxOutputTokens 4096', workflow)
         self.assertIn('-TopK 40', workflow)
         self.assertIn('-TopP 0.9', workflow)
