@@ -47,7 +47,7 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertIn('$env:IVAN_AI_LOCAL_MIN_P = $minPText', recorder)
         self.assertIn('$env:IVAN_AI_LOCAL_REPEAT_PENALTY = $repeatPenaltyText', recorder)
         self.assertIn('$env:IVAN_AI_LOCAL_SEED = "42"', recorder)
-        self.assertIn('$env:LLAMA_ARG_FLASH_ATTN = "on"', recorder)
+        self.assertIn('$env:LLAMA_ARG_FLASH_ATTN = $FlashAttention', recorder)
         self.assertIn('$env:LLAMA_ARG_THREADS = [string]$physicalCoreCount', recorder)
         self.assertIn('$env:IVAN_AI_CI_SYSTEM_PROMPT = $testSystemPrompt.Trim()', recorder)
 
