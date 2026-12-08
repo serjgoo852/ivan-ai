@@ -6110,3 +6110,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Следующий технический шаг — наблюдать за существующим run #48060001037 до завершения, затем скачать/проверить transcript, diagnostics и MP4 и оценить шесть заданий отдельно. Basic Checks не подменяют модельный acceptance.
 - Ограничения сохраняются: не менять production defaults, не сливать PR #3, не трогать ASUS, Android и PRIZORA.
 
+## 2026-12-08 — разбор Gemma4 run #48060001037 и увеличение тестового output budget
+
+- Run [#48060001037](https://github.com/serjgoo852/ivan-ai/actions/runs/48060001037) завершился FAILURE только на первом GUI-turn. Подготовка окружения, сборка pinned llama.cpp `db1165480c214ae0634bb6ad8a6ddc3783f6022b`, загрузка официального GGUF и SHA-256 verification, установка FFmpeg и сборка packaged app прошли SUCCESS.
+- Диагностика артефакта `16168219301`: prompt=1,012 tokens; completion=2,048 tokens; `finish_reason=length`; фактическая скорость генерации 5.57 tokens/sec; generation заняла ~367.4 s. Provider корректно вернул сообщение о достижении технического лимита до завершения ответа. Это подтверждённое исчерпание `MaxOutputTokens=2048`, а не доказательство плохого качества модели или сбоя runtime. Полного ответа/transcript нет; содержательное качество шести заданий не оценено. MP4 записан (421.5 s), diagnostics и server stderr сохранены в artifact.
+- Минимальное исправление test-only: в `.github/workflows/gemma4-e4b-local-model-test.yml` увеличен `MaxOutputTokens` с 2048 до 4096 при сохранении `ContextSize=8192`, температуры 0.75, top_k 64, top_p 0.95, repeat_penalty 1.05, min_p 0.05, Flash Attention on и CPU-only. Production defaults, приложение, fixture и system prompt не менялись.
+- Добавлен contract test на один fixture turn, шесть заданий и output budget 4096; обновлены два прежних contract assertions, которые всё ещё требовали 2048. Промежуточный Basic Checks #48063223265 выявил именно эти два устаревших ожидания; исправлены без ослабления тестов.
+- Итоговый Basic Checks [#48063344161](https://github.com/serjgoo852/ivan-ai/actions/runs/48063344161) на SHA `4ff7cab6b0f0f1054213ba0673a1516b023d5587`: SUCCESS, 324 tests, 1 skipped, 0 failures; Python и JavaScript syntax PASS.
+- Модельный workflow повторно НЕ запускался. Следующий шаг — пользователь вручную запускает исправленный Gemma4 workflow из `integration/pr1-plus-ci-diagnostics`; не запускать автоматически и не создавать дубликаты. После нового прогона разобрать transcript и MP4 по каждому из шести заданий.
+- PR #3 остаётся OPEN / DRAFT / NOT MERGED. ASUS, Android и PRIZORA не затрагивались.
+
