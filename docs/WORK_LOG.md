@@ -6150,3 +6150,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Итоговый Basic Checks [#48077616444](https://github.com/serjgoo852/ivan-ai/actions/runs/48077616444), run 1149, SHA `c110cd8956541a10e7f430ee7fbdab947f7f1aae`: SUCCESS; 325 tests, 1 skipped; Python syntax, JavaScript syntax и consolidated tests PASS.
 - Реальные Gemma4 model workflows пока не запускались: доступный GitHub connector не предоставляет workflow_dispatch write action. Не считать workflow runs с push event и нулём jobs фактическим запуском модели. Для inference требуется ручной Start на нужном workflow с ref `integration/pr1-plus-ci-diagnostics`.
 - Текущий branch HEAD после следующих docs-only updates будет отличаться от tested SHA; model workflows должны запускаться с актуального HEAD после финального read-back. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+
+
+## 2026-12-09 — correction: user-approved Gemma 4 test configuration №5
+
+- Пользователь указал, что уже ответил на вопрос о конфигурации. Восстановлено его прямое разрешение: temperature=0.3, top_p=0.9, top_k=40, repeat_penalty=1.02, num_ctx=4096, num_predict=4096 и новый test-only System Prompt из конфигурации №5. Повторно разрешение не запрашивать.
+- Исправлено прежнее самовольное отступление от заданных значений 8192/4096. В обоих Gemma 4 workflows выставлены ContextSize=4096 и MaxOutputTokens=4096.
+- Обнаружено, что простой допуск равных лимитов оставил бы нулевой prompt budget. Поэтому provider доработан: при output ceiling, равном context window, он сначала измеряет prompt, затем передаёт max_tokens не больше фактически оставшегося контекста. 4096 — configured upper bound; фактическая генерация занимает остаток окна после system/user/history prompt.
+- Recorder и оба provider validation допускают равные значения; добавлен regression test конструктора с 4096/4096 и contract assertions для adaptive output cap и обоих workflows.
+- Изменённые файлы: app/ivan_ai/providers.py; tools/real_model_gui_recording.ps1; tests/test_providers.py; tests/test_gemma_workflow_contract.py; .github/workflows/gemma4-e4b-local-model-test.yml; .github/workflows/gemma4-e4b-math-diagnostic.yml. Последующие обновления журналов фиксируют это решение.
+- Basic Checks после последних code/test commits ещё требуют проверки по Actions. Реальные model inference не запускались; workflow_dispatch остаётся ручным. Следующий шаг — проверить CI на актуальном HEAD, исправить только выявленные ошибки и повторно проверить все затронутые тесты.
+- Никаких изменений production defaults, main, ASUS, Android или PRIZORA не производилось. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
