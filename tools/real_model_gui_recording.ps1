@@ -9,7 +9,8 @@ param(
   [string]$TranscriptFileName = "gemma-acceptance-results.json",
   [string]$VideoFileName = "ivan-ai-real-gemma3-4b-gui.mp4",
   [ValidateRange(0.0,2.0)][double]$Temperature = 0.35,
-  [ValidateRange(0.0,1.0)][double]$MinP = 0.05
+  [ValidateRange(0.0,1.0)][double]$MinP = 0.05,
+  [string]$RuntimeDisplayName = "llama.cpp v1.1.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -136,7 +137,7 @@ public static class IvanRealModelWindow {
   $appPath = Join-Path $root "dist/IvanAI/IvanAI.exe"
   $app = Start-Process -FilePath $appPath -PassThru
   Write-Report "Packaged Ivan AI PID: $($app.Id)"
-  Write-Report "Runtime: llama.cpp v1.1.0; model: $modelFile; SHA-256 verified."
+  Write-Report "Runtime: $RuntimeDisplayName; model: $modelFile; SHA-256 verified."
   Write-Report "The runtime and model are test-only files under dist/IvanAI/_internal/local-model."
 
   $window = [IntPtr]::Zero
@@ -364,7 +365,7 @@ public static class IvanRealModelWindow {
   $transcriptPath = Join-Path $evidence $TranscriptFileName
   $transcriptDocument = [ordered]@{
     Model = $ModelDisplayName
-    Runtime = "llama.cpp v1.1.0"
+    Runtime = $RuntimeDisplayName
     Sampling = [ordered]@{ temperature = $Temperature; seed = 42; top_k = 64; top_p = 0.95; min_p = $MinP; repeat_penalty = 1.0 }
     ReviewRubric = [ordered]@{ speed = "tokens/sec; note whether response speed feels comfortable"; coherence = "thought is connected and complete"; style = "natural human-like tone rather than reference-book style"; hallucinations = "facts are not invented"; instruction_compliance = "requested format and constraints are followed" }
     Turns = @($results)
