@@ -5653,3 +5653,6 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Прямое чтение страницы/дерева GGUF-конвертации через доступный fetch вернуло 404, а GitHub-репозиторий не содержит Tiny Aya workflow. Поэтому workflow не создавался, модель не скачивалась и acceptance не запускался. Статус: BLOCKED / NOT PREPARED / NOT RUN.
 - Следующий технический gate: получить проверяемый GGUF-артефакт (точный filename, immutable revision, SHA-256, подтверждённая доступность загрузки) и сверить Cohere2 runtime/chat-template поддержку на закреплённой версии llama.cpp. Только после этого создавать отдельный manual-only workflow и контрактный тест.
 - Basic Checks на исходном HEAD `be921a44fb363dbdaa73bcc634021e3f7f834a6c`, run #48024848922 — SUCCESS. PR #3 OPEN / DRAFT / NOT MERGED. ASUS, Android и PRIZORA не затрагивались.
+
+
+- Проверка документационного commit `4ade2eea9a8525c01dbb7e3f1de0786b69c97118`: Basic Checks #48026260032 — SUCCESS; job `147339554661`; Python syntax, JavaScript syntax и consolidated tests — SUCCESS. Это подтверждает только корректность документационного изменения; Tiny Aya остаётся BLOCKED / NOT PREPARED / NOT RUN.

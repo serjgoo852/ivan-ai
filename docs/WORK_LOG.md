@@ -5912,3 +5912,6 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - В текущем репозитории отсутствует Tiny Aya workflow; активная ветка HEAD на момент аудита — `be921a44fb363dbdaa73bcc634021e3f7f834a6c`. Последний Basic Checks #48024848922 — SUCCESS. Дубликатов Tiny Aya runs нет в актуальном списке workflow runs.
 - Изменения workflow, recorder, fixture и model settings НЕ выполнялись; workflow не создавался; скачивание и тест NOT RUN. Статус подготовки BLOCKED на проверяемом модельном артефакте и проверке runtime/chat template Cohere2.
 - Не запускать тест, пока не закреплены точная ревизия GGUF и SHA-256 и не подтверждена загрузка этой архитектуры на выбранном llama.cpp commit. После снятия блокера создать отдельный workflow_dispatch, контрактные проверки и запись во всех четырёх журналах.
+
+
+- Basic Checks на documentation commit `4ade2eea9a8525c01dbb7e3f1de0786b69c97118`, run #48026260032, job `147339554661`: SUCCESS; Python syntax, JavaScript syntax и consolidated tests прошли. Модельный артефакт Tiny Aya этим запуском не проверялся; статус модели не изменён.

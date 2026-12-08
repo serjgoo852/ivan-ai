@@ -1990,3 +1990,6 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** до создания workflow подтвердить живую доступность конкретного GGUF-файла, immutable revision, точный filename, размер и SHA-256; проверить Cohere2 architecture/chat-template на закреплённом llama.cpp commit; зафиксировать лицензионное ограничение CC-BY-NC. Не подменять L2-Thinker другой Tiny Aya instruct моделью.
 
 **Статус:** BLOCKED; workflow не создан, загрузка и acceptance NOT RUN.
+
+
+**Дополнение к E-168:** документационные изменения прошли Basic Checks #48026260032 на SHA `4ade2eea9a8525c01dbb7e3f1de0786b69c97118`, job `147339554661` — SUCCESS. Runtime, загрузка GGUF и Cohere2 chat template в этом workflow не проверялись; E-168 остаётся BLOCKED.
