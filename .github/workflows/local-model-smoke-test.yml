@@ -97,7 +97,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: IvanAI-Gemma-Результаты-${{ github.run_id }}
-          # Includes ivan-ai-real-gemma3-4b-gui.mp4 (one recording), gemma-acceptance-results.json, and diagnostics.
+          # Includes ivan-ai-real-gemma3-4b-gui.mp4 (one recording), gemma3-4b-acceptance-46-results.json, and diagnostics.
           path: real-model-gui-evidence/
           if-no-files-found: error
           retention-days: 7
