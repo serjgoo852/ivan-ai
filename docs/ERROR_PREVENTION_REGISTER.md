@@ -2071,3 +2071,6 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** при окончательном исключении модельного кандидата инвентаризировать не только workflow и recorder ValidateSet, но и отдельные тестовые модули, fixtures, model-specific secrets/configuration references. Оставить один общий regression assertion, подтверждающий отсутствие исключённого кандидата, а его специализированные contract tests удалить. После этого запустить Basic Checks на точном новом SHA.
 
 **Применение 2026-12-08:** удалён Tiny Aya-only contract test module; общий тест отсутствия Tiny Aya workflow/scenario сохранён.
+
+
+**Статус E-177 после исправления:** orphaned Tiny Aya-only contract module удалён. Basic Checks #48033116525 — SUCCESS (321 tests, 1 skipped, 0 failures); общий regression test отсутствия Tiny Aya и новый Vikhr contract test прошли.

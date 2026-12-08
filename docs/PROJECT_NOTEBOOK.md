@@ -5723,3 +5723,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Обе ошибки оказались orphaned Tiny Aya contract tests в `tests/test_tiny_aya_l2_workflow_contract.py`: после согласованного исключения модели workflow уже удалён, но отдельный тестовый модуль всё ещё открывал удалённый YAML и завершался FileNotFoundError. Это несогласованность тестового инвентаря, не дефект Vikhr workflow.
 - Удалён оставшийся Tiny Aya-only test module. Новый Vikhr contract test и проверка отсутствия Tiny Aya workflow сохранены. Модельный acceptance не запускался.
 - Исправлена запись chat template в этом журнале: формат указан как `<s>{role}\n{content}</s>\n`. Следующий атомарный commit должен пройти Basic Checks повторно.
+
+
+## 2026-12-08 — Vikhr workflow contract PASS; Tiny Aya cleanup complete
+
+- После удаления оставшегося Tiny Aya-only contract module Basic Checks run [#48033116525](https://github.com/serjgoo852/ivan-ai/actions/runs/48033116525), job `147362931197`, commit `551eec2e0f1102b3fc1f75c5ebc2636f40438374`: **SUCCESS**. Python syntax PASS, JavaScript syntax PASS, consolidated suite **321 tests, 1 skipped, 0 failures**.
+- Regression test подтверждает, что Tiny Aya workflow отсутствует и `tiny-aya-l2-acceptance` удалён из recorder. Vikhr workflow contract test PASS; фиксированные 46 вопросов и sampling подтверждены.
+- Текущий кодовый статус: Tiny Aya полностью исключена из активной реализации; Vikhr 7B Instruct workflow PREPARED / BASIC CHECKS PASS / MODEL ACCEPTANCE NOT RUN.
+- Текущий branch HEAD после документационного обновления будет отдельным docs-only commit. Сам Vikhr workflow находится только в integration branch; main остаётся `a205674a06243ba20382c9adc5854ab0aa608724`, PR #3 OPEN / DRAFT / NOT MERGED. Для ручного Run workflow сначала нужно отдельное разрешение пользователя добавить только новый Vikhr workflow в `main`; merge PR не требуется и не выполняется.

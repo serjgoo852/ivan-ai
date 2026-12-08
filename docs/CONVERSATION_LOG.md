@@ -2348,3 +2348,8 @@ Basic Checks #48030139777 завершился SUCCESS (321 tests, 1 skipped, 0 
 ## 2026-12-08 — завершена очистка Tiny Aya-only тестового модуля
 
 Первый Basic Checks после исключения Tiny Aya показал две ошибки не в Vikhr: отдельный `tests/test_tiny_aya_l2_workflow_contract.py` продолжал читать удалённый workflow. Пользовательское решение не менялось. Оставшийся Tiny Aya-only модуль удалён, общий regression test на отсутствие Tiny Aya workflow/scenario оставлен. Следующий Basic Checks должен подтвердить чистый suite.
+
+
+## 2026-12-08 — подтверждена очистка Tiny Aya и готовность Vikhr workflow
+
+Basic Checks после удаления оставшегося Tiny Aya-only тестового модуля прошёл: run #48033116525, 321 tests, 1 skipped, 0 failures. Активные Tiny Aya workflow, recorder scenario и отдельный contract module удалены; исторические записи сохранены. Следующий кандидат — Vikhr 7B Instruct Q4_K_M; его pinned workflow и contract test готовы. Сам модельный acceptance не запускался. Workflow находится в integration branch, и для появления Run workflow требуется отдельное разрешение добавить только этот файл в main; PR #3 не объединять.

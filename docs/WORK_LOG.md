@@ -5980,3 +5980,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Причина обоих errors подтверждена job log: `tests/test_tiny_aya_l2_workflow_contract.py` пытался читать удалённый `.github/workflows/tiny-aya-l2-thinker-46-acceptance.yml` и получал FileNotFoundError. Это оставшийся Tiny Aya-only тестовый модуль, а не проблема Vikhr.
 - Удалён `tests/test_tiny_aya_l2_workflow_contract.py`; общий contract test, проверяющий отсутствие Tiny Aya workflow/scenario, сохранён. Другие acceptance tests, fixture и параметры не менялись.
 - Документы обновлены синхронно; следующий Basic Checks обязателен. Tiny Aya и её токены/веса не используются.
+
+
+## 2026-12-08 — Basic Checks PASS после полной очистки Tiny Aya
+
+- Исправление orphaned tests подтверждено: удалён `tests/test_tiny_aya_l2_workflow_contract.py`, общий тест отсутствия Tiny Aya workflow/scenario сохранён.
+- Basic Checks [#48033116525](https://github.com/serjgoo852/ivan-ai/actions/runs/48033116525), job `147362931197`, SHA `551eec2e0f1102b3fc1f75c5ebc2636f40438374`: **SUCCESS**; Python syntax PASS, JavaScript syntax PASS, **321 tests, 1 skipped, 0 failures**. Vikhr 7B contract test PASS.
+- Tiny Aya workflow, recorder scenario и специализированный contract module удалены из активной ветки. Исторические записи сохранены; HF_TOKEN не создан, веса не скачивались, модель не запускалась.
+- Vikhr 7B Instruct Q4_K_M: workflow PREPARED / BASIC CHECKS PASS / ACCEPTANCE NOT RUN. Workflow пока только в integration branch; добавление в main требует отдельного разрешения.
