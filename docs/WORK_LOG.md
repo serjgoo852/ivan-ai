@@ -5830,3 +5830,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Python compileall PASS; JavaScript `node --check ui/app.js` PASS; consolidated unittest suite: **318 tests, 1 skipped, 0 failures**.
 - Regression `test_q5_workflow_scenario_is_accepted_by_recorder` PASS; ранее падавший `test_recorder_uses_only_the_custom_fixture_and_records_review_metrics` PASS после актуализации ожидаемой ValidateSet строки.
 - Q5 model acceptance не запускался. Все четыре документа обновлены и подлежат read-back. Следующий шаг — ручной запуск пользователем workflow_dispatch; не менять модельные параметры.
+
+
+## 2026-12-08 — добавлен Gemma Q5 workflow в default branch для workflow_dispatch
+
+- Проверено: workflow существовал в `integration/pr1-plus-ci-diagnostics`, но отсутствовал в default branch `main`; из-за этого GitHub Actions показывал «Такого рабочего процесса не существует».
+- Через GitHub Contents API создан в `main` только `.github/workflows/gemma3-4b-q5-local-model-test.yml`; commit `463dc523085c953cf713e4dbaeeaef6da8ee80c6`.
+- Перед записью источник прочитан из рабочей ветки; после записи файл в `main` перечитан. Blob SHA совпал (`627a273de9e36e71f307b62887a652b730e9355f`), длина 4466 символов. Commit diff содержит ровно один добавленный файл (102 строки).
+- Содержимое workflow, fixture, model URL/SHA, параметры и тестовые шаги не изменялись. PR #3 не сливался; никаких других файлов в `main` не меняли.
+- Для запуска выбрать branch `integration/pr1-plus-ci-diagnostics` в Run workflow. Gemma Q5 acceptance не запускался; статус NOT RUN.
