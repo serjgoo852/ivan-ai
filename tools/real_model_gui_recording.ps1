@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance",
+  [ValidateSet("gemma-acceptance","gemma4-live-conversation","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance",
   [string]$ModelDisplayName = "Gemma 3 4B IT Q4_K_M",
   [int]$ModelContextCapacity = 131072,
   [string]$FixturePath = "tests/fixtures/phi4_mini_acceptance_46.json",
@@ -10,7 +10,8 @@ param(
   [string]$VideoFileName = "ivan-ai-real-gemma3-4b-gui.mp4",
   [ValidateRange(0.0,2.0)][double]$Temperature = 0.35,
   [ValidateRange(0.0,1.0)][double]$MinP = 0.05,
-  [string]$RuntimeDisplayName = "llama.cpp v1.1.0"
+  [string]$RuntimeDisplayName = "llama.cpp v1.1.0",
+  [string]$SystemPromptFilePath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -77,15 +78,35 @@ try {
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
   # Keep a bounded context and enough output budget for the complete 46-turn cross-model acceptance dialogue.
-  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
-  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
+  $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"
+  $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "2048"
   $temperatureText = $Temperature.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture)
+  $topKText = "64"
+  $topPText = "0.95"
   $minPText = $MinP.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture)
+  $repeatPenaltyText = "1.05"
   $env:IVAN_AI_LOCAL_TEMPERATURE = $temperatureText
+  $env:IVAN_AI_LOCAL_TOP_K = $topKText
+  $env:IVAN_AI_LOCAL_TOP_P = $topPText
   $env:IVAN_AI_LOCAL_MIN_P = $minPText
+  $env:IVAN_AI_LOCAL_REPEAT_PENALTY = $repeatPenaltyText
   $env:IVAN_AI_LOCAL_SEED = "42"
-  Write-Report "School exam generation budget: context=16384 tokens, output=4096 tokens; selected model context capacity is $ModelContextCapacity tokens, while this CPU profile deliberately uses a bounded 16K window."
-  Write-Report "Acceptance test sampling profile: temperature=$temperatureText; seed=42; top_k=64; top_p=0.95; min_p=$minPText; repeat_penalty=1.0. Settings remain fixed for the complete GUI run."
+  $physicalCoreCount = [int](Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfCores -Sum).Sum
+  if ($physicalCoreCount -lt 1) { throw "Could not determine physical CPU core count for llama.cpp." }
+  $env:LLAMA_ARG_THREADS = [string]$physicalCoreCount
+  $env:LLAMA_ARG_FLASH_ATTN = "on"
+  if (![string]::IsNullOrWhiteSpace($SystemPromptFilePath)) {
+    $systemPromptPath = Join-Path $root $SystemPromptFilePath
+    if (!(Test-Path -LiteralPath $systemPromptPath -PathType Leaf)) { throw "Test system prompt file is missing: $systemPromptPath" }
+    $testSystemPrompt = Get-Content -LiteralPath $systemPromptPath -Raw -Encoding UTF8
+    if ([string]::IsNullOrWhiteSpace($testSystemPrompt)) { throw "Test system prompt file is empty." }
+    $env:IVAN_AI_CI_SYSTEM_PROMPT = $testSystemPrompt.Trim()
+  } else {
+    Remove-Item Env:IVAN_AI_CI_SYSTEM_PROMPT -ErrorAction SilentlyContinue
+  }
+  Write-Report "Generation budget: context=8192 tokens, output=2048 tokens; selected model context capacity is $ModelContextCapacity tokens."
+  Write-Report "CPU profile: GPU offload=0; physical CPU threads=$physicalCoreCount; Flash Attention=on."
+  Write-Report "Acceptance sampling profile: temperature=$temperatureText; seed=42; top_k=$topKText; top_p=$topPText; min_p=$minPText; repeat_penalty=$repeatPenaltyText."
   $env:IVAN_AI_CI_EXPECTED_CHAT_ANSWER = ""
   $env:IVAN_AI_CI_VERBOSE_DIAGNOSTICS = "1"
   # Capture the child runtime output only in this hosted CI diagnostic run.
@@ -192,12 +213,15 @@ public static class IvanRealModelWindow {
   if (!(Test-Path $examFixture -PathType Leaf)) { throw "School exam fixture is missing: $examFixture" }
   $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
   $expectedTurnCount = switch ($FixturePath) {
+    "tests/fixtures/gemma4_live_conversation_6_tasks.json" { 1 }
     "tests/fixtures/gemma_acceptance_34.json" { 34 }
     "tests/fixtures/phi4_mini_acceptance_46.json" { 46 }
     default { throw "Unregistered acceptance fixture: $FixturePath" }
   }
   if ($prompts.Count -ne $expectedTurnCount) { throw "Expected exactly $expectedTurnCount acceptance turns; found $($prompts.Count)." }
-  $expectedCategories = if ($expectedTurnCount -eq 34) {
+  $expectedCategories = if ($expectedTurnCount -eq 1) {
+    @{ "Комплексный тест" = 1 }
+  } elseif ($expectedTurnCount -eq 34) {
     @{
       "Логика и рассуждение" = 5
       "Живое общение и юмор" = 5
@@ -366,7 +390,8 @@ public static class IvanRealModelWindow {
   $transcriptDocument = [ordered]@{
     Model = $ModelDisplayName
     Runtime = $RuntimeDisplayName
-    Sampling = [ordered]@{ temperature = $Temperature; seed = 42; top_k = 64; top_p = 0.95; min_p = $MinP; repeat_penalty = 1.0 }
+    Sampling = [ordered]@{ temperature = $Temperature; seed = 42; top_k = [int]$topKText; top_p = [double]$topPText; min_p = $MinP; repeat_penalty = [double]$repeatPenaltyText }
+    RuntimeProfile = [ordered]@{ context_size = 8192; max_output_tokens = 2048; gpu_offload_layers = 0; cpu_physical_threads = $physicalCoreCount; flash_attention = "on" }
     ReviewRubric = [ordered]@{ speed = "tokens/sec; note whether response speed feels comfortable"; coherence = "thought is connected and complete"; style = "natural human-like tone rather than reference-book style"; hallucinations = "facts are not invented"; instruction_compliance = "requested format and constraints are followed" }
     Turns = @($results)
   }
