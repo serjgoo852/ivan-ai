@@ -6054,3 +6054,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Gemma 4 12B — отдельная модель, не путать с Gemma 4 E4B из прежнего списка.
 - Для каждой модели перед любым запуском требуется проверить точный официальный checkpoint, GGUF-файл и квантование, лицензию, реальный размер, требования к RAM/context и совместимость с локальным runtime. Приоритет/порядок выбора не утверждён.
 - Никакие исходники, workflow, тесты, настройки ПК или PR не менялись; модельные запуски не создавались.
+
+
+## 2026-12-08 — выбран Qwen3.5 9B Q4_K_M; выполнен статический preflight
+
+- Пользователь выбрал начать следующий модельный этап с Qwen3.5 9B Q4_K_M. Gemma 4 12B и IBM Granite 4.1 8B остаются резервными кандидатами.
+- Проверена официальная карточка `Qwen/Qwen3.5-9B`: Apache-2.0, 9B параметров, 201 язык/диалект, native context 262,144. Эти данные не являются результатом нашего теста качества.
+- Выбран GGUF candidate `bartowski/Qwen_Qwen3.5-9B-GGUF`, immutable revision `2dcd842c59ea5eb119267064550a7a4c592b16c3`, file `Qwen_Qwen3.5-9B-Q4_K_M.gguf`, 6.17 GB, SHA-256 `d784ce9eda1a5a7b51e8f705a9e6310844bf4f173654d115823c775fdea56d43`; repo page labels license Apache-2.0.
+- Статически проверен pinned llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b`: `src/llama-arch.cpp` содержит `LLM_ARCH_QWEN35`, а `src/models/qwen35.cpp` присутствует. Это подтверждает наличие поддержки архитектуры в исходниках, но не доказывает успешную сборку/загрузку/генерацию.
+- ASUS не трогали. Модель не скачивалась и не запускалась; RAM/CPU производительность на ASUS не проверялась. С учётом 6.17 GB весов и целевых 12 GB RAM локальный запуск пока считается рискованным/неподтверждённым.
+- Следующий ограниченный этап: подготовить отдельный короткий smoke workflow на hosted Windows runner с точным revision/size/SHA, runtime load и небольшим количеством коротких запросов. Не запускать сразу старый 46-turn suite; не менять production model defaults. Полный acceptance — только после анализа smoke результата.
+- Статус: STATIC PREFLIGHT PASS / MODEL DOWNLOAD NOT RUN / RUNTIME LOAD NOT RUN / ANSWER QUALITY NOT TESTED / LOCAL ASUS FIT NOT PROVEN.
