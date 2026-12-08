@@ -60,12 +60,19 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
 
         self.assertIn('-Temperature 0.75', workflow)
+        self.assertIn('-ContextSize 8192', workflow)
+        self.assertIn('-MaxOutputTokens 2048', workflow)
+        self.assertIn('-TopK 64', workflow)
+        self.assertIn('-TopP 0.95', workflow)
+        self.assertIn('-RepeatPenalty 1.05', workflow)
+        self.assertIn('-FlashAttention "on"', workflow)
+        self.assertIn('-UsePhysicalCpuCores', workflow)
         self.assertIn('gemma4_live_conversation_6_tasks.json', workflow)
         self.assertIn('gemma4_live_conversation_system_prompt.txt', workflow)
-        self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = "8192"', recorder)
-        self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "2048"', recorder)
-        self.assertIn('$repeatPenaltyText = "1.05"', recorder)
-        self.assertIn('$env:LLAMA_ARG_FLASH_ATTN = "on"', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_CONTEXT_SIZE = [string]$ContextSize', recorder)
+        self.assertIn('$env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = [string]$MaxOutputTokens', recorder)
+        self.assertIn('$repeatPenaltyText = $RepeatPenalty.ToString', recorder)
+        self.assertIn('$env:LLAMA_ARG_FLASH_ATTN = $FlashAttention', recorder)
         self.assertIn('$env:LLAMA_ARG_THREADS = [string]$physicalCoreCount', recorder)
 
     def test_gemma_46_turn_workflow_uses_fixed_cross_model_sampling_profile(self):
