@@ -2215,3 +2215,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Recorder расширен регистрацией math diagnostic scenario/fixture; contract tests дополнены проверками четырёх задач, summary-инструкции и параметров обоих workflows.
 - Изменения внесены только в integration/pr1-plus-ci-diagnostics. Production defaults, обычный System Prompt, main, PR #3 merge status, ASUS, Android и PRIZORA не менялись.
 - В этой интеграции GitHub доступно чтение Actions и изменение файлов/ветки, но нет поддерживаемой операции workflow_dispatch. Поэтому реальные model inference runs ещё НЕ запущены. Требуется ручной Start обоих workflows из integration branch после успешного Basic Checks; не запускать из main.
+
+
+## 2026-12-09 — исправление контрактов и итог Basic Checks для run №5
+
+- Первые Basic Checks после смены профиля закономерно выявили устаревшие assertions, жёстко ожидавшие temperature 0.75 / top_k 64 / top_p 0.95 / repeat_penalty 1.05 / min_p 0.05 и прежний System Prompt/ValidateSet. Эти тестовые ожидания приведены к новому run №5 профилю и новому сценарию; runtime/provider production defaults не менялись.
+- Итоговый Basic Checks [#48077616444](https://github.com/serjgoo852/ivan-ai/actions/runs/48077616444), run 1149, SHA `c110cd8956541a10e7f430ee7fbdab947f7f1aae`: SUCCESS; 325 tests, 1 skipped; Python syntax, JavaScript syntax и consolidated tests PASS.
+- Реальные Gemma4 model workflows пока не запускались: доступный GitHub connector не предоставляет workflow_dispatch write action. Не считать workflow runs с push event и нулём jobs фактическим запуском модели. Для inference требуется ручной Start на нужном workflow с ref `integration/pr1-plus-ci-diagnostics`.
+- Текущий branch HEAD после следующих docs-only updates будет отличаться от tested SHA; model workflows должны запускаться с актуального HEAD после финального read-back. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
