@@ -18,7 +18,6 @@ jobs:
     env:
       HF_MODEL_ID: CohereLabs/tiny-aya-l2-thinker
       HF_MODEL_REVISION: "868bc91"
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
       LLAMA_CPP_COMMIT: db1165480c214ae0634bb6ad8a6ddc3783f6022b
     steps:
       - name: Checkout Ivan AI
@@ -34,6 +33,8 @@ jobs:
 
       - name: Check gated model access before expensive work
         shell: pwsh
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           $ErrorActionPreference = "Stop"
           if ([string]::IsNullOrWhiteSpace($env:HF_TOKEN)) {
@@ -76,6 +77,8 @@ jobs:
 
       - name: Download official gated Tiny Aya checkpoint and pin its resolved revision
         shell: pwsh
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           $ErrorActionPreference = "Stop"
           @'

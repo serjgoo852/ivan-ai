@@ -5944,3 +5944,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Важное условие доступа: пользователь должен принять CC-BY-NC-4.0 условия Cohere на Hugging Face и добавить личный read token в GitHub repository Actions secret с точным именем `HF_TOKEN`. Токен в чат не передавать. Лицензия допускает только некоммерческое использование.
 - Статус: WORKFLOW AND CONTRACT PREPARED / CI VALIDATION PENDING / MODEL DOWNLOAD AND CONVERSION NOT YET EXECUTED / 46-QUESTION ACCEPTANCE NOT RUN. Workflow не запускается автоматически; после успешной Basic Checks и добавления секрета пользователь запускает его вручную.
 - Никакие вопросы, model prompt, параметры sampling, GUI recorder flow или другие устройства/проекты не менялись.
+
+
+## 2026-12-08 — исправление контрактного теста после подготовки Tiny Aya
+
+- Basic Checks run #48029855785 на commit `42366bc074a703ef4c6ce423d0a478cd7ab758a7`: Python syntax PASS, JavaScript syntax PASS, consolidated tests FAILED — 321 tests, 1 failure, 1 skipped.
+- Единственная ошибка: существующий `test_school_exam_contract.py` жёстко ожидал старый PowerShell ValidateSet и не учитывал новый разрешённый сценарий `tiny-aya-l2-acceptance`. Сам recorder и Python syntax прошли; failure вызван неполным контрактным тестом. Исправлен expected ValidateSet; добавленный Tiny Aya contract test остаётся отдельной проверкой.
+- Улучшена секретность workflow: `HF_TOKEN` ограничен двумя шагами (preflight и загрузка gated checkpoint), а не доступен всему job.
+- Важное ограничение ручного запуска: default branch репозитория — `main`, а новый workflow пока находится только в `integration/pr1-plus-ci-diagnostics`. GitHub показывает/принимает `workflow_dispatch` только для workflow-файлов, присутствующих в default branch. Поэтому после CI PASS workflow всё ещё нельзя запустить вручную, пока файл не появится в `main` (через merge PR либо отдельное явно разрешённое добавление файла в main). PR #3 не объединять без отдельного согласия пользователя.
+- Статус: исправление закоммичено; новый Basic Checks ожидается. Модельный workflow не запускался; HF_TOKEN не добавлялся; 46 вопросов не запускались.

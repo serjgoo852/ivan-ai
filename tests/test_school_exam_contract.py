@@ -63,7 +63,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
 
     def test_recorder_uses_only_the_custom_fixture_and_records_review_metrics(self):
         script = RECORDER.read_text(encoding="utf-8")
-        self.assertIn('[ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance")][string]$Scenario = "gemma-acceptance"', script)
+        self.assertIn('[ValidateSet("gemma-acceptance","phi4-mini-acceptance","gemma-q5-acceptance","tiny-aya-l2-acceptance")][string]$Scenario = "gemma-acceptance"', script)
         self.assertIn('tests/fixtures/gemma_acceptance_34.json', script)
         self.assertIn("$expectedTurnCount", script)
         self.assertIn('"tests/fixtures/phi4_mini_acceptance_46.json" { 46 }', script)
