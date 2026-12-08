@@ -5815,3 +5815,15 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 
 ### Статус
 **CANDIDATE SELECTED / STATIC RUNTIME ARCH SUPPORT PASS / DOWNLOAD NOT RUN / MODEL LOAD NOT RUN / QUALITY NOT TESTED / ASUS LOCAL COMPATIBILITY NOT PROVEN.**
+
+
+## 2026-12-08 — пользователь подтвердил оставить Gemma 4 E4B единственным кандидатом
+
+- Пользователь остановил дальнейший поиск моделей. Единственный активный кандидат для продолжения — **Gemma 4 E4B Instruct QAT Q4_0**. Не возвращать в очередь Qwen, Ministral, Gemma 3, Granite и другие ранее обсуждавшиеся/отложенные модели; новый поиск не выполнять.
+- Важно: Gemma 4 E4B уже проходила полный 46-turn acceptance: run [#48010102333](https://github.com/serjgoo852/ivan-ai/actions/runs/48010102333), SUCCESS, branch integration/pr1-plus-ci-diagnostics, source SHA 02fdc2dd68b39cf74aeacd50191e72d6d818f4ce, job 147285681007, artifact 16151230684, 46/46 ответов и одна MP4. Средняя скорость — 7.72 токена/с. Это не новый запуск.
+- Предыдущий acceptance дал смешанное качество и не является окончательным принятием: подтверждены проблемы в №4 (противоречивое объяснение), №13 (ошибка о передаче информации быстрее света), №14 (неточное историческое утверждение), №17 (потерян город Казань), №20 (неподкреплённая статистика), №23 (обещание возможностей, которых у приложения нет), №34 (неподтверждённое утверждение о сингулярности), №43–44 (неполное выполнение двуязычных инструкций). Поле ManualReview в JSON осталось null; ручная оценка была предварительной.
+- Точная модель: google/gemma-4-E4B-it-qat-q4_0-gguf, revision 4b4a2c1d584be7264f87aac328a1bc739ce81b6c, file gemma-4-E4B_q4_0-it.gguf, size 5,154,941,280 bytes, SHA-256 676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee. Runtime для исправленного Gemma4 path: llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b; в нём подтверждены LLM_ARCH_GEMMA4 и src/models/gemma4.cpp.
+- Текущий workflow .github/workflows/gemma4-e4b-local-model-test.yml в integration branch закреплён на указанном runtime и использует старый 46-turn fixture tests/fixtures/phi4_mini_acceptance_46.json. Пользователь сейчас самостоятельно готовит новый тестовый набор. До получения набора не менять fixture/ожидаемые результаты и не запускать workflow.
+- В default branch main одноимённый workflow остаётся старой копией с runtime commit b8635075ffe27b135c49afb9a8b5c434bd42c502; для следующего запуска выбирать integration branch. Не запускать workflow из main и не менять main без отдельного разрешения.
+- Никаких изменений приложения, fixture, workflow, production defaults или ASUS не выполнено в рамках текущей подготовки. Actions не dispatch-ился. ASUS с 12 GB RAM не проверялся и не должен использоваться для загрузки/запуска модели без отдельного согласования.
+- Следующий шаг: дождаться пользовательского тестового набора, проверить его контракт и встроить в существующий recorder/workflow минимальным изменением; затем Basic Checks и ручной Start пользователем. PR #3 не сливать.
