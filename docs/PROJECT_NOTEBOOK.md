@@ -5742,3 +5742,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Критический блокер запуска подтверждён: default branch — `main`; Vikhr workflow присутствует только в `integration/pr1-plus-ci-diagnostics`, а в `main` файла нет. Поэтому `workflow_dispatch` пока недоступен. PR #3 не объединять, `main` не менять без отдельного разрешения.
 - Модель не скачивалась и не запускалась; 46-вопросный acceptance не выполнялся. ASUS, Android и PRIZORA не затрагивались.
 - Следующий шаг: после отдельного разрешения пользователя добавить только Vikhr workflow в `main` (без merge PR #3), затем вручную запустить workflow и проверить артефакт с MP4, transcript и manifest.
+
+
+## 2026-12-08 — Vikhr manual Start enabled
+
+- После уточнения пользователя подготовлен именно доступный ручной запуск. Только workflow `.github/workflows/vikhr-7b-instruct-46-acceptance.yml` добавлен отдельным коммитом в default branch `main`: `88304dadfcae3741388ce126a66a92ea6573f0ff`. PR #3 не объединялся.
+- Workflow API подтверждает `state=active`, ID `445321624`; кнопка Run workflow доступна в GitHub Actions.
+- Чтобы не запускать несовместимый старый код из `main`, workflow checkout-ит зафиксированный проверенный snapshot integration branch `47d3332912b1760bdb3a95725a610b20b3667dfc`, содержащий Vikhr recorder scenario, 46-message fixture и application implementation.
+- Модельный acceptance ещё не запускался. Пользователь должен нажать Run workflow → Run workflow (Start). Ожидается один Windows GUI-сеанс, 46 сообщений, MP4 и единый evidence artifact.

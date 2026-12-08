@@ -2083,3 +2083,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** перед передачей пользователю инструкции запуска отдельно проверить: (1) workflow и его контракт присутствуют в целевой ветке; (2) Basic Checks прошёл на актуальном SHA; (3) workflow-файл присутствует в default branch. Не объединять PR и не менять default branch без разрешения. В статусе отдельно указывать «workflow готов» и «ручной запуск доступен/недоступен».
 
 **Применение 2026-12-08:** Vikhr workflow и contract test готовы, Basic Checks #48033265870 SUCCESS, но workflow находится только в `integration/pr1-plus-ci-diagnostics`; в `main` его нет. Запуск не выполнялся.
+
+
+## E-179 — workflow в default branch должен checkout-ить совместимый кодовый snapshot
+
+**Риск:** manual workflow_dispatch доступен только для workflow из default branch, но сам workflow может зависеть от recorder, fixture и приложения, которые ещё отсутствуют в default branch. Простое копирование YAML в main может дать ошибку на старом коде.
+
+**Защита:** если workflow публикуется отдельно от незавершённой integration branch, явно закрепить checkout на проверенном commit, содержащем все совместимые runtime/recorder/fixture файлы. Проверить workflow API state=active и SHA checkout перед передачей пользователю кнопки запуска.
+
+**Применение 2026-12-08:** Vikhr workflow добавлен в main отдельным коммитом `88304dadfcae3741388ce126a66a92ea6573f0ff`; checkout закреплён на `47d3332912b1760bdb3a95725a610b20b3667dfc`. Workflow ID 445321624 активен.

@@ -5999,3 +5999,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Профиль acceptance: 46 сообщений, одна GUI-сессия, одна MP4, temperature 0.35, min_p 0.05; recorder использует context 16,384 / output 4,096 tokens, модельная native capacity 32,768.
 - Запуск заблокирован размещением workflow только в integration branch: default branch `main` не содержит Vikhr workflow. Изменять `main` или объединять PR #3 без отдельного согласия нельзя.
 - Результат: WORKFLOW AND CONTRACT READY / BASIC CHECKS PASS / MANUAL DISPATCH BLOCKED / MODEL ACCEPTANCE NOT RUN. Модельные веса не скачивались. Другие проекты и ASUS не затрагивались.
+
+
+## 2026-12-08 — опубликована кнопка ручного запуска Vikhr
+
+- По уточнённому запросу пользователя добавлен только `.github/workflows/vikhr-7b-instruct-46-acceptance.yml` в `main`, коммит `88304dadfcae3741388ce126a66a92ea6573f0ff`.
+- Workflow проверен через GitHub Actions API: ID `445321624`, состояние `active`; файл доступен в default branch. Кнопка Run workflow включена.
+- Workflow закреплён на проверенном integration snapshot `47d3332912b1760bdb3a95725a610b20b3667dfc` через checkout ref, поскольку текущий `main` содержит старую версию recorder без Vikhr scenario. Так исключён запуск workflow против несовместимого кода.
+- PR #3 не объединялся; никакие другие файлы `main` не менялись. Модельный acceptance не запускался, так как нажатие Start остаётся действием пользователя.
