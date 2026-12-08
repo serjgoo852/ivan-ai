@@ -5864,3 +5864,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Main Windows checks [#48003637325](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637325) завершились **SUCCESS**; main Basic Checks [#48003637581](https://github.com/serjgoo852/ivan-ai/actions/runs/48003637581) также SUCCESS.
 - Basic Checks на documentation commit после read-back [#48003892146](https://github.com/serjgoo852/ivan-ai/actions/runs/48003892146): SUCCESS, **319 tests, 1 skipped, 0 failures**.
 - Все четыре журнала перечитаны после обновления. Gemma 4 acceptance не запускался; новый workflow остаётся manual-only.
+
+
+## 2026-12-08 — восстановление проекта, проверка Gemma Q5 failure и готовности Gemma 4
+
+- Прочитаны актуальные четыре проектных документа; сверены branch, HEAD, PR, Actions и model workflow.
+- Branch `integration/pr1-plus-ci-diagnostics`, HEAD `865e374bce7f930262a6768689967439e81f17ae`; PR #3 OPEN / DRAFT / NOT MERGED. Последний Basic Checks run [#48004086018](https://github.com/serjgoo852/ivan-ai/actions/runs/48004086018) — SUCCESS.
+- Найден фактический Gemma 3 4B IT Q5_K_M run [#48000057214](https://github.com/serjgoo852/ivan-ai/actions/runs/48000057214), job `147252727803`, tested SHA `10efda4b7905254a10197cd97a9efcdcc9365842`: setup, сборка llama.cpp, загрузка и SHA-256 модели, FFmpeg — PASS; GUI acceptance завершился FAILURE после отправки 13-го сообщения «Квантовая запутанность»; evidence bundle загружен (artifact `16141374521`). Diagnostics сообщает, что LocalLlamaServerProvider не смог безопасно проверить размер запроса и не отправил запрос. Не классифицировать это как доказанный model-quality failure; Q5 остаётся отложенной по решению пользователя, rerun не выполнять.
+- Gemma 4 workflow проверен в рабочей ветке и `main`: одинаковый blob SHA `e6cf6356feb99f289ba39c4049a1f0f22bcec0fc`; manual-only trigger; 46-question fixture; Google QAT Q4_0 model SHA и llama.cpp b8665 pins совпадают с документацией; temperature 0.35 / min_p 0.05; один GUI-сеанс и одна MP4. Gemma 4 workflow runs отсутствуют — acceptance NOT RUN.
+- Никакие файлы приложения, production defaults, workflow, тесты или локальные устройства в этом цикле не изменялись. Следующий шаг — ручной Run workflow с branch `integration/pr1-plus-ci-diagnostics`; доступного dispatch-действия нет.
