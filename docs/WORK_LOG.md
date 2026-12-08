@@ -5751,3 +5751,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Gemma 3 4B workflow готов к ручному запуску, но **NOT RUN**. Он pinned на прежний Gemma 3 4B IT Q4_K_M и SHA-256 `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94`; 46 вопросов; temperature 0.35; min_p 0.05; context 16384; output 4096; seed 42; top_k 64; top_p 0.95; repeat_penalty 1.0.
 - Непреднамеренный Phi run [`47976553915`](https://github.com/serjgoo852/ivan-ai/actions/runs/47976553915) всё ещё **IN_PROGRESS** на build llama.cpp; шаг загрузки модели и inference ещё не начались на последней проверке. Доступного действия отмены нет. Не запускать Gemma параллельно с ним; пользователь может отменить run вручную.
 - Никаких production defaults, кода приложения, ASUS или локальных файлов пользователя не меняли.
+
+
+## 2026-12-08 — унификация fallback-параметров и отключение автозапуска Phi
+
+- Прочитаны четыре обязательных документа проекта; подтверждён HEAD перед изменением: `772ed8b74dc274b36c53a30fbe2483b183b32ab2`.
+- Первым отдельным коммитом `772ed8b74dc274b36c53a30fbe2483b183b32ab2` в `.github/workflows/phi4-mini-local-model-test.yml` удалён push-trigger; ручной `workflow_dispatch` сохранён. Read-back подтвердил изменение.
+- Recorder fallback приведён к 46 вопросам, temperature 0.35 и min_p 0.05; contract test защищает эти значения. Старый 34-question fixture и диагностические скрипты не удаляются, но не используются активным Gemma workflow.
+- Production defaults провайдера не меняются. Gemma workflow явно передаёт все согласованные параметры.
+- Существующий Phi run `47976553915` был **IN_PROGRESS** на момент проверки; доступное управление не поддерживает cancel. Не считать его остановленным.
+- Запланированная проверка: Basic Checks на итоговом commit. Gemma acceptance — **NOT RUN** до отдельного запроса.

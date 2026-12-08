@@ -5480,3 +5480,15 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Gemma 3 4B workflow готов к ручному запуску, но **NOT RUN**. Он pinned на прежний Gemma 3 4B IT Q4_K_M и SHA-256 `4996030242583a40aa151ff93f49ed787ac8c25e4120c3ae4588b2e2a7d1ae94`; 46 вопросов; temperature 0.35; min_p 0.05; context 16384; output 4096; seed 42; top_k 64; top_p 0.95; repeat_penalty 1.0.
 - Непреднамеренный Phi run [`47976553915`](https://github.com/serjgoo852/ivan-ai/actions/runs/47976553915) всё ещё **IN_PROGRESS** на build llama.cpp; шаг загрузки модели и inference ещё не начались на последней проверке. Доступного действия отмены нет. Не запускать Gemma параллельно с ним; пользователь может отменить run вручную.
 - Никаких production defaults, кода приложения, ASUS или локальных файлов пользователя не меняли.
+
+
+## 2026-12-08 — изоляция тестового контура перед сравнением моделей
+
+- Пользователь разрешил привести тестовый контур к единому профилю, чтобы fallback-настройки старых прогонов не влияли на будущие сравнения.
+- Recorder `tools/real_model_gui_recording.ps1` теперь по умолчанию использует общий fixture из 46 вопросов `tests/fixtures/phi4_mini_acceptance_46.json`, temperature **0.35** и min_p **0.05**. Явные параметры Gemma workflow остаются такими же; это страховка от ручного запуска без аргументов.
+- Устаревший Gemma fixture из 34 вопросов оставлен в репозитории как исторический материал, но больше не является значением по умолчанию. Активный путь сравнения использует 46 вопросов.
+- Phi workflow переведён на ручной запуск `workflow_dispatch`; push-trigger удалён. Исторический workflow и его артефакты сохранены, но изменения общего recorder/contract tests больше не запускают дорогой Phi acceptance автоматически.
+- Добавлен contract test, проверяющий fallback fixture и оба sampling defaults recorder. Производственные defaults провайдера и диагностический `tools/local_provider_smoke.py` не менялись.
+- Gemma workflow по-прежнему явно задаёт temperature 0.35, min_p 0.05, context 16384, max output 4096, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0; закреплены файл модели и SHA-256. В workflow нет restore/cache шага; каждый hosted Windows runner изолирован, модель скачивается и проверяется по SHA-256 в конкретном запуске.
+- На момент аудита старый Phi run `47976553915` имел статус **IN_PROGRESS**. Доступного cancel-действия через подключённый GitHub интерфейс нет; его завершение/отмена не заявлять без повторной проверки.
+- После изменения выполнить только Basic Checks. Новый Gemma acceptance run не запускать без отдельной команды пользователя.

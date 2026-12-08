@@ -78,6 +78,15 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertIn('"phi4-mini-acceptance"', recorder)
         self.assertIn("Model = $ModelDisplayName", recorder)
 
+    def test_recorder_defaults_to_shared_46_turn_acceptance_profile(self):
+        from pathlib import Path
+
+        recorder = (Path(__file__).resolve().parents[1] / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        self.assertIn('[string]$FixturePath = "tests/fixtures/phi4_mini_acceptance_46.json"', recorder)
+        self.assertIn('[ValidateRange(0.0,2.0)][double]$Temperature = 0.35', recorder)
+        self.assertIn('[ValidateRange(0.0,1.0)][double]$MinP = 0.05', recorder)
+        self.assertIn("complete 46-turn cross-model acceptance dialogue", recorder)
+
 
 if __name__ == "__main__":
     unittest.main()

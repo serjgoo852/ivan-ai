@@ -5,11 +5,11 @@ param(
   [ValidateSet("gemma-acceptance","phi4-mini-acceptance")][string]$Scenario = "gemma-acceptance",
   [string]$ModelDisplayName = "Gemma 3 4B IT Q4_K_M",
   [int]$ModelContextCapacity = 131072,
-  [string]$FixturePath = "tests/fixtures/gemma_acceptance_34.json",
+  [string]$FixturePath = "tests/fixtures/phi4_mini_acceptance_46.json",
   [string]$TranscriptFileName = "gemma-acceptance-results.json",
   [string]$VideoFileName = "ivan-ai-real-gemma3-4b-gui.mp4",
-  [ValidateRange(0.0,2.0)][double]$Temperature = 0.7,
-  [ValidateRange(0.0,1.0)][double]$MinP = 0.0
+  [ValidateRange(0.0,2.0)][double]$Temperature = 0.35,
+  [ValidateRange(0.0,1.0)][double]$MinP = 0.05
 )
 
 $ErrorActionPreference = "Stop"
@@ -75,7 +75,7 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  # Keep a bounded context and enough output budget for the complete 34-turn acceptance dialogue.
+  # Keep a bounded context and enough output budget for the complete 46-turn cross-model acceptance dialogue.
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = "16384"
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = "4096"
   $temperatureText = $Temperature.ToString("0.00", [Globalization.CultureInfo]::InvariantCulture)
