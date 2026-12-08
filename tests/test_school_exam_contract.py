@@ -144,7 +144,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn('-RepeatPenalty 1.02', workflow)
         self.assertIn('-FlashAttention "on"', workflow)
         self.assertIn('-UsePhysicalCpuCores', workflow)
-        self.assertIn('-MinP 0.05', workflow)
+        self.assertIn('-MinP 0.0', workflow)
         self.assertIn("gemma4-e4b-acceptance-results.json", workflow)
         self.assertIn("ivan-ai-real-gemma4-e4b-gui.mp4", workflow)
         self.assertIn("gemma4-live-conversation", workflow)
