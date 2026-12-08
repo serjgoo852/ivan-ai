@@ -1114,7 +1114,7 @@ class IvanBridge:
                         "top_k": getattr(local_chat_provider, "_top_k", None),
                         "top_p": getattr(local_chat_provider, "_top_p", None),
                         "repeat_penalty": getattr(local_chat_provider, "_repeat_penalty", None),
-                    })
+                    }, default=str)
                 )
                 _write_diagnostic(
                     "IvanBridge.chat CI response metadata JSON: "
