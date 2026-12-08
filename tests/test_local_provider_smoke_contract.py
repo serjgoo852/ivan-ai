@@ -119,7 +119,8 @@ class GemmaProductionSamplingContractTests(unittest.TestCase):
         self.assertIn('[string]$FixturePath = "tests/fixtures/phi4_mini_acceptance_46.json"', recorder)
         self.assertIn('[ValidateRange(0.0,2.0)][double]$Temperature = 0.35', recorder)
         self.assertIn('[ValidateRange(0.0,1.0)][double]$MinP = 0.05', recorder)
-        self.assertIn("complete 46-turn cross-model acceptance dialogue", recorder)
+        self.assertIn('[ValidateRange(512,40960)][int]$ContextSize = 16384', recorder)
+        self.assertIn('[ValidateRange(1,40959)][int]$MaxOutputTokens = 4096', recorder)
 
 
 if __name__ == "__main__":
