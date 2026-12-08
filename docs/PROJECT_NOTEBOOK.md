@@ -5759,3 +5759,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Минимальное исправление: заменить только транспорт загрузки на официальный `huggingface_hub==0.34.4` с Xet-клиентом `hf-xet`, используя `hf_hub_download` с той же immutable revision и тремя попытками. После загрузки прежние строгие проверки размера и SHA-256 остаются обязательными.
 - Контрактный тест дополнен проверкой downloader; fixture 46 сообщений, recorder, модель, runtime commit, sampling, контекст, output budget и video flow не менялись.
 - Статус после изменения: download-client fix committed; Basic Checks pending; реальная загрузка и модельный acceptance NOT RUN до нового ручного запуска. PR #3 остаётся OPEN / DRAFT / NOT MERGED; ASUS, Android и PRIZORA не затрагивались.
+
+
+## 2026-12-08 — проверка исправленного Vikhr workflow и публикация в main
+
+- Integration Basic Checks run [#48038429774](https://github.com/serjgoo852/ivan-ai/actions/runs/48038429774), job `147381108374`, SHA `89619c4d5a9c6f0017d1854d039bdcddb6f019b9`: SUCCESS; Python syntax PASS, JavaScript syntax PASS, consolidated suite **321 tests, 1 skipped, 0 failures**. Новый downloader contract assertion прошёл.
+- Сам Python downloader из workflow отдельно проверен на синтаксис: PASS. Полная загрузка 4.4 GB ещё не запускалась после исправления; hash/size gates остаются обязательными и должны пройти на ручном acceptance.
+- В `main` опубликована только обновлённая копия Vikhr workflow, commit `2ef1c20367d3c6a9d464bb40a2abf39525927c30`. Она checkout-ит ровно проверенный integration code snapshot `89619c4d5a9c6f0017d1854d039bdcddb6f019b9`. Workflow ID `445321624` остаётся `active`.
+- Main Basic Checks run [#48038527037](https://github.com/serjgoo852/ivan-ai/actions/runs/48038527037) на SHA `2ef1c20367d3c6a9d464bb40a2abf39525927c30`: SUCCESS (197 tests, 0 failures). Main Windows checks [#48038526936](https://github.com/serjgoo852/ivan-ai/actions/runs/48038526936): SUCCESS; dependency install, Python/JS syntax, test suite, DXGI GPU probe, compilation, probe validation and desktop host imports прошли.
+- Сравнение commit подтверждает ограниченный diff: integration — только Vikhr workflow, его contract test и четыре обязательных журнала; main — только Vikhr workflow. Fixture, recorder, приложение, Gemma, EuroLLM, PR #3 и остальные проекты не изменялись. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- Итоговый статус: downloader change and contracts PASS; main workflow active and ready for manual dispatch; actual GGUF download/hash verification and 46-message model acceptance NOT RUN. Следующий шаг — пользователь запускает тот же Vikhr workflow вручную; не делать автоматический повторный запуск.
