@@ -99,7 +99,8 @@ jobs:
             -ModelContextCapacity 131072 `
             -FixturePath "tests/fixtures/phi4_mini_acceptance_46.json" `
             -TranscriptFileName "phi4-mini-acceptance-results.json" `
-            -VideoFileName "ivan-ai-real-phi4-mini-gui.mp4"
+            -VideoFileName "ivan-ai-real-phi4-mini-gui.mp4" `
+            -Temperature 0.8
 
       - name: Upload one evidence bundle containing the single MP4 and result report
         if: always()
