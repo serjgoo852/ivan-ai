@@ -2223,3 +2223,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Итоговый Basic Checks [#48077616444](https://github.com/serjgoo852/ivan-ai/actions/runs/48077616444), run 1149, SHA `c110cd8956541a10e7f430ee7fbdab947f7f1aae`: SUCCESS; 325 tests, 1 skipped; Python syntax, JavaScript syntax и consolidated tests PASS.
 - Реальные Gemma4 model workflows пока не запускались: доступный GitHub connector не предоставляет workflow_dispatch write action. Не считать workflow runs с push event и нулём jobs фактическим запуском модели. Для inference требуется ручной Start на нужном workflow с ref `integration/pr1-plus-ci-diagnostics`.
 - Текущий branch HEAD после следующих docs-only updates будет отличаться от tested SHA; model workflows должны запускаться с актуального HEAD после финального read-back. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+
+
+## 2026-12-09 — восстановление решения пользователя по конфигурации №5 и исправление 4096/4096
+
+- Пользователь напомнил, что уже дал прямое разрешение применять конфигурацию теста №5; повторный вопрос не требуется. Зафиксированы точные параметры: temperature=0.3, top_p=0.9, top_k=40, repeat_penalty=1.02, num_ctx=4096, num_predict=4096 и утверждённый Gemma 4 test-only System Prompt.
+- Исправлена ошибка предыдущей подготовки: оба Gemma 4 workflow теперь задают ContextSize=4096 и MaxOutputTokens=4096. Recorder и оба уровня локального provider validation допускают равенство лимитов.
+- В LocalLlamaServerProvider добавлено безопасное распределение: при равном output ceiling/context сначала считается фактический размер prompt, а max_tokens запроса ограничивается оставшимся местом в 4096-token context. Следовательно, 4096 — верхний предел генерации, а не обещание получить 4096 выходных токенов сверх prompt; это сохраняет корректность общего окна контекста.
+- Добавлен regression test принятия равных лимитов и обновлены workflow contract assertions. Затронуты только test/runtime файлы в integration/pr1-plus-ci-diagnostics; production defaults, main, ASUS, Android и PRIZORA не менялись.
+- После кода и тестовых правок Basic Checks ожидает автоматического push-trigger запуска; результат ещё не подтверждён. Реальные Gemma inference workflows не запускались. После успешного CI требуется ручной запуск с integration branch и разбор transcript/MP4.
