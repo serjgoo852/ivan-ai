@@ -5694,3 +5694,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Улучшена секретность workflow: `HF_TOKEN` ограничен двумя шагами (preflight и загрузка gated checkpoint), а не доступен всему job.
 - Важное ограничение ручного запуска: default branch репозитория — `main`, а новый workflow пока находится только в `integration/pr1-plus-ci-diagnostics`. GitHub показывает/принимает `workflow_dispatch` только для workflow-файлов, присутствующих в default branch. Поэтому после CI PASS workflow всё ещё нельзя запустить вручную, пока файл не появится в `main` (через merge PR либо отдельное явно разрешённое добавление файла в main). PR #3 не объединять без отдельного согласия пользователя.
 - Статус: исправление закоммичено; новый Basic Checks ожидается. Модельный workflow не запускался; HF_TOKEN не добавлялся; 46 вопросов не запускались.
+
+
+## 2026-12-08 — Basic Checks Tiny Aya workflow: SUCCESS
+
+- Исправлен старый контрактный тест, который не учитывал добавление сценария `tiny-aya-l2-acceptance`; секрет `HF_TOKEN` ограничен только шагами проверки доступа и загрузки модели.
+- Basic Checks #48030139777 на HEAD `dad7b0e890758cb29eadb3d2f0738deb97b38842`: SUCCESS; job `147352747103`; Python syntax, JavaScript syntax и consolidated tests — SUCCESS (321 tests, 1 skipped, 0 failures).
+- Все четыре журнала повторно обновляются и сохраняются одним атомарным commit. Изменения workflow, recorder и контрактов находятся в рабочей ветке; PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- Default branch репозитория — `main`. Новый Tiny Aya workflow пока отсутствует в `main`, поэтому GitHub не даст вручную запустить его до появления workflow-файла в default branch. Не объединять PR #3 и не менять `main` без отдельного согласия пользователя.
+- До первого модельного запуска также нужен принятый на Hugging Face доступ к gated Cohere checkpoint и GitHub Actions secret `HF_TOKEN`. Ни токен, ни модельные веса пока не использованы; Q4_K_M hash и runtime smoke появятся только при первом запуске workflow.
+- Статус: WORKFLOW CODE PREPARED / BASIC CHECKS PASS / MANUAL DISPATCH BLOCKED BY DEFAULT-BRANCH PLACEMENT / HF GATED ACCESS REQUIRED / MODEL ACCEPTANCE NOT RUN.

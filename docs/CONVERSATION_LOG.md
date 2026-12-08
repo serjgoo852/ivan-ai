@@ -2331,3 +2331,8 @@ Basic Checks #48009221088 — SUCCESS (319 tests, 1 skipped, 0 failures); Gemma4
 ## 2026-12-08 — дополнительное правило перед ручным запуском workflow
 
 Установлено, что репозиторий использует `main` как default branch. Новый Tiny Aya workflow пока существует только в рабочей ветке PR #3. Не объединять PR и не добавлять workflow в `main` без отдельного разрешения пользователя. До появления файла в default branch ручной `workflow_dispatch` недоступен.
+
+
+## 2026-12-08 — результат подготовки Tiny Aya
+
+Basic Checks #48030139777 завершился SUCCESS (321 tests, 1 skipped, 0 failures). При проверке запуска обнаружено, что default branch — `main`, а Tiny Aya workflow находится только в рабочей ветке PR #3. Не сообщать пользователю, что можно нажать Run workflow, пока workflow не появится в `main`. PR не сливать без разрешения. Для доступа к официальным gated весам дополнительно требуется HF read token в Actions secret `HF_TOKEN`.
