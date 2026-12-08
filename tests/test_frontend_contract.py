@@ -76,9 +76,10 @@ class FrontendContractTests(unittest.TestCase):
             self.css,
         )
         self.assertIn(
-            ".message-row{width:min(820px,100%);margin:0 auto 17px;display:flex;justify-content:flex-end;align-items:flex-end;flex:0 0 auto}",
+            ".message-row{width:min(820px,100%);margin:0 auto 17px;display:flex;justify-content:flex-start;align-items:flex-start;flex:0 0 auto}",
             self.css,
         )
+        self.assertNotIn("justify-content:flex-end", self.css.split(".message-row{", 1)[1].split("}", 1)[0])
         self.assertIn(".assistant-row{justify-content:flex-start;gap:10px}", self.css)
         self.assertIn('id="conversation"', self.html)
         self.assertIn('row.className = "message-row"', self.js)
