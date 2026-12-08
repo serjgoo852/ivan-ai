@@ -2,6 +2,11 @@ name: Иван AI — Gemma 4 E4B: отдельная диагностика м�
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/gemma4-e4b-math-diagnostic.yml
 
 permissions:
   contents: read
@@ -12,6 +17,7 @@ concurrency:
 
 jobs:
   gemma4-e4b-acceptance-video:
+    if: !contains(github.event.head_commit.message, '[skip-gemma-math]')
     name: Четыре независимые арифметические задачи на Gemma 4 E4B Instruct
     runs-on: windows-2022
     timeout-minutes: 360
