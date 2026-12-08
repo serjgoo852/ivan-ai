@@ -162,8 +162,8 @@ class OpenAICompatibleChatProvider:
         if context_size is not None:
             if context_size < 512 or context_size > 40960:
                 raise ValueError("context_size must be between 512 and 40960")
-            if self._max_output_tokens < 1 or self._max_output_tokens >= context_size:
-                raise ValueError("max_output_tokens must be positive and smaller than context_size")
+            if self._max_output_tokens < 1 or self._max_output_tokens > context_size:
+                raise ValueError("max_output_tokens must be positive and no greater than context_size")
 
     def configuration(self) -> dict[str, object]:
         base_url = self._environ.get("IVAN_AI_BASE_URL", "").strip().rstrip("/")
@@ -599,8 +599,8 @@ class LocalLlamaServerProvider:
             raise ValueError("context_size must be between 512 and 40960")
         if max_output_tokens is None:
             max_output_tokens = min(4096, context_size // 2)
-        if max_output_tokens < 1 or max_output_tokens >= context_size:
-            raise ValueError("max_output_tokens must be positive and smaller than context_size")
+        if max_output_tokens < 1 or max_output_tokens > context_size:
+            raise ValueError("max_output_tokens must be positive and no greater than context_size")
         self._context_size = context_size
         self._max_output_tokens = int(max_output_tokens)
         if chat_template_family not in ("generic", "gemma3"):
