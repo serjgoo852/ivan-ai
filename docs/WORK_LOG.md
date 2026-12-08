@@ -5915,3 +5915,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 
 
 - Basic Checks на documentation commit `4ade2eea9a8525c01dbb7e3f1de0786b69c97118`, run #48026260032, job `147339554661`: SUCCESS; Python syntax, JavaScript syntax и consolidated tests прошли. Модельный артефакт Tiny Aya этим запуском не проверялся; статус модели не изменён.
+
+
+## 2026-12-08 — повторная проверка артефакта Tiny Aya L2-Thinker
+- По запросу пользователя продолжена подготовка модели к 46-вопросному сравнительному тесту.
+- Официальная карточка CohereLabs подтверждает 3.35B, Cohere2ForCausalLM, 32K context, L2 reasoning на языке пользователя и русский язык в списке поддерживаемых; лицензия CC-BY-NC-4.0, официальный checkpoint gated.
+- Поиск обнаруживает сторонние GGUF-карточки AMAImedia (обычная GGUF и BF16-GGUF); BF16-GGUF README описывает запуск llama.cpp с Q4_K_M. Но актуальное прямое чтение страниц и дерева недоступно (401/404), структурированный Hugging Face lookup вернул not_found. Точный immutable revision, конкретный quantized filename, размер и SHA-256 не подтверждены. Не использовать эти ссылки как проверенный источник модели.
+- В pinned llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b` статически подтверждена регистрация `LLM_ARCH_COHERE2` в `src/llama-arch.cpp`. Фактическая загрузка Tiny Aya и соответствие встроенного chat template этим действием не проверялись.
+- Workflow, fixture, recorder и sampling не изменялись; запуск и загрузка модели не выполнялись. Результат аудита: артефакт остаётся блокером; workflow пока не создавать на плавающем или неподтверждённом файле.
+- Сохраняется точный benchmark baseline Gemma 4: 46 сообщений; temperature 0.35; min_p 0.05; top_k 64; top_p 0.95; repeat_penalty 1.0; seed 42; один GUI-сеанс и одна MP4. Следующий шаг — подтвердить доступ к официальным gated weights/принятие лицензии либо найти живой проверяемый Q4_K_M GGUF с SHA-256, затем готовить manual-only workflow.
