@@ -84,7 +84,7 @@ try {
   $env:IVAN_AI_LOCAL_RUNTIME = "local-model/llama-server.exe"
   $env:IVAN_AI_LOCAL_MODEL = "local-model/$modelFile"
   $env:IVAN_AI_LOCAL_MODEL_SHA256 = $actualHash
-  if ($MaxOutputTokens -ge $ContextSize) { throw "MaxOutputTokens must be smaller than ContextSize." }
+  if ($MaxOutputTokens -gt $ContextSize) { throw "MaxOutputTokens must not exceed ContextSize." }
   # Defaults preserve the established cross-model acceptance profile; model-specific tests override them explicitly.
   $env:IVAN_AI_LOCAL_CONTEXT_SIZE = [string]$ContextSize
   $env:IVAN_AI_LOCAL_MAX_OUTPUT_TOKENS = [string]$MaxOutputTokens
