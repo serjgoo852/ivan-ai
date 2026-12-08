@@ -5673,3 +5673,15 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Basic Checks #48028630284 на HEAD `a3751260d9dcbed377aea5f0fda22ae63ab0204b` — SUCCESS; job `147347618406`. Модельный workflow не запускался.
 - Подготовка Tiny Aya остаётся на gate проверки реального GGUF-артефакта/доступа. Не считать найденную поисковую карточку доказательством файла; workflow и 46-вопросный acceptance ещё не созданы/не запущены.
 - Следующее действие: получить законный доступ к официальным gated weights (после принятия NC-условий и при наличии HF token для runner) либо найти доступный сторонний Q4_K_M GGUF с immutable revision и SHA-256. После этого проверить загрузку и chat template на pinned llama.cpp и подготовить manual-only workflow.
+
+
+## 2026-12-08 — подготовлен отдельный workflow Tiny Aya L2-Thinker на 46 вопросов
+
+- Создан manual-only workflow `.github/workflows/tiny-aya-l2-thinker-46-acceptance.yml`; он использует официальный gated checkpoint `CohereLabs/tiny-aya-l2-thinker`, а не стороннюю неподтверждённую GGUF-конвертацию и не подменяет модель на Tiny Aya Global / En-Thinker.
+- В workflow закреплены исходная ревизия Hugging Face `868bc91` (при запуске разрешается в полный 40-символьный commit SHA и фиксируется в manifest) и llama.cpp `db1165480c214ae0634bb6ad8a6ddc3783f6022b`. На этой версии проверены регистрация Cohere2 и конвертер `Cohere2ForCausalLM`.
+- Подготовлена цепочка: gated download через Actions secret `HF_TOKEN` → проверка architecture/config/chat template → GGUF Q8_0 conversion → Q4_K_M quantization → SHA-256 → краткий runtime/chat-template smoke gate → исходный GUI acceptance на 46 вопросов с одной MP4.
+- Добавлен сценарий `tiny-aya-l2-acceptance` в recorder и контрактный unittest; исходный fixture `tests/fixtures/phi4_mini_acceptance_46.json` не менялся, его длина проверяется как 46.
+- Baseline сохранён: temperature 0.35, min_p 0.05, top_k 64, top_p 0.95, repeat_penalty 1.0, seed 42; recorder сохраняет прежний контекст 16K и output budget 4096, а model context capacity указан как 32K.
+- Важное условие доступа: пользователь должен принять CC-BY-NC-4.0 условия Cohere на Hugging Face и добавить личный read token в GitHub repository Actions secret с точным именем `HF_TOKEN`. Токен в чат не передавать. Лицензия допускает только некоммерческое использование.
+- Статус: WORKFLOW AND CONTRACT PREPARED / CI VALIDATION PENDING / MODEL DOWNLOAD AND CONVERSION NOT YET EXECUTED / 46-QUESTION ACCEPTANCE NOT RUN. Workflow не запускается автоматически; после успешной Basic Checks и добавления секрета пользователь запускает его вручную.
+- Никакие вопросы, model prompt, параметры sampling, GUI recorder flow или другие устройства/проекты не менялись.

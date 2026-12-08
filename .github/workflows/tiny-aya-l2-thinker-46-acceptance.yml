@@ -1,0 +1,245 @@
+name: Иван AI — Tiny Aya L2-Thinker 3.35B (46 сообщений, одна видеозапись)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-tiny-aya-l2-acceptance-video
+  cancel-in-progress: false
+
+jobs:
+  tiny-aya-l2-acceptance-video:
+    name: 46 пользовательских сообщений на Tiny Aya L2-Thinker
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      HF_MODEL_ID: CohereLabs/tiny-aya-l2-thinker
+      HF_MODEL_REVISION: "868bc91"
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      LLAMA_CPP_COMMIT: db1165480c214ae0634bb6ad8a6ddc3783f6022b
+    steps:
+      - name: Checkout Ivan AI
+        uses: actions/checkout@v4
+
+      - name: Set up Windows build tools
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check gated model access before expensive work
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:HF_TOKEN)) {
+            throw "Missing repository Actions secret HF_TOKEN. First accept Cohere's model terms on Hugging Face, create a read token, and save it as HF_TOKEN in repository Settings > Secrets and variables > Actions."
+          }
+          "HF_TOKEN is present. The token value will not be printed."
+
+      - name: Build pinned Cohere2-compatible llama.cpp server and quantizer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expectedCommit = $env:LLAMA_CPP_COMMIT
+          git init llama.cpp
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp repository initialization failed." }
+          git -C llama.cpp remote add origin https://github.com/ggml-org/llama.cpp.git
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp remote configuration failed." }
+          git -C llama.cpp fetch --depth 1 origin $expectedCommit
+          if ($LASTEXITCODE -ne 0) { throw "Pinned Cohere2-compatible llama.cpp commit fetch failed." }
+          git -C llama.cpp checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp checkout failed." }
+          $actualCommit = (git -C llama.cpp rev-parse HEAD).Trim()
+          if ($actualCommit -ne $expectedCommit) { throw "llama.cpp commit mismatch: $actualCommit" }
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CMake configuration failed." }
+          cmake --build llama.cpp/build --config Release --target llama-server llama-quantize --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama-server / llama-quantize build failed." }
+          foreach ($exe in @("llama.cpp/build/bin/Release/llama-server.exe","llama.cpp/build/bin/Release/llama-quantize.exe")) {
+            if (!(Test-Path $exe -PathType Leaf)) { throw "Required llama.cpp executable was not produced: $exe" }
+          }
+
+      - name: Install pinned llama.cpp Hugging Face conversion dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --disable-pip-version-check -r llama.cpp/requirements/requirements-convert_hf_to_gguf.txt
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp model-conversion dependencies could not be installed." }
+          python -m pip install --disable-pip-version-check "huggingface_hub>=0.34,<1.0"
+          if ($LASTEXITCODE -ne 0) { throw "Hugging Face Hub client could not be installed." }
+          python -m pip cache purge
+
+      - name: Download official gated Tiny Aya checkpoint and pin its resolved revision
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          @'
+          import json
+          import os
+          from pathlib import Path
+          from huggingface_hub import HfApi, snapshot_download
+
+          repo = os.environ["HF_MODEL_ID"]
+          requested_revision = os.environ["HF_MODEL_REVISION"]
+          token = os.environ.get("HF_TOKEN")
+          if not token:
+              raise RuntimeError("HF_TOKEN is missing; model access is gated.")
+          info = HfApi().model_info(repo, revision=requested_revision, token=token)
+          resolved_sha = info.sha
+          if not resolved_sha or len(resolved_sha) != 40:
+              raise RuntimeError(f"Could not resolve an immutable 40-character model revision: {resolved_sha!r}")
+          local_dir = snapshot_download(
+              repo_id=repo,
+              revision=resolved_sha,
+              token=token,
+              local_dir="tiny-aya-source",
+          )
+          source = Path(local_dir)
+          config = json.loads((source / "config.json").read_text(encoding="utf-8"))
+          architectures = config.get("architectures", [])
+          if "Cohere2ForCausalLM" not in architectures or config.get("model_type") != "cohere2":
+              raise RuntimeError(f"Unexpected model architecture: model_type={config.get('model_type')}, architectures={architectures}")
+          tokenizer_path = source / "tokenizer_config.json"
+          tokenizer_config = json.loads(tokenizer_path.read_text(encoding="utf-8"))
+          if not tokenizer_config.get("chat_template"):
+              template_path = source / "chat_template.jinja"
+              if not template_path.is_file():
+                  raise RuntimeError("Official chat template is missing from both tokenizer_config.json and chat_template.jinja.")
+              tokenizer_config["chat_template"] = template_path.read_text(encoding="utf-8")
+              tokenizer_path.write_text(json.dumps(tokenizer_config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          if not tokenizer_config.get("chat_template"):
+              raise RuntimeError("Tiny Aya chat template could not be resolved.")
+          info_text = (
+              f"model_id={repo}\n"
+              f"requested_revision={requested_revision}\n"
+              f"resolved_revision={resolved_sha}\n"
+              f"model_type={config.get('model_type')}\n"
+              f"architectures={','.join(architectures)}\n"
+              "license=CC-BY-NC-4.0 (non-commercial only)\n"
+              "source=official CohereLabs checkpoint\n"
+          )
+          Path("tiny-aya-source-info.txt").write_text(info_text, encoding="utf-8")
+          print(info_text)
+          print("Official model snapshot and chat template verified.")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Official Tiny Aya checkpoint download, revision pinning, architecture or chat-template validation failed." }
+
+      - name: Convert Cohere2 checkpoint to GGUF Q8_0 using the pinned converter
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python llama.cpp/convert_hf_to_gguf.py tiny-aya-source --outfile tiny-aya-l2-q8_0.gguf --outtype q8_0 --use-temp-file
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp Cohere2 Hugging Face to GGUF conversion failed." }
+          if (!(Test-Path "tiny-aya-l2-q8_0.gguf" -PathType Leaf)) { throw "Q8_0 intermediate GGUF was not produced." }
+          Remove-Item -LiteralPath "tiny-aya-source" -Recurse -Force
+          python -m pip cache purge
+
+      - name: Quantize to Q4_K_M and calculate immutable artifact hash
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $quantizer = "llama.cpp/build/bin/Release/llama-quantize.exe"
+          & $quantizer "tiny-aya-l2-q8_0.gguf" "tiny-aya-l2-q4_k_m.gguf" "Q4_K_M"
+          if ($LASTEXITCODE -ne 0) { throw "Tiny Aya Q4_K_M quantization failed." }
+          if (!(Test-Path "tiny-aya-l2-q4_k_m.gguf" -PathType Leaf)) { throw "Q4_K_M GGUF was not produced." }
+          $modelHash = (Get-FileHash "tiny-aya-l2-q4_k_m.gguf" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $modelSize = (Get-Item "tiny-aya-l2-q4_k_m.gguf").Length
+          $manifest = @"
+          quantization=Q4_K_M
+          model_file=tiny-aya-l2-q4_k_m.gguf
+          model_size_bytes=$modelSize
+          model_sha256=$modelHash
+          llama_cpp_commit=$env:LLAMA_CPP_COMMIT
+          "@
+          Add-Content -Path "tiny-aya-source-info.txt" -Value $manifest
+          Remove-Item -LiteralPath "tiny-aya-l2-q8_0.gguf" -Force
+          "Tiny Aya Q4_K_M SHA-256: $modelHash"
+          "Tiny Aya Q4_K_M size: $modelSize bytes"
+
+      - name: Verify the GGUF loads and the embedded Cohere2 chat template answers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $serverPath = (Resolve-Path "llama.cpp/build/bin/Release/llama-server.exe").Path
+          $modelPath = (Resolve-Path "tiny-aya-l2-q4_k_m.gguf").Path
+          $stdout = Join-Path $PWD "tiny-aya-smoke.stdout.log"
+          $stderr = Join-Path $PWD "tiny-aya-smoke.stderr.log"
+          $server = Start-Process -FilePath $serverPath -ArgumentList @("--model",$modelPath,"--host","127.0.0.1","--port","8089","--ctx-size","16384","--n-predict","128") -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 180; $i++) {
+              $server.Refresh()
+              if ($server.HasExited) { throw "llama-server exited during Tiny Aya load. See smoke logs." }
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:8089/health" -TimeoutSec 5
+                if ($health) { $ready = $true; break }
+              } catch {}
+              Start-Sleep -Seconds 2
+            }
+            if (!$ready) { throw "Tiny Aya did not become ready within 6 minutes. See smoke logs." }
+            $body = @{
+              model = "tiny-aya-l2-thinker"
+              messages = @(@{ role = "user"; content = "Ответь одним числом: сколько будет 2 + 2?" })
+              temperature = 0.35
+              max_tokens = 96
+            } | ConvertTo-Json -Depth 6
+            $answer = Invoke-RestMethod -Uri "http://127.0.0.1:8089/v1/chat/completions" -Method Post -ContentType "application/json" -Body $body -TimeoutSec 180
+            $content = [string]$answer.choices[0].message.content
+            if ([string]::IsNullOrWhiteSpace($content)) { throw "Tiny Aya loaded but the Cohere2 chat-template smoke response was empty." }
+            "Tiny Aya GGUF load and chat-template smoke test passed."
+            "Smoke response: $content"
+          } finally {
+            if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+      - name: Install FFmpeg for the single screen recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install ffmpeg -y --no-progress
+          $chocoExitCode = $LASTEXITCODE
+          if ($chocoExitCode -ne 0) { throw "FFmpeg installation failed with Chocolatey exit code $chocoExitCode." }
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          if (!(Test-Path -LiteralPath $chocoBin -PathType Container)) { throw "Chocolatey bin directory is unavailable: $chocoBin" }
+          if (($env:Path -split ';') -notcontains $chocoBin) { $env:Path = "$chocoBin;$env:Path" }
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          if (!(Test-Path -LiteralPath $ffmpeg.Source -PathType Leaf)) { throw "FFmpeg executable is missing: $($ffmpeg.Source)" }
+          "FFmpeg ready: $($ffmpeg.Source)"
+
+      - name: Run the unchanged 46-question Tiny Aya acceptance in one Windows GUI session
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $modelHash = (Get-FileHash "tiny-aya-l2-q4_k_m.gguf" -Algorithm SHA256).Hash.ToLowerInvariant()
+          ./tools/real_model_gui_recording.ps1 `
+            -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            -Model "tiny-aya-l2-q4_k_m.gguf" `
+            -Sha256 $modelHash `
+            -Scenario "tiny-aya-l2-acceptance" `
+            -ModelDisplayName "Tiny Aya L2-Thinker 3.35B Q4_K_M" `
+            -ModelContextCapacity 32768 `
+            -FixturePath "tests/fixtures/phi4_mini_acceptance_46.json" `
+            -TranscriptFileName "tiny-aya-l2-acceptance-results.json" `
+            -VideoFileName "ivan-ai-real-tiny-aya-l2-gui.mp4" `
+            -Temperature 0.35 `
+            -MinP 0.05 `
+            -RuntimeDisplayName "llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b"
+          if ($LASTEXITCODE -ne 0) { throw "Tiny Aya 46-question GUI acceptance failed." }
+
+      - name: Upload one evidence bundle with MP4, transcript, diagnostics and model manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Tiny-Aya-L2-Thinker-Результаты-${{ github.run_id }}
+          path: |
+            real-model-gui-evidence/
+            tiny-aya-source-info.txt
+            tiny-aya-smoke.stdout.log
+            tiny-aya-smoke.stderr.log
+          if-no-files-found: warn
+          retention-days: 7
