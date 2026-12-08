@@ -2122,3 +2122,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** если downloader явно импортирует `hf_xet` и рассчитывает на Xet transport, устанавливать пакет `hf-xet` отдельной зависимостью в том же pip install. Contract test должен проверять и установку `hf-xet`, и импорт. После изменения обязательны Basic Checks; только затем ручной acceptance.
 
 **Применение 2026-12-08:** Vikhr workflow и contract test дополнены явной установкой `hf-xet`. Модель, revision, fixture, runtime и sampling не меняются; повторный acceptance ожидает ручного запуска.
+
+
+## 2026-12-08 — hf-xet dependency fix verified; Vikhr workflow republished
+
+- Root cause исправлен: Vikhr workflow теперь устанавливает обе зависимости — huggingface_hub==0.34.4 и hf-xet; contract test требует явную установку Xet-пакета и импорт hf_xet.
+- Integration commit 1bd32b3c82afe686d35f9ac548c43cead64b20ed: Basic Checks run #48041810695 — SUCCESS; Python syntax PASS, JavaScript syntax PASS, consolidated suite 321 tests, 1 skipped, 0 failures.
+- В main изменён только .github/workflows/vikhr-7b-instruct-46-acceptance.yml, commit 71c84ffe068e20a95ac1c18352b80de44b75c1b5; он checkout-ит проверенный integration snapshot 1bd32b3c82afe686d35f9ac548c43cead64b20ed. Main Basic Checks #48041932043 — SUCCESS (197 tests); Windows checks #48041932048 — SUCCESS, включая dependency install, syntax/tests, DXGI GPU probe, compilation, probe validation и desktop host imports.
+- Workflow ID 445321624 остаётся active. PR #3 остаётся OPEN / DRAFT / NOT MERGED. Другие файлы main, приложение, fixture, recorder, sampling, модель и runtime не менялись.
+- Важно: это CI-проверка установки зависимостей и структуры workflow, а не фактическое скачивание 4.4 GB GGUF. После двух ошибок модель всё ещё не загружена; size/SHA-256, runtime load, 46 ответов и MP4 ещё не проверены. Следующий шаг — пользовательский ручной Run workflow; новый acceptance автоматически не запускался.
+- Статус: DEPENDENCY FIX / CONTRACTS / BASIC CI / WINDOWS CI PASS; ACTUAL MODEL ACCEPTANCE NOT RUN.
