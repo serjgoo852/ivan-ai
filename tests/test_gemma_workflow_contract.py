@@ -38,12 +38,26 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
             (root / "tests" / "fixtures" / "gemma4_live_conversation_6_tasks.json").read_text(encoding="utf-8")
         )
 
+        self.assertIn('-Temperature 0.3', workflow)
         self.assertIn('-ContextSize 8192', workflow)
+        self.assertIn('-TopK 40', workflow)
+        self.assertIn('-TopP 0.9', workflow)
+        self.assertIn('-RepeatPenalty 1.02', workflow)
         self.assertIn('-MaxOutputTokens 4096', workflow)
         self.assertIn('-FixturePath "tests/fixtures/gemma4_live_conversation_6_tasks.json"', workflow)
         self.assertEqual(len(fixture), 1)
         self.assertEqual(fixture[0]["Name"], "01 — Живой собеседник: шесть заданий одним сообщением")
         self.assertEqual(fixture[0]["Prompt"].count("ЗАДАНИЕ "), 6)
+        self.assertIn("обязательно сохрани суть проблемы и точный срок исполнения", fixture[0]["Prompt"])
+
+    def test_math_diagnostic_fixture_has_four_independent_tasks(self):
+        root = Path(__file__).resolve().parents[1]
+        fixture = json.loads((root / "tests" / "fixtures" / "gemma4_math_diagnostic_4_tasks.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(fixture), 4)
+        self.assertTrue(all(item["Category"] == "Математика: отдельная диагностика" for item in fixture))
+        recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        self.assertIn('"gemma4-math-diagnostic"', recorder)
+        self.assertIn('"tests/fixtures/gemma4_math_diagnostic_4_tasks.json" { 4 }', recorder)
 
 
 if __name__ == "__main__":
