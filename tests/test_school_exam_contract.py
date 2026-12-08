@@ -69,7 +69,9 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         system_prompt = system_prompt_path.read_text(encoding="utf-8")
         self.assertIn("ТРИГГЕР ЧЕСТНОСТИ", system_prompt)
         self.assertIn("[Точно не помню, лучше перепроверь]", system_prompt)
-        self.assertIn("Никакой «робо-вежливости»", system_prompt)
+        self.assertIn("Чистый русский язык", system_prompt)
+        self.assertIn("НЕ используй нумерованные или маркированные списки", system_prompt)
+        self.assertIn("запрещено менять сроки, цифры и условия", system_prompt)
 
     def test_context_memory_checks_have_two_intervening_user_turns(self):
         turns = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -82,7 +84,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
 
     def test_recorder_uses_only_the_custom_fixture_and_records_review_metrics(self):
         script = RECORDER.read_text(encoding="utf-8")
-        self.assertIn('[ValidateSet("gemma-acceptance","gemma4-live-conversation","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance"', script)
+        self.assertIn('[ValidateSet("gemma-acceptance","gemma4-live-conversation","gemma4-math-diagnostic","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance"', script)
         self.assertIn('tests/fixtures/gemma_acceptance_34.json', script)
         self.assertIn('tests/fixtures/gemma4_live_conversation_6_tasks.json', script)
         self.assertIn("$expectedTurnCount", script)
@@ -136,7 +138,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn('-ModelContextCapacity 131072', workflow)
         self.assertIn('-FixturePath "tests/fixtures/gemma4_live_conversation_6_tasks.json"', workflow)
         self.assertIn('-SystemPromptFilePath "tests/fixtures/gemma4_live_conversation_system_prompt.txt"', workflow)
-        self.assertIn('-Temperature 0.75', workflow)
+        self.assertIn('-Temperature 0.3', workflow)
         self.assertIn('-ContextSize 8192', workflow)
         self.assertIn('-MaxOutputTokens 4096', workflow)
         self.assertIn('-RepeatPenalty 1.05', workflow)
