@@ -6193,3 +6193,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Docs-only commit `2b7343779b4edbd93b25a973ba8ae63c9fecd9a1` запустил Basic Checks #1172, run `48081895726`: SUCCESS; 326 tests passed, 1 skipped; Python syntax, JavaScript syntax и consolidated tests PASS.
 - Ветка подтверждена: `integration/pr1-plus-ci-diagnostics`. Текущая конфигурация №5 и оба workflow read-back проверены. Модельные workflow не запущены: GitHub connector не предоставляет ручной workflow_dispatch. Math push run #33 с нулём jobs не считать запуском модели.
 - Следующий пользовательский шаг: вручную запустить math diagnostic (4 задачи) на этой ветке; после проверки его artifact запустить основной GUI acceptance (6 заданий, одна MP4). Результаты сравнить с Gemma 4 run №4 `48064539907`.
+
+
+## 2026-12-09 — подготовлен PR #4 для ручного запуска двух Gemma тестов
+- Создана ветка `workflow-dispatch-gemma4-tests` от `main` и PR https://github.com/serjgoo852/ivan-ai/pull/4.
+- Изменены только `.github/workflows/gemma4-e4b-math-diagnostic.yml` (добавлен) и `.github/workflows/gemma4-e4b-local-model-test.yml` (старый тест 46 сообщений заменён на 6 заданий, конфигурация №5).
+- Повторное чтение файлов из PR-ветки подтвердило правильные fixture paths, temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, Flash Attention on и CPU-only runtime.
+- PR #4 открыт и mergeable; не объединялся. После merge запускать с ref `integration/pr1-plus-ci-diagnostics`. Математический push run #37 имел 0 jobs и не является инференсом. Результатов Gemma и MP4 пока нет.
