@@ -5780,3 +5780,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Manual review: 28 PASS, 10 PARTIAL, 8 FAIL. High-priority failures: fruit-box puzzle (3 instead of 1 draw), 100-day weekday (Thursday instead of Sunday, internally contradictory reasoning), candle riddle (3 instead of 2), fabricated Interstellar memory, 30-day Python plan stretched to eight weeks, reversed одеть/надеть, faulty «вернулся обратно» explanation, reversed been/gone distinction.
 - The Interstellar prompt was not present in the earlier conversation turns or the system prompt. This is a hallucination, not evidence that an old model cache contaminated the run. The maximum prompt was far below context capacity, so context-window overflow is not implicated.
 - No model settings, production defaults, local devices, or application code were changed. Evidence retained as baseline for later comparison.
+
+
+## 2026-12-08 — подготовлен отдельный Gemma 3 4B IT Q5_K_M workflow
+
+- По очереди кандидатов после Q4_K_M подготовлен следующий сравнительный вариант той же Gemma 3 4B IT — Q5_K_M. Это квантование Q5, не новая модель Gemma 4.
+- Создан .github/workflows/gemma3-4b-q5-local-model-test.yml, commit a84ce9747284f949a397ed184604a599a284bf08; read-back подтвердил содержимое. Workflow только workflow_dispatch, timeout 360 min, Windows 2022, llama.cpp v1.1.0 CPU, один GUI-сеанс, 46 вопросов, один MP4, JSON и diagnostics artifact.
+- Источник и фиксация: bartowski GGUF file google_gemma-3-4b-it-Q5_K_M.gguf, immutable revision 8f885785cbcc2e4be3a061f4c86739339e76856e, SHA-256 7b2da98f1f31f3467ca8812122809ff6da3fa3f33bd181b350b9a21996db6cef, file size 2.83 GB. Hash взят из file metadata; workflow проверит его после скачивания.
+- Sampling: temperature 0.35, min_p 0.05; fixture remains tests/fixtures/phi4_mini_acceptance_46.json. Q4 workflow untouched. New scenario/transcript/video/artifact names are isolated to avoid overwriting baseline evidence.
+- Workflow has NOT RUN; user has not been asked to launch yet. No Basic Checks or model acceptance run was manually dispatched as part of this preparation. No code, fixture, production defaults, local machine or device changed.
+- Note: hosted runner result does not establish that Q5 is suitable for the ASUS 12 GB laptop. Q5 file is 2.83 GB vs Q4 2.49 GB; runtime peak RAM and tokens/sec must be evaluated separately before local deployment.
