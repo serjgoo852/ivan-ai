@@ -978,6 +978,26 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             )
             self.assertEqual(provider._max_output_tokens, 256)
 
+    def test_explicit_output_budget_may_equal_context_size(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from app.ivan_ai.providers import LocalLlamaServerProvider
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runtime = root / "llama-server.exe"
+            model = root / "model.gguf"
+            runtime.write_bytes(b"runtime")
+            model.write_bytes(b"model")
+            provider = LocalLlamaServerProvider(
+                runtime, model, root, hashlib.sha256(b"model").hexdigest(),
+                context_size=4096,
+                max_output_tokens=4096,
+            )
+            self.assertEqual(provider._context_size, 4096)
+            self.assertEqual(provider._max_output_tokens, 4096)
+
     def test_model_hash_mismatch_prevents_process_launch(self):
         import hashlib
         import tempfile
