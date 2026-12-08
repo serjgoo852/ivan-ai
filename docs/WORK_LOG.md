@@ -5815,3 +5815,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - В recorder добавлено только разрешённое значение `gemma-q5-acceptance`. В `tests/test_gemma_workflow_contract.py` добавлен regression test, проверяющий, что scenario из Q5 workflow входит в ValidateSet recorder.
 - Сохранены без изменений: 46-question fixture, Q5 GGUF URL/revision/SHA-256, llama.cpp v1.1.0, Windows 2022, temp 0.35, min_p 0.05, context 16384, max output 4096, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0, одна GUI-сессия/MP4/evidence bundle.
 - Q5 acceptance НЕ запускался. Следующая проверка — новый Basic Checks на commit исправления; только после PASS передать пользователю ручной workflow_dispatch. PR не сливался; ASUS, Android, PRIZORA не затрагивались.
+
+
+## 2026-12-08 — разбор FAIL Basic Checks #47998941431 и корректировка контрактного теста
+
+- Run `47998941431`, commit `b3a57c9de23fd2331bda9c4b8a789ac944ae34a9`: compileall PASS, node --check PASS, unittest: 318 tests, 1 failure, 1 skipped.
+- Единственный FAIL — `test_recorder_uses_only_the_custom_fixture_and_records_review_metrics`: assertion ожидал точную старую ValidateSet строку только с `gemma-acceptance` и `phi4-mini-acceptance`. Изменённый recorder корректно содержит также `gemma-q5-acceptance`; новый Q5 scenario regression test прошёл.
+- Исправлен только expected contract string в `tests/test_school_exam_contract.py`; production-код, recorder, workflow, fixture и sampling не менялись на этом этапе. Новый Basic Checks запущен push-trigger; результат ожидается.

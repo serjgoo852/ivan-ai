@@ -2235,3 +2235,8 @@ Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существу�
 ## 2026-12-08 — продолжение подготовки Gemma 3 4B IT Q5_K_M
 
 Пользователь подтвердил продолжение работы и ожидал результата. При проверке перед запуском обнаружено несоответствие: Q5 workflow передавал scenario `gemma-q5-acceptance`, отсутствующий в PowerShell recorder ValidateSet. Это блокировало бы тест до запуска GUI и загрузки вопросов. Согласованный объём исправления ограничен добавлением этого значения в ValidateSet и regression test, связывающего Q5 workflow с recorder. Q5 acceptance не запускать; сначала Basic Checks, затем предоставить ссылку для ручного запуска. Параметры модели и теста не менять; PR не сливать; ASUS, Android и PRIZORA не трогать.
+
+
+## 2026-12-08 — разбор первого CI после исправления Gemma Q5 Scenario
+
+Первый regression test для Q5 прошёл, но полный Basic Checks выявил второй, устаревший assertion в `tests/test_school_exam_contract.py`, который жёстко ожидал старую ValidateSet строку из двух сценариев. Зафиксировано, что это несоответствие теста новому допустимому сценарию, а не отказ Q5 workflow. Исправление ограничено обновлением expected string; новый Basic Checks обязателен. Q5 acceptance по-прежнему не запускался.

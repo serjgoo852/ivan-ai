@@ -5551,3 +5551,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Полный путь проверен: Q5 workflow → вызов recorder → параметр `Scenario` → `ValidateSet`; далее значение только записывается в отчёт, отдельной ветвящейся логики по Scenario нет.
 - Минимальное исправление: добавить `gemma-q5-acceptance` в разрешённые значения; добавить regression contract test, который сверяет сценарий Q5 workflow со списком recorder. Остальные параметры, fixture из 46 вопросов, model SHA, sampling, GUI/MP4 path и production defaults не меняются.
 - Q5 acceptance не запускать автоматически. Сначала дождаться Basic Checks PASS на новом commit, затем передать пользователю ручной запуск. ASUS, Android и PRIZORA не затрагивать.
+
+
+## 2026-12-08 — Basic Checks #47998941431: выявлен устаревший regression assertion
+
+- Исправление Scenario внесено в commit `b3a57c9de23fd2331bda9c4b8a789ac944ae34a9`; новый Q5-specific contract test прошёл.
+- Basic Checks run `47998941431`: Python compileall PASS, JavaScript syntax PASS; suite завершилась с 1 FAIL / 1 SKIP из 318 тестов.
+- Причина FAIL: `tests/test_school_exam_contract.py::test_recorder_uses_only_the_custom_fixture_and_records_review_metrics` сравнивал ValidateSet с прежней точной строкой из двух значений. После корректного добавления третьего сценария assertion продолжал требовать старый список. Это устаревший тестовый контракт, а не новый дефект recorder.
+- Минимальное исправление: обновить ожидаемую точную строку ValidateSet, сохранив проверку двух старых сценариев и нового Q5 сценария. После исправления дождаться следующего Basic Checks; Q5 acceptance не запускать до PASS.
