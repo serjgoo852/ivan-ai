@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -28,6 +29,21 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         self.assertIn('$env:Path = "$chocoBin;$env:Path"', workflow)
         self.assertIn("Get-Command ffmpeg.exe -ErrorAction Stop", workflow)
         self.assertNotIn("\n            refreshenv\n", workflow)
+
+
+    def test_gemma4_live_conversation_has_one_turn_and_4096_output_budget(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "gemma4-e4b-local-model-test.yml").read_text(encoding="utf-8")
+        fixture = json.loads(
+            (root / "tests" / "fixtures" / "gemma4_live_conversation_6_tasks.json").read_text(encoding="utf-8")
+        )
+
+        self.assertIn('-ContextSize 8192', workflow)
+        self.assertIn('-MaxOutputTokens 4096', workflow)
+        self.assertIn('-FixturePath "tests/fixtures/gemma4_live_conversation_6_tasks.json"', workflow)
+        self.assertEqual(len(fixture), 1)
+        self.assertEqual(fixture[0]["Name"], "01 — Живой собеседник: шесть заданий одним сообщением")
+        self.assertEqual(fixture[0]["Prompt"].count("ЗАДАНИЕ "), 6)
 
 
 if __name__ == "__main__":
