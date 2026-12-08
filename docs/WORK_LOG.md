@@ -6065,3 +6065,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - ASUS не трогали. Модель не скачивалась и не запускалась; RAM/CPU производительность на ASUS не проверялась. С учётом 6.17 GB весов и целевых 12 GB RAM локальный запуск пока считается рискованным/неподтверждённым.
 - Следующий ограниченный этап: подготовить отдельный короткий smoke workflow на hosted Windows runner с точным revision/size/SHA, runtime load и небольшим количеством коротких запросов. Не запускать сразу старый 46-turn suite; не менять production model defaults. Полный acceptance — только после анализа smoke результата.
 - Статус: STATIC PREFLIGHT PASS / MODEL DOWNLOAD NOT RUN / RUNTIME LOAD NOT RUN / ANSWER QUALITY NOT TESTED / LOCAL ASUS FIT NOT PROVEN.
+
+
+## 2026-12-08 — повторно восстановлен статус Gemma 4 E4B; дальнейший поиск остановлен
+
+- Пользователь подтвердил: больше не искать другие модели; оставить Gemma 4 E4B Instruct QAT Q4_0 единственным кандидатом. Пользователь готовит новый набор тестов; ассистент выполняет подготовительный аудит, не запускает модель до получения набора и команды Start.
+- Проверен текущий branch HEAD: dd6faa51ffd0064023f7cbeaf3960a2d4bba9562. Четыре обязательных журнала и текущий Gemma workflow перечитаны; workflow в integration branch имеет blob 7a29a3f78d1063aa69d2247b50e412c544d83b6a, recorder ea78244c26c7982ff3a9f75760ea285943d38348.
+- Подтверждён предыдущий реальный Gemma4 acceptance run [#48010102333](https://github.com/serjgoo852/ivan-ai/actions/runs/48010102333): SUCCESS, 46/46, artifact 16151230684, MP4 сохранён. Средняя скорость 7.72 токена/с. Качество не принято окончательно: ранее задокументированы замечания №4, 13, 14, 17, 20, 23, 34, 43 и 44; независимая оценка ManualReview в JSON не заполнена.
+- Повторно проверен точный GGUF: revision 4b4a2c1d584be7264f87aac328a1bc739ce81b6c, gemma-4-E4B_q4_0-it.gguf, 5,154,941,280 bytes, SHA-256 676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee. В pinned llama.cpp db1165480c214ae0634bb6ad8a6ddc3783f6022b присутствуют Gemma4 architecture entry и src/models/gemma4.cpp.
+- Аудит workflow: integration copy использует исправленный runtime db116548..., FFmpeg setup без refreshenv, hash gate перед packaging, один GUI-сеанс, transcript/diagnostics/server logs/MP4 и artifact. Fixture сейчас жёстко зарегистрирован на 46 сообщений; новый пользовательский набор пока не получен, поэтому его интеграцию отложить.
+- Важный dispatch caveat: default-branch main содержит устаревшую копию Gemma4 workflow, закреплённую на b8635075...; новый запуск следует делать только из integration/pr1-plus-ci-diagnostics. Никаких workflow/model Actions runs в этой сессии не запускалось.
+- Код, fixture, workflow, runtime defaults, production settings, ASUS, Android и PRIZORA не менялись. Подготовка ограничилась чтением и статическим аудитом. Следующий шаг — принять пользовательский тестовый набор и проверить его схему/количество/ожидания до любого изменения.
