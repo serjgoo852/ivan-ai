@@ -1,15 +1,8 @@
 name: Иван AI — тест Phi-4-mini-instruct (46 сообщений, одна видеозапись)
 
 on:
-  push:
-    branches:
-      - integration/pr1-plus-ci-diagnostics
-    paths:
-      - ".github/workflows/phi4-mini-local-model-test.yml"
-      - "tools/real_model_gui_recording.ps1"
-      - "tests/fixtures/phi4_mini_acceptance_46.json"
-      - "tests/test_school_exam_contract.py"
-      - "tests/test_local_provider_smoke_contract.py"
+  # Historical comparison workflow: run only when explicitly requested.
+  # Avoid expensive accidental reruns when shared recorder/contracts change.
   workflow_dispatch:
 
 permissions:
