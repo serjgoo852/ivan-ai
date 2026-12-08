@@ -2245,3 +2245,8 @@ Workflow `.github/workflows/gemma3-4b-q5-local-model-test.yml` существу�
 ## 2026-12-08 — исправление Q5 Scenario и подтверждение Basic Checks PASS
 
 Устранено несоответствие между Q5 workflow и ValidateSet recorder. Первый CI выявил устаревший assertion, который жёстко ожидал только два старых сценария; assertion обновлён без ослабления проверки. Basic Checks #47999078080 завершился SUCCESS: 318 тестов, 1 пропуск, 0 ошибок; Python и JavaScript syntax PASS. Q5 acceptance остаётся NOT RUN и ждёт ручного запуска пользователя. PR не сливался.
+
+
+## 2026-12-08 — устранена ошибка «Такого рабочего процесса не существует» для Gemma Q5
+
+Пользователь сообщил, что GitHub Actions не находит workflow. Проверка подтвердила, что `.github/workflows/gemma3-4b-q5-local-model-test.yml` был только в `integration/pr1-plus-ci-diagnostics`; в default branch `main` файла не было. По прямому разрешению пользователя добавлен только этот файл в `main`, commit `463dc523085c953cf713e4dbaeeaef6da8ee80c6`. После записи файл перечитан; SHA содержимого совпадает с исходным файлом рабочей ветки. Commit содержит ровно один добавленный workflow. Другие файлы не затрагивались, PR #3 не сливался. Для ручного запуска требуется выбрать branch `integration/pr1-plus-ci-diagnostics`; Gemma Q5 acceptance ещё не запускался.
