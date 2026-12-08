@@ -1877,3 +1877,14 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - E-158: исправлено — `gemma-q5-acceptance` добавлен в ValidateSet; отдельный Q5 workflow contract test PASS.
 - E-159: исправлено — ожидаемая полная ValidateSet строка в `tests/test_school_exam_contract.py` обновлена; проверка не удалялась и не ослаблялась.
 - Basic Checks #47999078080: SUCCESS, 318 tests, 1 skipped, 0 failures. Оба связанных regression tests PASS.
+
+
+## E-160 — workflow_dispatch файл отсутствует в default branch
+
+**Наблюдение:** пользователь получил сообщение GitHub Actions «Такого рабочего процесса не существует», хотя workflow-файл присутствовал в рабочей ветке `integration/pr1-plus-ci-diagnostics`.
+
+**Причина:** GitHub регистрирует workflow для ручного запуска `workflow_dispatch`, только если файл уже присутствует в default branch. Наличие файла только в feature/integration branch недостаточно для появления workflow в Actions.
+
+**Защита:** перед выдачей ссылки на ручной запуск проверять наличие workflow-файла в default branch и рабочей ветке; после добавления в default branch выбирать в Run workflow целевую рабочую ветку, если тестовые скрипты и fixtures обновлены только там.
+
+**Статус:** исправлено 2026-12-08. В `main` добавлен только `.github/workflows/gemma3-4b-q5-local-model-test.yml`, commit `463dc523085c953cf713e4dbaeeaef6da8ee80c6`; read-back и совпадение blob SHA подтверждены. Q5 acceptance остаётся NOT RUN до ручного запуска пользователя.
