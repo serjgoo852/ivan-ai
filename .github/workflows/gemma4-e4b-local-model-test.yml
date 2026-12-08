@@ -31,9 +31,15 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          git clone --depth 1 --branch b8665 https://github.com/ggml-org/llama.cpp.git llama.cpp
-          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp b8665 clone failed." }
-          $expectedCommit = "b8635075ffe27b135c49afb9a8b5c434bd42c502"
+          $expectedCommit = "db1165480c214ae0634bb6ad8a6ddc3783f6022b"
+          git init llama.cpp
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp repository initialization failed." }
+          git -C llama.cpp remote add origin https://github.com/ggml-org/llama.cpp.git
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp remote configuration failed." }
+          git -C llama.cpp fetch --depth 1 origin $expectedCommit
+          if ($LASTEXITCODE -ne 0) { throw "Pinned Gemma 4-compatible llama.cpp commit fetch failed." }
+          git -C llama.cpp checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp checkout failed." }
           $actualCommit = (git -C llama.cpp rev-parse HEAD).Trim()
           if ($actualCommit -ne $expectedCommit) { throw "llama.cpp commit mismatch: $actualCommit" }
           cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
@@ -93,7 +99,8 @@ jobs:
             -TranscriptFileName "gemma4-e4b-acceptance-results.json" `
             -VideoFileName "ivan-ai-real-gemma4-e4b-gui.mp4" `
             -Temperature 0.35 `
-            -MinP 0.05
+            -MinP 0.05 `
+            -RuntimeDisplayName "llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b"
 
       - name: Upload one evidence bundle containing the single MP4 and result report
         if: always()
