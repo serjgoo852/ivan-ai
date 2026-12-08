@@ -2174,3 +2174,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Защита от ложного acceptance: Basic Checks проверяет код и контрактные тесты, но не скачивает модель и не выполняет inference. Gemma4 model workflow остаётся NOT RUN; не объявлять модель протестированной до подтверждения download size/SHA, runtime load, шести фактических ответов и MP4.
 - Защита от запуска не той версии: запускать только ref `integration/pr1-plus-ci-diagnostics`, где лежат новый six-task fixture и обновлённый recorder/workflow; не выбирать старую 46-message конфигурацию из `main`. Ручной dispatch не выполнять от имени пользователя без прямой команды.
 - На момент проверки PR #3 OPEN / DRAFT / NOT MERGED. ASUS, Android и PRIZORA не затрагивались.
+
+## 2026-12-08 — восстановление текущей контрольной точки (22:44 UTC+10)
+
+- Проверены актуальные ветка, HEAD, PR #3, последние commits и GitHub Actions. Ветка `integration/pr1-plus-ci-diagnostics`; HEAD на момент записи `96052f255f3b94149b854a78128e2a4e7f5562da`. PR #3 остаётся OPEN / DRAFT / NOT MERGED; не сливать.
+- Последний Basic Checks run [#48061722839](https://github.com/serjgoo852/ivan-ai/actions/runs/48061722839) на HEAD `96052f2`: SUCCESS. Предыдущий run #48058618712 на `40e9cfc` также SUCCESS.
+- Пользовательский Gemma 4 E4B workflow уже запущен вручную: [#48060001037](https://github.com/serjgoo852/ivan-ai/actions/runs/48060001037), tested SHA `40e9cfcd5c7416ba19ec18480a3baa7918f14d84`. На момент проверки статус IN_PROGRESS. Сборка pinned llama.cpp, загрузка GGUF с проверкой SHA-256 и установка FFmpeg — SUCCESS; шаг одного GUI-turn с шестью заданиями и записью MP4 — RUNNING; upload artifact — PENDING. Job logs пока недоступны (404 для активного job), это не считать ошибкой теста. Не запускать дубликат и не отменять текущий run.
+- Следующий технический шаг — наблюдать за существующим run #48060001037 до завершения, затем скачать/проверить transcript, diagnostics и MP4 и оценить шесть заданий отдельно. Basic Checks не подменяют модельный acceptance.
+- Ограничения сохраняются: не менять production defaults, не сливать PR #3, не трогать ASUS, Android и PRIZORA.
+
