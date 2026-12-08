@@ -5731,3 +5731,14 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Regression test подтверждает, что Tiny Aya workflow отсутствует и `tiny-aya-l2-acceptance` удалён из recorder. Vikhr workflow contract test PASS; фиксированные 46 вопросов и sampling подтверждены.
 - Текущий кодовый статус: Tiny Aya полностью исключена из активной реализации; Vikhr 7B Instruct workflow PREPARED / BASIC CHECKS PASS / MODEL ACCEPTANCE NOT RUN.
 - Текущий branch HEAD после документационного обновления будет отдельным docs-only commit. Сам Vikhr workflow находится только в integration branch; main остаётся `a205674a06243ba20382c9adc5854ab0aa608724`, PR #3 OPEN / DRAFT / NOT MERGED. Для ручного Run workflow сначала нужно отдельное разрешение пользователя добавить только новый Vikhr workflow в `main`; merge PR не требуется и не выполняется.
+
+
+## 2026-12-08 — повторная подготовка Vikhr 7B Instruct к модельному acceptance
+
+- По запросу пользователя выполнен повторный аудит точной ветки `integration/pr1-plus-ci-diagnostics`, workflow, recorder, fixture, контрактов и GitHub Actions.
+- Актуальный HEAD перед записью: `fd110156cde4ada44004a357fdf13cd46154ba20`. Последний Basic Checks run [#48033265870](https://github.com/serjgoo852/ivan-ai/actions/runs/48033265870) на этом SHA — SUCCESS.
+- Проверены workflow `.github/workflows/vikhr-7b-instruct-46-acceptance.yml`, общий acceptance contract в `tests/test_school_exam_contract.py`, recorder `tools/real_model_gui_recording.ps1` и исходный fixture `tests/fixtures/phi4_mini_acceptance_46.json`. Контракт Vikhr присутствует; recorder принимает `vikhr-acceptance`; fixture рассчитан на 46 сообщений.
+- Параметры workflow подтверждены: Vikhr 7B Instruct Q4_K_M, Apache-2.0, immutable revision/size/SHA-256, llama.cpp pinned commit, один GUI-сеанс, одна MP4, temperature 0.35 и min_p 0.05. В recorder сохранён общий профиль 16K context / 4096 output tokens для сопоставимости тестов; native capacity модели — 32K.
+- Критический блокер запуска подтверждён: default branch — `main`; Vikhr workflow присутствует только в `integration/pr1-plus-ci-diagnostics`, а в `main` файла нет. Поэтому `workflow_dispatch` пока недоступен. PR #3 не объединять, `main` не менять без отдельного разрешения.
+- Модель не скачивалась и не запускалась; 46-вопросный acceptance не выполнялся. ASUS, Android и PRIZORA не затрагивались.
+- Следующий шаг: после отдельного разрешения пользователя добавить только Vikhr workflow в `main` (без merge PR #3), затем вручную запустить workflow и проверить артефакт с MP4, transcript и manifest.

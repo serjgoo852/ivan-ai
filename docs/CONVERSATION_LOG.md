@@ -2353,3 +2353,10 @@ Basic Checks #48030139777 завершился SUCCESS (321 tests, 1 skipped, 0 
 ## 2026-12-08 — подтверждена очистка Tiny Aya и готовность Vikhr workflow
 
 Basic Checks после удаления оставшегося Tiny Aya-only тестового модуля прошёл: run #48033116525, 321 tests, 1 skipped, 0 failures. Активные Tiny Aya workflow, recorder scenario и отдельный contract module удалены; исторические записи сохранены. Следующий кандидат — Vikhr 7B Instruct Q4_K_M; его pinned workflow и contract test готовы. Сам модельный acceptance не запускался. Workflow находится в integration branch, и для появления Run workflow требуется отдельное разрешение добавить только этот файл в main; PR #3 не объединять.
+
+
+## 2026-12-08 — пользователь поручил подготовить Vikhr к тестированию
+
+Пользователь: «Готовь её к тестированию».
+
+Выполнен повторный аудит Vikhr workflow, контрактного теста, recorder, 46-message fixture и последнего CI. Подтверждено: workflow подготовлен, Basic Checks PASS. Обнаружен обязательный блокер: workflow находится только в integration branch, а default branch — main; поэтому ручной запуск недоступен. Без отдельного разрешения main не меняем и PR #3 не объединяем. Модельный acceptance не запускался. Следующий шаг — получить разрешение добавить только Vikhr workflow в main, после чего пользователь сможет запустить тест вручную.

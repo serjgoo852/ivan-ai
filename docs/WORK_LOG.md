@@ -5988,3 +5988,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Basic Checks [#48033116525](https://github.com/serjgoo852/ivan-ai/actions/runs/48033116525), job `147362931197`, SHA `551eec2e0f1102b3fc1f75c5ebc2636f40438374`: **SUCCESS**; Python syntax PASS, JavaScript syntax PASS, **321 tests, 1 skipped, 0 failures**. Vikhr 7B contract test PASS.
 - Tiny Aya workflow, recorder scenario и специализированный contract module удалены из активной ветки. Исторические записи сохранены; HF_TOKEN не создан, веса не скачивались, модель не запускалась.
 - Vikhr 7B Instruct Q4_K_M: workflow PREPARED / BASIC CHECKS PASS / ACCEPTANCE NOT RUN. Workflow пока только в integration branch; добавление в main требует отдельного разрешения.
+
+
+## 2026-12-08 — повторная проверка готовности Vikhr 7B Instruct
+
+- Запрос пользователя: подготовить Vikhr к тестированию.
+- Проверена ветка `integration/pr1-plus-ci-diagnostics`, HEAD `fd110156cde4ada44004a357fdf13cd46154ba20`; последний Basic Checks run [#48033265870](https://github.com/serjgoo852/ivan-ai/actions/runs/48033265870) — SUCCESS.
+- Проверены YAML workflow (blob `11ccaa7f3d0d0196e9e9eb935cdb6844362f0336`), контракт Vikhr в `tests/test_school_exam_contract.py`, сценарий recorder `vikhr-acceptance` и fixture `phi4_mini_acceptance_46.json` (46 сообщений). Новых ошибок при статической проверке не обнаружено; существующий CI PASS повторно не запускался.
+- Проверены зафиксированные параметры: модель `oblivious/Vikhr-7B-instruct-GGUF`, Q4_K_M, Apache-2.0, revision `1aa2089a0a6b1d2389f2df0565aa9480ecd2194e`, размер 4,413,985,472 bytes, SHA-256 `2485e393deb8651810f4bd7e4d200c6abd4e45a3f39ad812c220300ecea31d13`; runtime llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b`.
+- Профиль acceptance: 46 сообщений, одна GUI-сессия, одна MP4, temperature 0.35, min_p 0.05; recorder использует context 16,384 / output 4,096 tokens, модельная native capacity 32,768.
+- Запуск заблокирован размещением workflow только в integration branch: default branch `main` не содержит Vikhr workflow. Изменять `main` или объединять PR #3 без отдельного согласия нельзя.
+- Результат: WORKFLOW AND CONTRACT READY / BASIC CHECKS PASS / MANUAL DISPATCH BLOCKED / MODEL ACCEPTANCE NOT RUN. Модельные веса не скачивались. Другие проекты и ASUS не затрагивались.

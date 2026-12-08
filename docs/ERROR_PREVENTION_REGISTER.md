@@ -2074,3 +2074,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 
 
 **Статус E-177 после исправления:** orphaned Tiny Aya-only contract module удалён. Basic Checks #48033116525 — SUCCESS (321 tests, 1 skipped, 0 failures); общий regression test отсутствия Tiny Aya и новый Vikhr contract test прошли.
+
+
+## E-178 — явно различать готовность workflow и доступность ручного запуска
+
+**Риск:** YAML и контрактный тест могут быть корректны в рабочей ветке, но GitHub Actions не предоставляет ручной `workflow_dispatch`, пока workflow-файл отсутствует в default branch.
+
+**Защита:** перед передачей пользователю инструкции запуска отдельно проверить: (1) workflow и его контракт присутствуют в целевой ветке; (2) Basic Checks прошёл на актуальном SHA; (3) workflow-файл присутствует в default branch. Не объединять PR и не менять default branch без разрешения. В статусе отдельно указывать «workflow готов» и «ручной запуск доступен/недоступен».
+
+**Применение 2026-12-08:** Vikhr workflow и contract test готовы, Basic Checks #48033265870 SUCCESS, но workflow находится только в `integration/pr1-plus-ci-diagnostics`; в `main` его нет. Запуск не выполнялся.
