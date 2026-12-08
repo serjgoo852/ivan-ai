@@ -6131,3 +6131,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Скорость 6.30 tokens/s измерена на hosted Windows runner с двумя физическими CPU threads; она не прогнозирует производительность ASUS. Модельный профиль был test-only: context 8192, output 4096, temperature 0.75, top_k 64, top_p 0.95, min_p 0.05, repeat_penalty 1.05, Flash Attention on, GPU offload 0.
 - Никаких изменений кода, production defaults, model prompt, sampling или fixture не внесено; новый workflow не запускался. Для отделения единичной ошибки от multi-task interference нужен один короткий отдельный math-only diagnostic turn с другим набором чисел, без изменения текущего acceptance fixture. Запускать его только после явного согласия пользователя; не создавать дубликат run №4.
 - PR #3 остаётся OPEN / DRAFT / NOT MERGED. ASUS, Android и PRIZORA не затрагивались.
+
+
+## 2026-12-09 — подготовка контрольного прогона №5 и отдельной математики
+
+- По прямому разрешению пользователя обновлён test-only System Prompt Gemma4: строгий грамотный русский, запрет неологизмов, запрет списков в обычном разговоре, сохранение точных цифр/сроков/условий, внимательность к знакам операций и точная honesty stop phrase.
+- Обновлено Задание 2: поле summary обязано сохранять суть проблемы и точный срок исполнения («сегодня до 18:00»). Эталонная ReviewFocus-строка уточнена; эталон не передаётся модели.
+- Профиль обоих model workflows: temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, min_p 0.0 (не задан пользователем), GPU offload 0, Flash Attention on, физические CPU cores. ContextSize оставлен 8192, MaxOutputTokens=4096: recorder требует output budget строго меньше context, а 4096/4096 технически невозможны в рамках текущего контракта; 8192/4096 сохраняет запрошенный полный output budget и запас под prompt.
+- Добавлен отдельный fixture из четырёх независимых математических задач и отдельный workflow `.github/workflows/gemma4-e4b-math-diagnostic.yml`; основной workflow сохраняет единый GUI turn из шести заданий.
+- Recorder расширен регистрацией math diagnostic scenario/fixture; contract tests дополнены проверками четырёх задач, summary-инструкции и параметров обоих workflows.
+- Изменения внесены только в integration/pr1-plus-ci-diagnostics. Production defaults, обычный System Prompt, main, PR #3 merge status, ASUS, Android и PRIZORA не менялись.
+- В этой интеграции GitHub доступно чтение Actions и изменение файлов/ветки, но нет поддерживаемой операции workflow_dispatch. Поэтому реальные model inference runs ещё НЕ запущены. Требуется ручной Start обоих workflows из integration branch после успешного Basic Checks; не запускать из main.
