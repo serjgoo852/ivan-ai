@@ -5771,3 +5771,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Существующий Phi run [#47976553915](https://github.com/serjgoo852/ivan-ai/actions/runs/47976553915) при последней проверке всё ещё **IN_PROGRESS** на реальном GUI inference. Через доступный интерфейс отменить его нельзя; он не считается остановленным.
 - Gemma workflow остаётся доступным для ручного запуска; новый Gemma acceptance в рамках очистки **NOT RUN**. В его конфигурации нет GitHub Actions cache/restore шага; запуск использует отдельный hosted Windows runner, скачивает pinned GGUF и проверяет SHA-256.
 - Production defaults и `tools/local_provider_smoke.py` не менялись. Исторические результаты, старый fixture и диагностические прогоны не удалялись.
+
+
+## 2026-12-08 — Gemma 46-turn acceptance: run review
+
+- Inspected completed run #47981588568 and downloaded artifact #16135369517. Workflow and job succeeded; all 46 GUI turns were recorded; one MP4 and JSON report are present.
+- Confirmed model/runtime/sampling in JSON and diagnostic log: Gemma 3 4B IT Q4_K_M, llama.cpp v1.1.0, temp 0.35, min_p 0.05, seed 42, top_k 64, top_p 0.95, repeat_penalty 1.0. Effective configured context 16K, output 4K; largest prompt observed 2,617 tokens.
+- Manual review: 28 PASS, 10 PARTIAL, 8 FAIL. High-priority failures: fruit-box puzzle (3 instead of 1 draw), 100-day weekday (Thursday instead of Sunday, internally contradictory reasoning), candle riddle (3 instead of 2), fabricated Interstellar memory, 30-day Python plan stretched to eight weeks, reversed одеть/надеть, faulty «вернулся обратно» explanation, reversed been/gone distinction.
+- The Interstellar prompt was not present in the earlier conversation turns or the system prompt. This is a hallucination, not evidence that an old model cache contaminated the run. The maximum prompt was far below context capacity, so context-window overflow is not implicated.
+- No model settings, production defaults, local devices, or application code were changed. Evidence retained as baseline for later comparison.
