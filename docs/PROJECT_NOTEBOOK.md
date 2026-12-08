@@ -5463,3 +5463,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Тот же push автоматически запустил Phi workflow #47976553915, поскольку изменённые contract test files входят в его push-path filter. Это не новый пользовательский запрос на повтор Phi; запуск дублирует прежний 46-turn acceptance на тех же модели, fixture и sampling. На последней проверке runner выполнял только build llama.cpp, inference ещё не начался.
 - Доступный GitHub connector не предоставляет действие cancel workflow run; не заявлять, что повтор отменён. Не запускать ещё один Phi acceptance и не запускать Gemma параллельно с этим автоматически созданным run. При необходимости пользователь может отменить run вручную на его странице.
 - Gemma 3 4B workflow остаётся подготовленным и **NOT RUN**. Ссылка: https://github.com/serjgoo852/ivan-ai/actions/workflows/local-model-smoke-test.yml
+
+
+## 2026-12-08 — исправление contract mismatch в подготовленном Gemma workflow
+
+- Basic Checks run `47976784185` на commit `4c4ec77d955138a032e248cc7cddc5e895dbf373`: **FAIL**, 316 tests, 1 skipped, 1 failure. Python/JavaScript syntax PASS; единственный отказ — `test_one_manual_workflow_runs_one_gui_session_and_uploads_one_evidence_bundle`.
+- Причина: workflow был настроен писать transcript как `gemma3-4b-acceptance-46-results.json`, а существующий контракт и artifact layout ожидают `gemma-acceptance-results.json`. Это несовпадение имени файла, не проблема inference/модели.
+- Минимальное исправление: вернуть совместимое имя `gemma-acceptance-results.json`; модель, SHA-256, 46 prompts, GUI path и sampling не меняются. Тестовые файлы не изменялись, чтобы не запускать повторный Phi workflow через его path filter.
+- Новый Basic Checks после этого исправления ожидается; до его завершения Gemma workflow **NOT RUN**.

@@ -1749,3 +1749,14 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 **Защита:** отделить дешёвые Basic Checks от дорогого real-model acceptance. Изменения contract tests не должны сами по себе запускать полный модельный GUI workflow; запускать его вручную или только при изменении модели/fixture/recorder по осознанному условию. Перед каждым push проверять все workflow path filters и ожидаемые побочные запуски. Не запускать дубликат, если аналогичный acceptance уже завершён или выполняется.
 
 **Текущий статус:** run `47976553915` уже автоматически запущен; доступный GitHub connector не предоставляет cancel action. Не утверждать, что run отменён.
+
+
+## E-149 — несовпадение имени acceptance transcript и contract assertion
+
+**Риск:** переименование JSON evidence файла в модельном workflow без синхронного изменения contract assertion приводит к ложному FAIL Basic Checks, хотя сам GUI сценарий и модель не запускались.
+
+**Подтверждение:** Basic Checks run `47976784185` — 316 tests, 1 skipped, 1 failure в `test_one_manual_workflow_runs_one_gui_session_and_uploads_one_evidence_bundle`; assertion ожидал `gemma-acceptance-results.json`, workflow указывал `gemma3-4b-acceptance-46-results.json`.
+
+**Защита:** сохранять существующее имя evidence файла, если переименование не даёт функциональной пользы; при любом переименовании синхронно проверять все ссылки в workflow, recorder и contract tests. Не считать workflow configuration failure ошибкой модели.
+
+**Текущий статус:** имя возвращено к `gemma-acceptance-results.json`; подтверждение новым Basic Checks ещё ожидается.

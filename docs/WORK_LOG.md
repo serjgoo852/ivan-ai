@@ -5727,3 +5727,18 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Basic Checks #47976553868, job `147175241378`: **SUCCESS**. Python syntax PASS, JavaScript syntax PASS, consolidated suite **316 tests, 1 skipped, 0 failures**.
 - Push также автоматически запустил Phi workflow #47976553915 из-за path filter на изменённые contract tests. Это непреднамеренный повтор полного Phi acceptance; на момент проверки inference не начался (выполнялась сборка llama.cpp). Отдельного cancel action в доступном GitHub connector нет. Не запускать новые модельные acceptance jobs, пока этот run не завершится или пользователь не отменит его вручную.
 - Gemma 3 4B workflow подготовлен, но **NOT RUN**. Перед ручным запуском Gemma проверить статус автоматического Phi повторного запуска.
+
+
+## 2026-12-08 — диагностика и исправление Gemma workflow contract mismatch
+
+- Basic Checks #47976784185: **FAIL**, 316 tests, 1 skipped, 1 failure. Единственный failing test — `test_one_manual_workflow_runs_one_gui_session_and_uploads_one_evidence_bundle`; ожидалось имя `gemma-acceptance-results.json`, workflow использовал новое `gemma3-4b-acceptance-46-results.json`.
+- Исправлено только имя JSON transcript в Gemma workflow: возвращено `gemma-acceptance-results.json`. Ни модель, ни SHA, ни fixture, ни sampling, ни приложение не менялись.
+- Contract test files не изменялись, чтобы не сработал Phi workflow path filter повторно. Новый Basic Checks запускается после push; Gemma acceptance остаётся NOT RUN.
+
+
+## 2026-12-08 — исправление contract mismatch в подготовленном Gemma workflow
+
+- Basic Checks run `47976784185` на commit `4c4ec77d955138a032e248cc7cddc5e895dbf373`: **FAIL**, 316 tests, 1 skipped, 1 failure. Python/JavaScript syntax PASS; единственный отказ — `test_one_manual_workflow_runs_one_gui_session_and_uploads_one_evidence_bundle`.
+- Причина: workflow был настроен писать transcript как `gemma3-4b-acceptance-46-results.json`, а существующий контракт и artifact layout ожидают `gemma-acceptance-results.json`. Это несовпадение имени файла, не проблема inference/модели.
+- Минимальное исправление: вернуть совместимое имя `gemma-acceptance-results.json`; модель, SHA-256, 46 prompts, GUI path и sampling не меняются. Тестовые файлы не изменялись, чтобы не запускать повторный Phi workflow через его path filter.
+- Новый Basic Checks после этого исправления ожидается; до его завершения Gemma workflow **NOT RUN**.

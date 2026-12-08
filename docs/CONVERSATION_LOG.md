@@ -2170,3 +2170,9 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Basic Checks после подготовки Gemma: run `47976553868`, 316 tests, 1 skipped, 0 failures — SUCCESS.
 - Из-за path filter в Phi workflow изменение contract tests автоматически создало дополнительный Phi run `47976553915`. Это технический автозапуск, а не новая сравнительная задача; не запускать повторные модели параллельно.
 - Доступного действия отмены workflow через подключение GitHub нет. Gemma workflow готов, но его ручной запуск отложен до завершения/отмены автоматически запущенного Phi.
+
+
+## 2026-12-08 — устранено расхождение имени Gemma transcript
+
+- Первый Basic Checks после подготовки Gemma выявил один failing contract assertion: ожидалось `gemma-acceptance-results.json`, а workflow задавал другое имя.
+- Имя transcript возвращено к существующему контракту. Никакие prompts, модельные файлы, sampling и runtime не менялись. Следующий шаг — подтвердить Basic Checks на новом commit.
