@@ -6337,3 +6337,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Read-back подтверждает наличие fixture, recorder scenario, regression tests, workflow и документов в integration branch. Workflow content одинаков в main и integration; Actions API зарегистрировал workflow ID `446455929`, state ACTIVE. Model workflow НЕ запускался.
 - Текущий статус: code-generation suite — SOURCE + CONTRACT + BASIC CI VERIFIED; real Gemma inference NOT RUN. Workflow доступен для ручного выбора branch `integration/pr1-plus-ci-diagnostics` и запуска пользователем.
 - Остальные форматы: XLSX adapter, binary image/audio/video input harness и PDF/Word parsers — DESIGN/BLOCKED, не реализованы. Не добавлять production dependencies и не утверждать готовность file uploads.
+
+
+## 2026-12-09 — локальный XLSX adapter подготовлен и проверен CI
+
+- Добавлен test-only adapter tools/xlsx_test_adapter.py на openpyxl: чтение листов/ячеек/формул без имитации пересчёта, подготовка детерминированного prompt для локальной модели, применение структурированного cell patch только в копию, проверка expected_old, защита formula cells, повторное открытие и read-back, SHA-256 исходника/копии и проверка неизменности оригинала.
+- Добавлен tools/create_xlsx_acceptance_fixture.py. Он создаёт книгу Продажи/Справочник/Контроль с формулами, пропущенным количеством, повторным ID заказа и контрольными суммами. Оригинальная книга не перезаписывается.
+- Добавлены tests/test_xlsx_test_adapter.py (6 тестов) и requirements-test.txt с openpyxl==3.1.5. Production requirements.txt не изменён. Basic Checks устанавливает test-only requirements перед запуском unit tests.
+- При первом CI после коррекции контрольной суммы один запуск проверил промежуточную пару script/test и выявил несинхронный expected value (run `48232401421`, FAILURE). Test expectation обновлён на правильные 1100; последующий CI run `48232435279` SUCCESS, 335 tests, 1 skipped; Python/JS syntax checks и consolidated suite прошли.
+- Проверенный XLSX adapter — это локальный parser/patch helper, а не встроенная функция UI и не Excel calculation engine. Он не пересчитывает формулы; этот факт явно передаётся модели. Model inference по книге и интеграция с GUI пока NOT RUN.
+- Текущий кодовый SHA с исправленным fixture/test: `43fb439075767fb7e2d387ff00f5da8fa9d1c806`; CI проверил его в составе branch snapshot `bed6c70c2d418aa1767488f8920a7fcc44b0e7c9`.
+- Следующее действие: собрать отдельный manual model workflow для XLSX, который генерирует книгу, извлекает локальный snapshot, передаёт snapshot Gemma в GUI, принимает только структурированный patch и проверяет выходную копию. Не менять production UI и не добавлять Excel SaaS/API.
