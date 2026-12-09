@@ -6,6 +6,7 @@ from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 
+from tools.create_xlsx_acceptance_fixture import create_workbook
 from tools.xlsx_test_adapter import (
     WorkbookContractError,
     apply_patch_to_copy,
@@ -91,6 +92,22 @@ class LocalXlsxAdapterTests(unittest.TestCase):
                     [{"sheet": "Контроль", "cell": "B1", "expected_old": 12, "new_value": 850}],
                 )
             self.assertEqual(sha256_file(source), before)
+
+    def test_deterministic_excel_fixture_has_controlled_duplicate_and_missing_value(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = create_workbook(Path(directory) / "acceptance.xlsx")
+            snapshot = inspect_workbook(path)
+            self.assertEqual(snapshot["sheet_names"], ["Продажи", "Справочник", "Контроль"])
+            sales = snapshot["sheets"][0]
+            values = {cell["cell"]: cell["value"] for cell in sales["cells"]}
+            self.assertEqual(values["A3"], 1002)
+            self.assertEqual(values["A5"], 1002)
+            self.assertIsNone(values.get("D6"))
+            self.assertEqual(values["F8"], "=SUM(F2:F6)")
+            control = snapshot["sheets"][2]
+            control_values = {cell["cell"]: cell["value"] for cell in control["cells"]}
+            self.assertEqual(control_values["B2"], 1350)
+            self.assertEqual(control_values["B3"], 1400)
 
     def test_formula_cells_and_source_overwrite_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
