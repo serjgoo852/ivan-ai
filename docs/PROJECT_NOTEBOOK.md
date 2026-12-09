@@ -1,13 +1,13 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
-* **Последний проверенный code/test SHA:** `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; более новые Local First/code-test изменения пока CI не проверены.
+* **Последний проверенный code/test SHA:** `7fb73689b2a090db1b41bd56c970cc48af019298`; Basic Checks #1302 PASS, run `48232040238` (329 tests, 1 skipped).
 * **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0 — текущая модель для оценки.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
-* **Модель и sampling:** не менять production model/System Prompt/sampling; контрольный профиль 0.3 / 0.9 / 40 / 1.02, context/output 4096.
+* **Модель и sampling:** production model/System Prompt/sampling не менять; контрольный профиль 0.3 / 0.9 / 40 / 1.02, context/output 4096.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* **Сделано:** подготовлен code-generation fixture на 5 заданий, recorder scenario, manual workflow и Local First матрица.
-* **В работе (не проверено):** read-back новых файлов, regression CI, регистрация workflow в Actions API.
-* **Следующий шаг (строго 1 задача):** проверить end-to-end контракт code workflow и CI, не запускать model inference автоматически.
+* **Сделано:** code-generation fixture (5 задач), recorder scenario, manual workflow, regression tests; CI PASS. Workflow ID `446455929` ACTIVE в Actions.
+* **В работе (не проверено):** реальный Gemma code inference ещё не запускался; XLSX adapter и binary multimodal input path не реализованы.
+* **Следующий шаг (строго 1 задача):** подготовить и проверить локальный XLSX adapter с тестовой книгой, не меняя production dependencies.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android-проект и ПК ASUS без прямого разрешения.
 2. Не выдумывать готовые функции UI: file upload, voice, plugins и multimodal input пока не подтверждены.
