@@ -2403,3 +2403,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Симптом/риск:** сборка `llama-mtmd-cli` без доступного FFmpeg или без `LLAMA_SUBPROCESS=ON` / `MTMD_VIDEO=ON` отключает video support; CLI может собраться, но реальный video test будет недоступен.
 - **Предотвращение:** установить FFmpeg и добавить его в PATH до CMake configure; явно выставить `-DLLAMA_SUBPROCESS=ON -DMTMD_VIDEO=ON`; проверять наличие `llama-mtmd-cli.exe`; хранить отдельный video fixture и независимый video run.
 - **Статус:** порядок шагов исправлен в manual multimodal workflow; regression contract проверяет, что FFmpeg step предшествует CMake build. Basic Checks run `48233412519` SUCCESS, 341 tests, 1 skipped.
+
+
+## E-052 — eSpeak NG MSI path discovery остановил multimodal workflow до inference
+
+- **Симптом:** run `48234304830` завершился failure на шаге `Install local media fixture tools`; FFmpeg и eSpeak NG 1.52.0 были установлены, но проверка executable завершилась ошибкой. Сборка llama-mtmd-cli, скачивание model/mmproj и image/audio/video inference были skipped.
+- **Подтверждённая причина:** workflow предполагал единственный путь `ProgramFilesX86/eSpeak NG/command_line/espeak-ng.exe`; фактическая установка не предоставила executable по этому адресу, а `Get-Command` его не обнаружил. Это не ошибка модели и не очередь Actions.
+- **Исправление:** искать `espeak-ng.exe` в PATH, в стандартных путях обоих Program Files (корень и `command_line`), а также в MSI uninstall registry через `InstallLocation` и `DisplayIcon`; проверять наличие файла, добавлять его каталог в PATH и проверять реальный вывод русских voices/exit code.
+- **Regression gate:** `tests/test_multimodal_fixture_generator.py` закрепляет обе Program Files ветки, registry lookup и обязательные пути; общий Basic Checks run `48235050951` SUCCESS (341 tests, 1 skipped).
+- **Публикация:** integration commit `bbc72d53b7c8efe3cb926ef10431c7080777ecc4`; main workflow commit `97630f13a986503f5a044924c26f385441da5f22`; одинаковый workflow blob SHA `9da384491aa028e853831687d2ae633906c33f0f`; workflow ID `446465805`, state active, `workflow_dispatch` сохранён.
+- **Ограничение:** исправление подтверждено read-back и CI contract, но повторный Windows install и реальный multimodal inference ещё не выполнены. Не объявлять тест успешным до ручного запуска и проверки artifacts.

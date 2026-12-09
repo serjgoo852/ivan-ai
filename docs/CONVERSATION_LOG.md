@@ -2639,3 +2639,8 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - Подготовлены активные manual workflow: code generation (446455929), Excel (446463179), multimodal image/audio/video (446465805). Пользователь сам выбирает branch `integration/pr1-plus-ci-diagnostics` и нажимает Run workflow; model inference не запускается автоматически.
 - Тестовые зависимости отделены от production. Production UI и устройства пользователя не изменялись. GitHub Actions runner используется как удалённая Windows test machine для ручной проверки, это не замена будущему прогону на локальном ПК.
 - Прямой multimodal CLI тест не означает, что вложения уже принимаются интерфейсом Иван; production file upload остаётся отдельной задачей.
+
+
+## 2026-12-09 — согласован следующий запуск мультимодального теста после исправления eSpeak
+
+Пользователь попросил исправить ошибку подготовки аудио/видео и затем запустить третий workflow. Run `48234304830` показал, что FFmpeg и eSpeak NG 1.52.0 устанавливаются, но workflow ошибочно искал executable только по одному пути. Исправление внесено в workflow и regression contract; manual workflow синхронизирован в `main` и integration. Basic Checks `48235050951` завершился SUCCESS (341 tests, 1 skipped). По постоянному правилу пользователь сам выбирает integration branch и нажимает Run workflow; новый multimodal inference run не dispatch-ился автоматически. После ручного запуска нужно проверить три независимых входа PNG/WAV/MP4 и evidence artifacts. GUI attachments по-прежнему не реализованы.

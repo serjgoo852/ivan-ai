@@ -114,3 +114,11 @@ Excel не является нативной модальностью Gemma. Э�
 - Basic Checks run `48233412519` SUCCESS, 341 tests, 1 skipped; Python/JavaScript syntax checks passed.
 - XLSX adapter и тестовые контракты прошли CI; code/Excel/multimodal model workflows зарегистрированы, но сами inference runs остаются NOT RUN до ручного запуска.
 - Production GUI по-прежнему не принимает attachments. Прямой `llama-mtmd-cli` PASS не означает, что file upload уже подключён в Ivan GUI.
+
+
+## Дополнение 2026-12-09 — eSpeak NG path fix и статус повторного запуска
+
+- Предыдущий run `48234304830` завершился на обнаружении `espeak-ng.exe` после успешной установки FFmpeg и eSpeak NG 1.52.0; inference не начинался.
+- Workflow теперь обнаруживает executable через PATH, обе стандартные Program Files директории и MSI uninstall registry (`InstallLocation`/`DisplayIcon`), затем проверяет `--voices=ru`.
+- Regression contract и Basic Checks `48235050951` прошли: 341 tests, 1 skipped. Исправленный workflow blob одинаков в `main` и `integration/pr1-plus-ci-diagnostics`; workflow ID `446465805` active.
+- **Статус:** SOURCE FIX + CI CONTRACT VERIFIED; повторная установка eSpeak на Windows runner и image/audio/video inference PENDING. Запуск остаётся manual-only; пользователь выбирает integration branch и нажимает Run workflow. Production GUI file upload не подключён.

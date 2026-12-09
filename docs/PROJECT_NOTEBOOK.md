@@ -1,24 +1,24 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
-* **Последний проверенный code/test SHA:** `73551d87c3964c1f0829e9740c28513e2ec50f11`; Basic Checks #1341 PASS, run `48233412519` (341 tests, 1 skipped).
+* **Последний проверенный code/test SHA:** `bbc72d53b7c8efe3cb926ef10431c7080777ecc4`; Basic Checks run `48235050951` PASS (341 tests, 1 skipped).
 * **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
 * **Production model/System Prompt/sampling/UI:** не менялись.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* **Сделано:** активны 3 manual workflows: code `446455929`, Excel `446463179`, image/audio/video `446465805`; XLSX adapter + multimodal fixtures; CI PASS.
-* **В работе (не проверено):** real model inference не запускался; file upload в Ivan GUI не подключён; PDF/Word parsers не реализованы.
-* **Следующий шаг (строго 1 задача):** пользователь запускает code-generation workflow на этой ветке; после отчёта разбираем результат.
+* **Сделано:** code workflow `446455929`, Excel `446463179`, multimodal `446465805`; multimodal eSpeak path fix синхронизирован в main и integration.
+* **Проверено:** мультимодальный контракт + полный Basic Checks PASS; workflow active, `workflow_dispatch` сохранён; workflow blob одинаков в main/integration.
+* **Не выполнено:** реальный image/audio/video inference; GUI file attachments не подключены.
+* **Следующий шаг:** пользователь вручную запускает multimodal workflow на `integration/pr1-plus-ci-diagnostics`; затем проверить inference и artifacts.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android-проект и ПК ASUS без прямого разрешения.
 2. Не выдавать неподключённые UI-функции за готовые.
-3. Никаких обязательных внешних регистраций, API keys, платных сервисов и cloud inference; fallback запрещён.
-4. Не создавать дубликаты и не переписывать рабочие модули без запроса.
-5. Не менять production model, System Prompt и sampling в рамках тестовой подготовки.
+3. Никаких внешних регистраций, API keys, платных сервисов или cloud inference.
+4. Не создавать дубликаты; не менять production model, System Prompt и sampling.
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* **E-048:** libmtmd/mmproj подготовлены, но реальный multimodal inference и GUI attachments ещё не проверены.
-* **E-049:** XLSX adapter и file workflows тестовые; не считать их production UI-интеграцией.
+* **E-048:** реальный multimodal inference и GUI attachments не проверены.
+* **E-049:** XLSX adapter и file workflows — тестовые, не production UI.
 * **E-051:** video требует FFmpeg до CMake и `LLAMA_SUBPROCESS=ON` + `MTMD_VIDEO=ON`.
-
+* **E-052:** предыдущий multimodal run упал на поиске eSpeak NG; путь исправлен, CI PASS, повторный inference ожидает ручного запуска.
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 
