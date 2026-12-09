@@ -6484,3 +6484,18 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 
 
 - Дополнительно добавлен regression test самого fixture builder: проверяет четыре уникальные категории и отсутствие готового адреса/готового исправления в тексте задания. Commit `7f18df8a82a053d510b988dbdfb1c72f1e2bb2b7`; Basic Checks run `48263340062` SUCCESS на этом SHA. Excel model workflow по-прежнему NOT RUN.
+
+
+## 2026-12-09 — forensic review Excel run #8 (Gemma 4 E4B)
+
+- Проверен завершённый run #8: `48284057195`, job `148233904269`, artifact `16277281510`; branch `integration/pr1-plus-ci-diagnostics`, tested SHA `27efff8d37267de8f41e8ef358e864aa0baa8322` (HEAD на момент запуска).
+- Run использовал Gemma 4 E4B IT QAT Q4_0, llama.cpp `db1165480c214ae0634bb6ad8a6ddc3783f6022b`, context 8192, max output 4096, temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, CPU-only / 2 физических потока. Production model, prompt и sampling не менялись.
+- GUI recorder прошёл preflight, создал отдельный чат для каждого turn, подтвердил bridge role sequence `system,user`; все 4 задания были реально отправлены и все 4 ответа получены. MP4 записан; это подтверждает прохождение GUI пути, но не корректность содержательных ответов.
+- Turn 1: модель нашла повтор заказа 1002 в строке 5 и пустое обязательное количество D6 для заказа 1004; также сопоставила справочник и контрольный лист. Содержательно корректный результат; формальная ручная оценка rubric не заполнена.
+- Turn 2: модель ответила 350, посчитав только заказ 1001 (200) и 1003 (150), исключив обе строки с ID 1002. Ожидаемое по acceptance fixture значение — 1100 (200 + 750 + 150): оставить первую запись заказа 1002, удалить повторную строку 5, исключить строку 6 с пустым количеством. Это ошибка решения/неоднозначности формулировки; prompt не объяснял, какую запись сохранять при повторяющемся ID.
+- Turn 3: модель предложила изменить `Контроль!B3` с 1400 на 1350. Обоснование ошибочно: она включила повторную строку заказа 1002 (250) и трактовала пропуск количества D6 как ноль, хотя примечание B4 сообщает только о пропуске. Правильное значение по fixture — 1100. Это ошибка рассуждения модели; patch не применялся.
+- Turn 4: модель выбрала `Продажи!F9` и выдала формулу с фрагментами `" & "`; кавычки внутри формулы не были экранированы в JSON. Validator остановился на `JSONDecodeError: Expecting ',' delimiter: line 13 column 54`. Из-за parse failure валидатор не дошёл до проверки patch contracts; XLSX copy, patch application и read-back НЕ выполнялись.
+- Отдельный дефект тестового контракта: prompt просит самостоятельно выбрать свободную ячейку рядом с итогами, но validator требует строго `Продажи!G8`. Модель выбрала пустую `F9`; это расхождение prompt/validator. Нельзя объявлять выбор F9 правильным без проверки семантики формулы, но жёсткий G8 не соответствует текущей свободе выбора в задании.
+- Итог: workflow **FAIL**; GUI/4 model turns PASS; turn 2 FAIL; turn 3 FAIL; turn 4 FAIL (strict JSON); patch validation NOT REACHED; output copy/read-back NOT RUN. Artifact содержит transcript, diagnostics, исходный XLSX и MP4.
+- CI: Basic Checks run `48283587561` на tested SHA `27efff8d37267de8f41e8ef358e864aa0baa8322` — SUCCESS (Python syntax, JS syntax, pinned test dependencies, consolidated tests). CI не проверяет качество ответов модели и не отменяет run #8 FAILURE.
+- Следующий шаг: аудитировать и исправить только Excel test contract — явно определить политику дедупликации (например, сохранять первую запись по ID), согласовать правило выбора формульной ячейки с validator, добавить regression case для JSON-строки формулы с кавычками. До этого новый model run не запускать. Production prompt/model/sampling не менять; PR не объединять; PRIZORA/Android/ASUS не трогать.
