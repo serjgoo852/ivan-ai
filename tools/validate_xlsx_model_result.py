@@ -12,7 +12,7 @@ def _parse_model_json(answer: str, turn_number: int) -> dict[str, Any]:
   lines = text.splitlines()
   if len(lines) < 3 or lines[-1].strip() != "```" or lines[0].strip().lower() not in {"```", "```json"}:
    raise WorkbookContractError(f"Excel turn {turn_number} has malformed Markdown fencing.")
-  text = "\\n".join(lines[1:-1]).strip()
+  text = "\n".join(lines[1:-1]).strip()
  try:
   payload = json.loads(text)
  except json.JSONDecodeError as exc:
