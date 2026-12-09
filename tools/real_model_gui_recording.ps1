@@ -323,31 +323,48 @@ public static class IvanRealModelWindow {
 
   # Prefer stable HTML AutomationIds; fall back to locale-independent normalized accessible names.
   function Find-IvanAutomationElement($root, [string]$target) {
+    # Query the provider directly by stable AutomationId first. A full-tree
+    # enumeration previously reported newChat in diagnostics but failed to
+    # return it during the same preflight on the hosted Windows runner.
+    $automationId = if ($target -eq "newChat") { "newChat" } elseif ($target -eq "composer") { "messageInput" } else { "" }
+    if ($automationId) {
+      $idCondition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::AutomationIdProperty,
+        $automationId
+      )
+      $identified = $root.FindFirst(
+        [System.Windows.Automation.TreeScope]::Descendants,
+        $idCondition
+      )
+      if ($null -ne $identified) {
+        $identifiedType = $identified.Current.ControlType.ProgrammaticName
+        $expectedType = if ($target -eq "newChat") { "ControlType.Button" } else { "ControlType.Edit" }
+        if ($identifiedType -eq $expectedType) { return $identified }
+      }
+    }
+
+    # Fall back to the accessible name, reading the UIA Current properties
+    # directly so the selector and diagnostic use the same property surface.
     $elements = $root.FindAll(
       [System.Windows.Automation.TreeScope]::Descendants,
       [System.Windows.Automation.Condition]::TrueCondition
     )
     foreach ($candidate in $elements) {
-      $name = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::NameProperty)
-      $automationId = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
-      $controlType = $candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::ControlTypeProperty)
+      $name = [string]$candidate.Current.Name
+      $candidateId = [string]$candidate.Current.AutomationId
+      $controlTypeName = [string]$candidate.Current.ControlType.ProgrammaticName
       $normalizedName = ($name -replace '[^\p{L}\p{N}]', '').ToLowerInvariant()
 
-      if ($target -eq "newChat") {
-        if ($automationId -eq "newChat") { return $candidate }
-        if ($controlType -eq [System.Windows.Automation.ControlType]::Button -and
-            ($normalizedName.Contains("новыйчат") -or $normalizedName.Contains("newchat"))) {
-          return $candidate
-        }
-      } elseif ($target -eq "composer") {
-        if ($automationId -eq "messageInput") { return $candidate }
-        if ($controlType -eq [System.Windows.Automation.ControlType]::Edit -and
-            ($normalizedName -eq "сообщение" -or
-             $normalizedName -eq "message" -or
-             $normalizedName.Contains("напишитеиванусообщение") -or
-             $normalizedName.Contains("writeamessagetoivan"))) {
-          return $candidate
-        }
+      if ($target -eq "newChat" -and $controlTypeName -eq "ControlType.Button" -and
+          ($normalizedName.Contains("новыйчат") -or $normalizedName.Contains("newchat"))) {
+        return $candidate
+      }
+      if ($target -eq "composer" -and $controlTypeName -eq "ControlType.Edit" -and
+          ($normalizedName -eq "сообщение" -or
+           $normalizedName -eq "message" -or
+           $normalizedName.Contains("напишитеиванусообщение") -or
+           $normalizedName.Contains("writeamessagetoivan"))) {
+        return $candidate
       }
     }
     return $null
@@ -360,12 +377,11 @@ public static class IvanRealModelWindow {
     )
     $summary = [System.Collections.Generic.List[string]]::new()
     foreach ($candidate in $elements) {
-      $controlType = $candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::ControlTypeProperty)
-      if ($controlType -eq [System.Windows.Automation.ControlType]::Button -or
-          $controlType -eq [System.Windows.Automation.ControlType]::Edit) {
-        $name = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::NameProperty)
-        $automationId = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
-        $summary.Add("Name='$name'; AutomationId='$automationId'; Type='$controlType'")
+      $controlTypeName = [string]$candidate.Current.ControlType.ProgrammaticName
+      if ($controlTypeName -eq "ControlType.Button" -or $controlTypeName -eq "ControlType.Edit") {
+        $name = [string]$candidate.Current.Name
+        $automationId = [string]$candidate.Current.AutomationId
+        $summary.Add("Name='$name'; AutomationId='$automationId'; Type='$controlTypeName'")
       }
     }
     if ($summary.Count -eq 0) { return "No Button/Edit descendants were exposed by Windows UI Automation." }
