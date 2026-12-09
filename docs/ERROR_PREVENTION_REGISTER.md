@@ -2361,3 +2361,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Подтверждение:** в `ui/app.js` кнопка прикрепления помечена «Загрузка файлов пока не подключена»; текущий `tools/real_model_gui_recording.ps1` читает JSON fixture и вводит prompt текстом. Pinned llama.cpp commit содержит libmtmd, но workflow не загружает matching projector.
 - **Предотвращение:** до inference отдельно проверить полный путь bytes → input parser/processor → multimodal runtime → model → transcript/evidence. Хешировать исходные файлы и projector; не считать успешный запуск text-only workflow мультимодальным PASS. Excel проверять отдельно как XLSX parser/editor + модельный анализ.
 - **Статус:** OPEN — план тестов создан; изолированный мультимодальный harness и file-input path ещё не реализованы.
+
+
+## E-049 — Local-first file tests must not be confused with cloud services or text-only prompts
+
+- **Симптом/риск:** подготовка Excel/audio/video/image tests может незаметно добавить SaaS/API dependency или отправить текстовое описание вместо реального файла; зелёный workflow тогда создаст ложное впечатление локальной file capability.
+- **Требование пользователя:** никакой обязательной регистрации на сторонних сайтах, аккаунтов, платных API, ключей и облачного fallback. Иван должен выполнять эти задачи локально.
+- **Предотвращение:** разделять local adapters и model inference; test-only dependencies держать отдельно от production requirements; фиксировать версии, лицензии и SHA-256; сохранять оригиналы; запрещать сетевой доступ в offline gate; при отсутствии parser/projector/input path выставлять BLOCKED, а не PASS. Для Excel отдельно проверять сохранённую копию повторным открытием; формулы не считать пересчитанными без локального calculation engine.
+- **Текущий статус:** Local-first matrix записана в docs/MULTIMODAL_TEST_PLAN.md. Первый текстовый code-generation suite и manual workflow подготовлены; inference NOT RUN. XLSX adapter, real binary image/audio/video input harness и PDF/Word parsers ещё не реализованы.
