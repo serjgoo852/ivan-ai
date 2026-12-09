@@ -39,6 +39,7 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         fixture = json.loads(
             (root / "tests" / "fixtures" / "gemma4_live_conversation_6_tasks.json").read_text(encoding="utf-8")
         )
+        provider = (root / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
 
         self.assertIn('-Temperature 0.3', workflow)
         self.assertIn('-ContextSize 4096', workflow)
