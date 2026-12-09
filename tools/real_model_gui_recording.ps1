@@ -385,9 +385,13 @@ public static class IvanRealModelWindow {
         [System.Windows.Automation.TreeScope]::Descendants,
         $composerCondition
       )
-      if ($null -ne $composer -and [bool]$composer.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::HasKeyboardFocusProperty)) {
-        $composerFocused = $true
-        break
+      if ($null -ne $composer) {
+        $composer.SetFocus()
+        Start-Sleep -Milliseconds 100
+        if ([bool]$composer.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::HasKeyboardFocusProperty)) {
+          $composerFocused = $true
+          break
+        }
       }
     }
     if (-not $composerFocused) {
