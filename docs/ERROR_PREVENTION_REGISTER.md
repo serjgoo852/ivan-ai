@@ -2478,3 +2478,6 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Итоговый Basic Checks run `48262823790` завершился SUCCESS на code/test SHA `b35d2ce64eb25d654ad4a1ed7a216382e8f8f9dc`; job `basic-checks` completed successfully.
 - В ходе последовательных commit были два промежуточных failure на consolidated tests (`48262347764`, `48262398245`); после синхронизации validator, recorder и четырёхэтапного regression test итоговый CI зелёный.
 - Workflow YAML blob `dc3eacb81720c3436e29cd4fafe2c9219d330366` совпадает в main и integration; workflow ID `446463179` ACTIVE. Model inference, MP4 и визуальная проверка UI ещё NOT RUN.
+
+
+- Дополнительная regression-проверка генератора fixture подтверждает четыре задания и отсутствие готового адреса/исправления в тексте третьего задания. Commit `7f18df8a82a053d510b988dbdfb1c72f1e2bb2b7`; Basic Checks `48263340062` SUCCESS. Model inference всё ещё NOT RUN.
