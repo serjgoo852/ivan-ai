@@ -6286,3 +6286,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Оба workflow файла прочитаны обратно; blob SHA совпадает: `bf5f0072c72c2260b65c7829a2b69a06afb31915`. Остальное содержимое совпадает и не менялось.
 - GitHub Actions API после фикса показывает корректное русское display name, workflow ID `446396863`, state `active`; `workflow_dispatch` присутствует в обеих ветках.
 - Никакой model inference не запускался; кнопка в визуальном UI пока не проверена. Запуски #20/#21 — `push`, без jobs; к качеству Gemma отношения не имеют.
+
+
+## 2026-12-09 — исправлена обвязка контрольного теста №2 Gemma 4 E4B
+
+- Run #22 (`48224925705`) завершился до первого вызова модели: workflow передал scenario `gemma4-conditions-knowledge`, которого не было в PowerShell ValidateSet; после остановки отсутствовал каталог evidence, поэтому загрузка artifact тоже завершилась ошибкой.
+- В `tools/real_model_gui_recording.ps1` зарегистрированы новый scenario и fixture `gemma4_conditions_knowledge_10_checks.json` как один GUI-turn; ожидаемая категория теперь соответствует фактической категории fixture. Prompt, эталоны, модель, System Prompt и sampling не менялись.
+- В `tests/test_school_exam_contract.py` обновлено точное ожидание ValidateSet и добавлен отдельный regression test на связку workflow → scenario → fixture → category и 10 подзаданий.
+- Первый CI после изменения recorder выявил устаревшее ожидание ValidateSet в тесте; тестовый контракт исправлен. Итоговый run `48226573879`: SUCCESS, 326 tests, 1 skipped; syntax checks Python/JS — SUCCESS.
+- Коммиты: recorder `a78144cfd3a8a6199a382a081f6636ba00010fe0`; regression coverage `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; notebook `994b0cfb072523f46cd847273ab5ee8cc3d52dee`. Новый inference run ещё не выполнялся.
