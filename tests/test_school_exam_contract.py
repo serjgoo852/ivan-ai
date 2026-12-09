@@ -84,7 +84,7 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
 
     def test_recorder_uses_only_the_custom_fixture_and_records_review_metrics(self):
         script = RECORDER.read_text(encoding="utf-8")
-        self.assertIn('[ValidateSet("gemma-acceptance","gemma4-live-conversation","gemma4-math-diagnostic","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance"', script)
+        self.assertIn('[ValidateSet("gemma-acceptance","gemma4-live-conversation","gemma4-math-diagnostic","gemma4-conditions-knowledge","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance"', script)
         self.assertIn('tests/fixtures/gemma_acceptance_34.json', script)
         self.assertIn('tests/fixtures/gemma4_live_conversation_6_tasks.json', script)
         self.assertIn("$expectedTurnCount", script)
@@ -161,6 +161,24 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertEqual(workflow.count("uses: actions/upload-artifact@v4"), 1)
         self.assertNotIn("google_gemma-3-4b-it-Q5_K_M.gguf", workflow)
 
+
+    def test_gemma4_conditions_knowledge_workflow_matches_registered_recorder_contract(self):
+        workflow_path = ROOT / ".github" / "workflows" / "gemma4-e4b-conditions-knowledge-test.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        fixture_path = ROOT / "tests" / "fixtures" / "gemma4_conditions_knowledge_10_checks.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        recorder = RECORDER.read_text(encoding="utf-8")
+
+        self.assertEqual(top_level_trigger_keys(workflow), {"workflow_dispatch"})
+        self.assertIn('-Scenario "gemma4-conditions-knowledge"', workflow)
+        self.assertIn('-FixturePath "tests/fixtures/gemma4_conditions_knowledge_10_checks.json"', workflow)
+        self.assertIn('"gemma4-conditions-knowledge"', recorder)
+        self.assertIn('"tests/fixtures/gemma4_conditions_knowledge_10_checks.json" { 1 }', recorder)
+        self.assertIn('"Контрольный тест: достаточность условий и работа со знаниями" = 1', recorder)
+        self.assertEqual(len(fixture), 1)
+        self.assertEqual(fixture[0]["Category"], "Контрольный тест: достаточность условий и работа со знаниями")
+        self.assertEqual(fixture[0]["Prompt"].count("ЗАДАНИЕ "), 10)
+        self.assertTrue(fixture[0]["ReviewFocus"])
 
     def test_tiny_aya_workflow_is_removed_after_noncommercial_license_exclusion(self):
         tiny_workflow = ROOT / ".github" / "workflows" / "tiny-aya-l2-thinker-46-acceptance.yml"
