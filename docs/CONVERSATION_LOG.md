@@ -2599,3 +2599,12 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - Повторный inference ещё НЕ запускался: доступный GitHub connector не предоставляет write-действие для workflow_dispatch. Требуется ручной запуск существующего workflow на этой ветке; не запускать параллельные прогоны.
 
 - **Уточнение по подготовке:** read-back выявил и помог исправить ошибку JSON escaping в новой fixture до запуска; после пересериализации `JSON.parse` PASS. Это не ошибка Gemma. Системная инструкция и fixture перечитаны из GitHub. Новый inference ещё не запускался; требуется ручной workflow dispatch, поскольку доступное действие GitHub в этой сессии — только чтение/изменение файлов, без запуска workflow.
+
+ 
+## 2026-12-09 — повторный Gemma six-task inference запущен на уточнённом тесте
+
+- Автоматический push-trigger на отдельной диагностической ветке создал run [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), job `147954883061`, tested SHA `723f29c232b22148772cc337aec5f63dd47fa21f`.
+- На последней проверке job IN_PROGRESS: шаги 1–4 SUCCESS; шаг 5 (сборка закреплённого llama.cpp) IN_PROGRESS; загрузка модели, GUI inference и artifact upload ещё PENDING.
+- Run использует уточнённые fixture и test System Prompt, сохранённые в этой ветке до SHA запуска. Sampling и runtime не менялись.
+- После запуска workflow trigger в ветке возвращён к исходному `workflow_dispatch` only; это не меняет уже запущенный run и предотвращает дополнительные push-запуски.
+- Не запускать повторно и не менять ветку, пока run не завершится. Следующее действие — дождаться результата, затем разобрать transcript и MP4 по шести заданиям.
