@@ -180,6 +180,23 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertEqual(fixture[0]["Prompt"].count("ЗАДАНИЕ "), 10)
         self.assertTrue(fixture[0]["ReviewFocus"])
 
+    def test_gemma4_code_generation_fixture_and_recorder_contract(self):
+        fixture_path = ROOT / "tests" / "fixtures" / "gemma4_code_generation_5_tasks.json"
+        turns = json.loads(fixture_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(turns), 5)
+        self.assertEqual(Counter(item["Category"] for item in turns), {
+            "Программирование: написание и отладка": 5,
+        })
+        self.assertEqual(len({item["Name"] for item in turns}), 5)
+        for item in turns:
+            self.assertTrue(item["Prompt"].strip())
+            self.assertTrue(item["ReviewFocus"].strip())
+        recorder = RECORDER.read_text(encoding="utf-8")
+        validate_set = next(line for line in recorder.splitlines() if "[ValidateSet(" in line)
+        self.assertIn('"gemma4-code-generation"', validate_set)
+        self.assertIn('"tests/fixtures/gemma4_code_generation_5_tasks.json" { 5 }', recorder)
+        self.assertIn('@{ "Программирование: написание и отладка" = 5 }', recorder)
+
     def test_tiny_aya_workflow_is_removed_after_noncommercial_license_exclusion(self):
         tiny_workflow = ROOT / ".github" / "workflows" / "tiny-aya-l2-thinker-46-acceptance.yml"
         self.assertFalse(tiny_workflow.exists())
