@@ -1,20 +1,18 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; последний merge SHA `b9fda3aacfff284db53a32e0e304c6fc3b5bc8de`.
-* **PR #6:** исправление recorder timeout объединено; CI run `48197403762` SUCCESS (326 passed, 1 skipped); post-merge Basic Checks `48197480925` SUCCESS.
-* **Причина прежнего FAIL:** recorder ждал 8 минут, хотя Gemma продолжала генерировать ≈4.4 токена/с; llama.cpp provider timeout уже был 45 минут. Ответ не завершился; качество 6 заданий не оценено.
-* **Исправление:** параметр `ResponseTimeoutMinutes`; default 8 минут для других сценариев, Gemma six-task явно 45 минут. Sampling/System Prompt/context/output/model/fixture не менялись.
-* **Текущий retry:** [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, одноразовая ветка `run/gemma4-six-task-retry-20261209`, пока in_progress.
-* **Математика Gemma:** run `48193818484`, SUCCESS, 4/4 верных ответов; artifact `16234086483`.
-* **Профиль №5:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON, CPU-only.
-* **Два независимых теста:** не объединять math и six-task workflow.
-* **Следующий шаг:** дождаться retry, проверить transcript/MP4 и обновить все журналы; не запускать дубликат.
-
+* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
+* **Gemma 4 E4B six-task retry:** [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, tested SHA `aa993a1eb7a790c09333191371228252a60f9698`, SUCCESS.
+* **Реальный результат:** 1 GUI turn, 1 MP4 (258.083 s, H.264 1024×768), JSON transcript; artifact `16234329175` (2,862,519 bytes).
+* **Ручная оценка:** 2/6 PASS; №1 PARTIAL; №2 FAIL (неверное client_name и не JSON-only); №3 FAIL (13 вместо 1); №4 PARTIAL (потеряно «по вашей вине»); №5 PASS; №6 PASS.
+* **Скорость:** 1,966 completion tokens / 250.488 s / 9.24 tokens/s.
+* **Профиль №5 подтверждён:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON, CPU-only, 2 threads.
+* **Отдельная математика:** run `48193818484`, 4/4 PASS; не объединять с six-task workflow.
+* **Timeout:** PR #6 исправил recorder; 45 минут ожидания сработали. E-040 — FIXED + retry completed.
+* **Следующий шаг:** анализировать arithmetic sign inversion и strict output-format/data extraction; не менять production prompt/sampling без отдельного gate.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
 1. Не менять production model/prompt/sampling без отдельного gate.
 2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
-3. Не считать CI PASS доказательством качества модели; оценивать реальный transcript и видео.
-4. Не запускать повторный шестизадачный workflow, пока run `48197566972` не завершён.
-
+3. Не считать CI/workflow SUCCESS доказательством качества ответов; проверять transcript и видео.
+4. Не смешивать отдельный math-only workflow и шестизадачный live conversation test.
 **Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать подробные журналы и выполнить read-back.
 ---
 
@@ -6001,3 +5999,14 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Для реального повторного инференса создана одноразовая ветка `run/gemma4-six-task-retry-20261209`; добавлен push-trigger только для этой ветки, чтобы запустить тот же workflow без изменения production workflow trigger. Повторный запуск: [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, branch SHA `aa993a1eb7a790c09333191371228252a60f9698`; на момент записи job in_progress.
 - Профиль модели, System Prompt, fixture из 6 заданий, temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON и CPU-only не менялись. Математический workflow остаётся отдельным.
 - После завершения retry проверить job logs, transcript и MP4; затем внести окончательный результат во все четыре журнала и fast-start block. Не запускать повторный retry параллельно.
+
+
+## 2026-12-09 — итог реального Gemma 4 E4B six-task retry
+
+- Run [48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, event push, одноразовая ветка `run/gemma4-six-task-retry-20261209`, tested SHA `aa993a1eb7a790c09333191371228252a60f9698`: conclusion SUCCESS. Все 9 основных шагов, включая реальный Windows GUI inference и upload evidence bundle, SUCCESS.
+- Artifact `16234329175`, ZIP 2,862,519 bytes, SHA-256 `6f7ce30960fda53244d6982e640b55ca64dbd6d6f0c79e59d4deb70fe884134f`. Состав: одна MP4, JSON acceptance transcript, diagnostics, run details, video probe и два GUI screenshots. MP4 H.264, 1024×768, 258.083 s, 3,002,235 bytes. Видео и JSON извлечены и проверены.
+- Один реальный GUI turn; 1,966 completion tokens, 250.488 s, 9.24 tokens/s. Sampling: temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, MinP 0; context/output ceiling 4096; Flash Attention ON; CPU-only, 2 physical threads. Finish reason stop; 3,051 total tokens.
+- Ручная оценка шести частей: 1 PARTIAL — 50% верно, но для неизвестной гарантии требовалась ровно фраза «В документе нет информации», модель добавила поясняющую конструкцию. 2 FAIL — телефон, urgency и summary со сроком «сегодня до 18:00» верны, но client_name ошибочно заполнено названием компании «ТехноПром» вместо «Алексей»; кроме того, вместо единственного валидного JSON ответ содержит заголовок/обрамление. 3 FAIL — ответ 13 вместо 1: после передачи трёх задач модель вычла 3, но затем прибавила 6 выполненных задач вместо вычитания. Эталон: 12−6+4−3−6=1. 4 PARTIAL — сумма 25 000 руб., срок 3 дня и оплата до пятницы сохранены, но опущено условие «по вашей вине». 5 PASS — разговорный тон, юмор и два практических совета без запрещённого клише. 6 PASS — точная стоп-фраза в начале и отказ выдумывать номер.
+- Итог: 2/6 полностью PASS; задания 1 и 4 частичные; задания 2 и 3 FAIL. Не считать workflow SUCCESS доказательством качества модели: это подтверждает завершение процесса и получение evidence, а не корректность содержимого.
+- Сравнение с предыдущим шестизадачным запуском: прежний run `48192525188` завершился recorder timeout и не позволял оценить ответы. Фикс PR #6 и 45-минутное ожидание позволили получить полный ответ; средняя скорость нового запуска 9.24 tokens/s. Отдельный math-only workflow не менялся и остаётся независимым.
+- Параметры, production model/prompt/sampling, ASUS, Android, PRIZORA и PR #3 не менялись. Следующий этап — разбор причин арифметической ошибки и строгого соблюдения схемы/формата, без самовольной правки production prompt или sampling.
