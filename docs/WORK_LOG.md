@@ -6436,3 +6436,10 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Обновлены build_xlsx_model_fixture.py, xlsx_test_adapter.py, validate_xlsx_model_result.py и регистрация fixture/category в real_model_gui_recording.ps1. Формула записывается только в пустую ячейку; существующие формулы защищены; исходный XLSX не перезаписывается; сохранённая формула проверяется read-back. Пересчёт формул не поддерживается и явно маркируется NOT SUPPORTED.
 - Regression test обновлён на четыре transcript turns и проверку value/formula read-back. Model inference, MP4 и пользовательский Run workflow пока NOT RUN.
 - Параметры модели, production UI/System Prompt/sampling и остальные workflow не менялись. Следующий gate: CI и read-back на итоговом SHA; затем пользователь вручную запускает только Excel на integration.
+
+
+### Итоговая проверка четырёхэтапного Excel test implementation
+
+- Итоговый код и журналы проверены на SHA `b35d2ce64eb25d654ad4a1ed7a216382e8f8f9dc`; Basic Checks run `48262823790` — SUCCESS. Два промежуточных CI на незавершённых последовательных commits (`48262347764`, `48262398245`) завершились на consolidated tests; после обновления regression test итоговый CI прошёл.
+- Excel workflow YAML не менялся: blob SHA `dc3eacb81720c3436e29cd4fafe2c9219d330366` одинаков в main и integration. Workflow ID `446463179` остаётся manual-only. Новый Excel model inference не запускался.
+- Изменённые helper/adapter/validator/recorder и тесты находятся на integration. Четыре журнала обновлены; требуется итоговый read-back после последнего документационного commit.
