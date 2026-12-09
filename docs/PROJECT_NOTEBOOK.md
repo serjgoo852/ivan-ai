@@ -6,11 +6,12 @@
 * Текущий этап: исправление Excel acceptance harness после FAIL run 48265296742.
 * Причина FAIL подтверждена: четыре задания шли в одном диалоге; второе превысило контекст 8192 на накопленной истории.
 * Исправление: перед заданиями 2–4 recorder создаёт новый чат через UI Automation; каждый turn обязан подтвердить bridge roles `system,user`.
-* До первой генерации проверяется доступность кнопки «＋ Новый чат», Invoke pattern и поля ввода; фокус ожидается до 5 секунд.
+* До первой генерации проверяется доступность кнопки и поля; после каждого New Chat вызывается SetFocus() и проверяется фокус до 5 секунд.
 * Validator принимает raw JSON или один полный `json` fence; строгая схема и patch assertions сохранены.
-* Recorder SHA: `bb877959f9eb57f891043aa32391506de207719e`; test SHA: `73897d94ab0017635436931081428cadee176c31`.
+* Recorder SHA: `86d2fe0187f7615e51261e546c7b2ab4bae624e2`; validator SHA: `bbeb41724495815f0440c8db99652c207f9637ca`.
+* Test SHA: `517291f2c27e9c696ac30f11e4e200201f2cd715`.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* Изменения committed; read-back и CI на новом SHA — обязательный следующий gate.
+* Изменения committed; source/journal read-back выполнен; CI на новом SHA — обязательный следующий gate.
 * Basic Checks и PowerShell execution на новом SHA: NOT RUN.
 * Excel model rerun: NOT RUN; запуск только вручную после Basic Checks PASS.
 * Предыдущий run: turn 1 завершён; turn 2 rejected before inference; turns 3–4 NOT RUN; no workbook patch.
