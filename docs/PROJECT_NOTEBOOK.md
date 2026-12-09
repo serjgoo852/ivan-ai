@@ -2,19 +2,20 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** fix/gemma-runtime-memory-chat-scroll-20261209.
-* **Текущий HEAD:** f3acc5476b63a9ff74b8a06bc471c1b6e56ac6af (журналы); fixture/runner/workflow подготовлены выше по истории ветки.
-* **PR #7:** OPEN / DRAFT / NOT MERGED; base integration/pr1-plus-ci-diagnostics.
+* **Текущий HEAD до обновления журнала:** 606522b4112bf1aa090cce045efe07dd0d5fd8f1.
+* **PR #7:** OPEN / DRAFT / NOT MERGED.
 * **Модель:** Gemma 4 E4B Instruct QAT Q4_0; llama.cpp pinned commit db1165480c214ae0634bb6ad8a6ddc3783f6022b.
-* **Последний реальный acceptance:** run 48201555673 — 5/6 PASS + 1 PARTIAL; задание №5: советы шаблонные.
-* **Сделано:** single server slot, длинная прокрутка, style guidance для практических советов; подготовлен отдельный 10-turn RU/EN/ES fixture + manual workflow.
-* **Языковой тест:** JSON 10 ходов валиден; шаги 6–8 последовательны в одном чате без сброса истории.
-* **В работе (не проверено):** новый workflow / PowerShell runner / реальный Gemma inference; CI после последнего HEAD.
-* **Следующий шаг (строго 1 задача):** вручную запустить Gemma 10-turn language workflow в GitHub Actions и забрать artifact.
-* **Запуск:** .github/workflows/gemma4-e4b-language-switch-test.yml; workflow_dispatch, ветка fix/gemma-runtime-memory-chat-scroll-20261209.
-* **Sampling:** temp 0.3, top_k 40, top_p 0.9, min_p 0, repeat_penalty 1.02; тестовые context/output 8192/2048.
+* **Последний реальный acceptance:** run 48201555673 — 5/6 PASS + 1 PARTIAL; задание №5 — шаблонные советы.
+* **Сделано:** prompt guidance обновлён; подготовлен 11-turn RU/EN/ES + conversational regression test.
+* **Ходы 6–8:** один непрерывный диалог, без очистки истории.
+* **Ход 11:** повтор исходного проблемного задания про завал на работе для проверки новых правил общения.
+* **Workflow:** добавлен в default branch для кнопки Run workflow; запускать с ветки fix/gemma-runtime-memory-chat-scroll-20261209.
+* **Структурная проверка:** PASS — 11 prompts, runner ожидает 11, workflow и fixture согласованы.
+* **Реальный Gemma inference:** NOT RUN; CI и качество ответов ещё не подтверждены.
+* **Следующий шаг (строго 1 задача):** вручную запустить workflow и оценить transcript/artifact.
+* **Sampling:** temp 0.3, top_k 40, top_p 0.9, min_p 0, repeat_penalty 1.02; test context/output 8192/2048.
 * **Ограничения:** не объединять PR; не трогать ASUS, Android, PRIZORA; CI PASS не равен качеству ответов.
-* **Блокер:** из чата нет workflow_dispatch и нет подключения к локальному ASUS; запуск требует ручного клика пользователя.
-* **Ошибки:** E-182 speed variance unresolved; E-183 viewport fix pending CI; E-185 advice style needs real A/B; E-186 preserve same context for language switch.
+* **Ошибки:** E-182 speed variance; E-183 viewport CI pending; E-185 style A/B pending; E-186 same-context switch; E-187 regression prompt.
 
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android и ASUS без отдельного разрешения.
