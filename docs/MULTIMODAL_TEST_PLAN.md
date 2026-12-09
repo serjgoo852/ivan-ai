@@ -68,7 +68,7 @@ Excel не является нативной модальностью Gemma. Э�
 | Направление | Что именно проверяется | Локальный компонент/путь | Статус |
 |---|---|---|---|
 | Код | Python, SQL, JavaScript: генерация, исправление, тесты, ревью и безопасность | Gemma через текущий локальный GUI; вывод сохраняется в transcript | CODE SUITE PREPARED; inference NOT RUN |
-| Excel | Чтение XLSX, листы/ячейки/формулы/форматы, анализ, предложение изменений, запись копии и повторное открытие | Отдельный test-only XLSX adapter на openpyxl; никакой облачной таблицы | DESIGN; adapter NOT IMPLEMENTED |
+| Excel | Чтение XLSX, листы/ячейки/формулы/форматы, анализ, предложение изменений, запись копии и повторное открытие | Test-only XLSX adapter на openpyxl, deterministic workbook generator, write-to-copy + reopen validation | ADAPTER IMPLEMENTED; CI VALIDATION PENDING; model workflow NOT RUN |
 | Изображения | Объекты, OCR коротких надписей, схема/таблица, визуальные вопросы | Исходные байты → libmtmd + matching projector → Gemma | BLOCKED: input harness/projector verification |
 | Аудио | Русская транскрибация, имена/числа, резюме и вопросы по записи | Локальный FFmpeg для probe/подготовки + native Gemma audio path через libmtmd | BLOCKED: input harness/projector verification |
 | Видео | События, порядок, изменения между кадрами, вопросы по конкретному моменту | Локальный FFmpeg + native Gemma video path; аудио дорожку сначала исключить | BLOCKED: input harness/projector verification |
@@ -81,7 +81,7 @@ Excel не является нативной модальностью Gemma. Э�
 
 ### Excel — требования к следующему adapter
 
-- Только тестовая зависимость openpyxl, зафиксированная версией в отдельном test requirements-файле; не добавлять её в production requirements.txt без отдельного решения.
+- Тестовая зависимость openpyxl==3.1.5 зафиксирована в requirements-test.txt и устанавливается только шагом Basic Checks; production requirements.txt не менялся.
 - Создать книгу с листами Продажи, Справочник, Контроль: формулы SUM/SUMIF, пропуск, дубликат и одна известная ошибка суммы; сохранить исходник и SHA-256.
 - Adapter должен извлекать workbook metadata, листы, значения и формулы отдельно; не вычислять формулы под видом Excel calculation engine. Отмечать, если cached formula values отсутствуют.
 - Изменения модели передавать как структурированный patch (лист/ячейка/старое значение/новое значение/обоснование); валидировать patch, писать только в копию, повторно открыть копию и сравнить ожидаемые ячейки. Исходная книга никогда не перезаписывается.
