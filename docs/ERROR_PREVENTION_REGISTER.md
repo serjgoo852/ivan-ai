@@ -2280,3 +2280,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Проверка:** Basic Checks #1192 и Windows Checks #909 SUCCESS; PR #5 merged (merge SHA `910c541a07a97305f5207af978cf4e166c9dfbe4`); read-back main подтверждает корректный YAML и `workflow_dispatch`; GitHub workflow ID `445594160`, state ACTIVE.
 - **Предотвращение:** для YAML scalar с двоеточием и пробелом всегда использовать кавычки; после merge проверять workflow endpoint, отображаемое имя, state и наличие ручного dispatch.
 - **Статус:** FIXED + CI PASS; реальный math inference ещё не выполнен. Запускать отдельный math workflow на ref `integration/pr1-plus-ci-diagnostics`, не смешивать с six-task workflow.
+
+
+## E-040 — тайм-аут ожидания ответа в шестизадачном GUI acceptance
+- **Симптом:** единый запрос из шести заданий успешно отправлен через IvanBridge.chat, но recorder завершил шаг с `Real-model response timed out`; workflow получил FAILURE.
+- **Подтверждённая причина:** ожидание GUI-ответа превысило текущий тайм-аут. Подготовка Windows, сборка llama.cpp, загрузка/проверка модели и FFmpeg прошли. Сам ответ не был получен в полном виде, поэтому качество шести ответов не оценено.
+- **Доказательство:** run `48192525188`, job `147923788009`, SHA `cdb4614cbe650c39851a4cd00104f661a0cd9678`; job log указывает `tools/real_model_gui_recording.ps1:402`. Artifact `16234360434` загружен.
+- **Предотвращение:** отделять успешную отправку запроса от завершения генерации; изучить recorder polling/timeout contract и измерения длительности на длинном multi-task turn. Не увеличивать timeout вслепую, не менять model sampling/prompt и не повторять run до анализа.
+- **Статус:** ROOT CAUSE CLASSIFIED (wait timeout); code fix NOT IMPLEMENTED; six-task model quality NOT EVALUATED.
