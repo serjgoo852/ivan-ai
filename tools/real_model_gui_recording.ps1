@@ -343,6 +343,7 @@ public static class IvanRealModelWindow {
         if ($automationId -eq "messageInput") { return $candidate }
         if ($controlType -eq [System.Windows.Automation.ControlType]::Edit -and
             ($normalizedName -eq "сообщение" -or
+             $normalizedName -eq "message" -or
              $normalizedName.Contains("напишитеиванусообщение") -or
              $normalizedName.Contains("writeamessagetoivan"))) {
           return $candidate

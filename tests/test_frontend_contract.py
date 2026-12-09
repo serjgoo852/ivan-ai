@@ -292,6 +292,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("AutomationIdProperty", recorder)
         self.assertIn('normalizedName.Contains("новыйчат")', recorder)
         self.assertIn('normalizedName.Contains("newchat")', recorder)
+        self.assertIn('$normalizedName -eq "message"', recorder)
         self.assertIn("Get-IvanAutomationSummary", recorder)
         self.assertIn("No Button/Edit descendants were exposed by Windows UI Automation.", recorder)
 
