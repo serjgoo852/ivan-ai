@@ -1,27 +1,25 @@
 # PROJECT NOTEBOOK — Иван AI (Windows)
 
-## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Актуальная ветка:** integration/pr1-plus-ci-diagnostics (PR #3 OPEN / DRAFT / NOT MERGED).
-* **Последний проверенный code/test SHA:** ae42830e9d5768382e5e91cc2854bc7e76007b90; Basic Checks run 48243809991 PASS (342 tests, 1 skipped).
-* **Excel workflow:** ID 446463179 ACTIVE; файл .github/workflows/gemma4-e4b-excel-analysis-test.yml; blob dc3eacb81720c3436e29cd4fafe2c9219d330366 одинаков в main/integration.
-* **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0.
-* **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
-* **Production model/System Prompt/sampling/UI:** не менялись.
+## ⚡ БЛОК БЫСТРОГО СТАРТА
+* Ветка: `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED.
+* Gemma: Gemma 4 E4B QAT Q4_0; production model, prompt, sampling и UI не меняются.
+* Excel workflow: ID 446463179 ACTIVE; запуск вручную через GitHub Actions.
+* Excel test implementation — только integration; в Run workflow выбрать именно эту ветку.
+* Excel suite: 4 отдельных GUI-задания, одна книга, один MP4: чтение/поиск → расчёты → исправление значения → запись формулы.
+* Проверка: строгий JSON каждого задания; исправления только в копии; SHA исходника и read-back; формула записывается, но не пересчитывается.
+* Последний подготовительный commit: ожидается после обновления журналов; CI ещё не проверен.
+* ASUS, Android и PRIZORA не трогать без отдельного разрешения.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* **Сделано:** Excel workflow и весь вызываемый XLSX-путь проверены; ContextSize 8192 / MaxOutputTokens 4096; старый 4096 failure разобран.
-* **Проверено:** workflow_dispatch + ACTIVE через Actions API; нужные скрипты, recorder scenario/fixture/category и test contracts существуют на integration.
-* **Важно для ручного запуска:** в Run workflow выбрать ветку integration/pr1-plus-ci-diagnostics. В main есть регистрационный YAML, но нет XLSX helper scripts; запуск на main не пройдёт.
-* **Не выполнено:** Excel inference на 8192 NOT RUN; пользовательский UI-клик не подтверждён визуально; code retest CANCELLED; audio/video NOT RUN.
-* **Следующий шаг:** вручную запустить ТОЛЬКО Excel на integration; проверить весь run и artifact. Затем программирование; после него аудио/видео.
-### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
-1. Не трогать PRIZORA, Android-проект и ASUS без отдельного разрешения.
-2. Не менять production model, System Prompt, sampling или UI; никакого cloud fallback.
-3. Не дублировать активные model runs и не объявлять PASS без содержательных artifacts.
+* Excel workflow не запускался; пользователь должен вручную нажать Run workflow.
+* До запуска требуется PASS регрессионного CI и read-back файлов на итоговом SHA.
+* После Excel — проверить весь transcript, MP4, patch report и исходную книгу; затем программирование, затем аудио/видео.
+### 🚫 ОГРАНИЧЕНИЯ
+1. Не запускать модельные workflow автоматически и не создавать параллельные прогоны.
+2. Не менять production model/System Prompt/sampling/UI и не использовать облачные API.
+3. Не объявлять PASS без полного transcript и содержательных artifacts.
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* E-048/E-052: мультимодальный inference и реальный eSpeak install ещё не подтверждены.
-* E-053: исправлена повреждённая структура multimodal YAML; ручной inference ещё NOT RUN.
-* E-054: code/Excel test context 4096 вызывал truncation; workflow переведены на 8192.
-* E-055: при запуске Excel обязательно выбрать integration; в main отсутствуют XLSX helper scripts.
+* E-054: старый Excel run на ContextSize 4096 оборвался; исправленный 8192 профиль ещё требует model retest.
+* E-055: при ручном запуске обязательно выбрать integration; main содержит только registration YAML.
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 
