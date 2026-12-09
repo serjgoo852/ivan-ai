@@ -1,0 +1,141 @@
+name: "Иван AI — Gemma 4 E4B: анализ и безопасное изменение Excel XLSX"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ivan-ai-gemma4-e4b-xlsx-analysis-video
+  cancel-in-progress: false
+
+jobs:
+  gemma4-e4b-acceptance-video:
+    name: Локальный XLSX parser → Gemma 4 E4B → проверенный patch в копию книги
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Ivan AI
+        uses: actions/checkout@v4
+
+      - name: Set up Windows build tools
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build Gemma 4-compatible pinned llama.cpp CPU server
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expectedCommit = "db1165480c214ae0634bb6ad8a6ddc3783f6022b"
+          git init llama.cpp
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp repository initialization failed." }
+          git -C llama.cpp remote add origin https://github.com/ggml-org/llama.cpp.git
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp remote configuration failed." }
+          git -C llama.cpp fetch --depth 1 origin $expectedCommit
+          if ($LASTEXITCODE -ne 0) { throw "Pinned Gemma 4-compatible llama.cpp commit fetch failed." }
+          git -C llama.cpp checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Pinned llama.cpp checkout failed." }
+          $actualCommit = (git -C llama.cpp rev-parse HEAD).Trim()
+          if ($actualCommit -ne $expectedCommit) { throw "llama.cpp commit mismatch: $actualCommit" }
+          cmake -S llama.cpp -B llama.cpp/build -A x64 -DGGML_NATIVE=OFF -DGGML_OPENMP=ON
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CMake configuration failed." }
+          cmake --build llama.cpp/build --config Release --target llama-server --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "llama.cpp CPU server build failed." }
+          $server = "llama.cpp/build/bin/Release/llama-server.exe"
+          if (!(Test-Path $server -PathType Leaf)) { throw "llama-server.exe was not produced." }
+
+      - name: Download and verify official Google Gemma 4 E4B Instruct QAT Q4_0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $model = "gemma-4-E4B_q4_0-it.gguf"
+          $url = "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf?download=true"
+          $expected = "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee"
+          Invoke-WebRequest -Uri $url -OutFile $model
+          $actual = (Get-FileHash $model -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Gemma 4 E4B QAT Q4_0 SHA-256 mismatch: $actual" }
+          "Official Google Gemma 4 E4B Instruct QAT Q4_0 model hash verified."
+
+      - name: Install FFmpeg for the screen recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install ffmpeg -y --no-progress
+          $chocoExitCode = $LASTEXITCODE
+          if ($chocoExitCode -ne 0) { throw "FFmpeg installation failed with Chocolatey exit code $chocoExitCode." }
+
+          # refreshenv is not supported from a GitHub Actions PowerShell process.
+          # Chocolatey creates command shims in its bin directory; add it directly.
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          if (!(Test-Path -LiteralPath $chocoBin -PathType Container)) {
+            throw "Chocolatey bin directory is unavailable: $chocoBin"
+          }
+          if (($env:Path -split ';') -notcontains $chocoBin) {
+            $env:Path = "$chocoBin;$env:Path"
+          }
+
+          $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
+          if (!(Test-Path -LiteralPath $ffmpeg.Source -PathType Leaf)) {
+            throw "FFmpeg executable was resolved but is missing: $($ffmpeg.Source)"
+          }
+          "FFmpeg ready: $($ffmpeg.Source)"
+
+      - name: Install pinned local XLSX test dependency and generate the workbook and model prompt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --disable-pip-version-check -r requirements-test.txt
+          if ($LASTEXITCODE -ne 0) { throw "Local XLSX test dependency installation failed." }
+          New-Item -ItemType Directory -Force -Path "real-model-gui-evidence" | Out-Null
+          python -X utf8 tools/create_xlsx_acceptance_fixture.py --output "real-model-gui-evidence/local_excel_acceptance.xlsx"
+          if ($LASTEXITCODE -ne 0) { throw "Local XLSX acceptance workbook generation failed." }
+          python -X utf8 tools/build_xlsx_model_fixture.py --workbook "real-model-gui-evidence/local_excel_acceptance.xlsx" --output "real-model-gui-evidence/gemma4_excel_prompt.json"
+          if ($LASTEXITCODE -ne 0) { throw "Local XLSX-to-model prompt preparation failed." }
+
+      - name: Run one local XLSX analysis turn in the Windows GUI and record one video
+        shell: pwsh
+        run: |
+          ./tools/real_model_gui_recording.ps1 `
+            -Runtime "llama.cpp/build/bin/Release/llama-server.exe" `
+            -Model "gemma-4-E4B_q4_0-it.gguf" `
+            -Sha256 "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee" `
+            -Scenario "gemma4-xlsx-analysis" `
+            -ModelDisplayName "Gemma 4 E4B IT QAT Q4_0" `
+            -ModelContextCapacity 131072 `
+            -FixturePath "real-model-gui-evidence/gemma4_excel_prompt.json" `
+            -SystemPromptFilePath "tests/fixtures/gemma4_live_conversation_system_prompt.txt" `
+            -TranscriptFileName "gemma4-e4b-excel-results.json" `
+            -VideoFileName "ivan-ai-real-gemma4-e4b-excel.mp4" `
+            -Temperature 0.3 `
+            -MinP 0.0 `
+            -ContextSize 4096 `
+            -MaxOutputTokens 4096 `
+            -ResponseTimeoutMinutes 45 `
+            -TopK 40 `
+            -TopP 0.9 `
+            -RepeatPenalty 1.02 `
+            -FlashAttention "on" `
+            -UsePhysicalCpuCores `
+            -RuntimeDisplayName "llama.cpp commit db1165480c214ae0634bb6ad8a6ddc3783f6022b"
+
+      - name: Validate the model JSON patch and verify the output workbook copy
+        if: success()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -X utf8 tools/validate_xlsx_model_result.py --transcript "real-model-gui-evidence/gemma4-e4b-excel-results.json" --source "real-model-gui-evidence/local_excel_acceptance.xlsx" --output "real-model-gui-evidence/local_excel_acceptance_patched.xlsx" --report "real-model-gui-evidence/excel-patch-validation.json"
+          if ($LASTEXITCODE -ne 0) { throw "Model XLSX patch validation or output copy read-back failed." }
+
+      - name: Upload one evidence bundle containing the single MP4 and result report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IvanAI-Gemma4-E4B-Excel-${{ github.run_id }}
+          path: real-model-gui-evidence/
+          if-no-files-found: error
+          retention-days: 7
