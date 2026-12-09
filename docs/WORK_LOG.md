@@ -6278,3 +6278,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Рабочая ветка для самого теста остаётся `integration/pr1-plus-ci-diagnostics`: при ручном запуске выбрать именно её в выпадающем списке. Workflow в обеих ветках manual-only; автоматические триггеры не добавлялись.
 - Ограничение проверки: connector не предоставляет визуальную проверку страницы Actions и не выполняет `workflow_dispatch`. Наличие файла в default branch и регистрация workflow подтверждены через GitHub API; фактическое появление кнопки на UI и запуск пользователем ещё не проверены. Новый inference run **NOT RUN**.
 - Не менялись fixture, модель, System Prompt, sampling, runtime, production-код, PR #3 и пользовательские устройства.
+
+## 2026-12-09 — исправление YAML name в Gemma 4 manual workflow
+
+- Причина: некавыченное значение `name:` содержало `Gemma 4 E4B: условия` (двоеточие + пробел), что является синтаксической ошибкой YAML. Проверка parser: `ScannerError: mapping values are not allowed here`.
+- По разрешению пользователя изменена только строка `name:` — значение заключено в двойные кавычки. Ветка `main`: commit `912a30c1e04f89e43f72dac46d27da9df3429ce9`; рабочая ветка: commit `237dc541cafdc2535b2d3aa371cf44dd66b386e4`.
+- Оба workflow файла прочитаны обратно; blob SHA совпадает: `bf5f0072c72c2260b65c7829a2b69a06afb31915`. Остальное содержимое совпадает и не менялось.
+- GitHub Actions API после фикса показывает корректное русское display name, workflow ID `446396863`, state `active`; `workflow_dispatch` присутствует в обеих ветках.
+- Никакой model inference не запускался; кнопка в визуальном UI пока не проверена. Запуски #20/#21 — `push`, без jobs; к качеству Gemma отношения не имеют.
