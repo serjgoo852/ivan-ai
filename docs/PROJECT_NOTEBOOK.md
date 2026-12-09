@@ -1,26 +1,25 @@
 # PROJECT NOTEBOOK — Иван AI (Windows)
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА
-* Ветка: `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED.
-* Кодовый HEAD: `f61fe3a3639643e6140e12bad83b86f3045df51e`; ниже — синхронизация журналов.
-* Предыдущий Excel run #6: `48274119953`, SHA `530d893ea38cd66be9afb2ddb41d73d5d5d12ff6`; FAIL на UIA preflight, задания модели не отправлялись.
-* Причина: recorder искал кнопку только по точному NameProperty; видимая кнопка не была найдена Windows UI Automation.
-* Исправление: aria-label для New Chat; поиск по AutomationId и нормализованным RU/EN именам (включая composer `Message`); диагностика доступных Button/Edit при сбое.
-* Добавлен regression test доступного имени New Chat; четыре изменённых файла прочитаны обратно.
-* Basic Checks run `48280239534` на кодовом HEAD выше — SUCCESS: 345 tests, OK (skipped=1).
-### 📍 ТОЧКА ОСТАНОВКИ
-* Source/contract fix и Basic Checks PASS; PowerShell/Windows UI Automation runtime ещё NOT RUN.
-* Excel model workflow после исправления не запускался; не создавать дубликат и не запускать автоматически.
-* Следующий шаг: пользователь вручную запускает один Excel workflow на ветке integration; проверить preflight, затем 4 ответа, patch report, source SHA, output read-back и MP4.
-* Программирование — только после разбора полного Excel результата; аудио/видео — после программирования.
-### 🚫 ОГРАНИЧЕНИЯ
-1. Не запускать модельные workflow автоматически и не создавать параллельные прогоны.
-2. Не менять production model/prompt/sampling; ASUS, Android и PRIZORA не трогать.
-3. Не объявлять Excel runtime PASS до полного пользовательского запуска и проверки всех artifacts.
-### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* E-058: строгий UIA selector New Chat — source fix + Basic Checks PASS; Windows runtime retest pending.
-* E-057: Excel clean-chat/context isolation и fenced JSON — source fix + Basic Checks PASS; Excel runtime retest pending.
+* **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics` (PR #3 OPEN / DRAFT / NOT MERGED).
+* **Последний проверенный кодовый коммит:** `d3954f69c6dfc4b28f496eb7baea0a26dba681dc` (исправление UIA selector + regression guard; проверки ещё не запускались).
+* **Статус ядра:** Desktop host + локальный `llama.cpp` + Inno Setup; Excel runtime gate не пройден.
+* **Целевое железо:** Windows 10/11, 12 ГБ RAM; кандидат — Gemma 4 E4B.
 
+### 📍 ТОЧКА ОСТАНОВКИ
+* **Сделано:** разобран Excel run #7 `48281115186`; доказано, что UIA перечисляет кнопку `newChat`, но старый selector возвращает null; модель не получила заданий. Исправлен selector.
+* **В работе (не проверено):** `tools/real_model_gui_recording.ps1` и регрессионный тест `tests/test_ui_structure.py` после source fix.
+* **Следующий шаг (строго 1 задача):** выполнить regression test и Basic Checks на текущей ветке; Excel model run пока не запускать.
+
+### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
+1. Не трогать PRIZORA, Android и ПК ASUS без прямого разрешения.
+2. Не менять production model/prompt/sampling; не выдавать незапущенные функции UI за готовые.
+3. Не запускать Excel model workflow автоматически и не создавать дубликаты.
+4. Не объявлять Excel runtime PASS до 4 ответов, patch validation, output read-back и полного MP4.
+
+### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
+* **E-058:** UIA New Chat selector; source fix `5cc06f9`, regression guard `d3954f6`; Basic Checks и Windows retest NOT RUN.
+* **E-057:** clean-chat/context isolation + fenced JSON; source fix и предыдущие Basic Checks PASS, полный Excel runtime retest pending.
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 
 > **НЕОТМЕНИМОЕ ТРЕБОВАНИЕ К РАБОТЕ — ИГНОРИРОВАНИЕ ЗАПРЕЩЕНО.** Все требования основного регламента и дополнительных ворот качества обязательны для ассистента на каждом этапе. Их нельзя пропускать, обходить, ослаблять, выборочно применять или заменять обещанием/предположением ради скорости, удобства или зелёного статуса. Нельзя продолжать изменение или объявлять результат успешным, пока обязательные проверки не выполнены и не подтверждены доказательствами. Если требование невозможно выполнить из-за отсутствия доступа, инструмента или среды, работу на соответствующем этапе остановить и прямо зафиксировать блокер; не имитировать выполнение и не выдавать непроверенное за PASS. Это требование действует для всей основной разработки и интерфейса Иван AI и имеет приоритет над любым удобством рабочего процесса.
