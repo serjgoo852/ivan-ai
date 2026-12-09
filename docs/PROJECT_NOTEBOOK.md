@@ -1,13 +1,13 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
-* **Последний проверенный code/test SHA:** `7fb73689b2a090db1b41bd56c970cc48af019298`; Basic Checks #1302 PASS, run `48232040238` (329 tests, 1 skipped).
+* **Последний проверенный code/test SHA:** `43fb439075767fb7e2d387ff00f5da8fa9d1c806`; Basic Checks #1314 PASS, run `48232435279` (335 tests, 1 skipped).
 * **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0 — текущая модель для оценки.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
 * **Модель и sampling:** production model/System Prompt/sampling не менять; контрольный профиль 0.3 / 0.9 / 40 / 1.02, context/output 4096.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* **Сделано:** code-generation fixture (5 задач), recorder scenario, manual workflow, regression tests; CI PASS. Workflow ID `446455929` ACTIVE в Actions.
-* **В работе (не проверено):** реальный Gemma code inference ещё не запускался; XLSX adapter и binary multimodal input path не реализованы.
-* **Следующий шаг (строго 1 задача):** подготовить и проверить локальный XLSX adapter с тестовой книгой, не меняя production dependencies.
+* **Сделано:** code-generation suite (5 задач) + manual workflow зарегистрирован (ID `446455929`); локальный XLSX adapter/generator + 6 тестов; Basic Checks PASS.
+* **В работе (не проверено):** real Gemma inference по коду и Excel NOT RUN; binary image/audio/video harness и PDF/Word parsers не реализованы.
+* **Следующий шаг (строго 1 задача):** собрать manual XLSX model workflow: локальный workbook snapshot → Gemma → структурированный patch → проверка копии.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android-проект и ПК ASUS без прямого разрешения.
 2. Не выдумывать готовые функции UI: file upload, voice, plugins и multimodal input пока не подтверждены.
@@ -16,7 +16,7 @@
 5. Не менять production model, System Prompt и sampling в рамках тестовой подготовки.
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
 * **E-048:** text-only recorder не проверяет реальные image/audio/video attachments; mmproj и binary input path не подтверждены.
-* **E-049:** локальные file tests нельзя подменять SaaS/API или текстовым описанием файла; Excel требует отдельного XLSX adapter.
+* **E-049:** XLSX helper локальный и проверен, но ещё не подключён к model workflow; image/audio/video требуют реального binary input path.
 
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
