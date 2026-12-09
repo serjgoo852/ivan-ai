@@ -50,16 +50,15 @@ def create_video(output: Path, frame_dir: Path, ffmpeg: str) -> list[Path]:
     frame_dir.mkdir(parents=True, exist_ok=True)
     font = _font(34)
     frame_specs = [
-        ("RED CIRCLE — LEFT", "red", "circle", "left"),
-        ("BLUE SQUARE — CENTER", "blue", "square", "center"),
-        ("GREEN TRIANGLE — RIGHT", "green", "triangle", "right"),
-        ("YELLOW STAR — TOP", "gold", "star", "top"),
+        ("", "red", "circle", "left"),
+        ("", "blue", "square", "center"),
+        ("", "green", "triangle", "right"),
+        ("", "gold", "star", "top"),
     ]
     files = []
     for index, (caption, color, shape, position) in enumerate(frame_specs, start=1):
         image = Image.new("RGB", (960, 540), "white")
         draw = ImageDraw.Draw(image)
-        draw.text((45, 35), caption, fill="black", font=font)
         if shape == "circle":
             draw.ellipse((100, 210, 300, 410), fill=color)
         elif shape == "square":
@@ -68,7 +67,7 @@ def create_video(output: Path, frame_dir: Path, ffmpeg: str) -> list[Path]:
             draw.polygon([(760, 410), (860, 210), (940, 410)], fill=color)
         else:
             points = []
-            cx, cy = 480, 300
+            cx, cy = 480, 150
             for point in range(10):
                 import math
                 radius = 125 if point % 2 == 0 else 55
