@@ -4,12 +4,12 @@
 * **Последний 11-turn run:** [48214462470](https://github.com/serjgoo852/ivan-ai/actions/runs/48214462470), artifact `16244198769`; 6 PASS / 5 PARTIAL.
 * **Последний six-task retest:** [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), artifact `16235179842`; 4 PASS / 2 PARTIAL.
 * **Отдельная математика:** [48193818484](https://github.com/serjgoo852/ivan-ai/actions/runs/48193818484), artifact `16234086483`; 4/4 PASS.
-* **Новый контрольный тест:** 10 проверок в 8 тематических блоках, парные условия «данных недостаточно / данных достаточно» плюс факты, испанский, JSON, точные условия и честность. Fixture и manual workflow созданы/read-back проверены; **RUN PENDING**.
-* **Новый workflow:** YAML name исправлен (двоеточие заключено в кавычки) в `main` и рабочей ветке; blob SHA `bf5f0072c72c2260b65c7829a2b69a06afb31915` совпадает. GitHub API: ID `446396863`, корректное display name, state `active`, `workflow_dispatch` присутствует. Реальный запуск ещё не выполнен.
+* **Новый контрольный тест:** Run #22 (`48224925705`) технически FAILED до первого обращения к Gemma: не был зарегистрирован сценарий, затем не была создана папка evidence. Исправлены сценарий, регистрация fixture и контрактная проверка; regression test добавлен. Повторный запуск ожидает ручного старта.
+* **Исправление тестовой обвязки:** `tools/real_model_gui_recording.ps1` теперь принимает `gemma4-conditions-knowledge`, регистрирует fixture как один GUI-turn и проверяет её фактическую категорию. Regression test проверяет workflow → scenario → fixture → category. Commit `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; CI run `48226573879` SUCCESS (326 tests, 1 skipped).
 * **Модель и настройки:** Google Gemma 4 E4B QAT Q4_0, тот же System Prompt; temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096. Не менять.
 * **Скорость:** ориентир прошлых завершённых artifacts около 5.21 tokens/s на hosted CPU runner; не переносить на ASUS.
 * **Технические сбои не считать ошибками знаний:** #48006858692 missing tensor; #48060001037 output cap; #48192525188 recorder timeout (исправлен PR #6).
-* **Запуск:** Actions → workflow → Run workflow → выбрать ветку `integration/pr1-plus-ci-diagnostics` → Run workflow. Inference ещё не запускался.
+* **Повтор теста:** Actions → `Иван AI — Gemma 4 E4B: условия, знания и точность` → Run workflow → выбрать `integration/pr1-plus-ci-diagnostics` → Run workflow. Исправления прошли CI; inference после исправления ещё не запускался.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
 1. Не менять production model/prompt/sampling без отдельного gate.
 2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
@@ -6051,3 +6051,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - GitHub Actions API после фикса возвращает корректное display name `Иван AI — Gemma 4 E4B: условия, знания и точность (10 проверок в 8 блоках, одна видеозапись)`, workflow ID `446396863`, state `active`. Read-back обеих веток подтверждает `workflow_dispatch` и одинаковое содержимое.
 - Модель, fixture, System Prompt, sampling, runner, jobs и шаги выполнения не менялись. Inference не запускался. Визуальное наличие кнопки/branch selector в пользовательском UI ещё не подтверждено; ручной dispatch из connector недоступен.
 - Run #20 и #21 были событиями `push` с пустым списком jobs; они не запускали Gemma и не являются результатами теста.
+
+
+## 2026-12-09 — исправлена обвязка контрольного теста №2 Gemma 4 E4B
+
+- Проверка Run #22 (`48224925705`) показала, что Gemma не получила ни одного запроса: PowerShell остановился на параметре `-Scenario "gemma4-conditions-knowledge"`, отсутствовавшем в ValidateSet. Из-за раннего завершения каталог `real-model-gui-evidence/` не был создан, поэтому upload-artifact также завершился ошибкой.
+- Проверка исходников выявила несогласованность трёх уровней: workflow передавал новый scenario; recorder его не принимал; recorder не регистрировал новый fixture в switch и ожидал категорию «Комплексный тест», тогда как fixture имел категорию «Контрольный тест: достаточность условий и работа со знаниями».
+- Исправлен `tools/real_model_gui_recording.ps1`: добавлен scenario `gemma4-conditions-knowledge`, fixture зарегистрирован как один GUI-turn, ожидаемая категория привязана к этому fixture. Сам prompt, эталоны, System Prompt, модель, SHA-256 и sampling не менялись.
+- Добавлен regression test в `tests/test_school_exam_contract.py`: проверяет ручной workflow, соответствие scenario/fixture, регистрацию fixture, категорию и все 10 заданий в одном сообщении.
+- Первый CI после изменения recorder выявил устаревшее точное ожидание старого ValidateSet в тесте; тестовый контракт обновлён вместе с новым regression coverage. Итоговый CI run `48226573879` — **SUCCESS**, consolidated tests: 326 passed, 1 skipped; Python и JavaScript syntax checks — success.
+- Итоговый commit рабочей ветки: `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`. Run #22 остаётся невалидным model test: inference не начинался. Повторять можно только новым ручным `workflow_dispatch` на `integration/pr1-plus-ci-diagnostics`; после него обязательно проверить artifact, transcript и MP4.
