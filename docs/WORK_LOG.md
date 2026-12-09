@@ -6262,3 +6262,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Не изменялись fixture System Prompt №5, sampling, модель, context/output limits, runtime, UI, installer, ASUS, Android или PRIZORA.
 - Коммиты: production guidance `c84e765caf02ebc74287398d80c4a738d64e6554`; regression test `ae1d4cd278655276ab7bdb152fe29c14e1b7db4d`.
 - Проверка CI и реальный Gemma A/B ещё не выполнены на этом HEAD; качество ответа пока NOT VERIFIED. Следующий шаг — Basic Checks, затем отдельный повтор проблемного задания.
+
+
+## 2026-12-09 — подготовлен 10-turn Gemma language-switch test
+
+- По точному списку пользователя создан отдельный fixture `tests/fixtures/gemma4_language_switch_10_turns.json`: 10 промптов, 10 отдельных последовательных ходов, каждый со своей рубрикой ручной оценки.
+- В `tools/real_model_gui_recording.ps1` зарегистрирован новый fixture на 10 ходов. Существующий GUI runner обрабатывает список в одном цикле и отправляет каждый следующий промпт после завершения предыдущего; он не создаёт новый чат между ходами.
+- Создан отдельный manual-only workflow `.github/workflows/gemma4-e4b-language-switch-test.yml`; исходный 6-заданий workflow не изменён. Шаги 6–8 находятся в последовательных ходах одного чата: русское блюдо → точный рецепт второго блюда на английском → напиток к тому же блюду на испанском.
+- Конфигурация тестового запуска: Gemma 4 E4B QAT Q4_0, llama.cpp pinned commit прежний; sampling оставлен temperature 0.3 / top_k 40 / top_p 0.9 / min_p 0 / repeat_penalty 1.02; контекст 8192, выход 2048 для многоходового диалога. Эти лимиты относятся только к диагностическому workflow, не меняют production defaults.
+- Проверена структура JSON: ровно 10 промптов, один category, корректная последовательность 6–8, runner registration и workflow fixture reference. Реальный inference и PowerShell runner пока не запускались.
+- **Блокер запуска:** доступный GitHub connector не предоставляет действие workflow_dispatch; прямого подключения к локальному ASUS нет. Требуется вручную нажать Run workflow в GitHub Actions на ветке `fix/gemma-runtime-memory-chat-scroll-20261209`. Не считать тест выполненным до получения artifact/transcript.
