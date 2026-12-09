@@ -1,26 +1,20 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
-* **Последний проверенный кодовый коммит:** `7237f6183d09ad0ec4cba149fb7d2523a0009b94` (ветка проверена перед синхронизацией журналов).
+* **Ветка:** `integration/pr1-plus-ci-diagnostics`; последние проверенные test SHAs: math `672cd4d1332d64004b0c7ed713485c41c5fc47be`, six-task `cdb4614cbe650c39851a4cd00104f661a0cd9678`.
 * **PR #5:** исправление YAML math workflow объединено в main; merge SHA `910c541a07a97305f5207af978cf4e166c9dfbe4`.
-* **Проверки PR #5:** Basic Checks #1192 / run `48192768133` PASS; Windows Checks #909 / run `48192768231` PASS.
-* **Отдельный Math workflow:** ID `445594160`, state ACTIVE; [открыть запуск](https://github.com/serjgoo852/ivan-ai/actions/workflows/gemma4-e4b-math-diagnostic.yml).
-* **Два независимых теста:** основной live conversation — 6 заданий; математика — отдельные 4 задачи. Не объединять.
-
-### 📍 ТОЧКА ОСТАНОВКИ
-* **Основной тест:** пользователь подтвердил, что workflow на 6 заданий запустился; результаты модели ещё не получены в этом чате.
-* **Математика:** отдельный workflow исправлен, зарегистрирован и активен; fixture содержит 4 задачи с ответами 7, 13, 32 500 ₽ и 8.
-* **Следующий шаг:** пользователь вручную запускает math workflow по ссылке выше, обязательно выбрав ref `integration/pr1-plus-ci-diagnostics`.
-* **Конфигурация №5:** temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0.0, Flash Attention ON, CPU-only.
-* **Inference math:** NOT RUN. Не путать успешный CI и активную регистрацию workflow с успешным тестом модели.
+* **Math workflow:** [run 48193818484](https://github.com/serjgoo852/ivan-ai/actions/runs/48193818484) SUCCESS; job `147928248569`; artifact `16234086483`.
+* **Математика Gemma 4 E4B:** 4/4 ответа правильные: 7 коробок, 13 задач, 32 500 ₽, 8 обращений; средняя скорость ≈8.07 токена/с.
+* **Основной тест 6 заданий:** [run 48192525188](https://github.com/serjgoo852/ivan-ai/actions/runs/48192525188) FAILURE на ожидании ответа GUI; job `147923788009`; artifact `16234360434`. Причина — response timeout, не подтверждённая ошибка модели.
+* **Два независимых workflow:** не объединять math и six-task тесты.
+* **Конфигурация №5:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0.0, Flash Attention ON, CPU-only.
+* **Следующий шаг:** разобрать тайм-аут recorder основного теста; не перезапускать и не менять sampling/prompt без проверки и разрешённого gate.
 
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
-1. Не объединять математические задачи с основным тестом из 6 заданий.
+1. Не объединять четыре математические задачи с шестью основными заданиями.
 2. Не менять production model/prompt/sampling без отдельного gate.
 3. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
-4. Не считать run с `jobs: []`, CI PASS или регистрацию workflow результатом model inference.
+4. Не считать CI PASS/регистрацию workflow доказательством качества модели; оценивать transcript и видео.
 
-**Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), затем синхронизировать подробные журналы и выполнить read-back.
-
+**Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать подробные журналы и выполнить read-back.
 ---
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
@@ -5986,3 +5980,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Сохранены параметры test profile №5: temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context 4096, max output ceiling 4096, MinP 0.0, Flash Attention ON, CPU-only. Модельный inference ещё НЕ запускался; CI PASS не является оценкой Gemma.
 - ВАЖНО: на Actions странице открыть Run workflow и выбрать branch/ref `integration/pr1-plus-ci-diagnostics`, затем запустить именно отдельный workflow с четырьмя математическими задачами. Не выбирать основной workflow из шести заданий и не запускать math workflow на main. Не создавать повторный запуск, пока текущий не завершён.
 - После пользовательского запуска сохранить run ID, job ID, artifact ID, проверить MP4 и JSON; оценить каждый из 4 ответов отдельно. Основной six-task тест не перезапускать без необходимости.
+
+
+## 2026-12-09 — фактические результаты Gemma 4 E4B: math diagnostic и six-task timeout
+
+- Отдельная математика: [run 48193818484](https://github.com/serjgoo852/ivan-ai/actions/runs/48193818484), job 147928248569, tested SHA `672cd4d1332d64004b0c7ed713485c41c5fc47be`, conclusion SUCCESS. Artifact `16234086483`, ZIP 3,399,710 bytes: одна MP4 (338.58 s, H.264 1024×768), JSON transcript, diagnostics и два снимка GUI.
+- Проверен JSON transcript и полный job log: все четыре реальных GUI-turn завершены. Ответы точны: коробки — 7; задачи менеджера — 13; бюджет — 32 500 ₽; очередь — 8. Каждый ответ содержит последовательное объяснение операций. Итог ручной арифметической проверки: 4/4 PASS; это оценка корректности ответов, не автоматический rubric score.
+- Скорость по llama.cpp: 8.20, 8.14, 7.97 и 7.97 tokens/s; среднее около 8.07 tokens/s. Время ответов: 97.89, 79.345, 75.42 и 75.252 s. Профиль подтверждён: temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON, CPU-only, 2 физических CPU threads.
+- Основной тест из 6 заданий: [run 48192525188](https://github.com/serjgoo852/ivan-ai/actions/runs/48192525188), job 147923788009, tested SHA `cdb4614cbe650c39851a4cd00104f661a0cd9678`, conclusion FAILURE. Подготовка Windows/build/model SHA/FFmpeg прошла. GUI отправил единый запрос, но реальный ответ не завершился до тайм-аута; recorder выдал `Real-model response timed out` на шаге 8. Это инфраструктурно-временной FAIL, а не оценка правильности шести ответов.
+- Основной test artifact `16234360434`, ZIP 5,195,356 bytes, загружен; run logs подтвердили причину timeout. Повторный запуск не выполнялся. Не менять production prompt/sampling по этому результату.
+- Оба workflow остаются независимыми. Следующий шаг — проанализировать шестизадачный recorder timeout и определить обоснованный test timeout/механизм ожидания без изменения модели и без дублирующего запуска; сначала согласовать/проверить кодовый контракт.
