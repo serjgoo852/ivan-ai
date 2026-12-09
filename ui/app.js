@@ -236,6 +236,11 @@
       row.append(open, remove); historyList.append(row);
     });
   }
+  function scrollConversationToBottom() {
+    const scroll = () => { conversation.scrollTop = conversation.scrollHeight; };
+    scroll();
+    if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(scroll);
+  }
   function renderChat() {
     if (!historyReady) return;
     conversation.replaceChildren();
@@ -243,13 +248,13 @@
     titleNode.textContent = chat?.title || "Новый диалог";
     if (!chat || !chat.messages.length) { conversation.innerHTML = welcomeMarkup(); return; }
     chat.messages.forEach(message => addMessage(message.text, message.role, false));
-    conversation.scrollTop = conversation.scrollHeight;
+    scrollConversationToBottom();
   }
   function addMessage(text, role, scroll = true) {
     const row = document.createElement("div"); row.className = "message-row" + (role === "assistant" ? " assistant-row" : "");
     const bubble = document.createElement("div"); bubble.className = "message-bubble"; safeText(bubble, text);
     row.appendChild(bubble); conversation.appendChild(row);
-    if (scroll) conversation.scrollTop = conversation.scrollHeight;
+    if (scroll) scrollConversationToBottom();
   }
   function createChat() {
     if (!historyReady || historyFailed) return;

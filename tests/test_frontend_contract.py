@@ -81,6 +81,14 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('row.className = "message-row"', self.js)
         self.assertIn('" assistant-row" : ""', self.js)
 
+    def test_long_chat_uses_bounded_scrollable_viewport_and_deferred_bottom_scroll(self):
+        self.assertIn(".app-shell{height:100vh;min-height:0;overflow:hidden}", self.css)
+        self.assertIn(".main-panel{height:100vh;min-height:0}", self.css)
+        self.assertIn(".conversation{min-height:0;overscroll-behavior:contain}", self.css)
+        self.assertIn("function scrollConversationToBottom()", self.js)
+        self.assertIn("window.requestAnimationFrame(scroll)", self.js)
+        self.assertIn("scrollConversationToBottom();", self.js)
+
     def test_settings_show_actual_provider_status(self):
         self.assertIn("Подключение ИИ определяется текущей конфигурацией", self.js)
         self.assertIn("status?.mode", self.js)

@@ -6242,3 +6242,50 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Итог: 2/6 полностью PASS; задания 1 и 4 частичные; задания 2 и 3 FAIL. Не считать workflow SUCCESS доказательством качества модели: это подтверждает завершение процесса и получение evidence, а не корректность содержимого.
 - Сравнение с предыдущим шестизадачным запуском: прежний run `48192525188` завершился recorder timeout и не позволял оценить ответы. Фикс PR #6 и 45-минутное ожидание позволили получить полный ответ; средняя скорость нового запуска 9.24 tokens/s. Отдельный math-only workflow не менялся и остаётся независимым.
 - Параметры, production model/prompt/sampling, ASUS, Android, PRIZORA и PR #3 не менялись. Следующий этап — разбор причин арифметической ошибки и строгого соблюдения схемы/формата, без самовольной правки production prompt или sampling.
+
+## 2026-12-09 — Gemma 4 E4B speed and long-chat viewport investigation
+
+- Reviewed clarified real-model run 48201555673, job 147954883061, artifact 16235179842, tested SHA 723f29c232b22148772cc337aec5f63dd47fa21f. The real GUI turn completed and the JSON transcript was available. Manual review: **5/6 PASS + 1 PARTIAL**; task 5 was partial for generic advice and an over-categorical sentence. Do not describe this as 6/6 PASS.
+- Exact timing: prompt 1,627 tokens / 62.255 s / 26.13 tokens/s; completion 1,617 tokens / 422.615 s / 3.82 tokens/s; total server time 484.870 s. Runtime was CPU-only, two physical threads, Flash Attention ON, with llama-server auto-selecting four slots (n_slots=4, n_ctx_slot=4096). The previous comparable run reported 9.24 tokens/s. E-182 cause remains unproven; hosted-runner variability/resource contention cannot be ruled out.
+- Confirmed safe runtime mitigation from the pinned llama.cpp documentation: its --parallel option controls server slots; the default auto mode selected four. Ivan is a single-user desktop app and prevents overlapping chat submissions, so the local server launch now explicitly uses --parallel 1. This is intended to avoid reserving KV-cache capacity for unused simultaneous sessions and reduce memory pressure; a speed gain is **not yet measured or guaranteed**.
+- Investigated E-183 using the final screenshot and UI source. The chat pane had overflow:auto, but its flex ancestors lacked bounded height / min-height:0; long content could expand the page rather than scroll inside the conversation pane. Added viewport constraints and a deferred requestAnimationFrame scroll-to-bottom after rendering. This addresses evidence visibility and long-chat navigation, not model inference speed.
+- Added regression assertions for the single server slot and long-chat viewport/scroll behavior. Production prompt, sampling values, model file, timeout, math workflow, ASUS, Android, PRIZORA and PR #3 were not changed. All changes are isolated on fix/gemma-runtime-memory-chat-scroll-20261209; tests/CI and a real-model speed comparison remain NOT RUN pending PR checks.
+
+- Follow-up: opened draft PR #7, https://github.com/serjgoo852/ivan-ai/pull/7, targeting integration/pr1-plus-ci-diagnostics. Initial Basic Checks run 48208027093 started for head 506663bf27442fcf1b3af071cf8bfa7e2b9c40d4; at inspection, setup was in progress and test steps were pending. Await final status; do not merge while checks are pending.
+
+
+## 2026-12-09 — точечное улучшение разговорных советов Gemma
+
+- Пользователь разрешил добавить дополнительные правила для качества практических разговорных ответов после задания №5 в run `48201555673` (5/6 PASS + 1 PARTIAL).
+- В production helper `_response_style_guidance()` файла `app/ivan_ai/main.py` добавлены краткие требования: учитывать конкретный контекст, давать выполнимые действия вместо клише, сохранять естественный тон, не форсировать юмор, избегать неподтверждённых абсолютов и точно соблюдать заданное количество/формат.
+- Добавлен unit regression test в `tests/test_main.py` для русской и английской prompt guidance.
+- Не изменялись fixture System Prompt №5, sampling, модель, context/output limits, runtime, UI, installer, ASUS, Android или PRIZORA.
+- Коммиты: production guidance `c84e765caf02ebc74287398d80c4a738d64e6554`; regression test `ae1d4cd278655276ab7bdb152fe29c14e1b7db4d`.
+- Проверка CI и реальный Gemma A/B ещё не выполнены на этом HEAD; качество ответа пока NOT VERIFIED. Следующий шаг — Basic Checks, затем отдельный повтор проблемного задания.
+
+
+## 2026-12-09 — подготовлен 10-turn Gemma language-switch test
+
+- По точному списку пользователя создан отдельный fixture `tests/fixtures/gemma4_language_switch_10_turns.json`: 10 промптов, 10 отдельных последовательных ходов, каждый со своей рубрикой ручной оценки.
+- В `tools/real_model_gui_recording.ps1` зарегистрирован новый fixture на 10 ходов. Существующий GUI runner обрабатывает список в одном цикле и отправляет каждый следующий промпт после завершения предыдущего; он не создаёт новый чат между ходами.
+- Создан отдельный manual-only workflow `.github/workflows/gemma4-e4b-language-switch-test.yml`; исходный 6-заданий workflow не изменён. Шаги 6–8 находятся в последовательных ходах одного чата: русское блюдо → точный рецепт второго блюда на английском → напиток к тому же блюду на испанском.
+- Конфигурация тестового запуска: Gemma 4 E4B QAT Q4_0, llama.cpp pinned commit прежний; sampling оставлен temperature 0.3 / top_k 40 / top_p 0.9 / min_p 0 / repeat_penalty 1.02; контекст 8192, выход 2048 для многоходового диалога. Эти лимиты относятся только к диагностическому workflow, не меняют production defaults.
+- Проверена структура JSON: ровно 10 промптов, один category, корректная последовательность 6–8, runner registration и workflow fixture reference. Реальный inference и PowerShell runner пока не запускались.
+- **Блокер запуска:** доступный GitHub connector не предоставляет действие workflow_dispatch; прямого подключения к локальному ASUS нет. Требуется вручную нажать Run workflow в GitHub Actions на ветке `fix/gemma-runtime-memory-chat-scroll-20261209`. Не считать тест выполненным до получения artifact/transcript.
+
+
+## 2026-12-09 — расширение языкового теста до 11 ходов
+
+- Добавлен 11-й ход — исходное задание «Живое общение и юмор» из acceptance run `48201555673`, ранее оценённое PARTIAL. Теперь оно проверяет новые правила конкретности, естественного тона, уместного юмора и отказа от шаблонных советов.
+- Fixture остаётся одним последовательным GUI-диалогом: 10 языковых заданий + 11-й разговорный regression prompt. Runner ожидает 11 ходов и категорию из 11 заданий.
+- Ручной workflow добавлен в default branch, чтобы GitHub Actions показывал Run workflow. Для теста выбрать ветку `fix/gemma-runtime-memory-chat-scroll-20261209`; именно из выбранной ветки берутся fixture, runner и production prompt guidance.
+- Структурная проверка PASS: fixture JSON = 11 ходов; шаги 6–8 последовательны; runner ожидает 11; workflow в default branch доступен для workflow_dispatch; выбранная ветка содержит новый style guidance. Реальный inference NOT RUN.
+
+
+## 2026-12-09 — исправлена YAML-ошибка ручного Gemma workflow
+
+- При разборе двух неудачных запусков workflow обнаружена причина отсутствия jobs: верхнее поле `name` содержало неэкранированные двоеточия с пробелами, из-за чего YAML workflow был некорректен. GitHub Actions завершал проверку до создания job; реальный Gemma inference не запускался.
+- Поле `name` заключено в кавычки. Исправленная версия записана в default branch и рабочую ветку; blob SHA обеих версий совпадает: `52b7056f1935e6482e3e1e7b57160528ce63519a`.
+- Read-back PASS: обе ветки содержат одинаковый файл; trigger содержит только `workflow_dispatch`; push/pull_request triggers отсутствуют; workflow API сообщает state=active.
+- Коммиты исправления: default branch `b91793f7465646f8d78618fc524f3cfbc798e736`; рабочая ветка `b9ebc31e660e5022c2f4506b49fc51f14d05a77c`.
+- Basic CI на новом HEAD ещё выполняется. Ручной Gemma запуск не инициировался. После завершения CI проверить итоговые статусы и доступность ручного запуска; не запускать inference автоматически.

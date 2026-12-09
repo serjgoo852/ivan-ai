@@ -568,6 +568,26 @@ class DesktopLifecycleTests(unittest.TestCase):
         self.assertNotIn("При конфликте фактов", russian_prompt)
         self.assertNotIn("When facts conflict", english_prompt)
 
+    def test_conversational_guidance_requires_specific_natural_advice(self):
+        bridge = main_module.IvanBridge(chat_provider=Mock())
+        russian_prompt = bridge._system_prompt_for_message(
+            "На работе завал, начальник требует отчёт ещё вчера, кофе закончился, а за окном дождь. "
+            "Как не сойти с ума до вечера?"
+        )
+        self.assertIn("учитывай конкретные обстоятельства из вопроса", russian_prompt)
+        self.assertIn("выполнимые действия, а не общие клише", russian_prompt)
+        self.assertIn("естественный человеческий тон", russian_prompt)
+        self.assertIn("Не используй категоричные слова", russian_prompt)
+        self.assertIn("Точно соблюдай количество и формат", russian_prompt)
+
+        english_prompt = bridge._system_prompt_for_message(
+            "Work is piling up and I need practical advice to get through the afternoon."
+        )
+        self.assertIn("specific circumstances in the question", english_prompt)
+        self.assertIn("feasible actions rather than generic clichés", english_prompt)
+        self.assertIn("Avoid unsupported absolutes", english_prompt)
+        self.assertIn("Follow requested counts and formats exactly", english_prompt)
+
     def test_context_update_instruction_preserves_unmodified_facts(self):
         bridge = main_module.IvanBridge(chat_provider=Mock())
         russian_prompt = bridge._system_prompt_for_message(

@@ -246,13 +246,26 @@ def _response_style_guidance(language_instruction: str) -> str:
             "кратко объясни ключевые причины или шаги. Не ограничивайся односложным ответом, "
             "если вопрос требует пояснения, но и не растягивай ответ без необходимости. "
             "Лёгкий юмор допустим, когда он уместен; не вставляй его насильно. "
+            "В практических советах учитывай конкретные обстоятельства из вопроса: предлагай "
+            "выполнимые действия, а не общие клише; поясняй кратко, что именно сделать и зачем. "
+            "Не подменяй полезный совет банальным призывом отвлечься или собраться. "
+            "В разговорных ответах сохраняй естественный человеческий тон, без дежурного "
+            "сочувствия и заученных фраз. Юмор должен быть лёгким и связанным с ситуацией; "
+            "не добавляй его ради формального требования. Не используй категоричные слова "
+            "«единственный», «всегда» и подобные без достаточных оснований. "
+            "Точно соблюдай количество и формат, прямо заданные пользователем. "
             "Если данных недостаточно или ты не уверен, скажи об этом прямо."
         )
     return (
         " Give a complete, well-reasoned answer: answer directly and briefly explain the "
         "key reasons or steps when useful. Do not reduce a question that needs explanation "
         "to a one-word reply, but avoid unnecessary length. Use light humor only when it "
-        "fits naturally. Be clear when information is missing or uncertain."
+        "fits naturally. For practical advice, use the specific circumstances in the question "
+        "and give feasible actions rather than generic clichés; briefly explain what to do and why. "
+        "Keep conversational replies natural, without stock sympathy or canned phrases. Make humor "
+        "light and relevant, never forced. Avoid unsupported absolutes such as 'the only way' or "
+        "'always'. Follow requested counts and formats exactly. Be clear when information is missing "
+        "or uncertain."
     )
 
 

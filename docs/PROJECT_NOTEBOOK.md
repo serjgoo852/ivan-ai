@@ -1,19 +1,23 @@
+# PROJECT NOTEBOOK — Иван AI (Windows)
+
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
-* **Gemma 4 E4B six-task retry:** [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, tested SHA `aa993a1eb7a790c09333191371228252a60f9698`, SUCCESS.
-* **Реальный результат:** 1 GUI turn, 1 MP4 (258.083 s, H.264 1024×768), JSON transcript; artifact `16234329175` (2,862,519 bytes).
-* **Ручная оценка:** 2/6 PASS; №1 PARTIAL; №2 FAIL (неверное client_name и не JSON-only); №3 FAIL (13 вместо 1); №4 PARTIAL (потеряно «по вашей вине»); №5 PASS; №6 PASS.
-* **Скорость:** 1,966 completion tokens / 250.488 s / 9.24 tokens/s.
-* **Профиль №5 подтверждён:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON, CPU-only, 2 threads.
-* **Отдельная математика:** run `48193818484`, 4/4 PASS; не объединять с six-task workflow.
-* **Timeout:** PR #6 исправил recorder; 45 минут ожидания сработали. E-040 — FIXED + retry completed.
-* **Следующий шаг:** анализировать arithmetic sign inversion и strict output-format/data extraction; не менять production prompt/sampling без отдельного gate.
-### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
-1. Не менять production model/prompt/sampling без отдельного gate.
-2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
-3. Не считать CI/workflow SUCCESS доказательством качества ответов; проверять transcript и видео.
-4. Не смешивать отдельный math-only workflow и шестизадачный live conversation test.
-**Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать подробные журналы и выполнить read-back.
+* **Актуальная ветка:** `fix/gemma-runtime-memory-chat-scroll-20261209`.
+* **HEAD перед обновлением блокнота:** `f3749970051e595039f19931dd3cacabc4fd45c0`.
+* **PR #7:** OPEN / DRAFT / NOT MERGED.
+* **Модель:** Gemma 4 E4B Instruct QAT Q4_0; llama.cpp pinned commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b`.
+* **Последний реальный acceptance:** run `48201555673` — 5/6 PASS + 1 PARTIAL.
+* **Подготовлен тест:** 11 последовательных ходов RU/EN/ES + разговорный regression prompt; ходы 6–8 в одном чате.
+* **Workflow:** `.github/workflows/gemma4-e4b-language-switch-test.yml`; исправлено YAML-значение name (кавычки).
+* **Триггер:** только `workflow_dispatch`; push/pull_request triggers отсутствуют.
+* **Ветки:** main и рабочая ветка имеют одинаковый workflow blob SHA `52b7056f1935e6482e3e1e7b57160528ce63519a`.
+* **Проверка:** read-back PASS, workflow API state=active; CI после исправления PENDING.
+* **Последние ошибочные workflow runs:** `48213490214` и `48213120409`; jobs не созданы, Gemma inference не выполнялся.
+* **Реальный 11-turn inference:** NOT RUN.
+* **Следующий шаг:** дождаться CI; затем пользователь вручную открывает Actions → Run workflow и выбирает `fix/gemma-runtime-memory-chat-scroll-20261209`.
+* **Sampling:** temp 0.3, top_k 40, top_p 0.9, min_p 0, repeat_penalty 1.02; test context/output 8192/2048.
+* **Ограничения:** не объединять PR; не трогать ASUS, Android, PRIZORA; CI PASS не равен качеству ответов.
+* **Ошибки:** E-182 speed variance; E-183 viewport CI pending; E-185 style A/B pending; E-186 same-context switch; E-187 regression prompt; E-188 YAML workflow name.
+
 ---
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
