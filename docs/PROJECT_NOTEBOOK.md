@@ -1,5 +1,5 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; последний проверенный code/test SHA `e335eda9cfde13318acf2e336a013217ae26c3e4`; текущие дальнейшие коммиты — документация; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
+* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; последний проверенный code/test SHA `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; последующие коммиты — документация; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
 * **Gemma 4 E4B — сводная оценка:** 6 завершённых inference runs, 79 ответов с учётом повторных попыток; 54 PASS, 18 PARTIAL, 7 FAIL; взвешенная ручная оценка **79.7/100**.
 * **Последний 11-turn run:** [48214462470](https://github.com/serjgoo852/ivan-ai/actions/runs/48214462470), artifact `16244198769`; 6 PASS / 5 PARTIAL.
 * **Последний six-task retest:** [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), artifact `16235179842`; 4 PASS / 2 PARTIAL.
