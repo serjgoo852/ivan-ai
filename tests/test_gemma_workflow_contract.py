@@ -7,6 +7,8 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
     def test_q5_workflow_scenario_is_accepted_by_recorder(self):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github" / "workflows" / "gemma3-4b-q5-local-model-test.yml").read_text(encoding="utf-8")
+        provider = (root / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
+        provider = (root / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
         recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
 
         self.assertIn('-Scenario "gemma-q5-acceptance"', workflow)
@@ -37,6 +39,7 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         fixture = json.loads(
             (root / "tests" / "fixtures" / "gemma4_live_conversation_6_tasks.json").read_text(encoding="utf-8")
         )
+        provider = (root / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
 
         self.assertIn('-Temperature 0.3', workflow)
         self.assertIn('-ContextSize 4096', workflow)
@@ -45,8 +48,12 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         self.assertIn('-RepeatPenalty 1.02', workflow)
         self.assertIn('-Temperature 0.3', workflow)
         self.assertIn('-MaxOutputTokens 4096', workflow)
+        recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        self.assertIn("[ValidateRange(1,45)][int]$ResponseTimeoutMinutes = 8", recorder)
+        self.assertIn("$deadline = [DateTime]::UtcNow.AddMinutes($ResponseTimeoutMinutes)", recorder)
+        self.assertIn("-ResponseTimeoutMinutes 45", workflow)
+        self.assertIn("timeout=2700.0", provider)
         self.assertIn('if ($MaxOutputTokens -gt $ContextSize)', (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8"))
-        provider = (root / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
         self.assertIn("output_ceiling_fills_context", provider)
         self.assertIn("available_output_tokens = self._context_size - input_tokens", provider)
         self.assertIn('-FixturePath "tests/fixtures/gemma4_live_conversation_6_tasks.json"', workflow)

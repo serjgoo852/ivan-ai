@@ -14,6 +14,7 @@ param(
   [string]$SystemPromptFilePath = "",
   [ValidateRange(512,40960)][int]$ContextSize = 16384,
   [ValidateRange(1,40959)][int]$MaxOutputTokens = 4096,
+  [ValidateRange(1,45)][int]$ResponseTimeoutMinutes = 8,
   [ValidateRange(1,512)][int]$TopK = 64,
   [ValidateRange(0.0,1.0)][double]$TopP = 0.95,
   [ValidateRange(0.0,10.0)][double]$RepeatPenalty = 1.0,
@@ -337,8 +338,10 @@ public static class IvanRealModelWindow {
     }
     if (-not $chatInvoked) { throw "GUI send action did not invoke IvanBridge.chat for '$($test.Name)'; inspect recorded button coordinates and UI state." }
     Write-Report "GUI submission confirmed by IvanBridge.chat invoked."
-    # Keep one bounded wait per turn so the complete acceptance recording fits the six-hour job.
-    $deadline = [DateTime]::UtcNow.AddMinutes(8)
+    # The six-task Gemma prompt is one long generation. Match the local provider's 45-minute HTTP timeout;
+    # shorter suites retain the 8-minute default unless their workflow opts in to a longer wait.
+    Write-Report "Per-turn response timeout: $ResponseTimeoutMinutes minutes."
+    $deadline = [DateTime]::UtcNow.AddMinutes($ResponseTimeoutMinutes)
     $turnCompleted = $false
     while ([DateTime]::UtcNow -lt $deadline) {
       $app.Refresh()
