@@ -2287,4 +2287,17 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Подтверждённая причина:** ожидание GUI-ответа превысило текущий тайм-аут. Подготовка Windows, сборка llama.cpp, загрузка/проверка модели и FFmpeg прошли. Сам ответ не был получен в полном виде, поэтому качество шести ответов не оценено.
 - **Доказательство:** run `48192525188`, job `147923788009`, SHA `cdb4614cbe650c39851a4cd00104f661a0cd9678`; job log указывает `tools/real_model_gui_recording.ps1:402`. Artifact `16234360434` загружен.
 - **Предотвращение:** отделять успешную отправку запроса от завершения генерации; изучить recorder polling/timeout contract и измерения длительности на длинном multi-task turn. Не увеличивать timeout вслепую, не менять model sampling/prompt и не повторять run до анализа.
-- **Статус:** ROOT CAUSE CLASSIFIED (wait timeout); code fix NOT IMPLEMENTED; six-task model quality NOT EVALUATED.
+- **Исправление:** PR #6 merged, SHA `b9fda3aacfff284db53a32e0e304c6fc3b5bc8de`; recorder получил параметр `ResponseTimeoutMinutes`, six-task workflow задаёт 45 минут, остальные сценарии сохраняют default 8 минут. Regression test проверяет соответствие provider timeout 2700 секунд.
+- **Проверка фикса:** PR Basic Checks run `48197403762` SUCCESS (326 passed, 1 skipped); post-merge Basic Checks run `48197480925` SUCCESS.
+- **Повторный inference:** run `48197566972`, job `147941232070`, branch `run/gemma4-six-task-retry-20261209`, in_progress на момент записи.
+- **Статус:** FIXED + CI PASS; повторный model inference выполняется, качество шести ответов пока не оценено.
+
+
+## 2026-12-09 — исправлен тайм-аут шестизадачного Gemma 4 GUI-теста; повторный запуск начат
+
+- Разбор run `48192525188` и artifact `16234360434` выявил не ошибку модели, а искусственный тайм-аут recorder: `tools/real_model_gui_recording.ps1` прекращал ожидание через 8 минут. В `local-server-stderr.log` llama.cpp продолжал генерацию на стабильных ≈4.4 tokens/s; к 7:52 было сгенерировано около 1,870 токенов. Provider уже имел HTTP timeout 2700 секунд (45 минут). Ответ не завершился до остановки, поэтому качество шести частей не оценено.
+- PR #6: https://github.com/serjgoo852/ivan-ai/pull/6, merged в `integration/pr1-plus-ci-diagnostics`; merge SHA `b9fda3aacfff284db53a32e0e304c6fc3b5bc8de`. Изменения: добавлен `ResponseTimeoutMinutes` (default 8, range 1–45), шестизадачный Gemma workflow задаёт 45 минут, regression assertions добавлены в `tests/test_gemma_workflow_contract.py`. Также CI теперь запускается для PR, направленных в integration branch.
+- CI PR run `48197403762`: SUCCESS; 326 tests passed, 1 skipped. Post-merge Basic Checks run `48197480925`: SUCCESS.
+- Для реального повторного инференса создана одноразовая ветка `run/gemma4-six-task-retry-20261209`; добавлен push-trigger только для этой ветки, чтобы запустить тот же workflow без изменения production workflow trigger. Повторный запуск: [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, branch SHA `aa993a1eb7a790c09333191371228252a60f9698`; на момент записи job in_progress.
+- Профиль модели, System Prompt, fixture из 6 заданий, temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON и CPU-only не менялись. Математический workflow остаётся отдельным.
+- После завершения retry проверить job logs, transcript и MP4; затем внести окончательный результат во все четыре журнала и fast-start block. Не запускать повторный retry параллельно.
