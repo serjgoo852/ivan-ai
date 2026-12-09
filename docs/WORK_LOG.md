@@ -25,6 +25,9 @@
 - Verification status after these changes: source edits committed and are to be read back; Python/PowerShell execution and Basic Checks on the new SHA are NOT RUN. No new model run was dispatched. Do not call this fixed-and-runtime-verified until Basic Checks pass and one user-started Excel run completes all four turns plus patch read-back.
 - Next: read back changed source/tests and all four journals; user manually runs Basic Checks on `integration/pr1-plus-ci-diagnostics`. Only after PASS, manually run the Excel workflow once on the same branch and inspect all four answers, `excel-patch-validation.json`, source SHA preservation, output workbook and full MP4.
 
+- Verification after the correction: Basic Checks run `48271691715`, job `148190899245`, tested HEAD `74da4a7055e594e15f9c13deebdd3664b6b0e9b1` — SUCCESS. Python compile, JavaScript syntax, dependency install and consolidated unittest suite all passed; `344 tests` completed in 1.074s, `OK (skipped=1)`. The Excel fenced-JSON regression and workflow isolation assertions passed.
+- This Basic Checks run does not execute Windows UI Automation or Gemma inference. The Excel model workflow remains NOT RUN after the fix. Next action is the user's one manual Excel dispatch on this exact branch HEAD; inspect the preflight first, then all four model turns and output artifacts.
+
 ## Текущая рабочая точка — 2026-12-07: после CI #425
 
 - Последний Local Model Smoke: #425, run `47767575083`, job `146456217959`, проверенный SHA `932f6abbf54a7e7244278ec848b93354f870e674`. Он завершился FAIL на raw Gemma missing-letter gate: `Сбака, трава, мороз.`; это семантический отказ модели, а не падение LocalLlamaServerProvider. Provider arithmetic/history и предыдущие инфраструктурные gates прошли; FFmpeg и packaged GUI/video были SKIPPED.
