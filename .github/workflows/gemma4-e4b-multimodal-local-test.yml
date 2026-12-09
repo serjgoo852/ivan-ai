@@ -40,8 +40,15 @@ jobs:
           $env:Path = "$chocoBin;$env:Path"
           $ffmpeg = Get-Command ffmpeg.exe -ErrorAction Stop
           $ffprobe = Get-Command ffprobe.exe -ErrorAction Stop
-          $espeak = Get-Command espeak-ng.exe -ErrorAction Stop
-          & $espeak.Source --voices=ru | Out-File -FilePath "russian-voices.txt" -Encoding utf8
+          $espeak = Get-Command espeak-ng.exe -ErrorAction SilentlyContinue
+          if ($espeak) {
+            $espeakPath = $espeak.Source
+          } else {
+            $espeakPath = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "eSpeak NG/command_line/espeak-ng.exe"
+            if (!(Test-Path $espeakPath -PathType Leaf)) { throw "eSpeak NG executable was not found after the pinned installation." }
+            $env:Path = "$(Split-Path $espeakPath);$env:Path"
+          }
+          & $espeakPath --voices=ru | Out-File -FilePath "russian-voices.txt" -Encoding utf8
           if ($LASTEXITCODE -ne 0) { throw "eSpeak NG Russian voice list failed." }
           if (-not (Select-String -Path "russian-voices.txt" -Pattern "\bru\b" -Quiet)) { throw "eSpeak NG Russian voice is unavailable." }
           "FFmpeg, FFprobe and local Russian eSpeak NG are ready."
