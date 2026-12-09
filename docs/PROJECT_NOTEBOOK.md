@@ -7,7 +7,7 @@
 * Excel test implementation — только integration; в Run workflow выбрать именно эту ветку.
 * Excel suite: 4 отдельных GUI-задания, одна книга, один MP4: чтение/поиск → расчёты → исправление значения → запись формулы.
 * Проверка: строгий JSON каждого задания; исправления только в копии; SHA исходника и read-back; формула записывается, но не пересчитывается.
-* Последний подготовительный SHA: b35d2ce64eb25d654ad4a1ed7a216382e8f8f9dc; Basic Checks run 48262823790 SUCCESS.
+* Последний подготовительный SHA: 7f18df8a82a053d510b988dbdfb1c72f1e2bb2b7; Basic Checks run 48263340062 SUCCESS.
 * ASUS, Android и PRIZORA не трогать без отдельного разрешения.
 ### 📍 ТОЧКА ОСТАНОВКИ
 * Excel model workflow ещё не запускался; пользователь вручную нажимает Run workflow.
