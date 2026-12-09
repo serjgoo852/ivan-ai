@@ -2336,7 +2336,7 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 ## 2026-12-09 — retest outcome for E-041 / E-042
 
 - **E-041 (arithmetic sign / strict JSON / exact fallback / attribution):** clarified diagnostic retest #48201555673 passed all four formerly problematic aspects: JSON fields are correctly separated and parse; completed work is subtracted; exact document fallback is used; client responsibility is preserved. Status for this exact diagnostic fixture: **FIXED + RETEST PASS**. This does not establish broad model robustness or authorize production prompt changes; test fixture and test System Prompt were clarified together.
-- **E-042 (ambiguous multi-task prompt):** revised fixture plus narrow test System Prompt completed 6/6 manual rubric. Status for this exact scenario: **FIXED + RETEST PASS**. Do not infer that wording alone caused every previous failure; both fixture and test-only System Prompt changed.
+- **E-042 (ambiguous multi-task prompt):** revised fixture plus narrow test System Prompt completed **5/6 PASS + 1 PARTIAL** on final manual review. The four targeted prior defects and task 1 passed; task 5 is partial because the advice was not sufficiently non-banal and included an over-categorical claim. Status: **FIXED + RETEST PASS for targeted defects; overall scenario has one style partial**. Do not infer that wording alone caused every previous failure; both fixture and test-only System Prompt changed.
 
 ## E-182 — Material inference-speed regression between comparable Gemma test runs
 
@@ -2351,3 +2351,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Cause:** not localized. Could be missing UI auto-scroll or recorder not scrolling to the bottom; current evidence cannot distinguish them. Do not label it as model-response loss.
 - **Prevention/next action:** inspect UI scroll-to-bottom behavior and recorder evidence capture; acceptance video should visibly show the final response after generation. Do not add a new test step or modify production UI until scoped/approved.
 - **Status:** OPEN / UI OBSERVABILITY.
+
+## E-184 — Советы в задании №5 недостаточно небанальны и содержат категоричное обобщение
+
+- **Симптом/evidence:** в run #48201555673 модель предложила разбить отчёт на микро-задачи и сделать короткий физический перерыв (приседания/прогулка). Советы выполнимы и их ровно два, но они типовые для явного требования «небанальные». Фраза «Физическая активность — это единственный способ выбить этот офисный туман» звучит как чрезмерно категоричное обобщение.
+- **Классификация:** частичное несоответствие стилевому критерию/инструкции, не арифметическая или инфраструктурная ошибка. Итог задания №5 — PARTIAL; общий результат — 5/6 PASS + 1 PARTIAL.
+- **Предотвращение:** в будущих conversational tests отличать просто конкретные советы от действительно небанальных; избегать необоснованных абсолютов («единственный способ», «всегда», «никогда»). Не менять production prompt только на основании одного диагностического примера.
+- **Статус:** OPEN / STYLE QUALITY OBSERVATION. Повторный запуск не назначен.
