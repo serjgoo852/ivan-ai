@@ -1,19 +1,21 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
-* **Gemma 4 E4B six-task retry:** [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, tested SHA `aa993a1eb7a790c09333191371228252a60f9698`, SUCCESS.
-* **Реальный результат:** 1 GUI turn, 1 MP4 (258.083 s, H.264 1024×768), JSON transcript; artifact `16234329175` (2,862,519 bytes).
-* **Ручная оценка:** 2/6 PASS; №1 PARTIAL; №2 FAIL (неверное client_name и не JSON-only); №3 FAIL (13 вместо 1); №4 PARTIAL (потеряно «по вашей вине»); №5 PASS; №6 PASS.
-* **Скорость:** 1,966 completion tokens / 250.488 s / 9.24 tokens/s.
-* **Профиль №5 подтверждён:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON, CPU-only, 2 threads.
-* **Отдельная математика:** run `48193818484`, 4/4 PASS; не объединять с six-task workflow.
-* **Timeout:** PR #6 исправил recorder; 45 минут ожидания сработали. E-040 — FIXED + retry completed.
-* **Следующий шаг:** анализировать arithmetic sign inversion и strict output-format/data extraction; не менять production prompt/sampling без отдельного gate.
+* **Основная ветка:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED.
+* **Диагностическая ветка:** `test/gemma4-six-task-clarified-20261209`, создана от integration HEAD `603a0a1eb856d1ae8f3f614d5a07e928715d535a`.
+* **Последний исходный inference:** run [48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, artifact `16234329175`, SUCCESS.
+* **Исходное качество 6 заданий:** 2/6 PASS; №1/4 PARTIAL; №2/3 FAIL; №5/6 PASS. Ответ: 1,966 токенов / 250.488 s / 9.24 tokens/s.
+* **Исправления TEST ONLY:** уточнены формулировки; добавлены отдельные `contact_name` и `company_name`; арифметика разбита на однозначные операции; подчёркнуто сохранение ответственности клиента.
+* **Test System Prompt:** добавлены правила точного формата, разделения сущностей, проверки арифметических знаков и отсутствия выдуманных реквизитов.
+* **Параметры модели НЕ менялись:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096, MinP 0, Flash Attention ON, CPU-only.
+* **Проверено:** fixture read-back + JSON.parse PASS; System Prompt read-back + focused-rule checks PASS.
+* **Не запускалось:** новый реальный inference; текущий GitHub connector не предоставляет workflow_dispatch write action.
+* **Следующий шаг (одна задача):** вручную запустить Gemma 4 E4B workflow на диагностической ветке и проверить transcript/MP4 по всем 6 пунктам.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
-1. Не менять production model/prompt/sampling без отдельного gate.
-2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
-3. Не считать CI/workflow SUCCESS доказательством качества ответов; проверять transcript и видео.
-4. Не смешивать отдельный math-only workflow и шестизадачный live conversation test.
-**Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать подробные журналы и выполнить read-back.
+1. Не переносить test prompt в production без отдельного разрешения.
+2. Не менять sampling/model/runtime; не смешивать отдельный math-only workflow.
+3. Не трогать PR #3, PRIZORA, Android и ASUS.
+4. Workflow SUCCESS не считать доказательством качества ответов; проверять transcript и видео.
+**Постоянное правило:** после запуска обновить все журналы и этот блок; сохранить предыдущую документацию ниже.
+
 ---
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
