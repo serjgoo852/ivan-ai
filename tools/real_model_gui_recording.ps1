@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Runtime,
   [Parameter(Mandatory=$true)][string]$Model,
   [Parameter(Mandatory=$true)][string]$Sha256,
-  [ValidateSet("gemma-acceptance","gemma4-live-conversation","gemma4-math-diagnostic","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance",
+  [ValidateSet("gemma-acceptance","gemma4-live-conversation","gemma4-math-diagnostic","gemma4-conditions-knowledge","phi4-mini-acceptance","gemma-q5-acceptance","vikhr-acceptance")][string]$Scenario = "gemma-acceptance",
   [string]$ModelDisplayName = "Gemma 3 4B IT Q4_K_M",
   [int]$ModelContextCapacity = 131072,
   [string]$FixturePath = "tests/fixtures/phi4_mini_acceptance_46.json",
@@ -230,12 +230,15 @@ public static class IvanRealModelWindow {
   $expectedTurnCount = switch ($FixturePath) {
     "tests/fixtures/gemma4_live_conversation_6_tasks.json" { 1 }
     "tests/fixtures/gemma4_math_diagnostic_4_tasks.json" { 4 }
+    "tests/fixtures/gemma4_conditions_knowledge_10_checks.json" { 1 }
     "tests/fixtures/gemma_acceptance_34.json" { 34 }
     "tests/fixtures/phi4_mini_acceptance_46.json" { 46 }
     default { throw "Unregistered acceptance fixture: $FixturePath" }
   }
   if ($prompts.Count -ne $expectedTurnCount) { throw "Expected exactly $expectedTurnCount acceptance turns; found $($prompts.Count)." }
-  $expectedCategories = if ($expectedTurnCount -eq 1) {
+  $expectedCategories = if ($FixturePath -eq "tests/fixtures/gemma4_conditions_knowledge_10_checks.json") {
+    @{ "Контрольный тест: достаточность условий и работа со знаниями" = 1 }
+  } elseif ($expectedTurnCount -eq 1) {
     @{ "Комплексный тест" = 1 }
   } elseif ($FixturePath -eq "tests/fixtures/gemma4_math_diagnostic_4_tasks.json") {
     @{ "Математика: отдельная диагностика" = 4 }
