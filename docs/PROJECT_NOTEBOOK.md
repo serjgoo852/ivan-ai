@@ -2,26 +2,25 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** fix/gemma-runtime-memory-chat-scroll-20261209.
-* **Последний кодовый коммит:** ae1d4cd278655276ab7bdb152fe29c14e1b7db4d (тесты); prompt helper — c84e765caf02ebc74287398d80c4a738d64e6554.
-* **Статус ядра:** Windows desktop + локальный llama.cpp; Gemma 4 E4B проверена в GUI acceptance.
-* **Целевое железо:** Windows 10/11, 12 ГБ RAM; цифры CI не являются замером на ASUS.
-* **Последний реальный тест:** run 48201555673 — 5/6 PASS + 1 PARTIAL; задание №5: советы были шаблонными.
-* **Сделано:** на ветке PR #7 — single server slot, длинная прокрутка; добавлены точечные правила естественных и конкретных советов и unit regression test.
-* **В работе (не проверено):** CI после новых изменений; реальный Gemma A/B с обновлённым prompt.
-* **Следующий шаг (строго 1 задача):** проверить Basic Checks на актуальном HEAD; затем отдельный повтор проблемного задания.
-* **Prompt/sampling:** изменён только общий style-guidance helper; temperature/top_p/top_k/repeat_penalty/context/output не менялись.
-* **PR #7:** OPEN / DRAFT / NOT MERGED.
- 
+* **Текущий HEAD:** f3acc5476b63a9ff74b8a06bc471c1b6e56ac6af (журналы); fixture/runner/workflow подготовлены выше по истории ветки.
+* **PR #7:** OPEN / DRAFT / NOT MERGED; base integration/pr1-plus-ci-diagnostics.
+* **Модель:** Gemma 4 E4B Instruct QAT Q4_0; llama.cpp pinned commit db1165480c214ae0634bb6ad8a6ddc3783f6022b.
+* **Последний реальный acceptance:** run 48201555673 — 5/6 PASS + 1 PARTIAL; задание №5: советы шаблонные.
+* **Сделано:** single server slot, длинная прокрутка, style guidance для практических советов; подготовлен отдельный 10-turn RU/EN/ES fixture + manual workflow.
+* **Языковой тест:** JSON 10 ходов валиден; шаги 6–8 последовательны в одном чате без сброса истории.
+* **В работе (не проверено):** новый workflow / PowerShell runner / реальный Gemma inference; CI после последнего HEAD.
+* **Следующий шаг (строго 1 задача):** вручную запустить Gemma 10-turn language workflow в GitHub Actions и забрать artifact.
+* **Запуск:** .github/workflows/gemma4-e4b-language-switch-test.yml; workflow_dispatch, ветка fix/gemma-runtime-memory-chat-scroll-20261209.
+* **Sampling:** temp 0.3, top_k 40, top_p 0.9, min_p 0, repeat_penalty 1.02; тестовые context/output 8192/2048.
+* **Ограничения:** не объединять PR; не трогать ASUS, Android, PRIZORA; CI PASS не равен качеству ответов.
+* **Блокер:** из чата нет workflow_dispatch и нет подключения к локальному ASUS; запуск требует ручного клика пользователя.
+* **Ошибки:** E-182 speed variance unresolved; E-183 viewport fix pending CI; E-185 advice style needs real A/B; E-186 preserve same context for language switch.
+
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android и ASUS без отдельного разрешения.
-2. Не менять модель, sampling и лимиты; не включать облачный fallback.
+2. Не менять production sampling/model/limits и не включать облачный fallback.
 3. Не объединять PR без отдельного решения пользователя.
 4. Не считать CI PASS доказательством качества ответов; проверять transcript.
- 
-### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* **E-182:** разброс скорости Gemma 9.24 → 3.82 токена/с; причина не установлена.
-* **E-183:** исправление прокрутки длинного чата требует подтверждения CI/WebView.
-* **E-184:** conversational advice было шаблонным; prompt guidance обновлён, реальный A/B ожидает теста.
 
 ---
 
