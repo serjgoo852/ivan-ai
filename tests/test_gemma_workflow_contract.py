@@ -90,5 +90,16 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
             self.assertIn("-MaxOutputTokens 4096", workflow)
 
 
+    def test_recorder_scrolls_to_completed_answer_before_capturing_evidence(self):
+        root = Path(__file__).resolve().parents[1]
+        recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        completion = recorder.index('Write-Report "Real $ModelDisplayName response returned successfully')
+        scroll = recorder.index('[System.Windows.Forms.SendKeys]::SendWait("^{END}")')
+        capture = recorder.index('$bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)', scroll)
+        self.assertLess(completion, scroll)
+        self.assertLess(scroll, capture)
+        self.assertIn("Scrolled the conversation to the latest message", recorder)
+
+
 if __name__ == "__main__":
     unittest.main()
