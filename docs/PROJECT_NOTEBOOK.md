@@ -9,7 +9,7 @@
 * **Модель и настройки:** Google Gemma 4 E4B QAT Q4_0, тот же System Prompt; temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096. Не менять.
 * **Скорость:** ориентир прошлых завершённых artifacts около 5.21 tokens/s на hosted CPU runner; не переносить на ASUS.
 * **Технические сбои не считать ошибками знаний:** #48006858692 missing tensor; #48060001037 output cap; #48192525188 recorder timeout (исправлен PR #6).
-* **Следующий шаг:** вручную запустить новый workflow, проверить transcript и MP4, затем обновить оценку по результатам.
+* **Запуск:** Actions → workflow → Run workflow → выбрать ветку `integration/pr1-plus-ci-diagnostics` → Run workflow. Inference ещё не запускался.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
 1. Не менять production model/prompt/sampling без отдельного gate.
 2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
