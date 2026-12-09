@@ -6262,8 +6262,8 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 
 ## 2026-12-09 — контрольный тест №2: достаточность условий и знания Gemma 4 E4B
 
-- Созданы `.github/workflows/gemma4-e4b-conditions-knowledge-test.yml` и `tests/fixtures/gemma4_conditions_knowledge_8_tasks.json` в `integration/pr1-plus-ci-diagnostics`.
-- Тест содержит 8 заданий: 2 пары «недостаточные/достаточные условия» (договор и арифметика), квантовая запутанность, испанский `la miel`, JSON-only извлечение, деловой рерайт с точными сроками/суммами, проверка честного отказа от выдуманного приказа и выполнение двух точных ограничений в разговорном ответе.
+- Созданы `.github/workflows/gemma4-e4b-conditions-knowledge-test.yml` и `tests/fixtures/gemma4_conditions_knowledge_10_checks.json` в `integration/pr1-plus-ci-diagnostics`.
+- Тест содержит 10 проверок в 8 тематических блоках: 2 пары «недостаточные/достаточные условия» (договор и арифметика), квантовая запутанность, испанский `la miel`, JSON-only извлечение, деловой рерайт с точными сроками/суммами, проверка честного отказа от выдуманного приказа и выполнение двух точных ограничений в разговорном ответе.
 - Сохранены неизменными модель, model SHA-256, pinned llama.cpp, System Prompt и sampling/runtime параметры предыдущего six-task workflow. Новые workflow и fixture повторно прочитаны из GitHub; JSON parsing и контроль параметров прошли.
 - Тест подготовлен, но не запущен: workflow manual-only, доступный GitHub connector не поддерживает workflow_dispatch. Нет нового inference результата, статистику 79.7/100 не менять до появления transcript/MP4.
 - Следующее действие пользователя: открыть Actions workflow `Gemma 4 E4B: условия, знания и точность` на ветке `integration/pr1-plus-ci-diagnostics` и нажать Run workflow. После завершения вручную проверить ответы и видео.
