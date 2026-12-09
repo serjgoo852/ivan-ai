@@ -3,7 +3,7 @@
 - **Классификация:** дефект тестового harness/локатора Windows UI Automation. Модель не получила ни одного задания; выводов о качестве Gemma или Excel-анализа нет.
 - **Исправление:** selector переведён на прямой `FindFirst` + `PropertyCondition` по AutomationId, проверку `Current.ControlType.ProgrammaticName` и fallback по `Current.Name`. Диагностика использует тот же `Current` API. Добавлен статический regression guard.
 - **Commits:** source `5cc06f93338134d671c5e348b99d54ce429be4ed`; test `d3954f69c6dfc4b28f496eb7baea0a26dba681dc`.
-- **Статус:** SOURCE FIX COMMITTED / RETEST NOT RUN. Basic Checks и реальный Windows UIA ещё не выполнены; не закрывать E-058 до PASS.
+- **Статус:** SOURCE FIX COMMITTED / BASIC CHECKS PASS (`48282878900`, SHA `d3954f69c6dfc4b28f496eb7baea0a26dba681dc`; docs sync #1425 also PASS). Реальный Windows UIA/Excel retest NOT RUN; E-058 остаётся OPEN до подтверждённого GUI PASS.
 
 # Реестр ошибок, причин, исправлений и регрессионных запретов
 
