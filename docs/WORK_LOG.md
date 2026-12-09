@@ -6200,3 +6200,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Изменены только `.github/workflows/gemma4-e4b-math-diagnostic.yml` (добавлен) и `.github/workflows/gemma4-e4b-local-model-test.yml` (старый тест 46 сообщений заменён на 6 заданий, конфигурация №5).
 - Повторное чтение файлов из PR-ветки подтвердило правильные fixture paths, temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, Flash Attention on и CPU-only runtime.
 - PR #4 открыт и mergeable; не объединялся. После merge запускать с ref `integration/pr1-plus-ci-diagnostics`. Математический push run #37 имел 0 jobs и не является инференсом. Результатов Gemma и MP4 пока нет.
+
+
+## 2026-12-09 — отдельная математическая диагностика Gemma 4 E4B подготовлена
+
+- Пользователь подтвердил, что основной live-conversation тест на 6 заданий уже запускается. Решение сохранено: основной тест и математика остаются ДВУМЯ независимыми workflow; шесть заданий не объединять с математикой и не менять.
+- Отдельный math workflow: `.github/workflows/gemma4-e4b-math-diagnostic.yml`, workflow ID `445594160`, GitHub state `active`; URL запуска: https://github.com/serjgoo852/ivan-ai/actions/workflows/gemma4-e4b-math-diagnostic.yml.
+- PR #5 (https://github.com/serjgoo852/ivan-ai/pull/5) исправил YAML name (двоеточие заключено в кавычки), изменён только один workflow-файл. PR checks: Basic Checks #1192 / run `48192768133` SUCCESS; Windows Checks #909 / run `48192768231` SUCCESS. PR merged 2026-12-09; merge commit `910c541a07a97305f5207af978cf4e166c9dfbe4`. Read-back из main подтвердил корректное имя и `workflow_dispatch`; workflow зарегистрирован и активен.
+- Ветка тестового запуска: `integration/pr1-plus-ci-diagnostics`, на момент проверки HEAD `7237f6183d09ad0ec4cba149fb7d2523a0009b94`. Math fixture `tests/fixtures/gemma4_math_diagnostic_4_tasks.json`: четыре независимые задачи, ожидаемые ответы 7 коробок, 13 задач, 32 500 ₽, 8 обращений. Один реальный GUI-сеанс, одна MP4 и JSON transcript.
+- Сохранены параметры test profile №5: temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context 4096, max output ceiling 4096, MinP 0.0, Flash Attention ON, CPU-only. Модельный inference ещё НЕ запускался; CI PASS не является оценкой Gemma.
+- ВАЖНО: на Actions странице открыть Run workflow и выбрать branch/ref `integration/pr1-plus-ci-diagnostics`, затем запустить именно отдельный workflow с четырьмя математическими задачами. Не выбирать основной workflow из шести заданий и не запускать math workflow на main. Не создавать повторный запуск, пока текущий не завершён.
+- После пользовательского запуска сохранить run ID, job ID, artifact ID, проверить MP4 и JSON; оценить каждый из 4 ответов отдельно. Основной six-task тест не перезапускать без необходимости.
