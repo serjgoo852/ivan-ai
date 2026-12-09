@@ -101,3 +101,10 @@ body,.app-shell,.sidebar,.main-panel{background:#fff;color:#111}
 .message-row.assistant-row{margin-bottom:16px}
 .message-row::before{margin-bottom:2px}
 @media(max-width:700px){.settings-panel{padding:18px}}
+
+
+/* Keep the conversation viewport bounded so long chats scroll inside the chat pane. */
+.app-shell{height:100vh;min-height:0;overflow:hidden}
+.sidebar{min-height:0;overflow-y:auto}
+.main-panel{height:100vh;min-height:0}
+.conversation{min-height:0;overscroll-behavior:contain}
