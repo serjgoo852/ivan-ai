@@ -197,6 +197,20 @@ class GemmaAcceptanceContractTests(unittest.TestCase):
         self.assertIn('"tests/fixtures/gemma4_code_generation_5_tasks.json" { 5 }', recorder)
         self.assertIn('@{ "Программирование: написание и отладка" = 5 }', recorder)
 
+    def test_gemma4_code_generation_workflow_is_manual_and_wired_end_to_end(self):
+        workflow_path = ROOT / ".github" / "workflows" / "gemma4-e4b-code-generation-test.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        fixture = json.loads((ROOT / "tests" / "fixtures" / "gemma4_code_generation_5_tasks.json").read_text(encoding="utf-8"))
+        self.assertEqual(top_level_trigger_keys(workflow), {"workflow_dispatch"})
+        self.assertIn('-Scenario "gemma4-code-generation"', workflow)
+        self.assertIn('-FixturePath "tests/fixtures/gemma4_code_generation_5_tasks.json"', workflow)
+        self.assertIn("gemma4-e4b-code-generation-results.json", workflow)
+        self.assertIn("ivan-ai-real-gemma4-e4b-code-generation.mp4", workflow)
+        self.assertEqual(len(fixture), 5)
+        self.assertIn("db1165480c214ae0634bb6ad8a6ddc3783f6022b", workflow)
+        self.assertIn("676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", workflow)
+        self.assertIn("-ResponseTimeoutMinutes 45", workflow)
+
     def test_tiny_aya_workflow_is_removed_after_noncommercial_license_exclusion(self):
         tiny_workflow = ROOT / ".github" / "workflows" / "tiny-aya-l2-thinker-46-acceptance.yml"
         self.assertFalse(tiny_workflow.exists())
