@@ -1,27 +1,22 @@
 # PROJECT NOTEBOOK — Иван AI (Windows)
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Актуальная ветка:** fix/gemma-runtime-memory-chat-scroll-20261209.
-* **Текущий HEAD до обновления журнала:** 606522b4112bf1aa090cce045efe07dd0d5fd8f1.
+* **Актуальная ветка:** `fix/gemma-runtime-memory-chat-scroll-20261209`.
+* **HEAD перед обновлением блокнота:** `f3749970051e595039f19931dd3cacabc4fd45c0`.
 * **PR #7:** OPEN / DRAFT / NOT MERGED.
-* **Модель:** Gemma 4 E4B Instruct QAT Q4_0; llama.cpp pinned commit db1165480c214ae0634bb6ad8a6ddc3783f6022b.
-* **Последний реальный acceptance:** run 48201555673 — 5/6 PASS + 1 PARTIAL; задание №5 — шаблонные советы.
-* **Сделано:** prompt guidance обновлён; подготовлен 11-turn RU/EN/ES + conversational regression test.
-* **Ходы 6–8:** один непрерывный диалог, без очистки истории.
-* **Ход 11:** повтор исходного проблемного задания про завал на работе для проверки новых правил общения.
-* **Workflow:** добавлен в default branch для кнопки Run workflow; запускать с ветки fix/gemma-runtime-memory-chat-scroll-20261209.
-* **Структурная проверка:** PASS — 11 prompts, runner ожидает 11, workflow и fixture согласованы.
-* **Реальный Gemma inference:** NOT RUN; CI и качество ответов ещё не подтверждены.
-* **Следующий шаг (строго 1 задача):** вручную запустить workflow и оценить transcript/artifact.
+* **Модель:** Gemma 4 E4B Instruct QAT Q4_0; llama.cpp pinned commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b`.
+* **Последний реальный acceptance:** run `48201555673` — 5/6 PASS + 1 PARTIAL.
+* **Подготовлен тест:** 11 последовательных ходов RU/EN/ES + разговорный regression prompt; ходы 6–8 в одном чате.
+* **Workflow:** `.github/workflows/gemma4-e4b-language-switch-test.yml`; исправлено YAML-значение name (кавычки).
+* **Триггер:** только `workflow_dispatch`; push/pull_request triggers отсутствуют.
+* **Ветки:** main и рабочая ветка имеют одинаковый workflow blob SHA `52b7056f1935e6482e3e1e7b57160528ce63519a`.
+* **Проверка:** read-back PASS, workflow API state=active; CI после исправления PENDING.
+* **Последние ошибочные workflow runs:** `48213490214` и `48213120409`; jobs не созданы, Gemma inference не выполнялся.
+* **Реальный 11-turn inference:** NOT RUN.
+* **Следующий шаг:** дождаться CI; затем пользователь вручную открывает Actions → Run workflow и выбирает `fix/gemma-runtime-memory-chat-scroll-20261209`.
 * **Sampling:** temp 0.3, top_k 40, top_p 0.9, min_p 0, repeat_penalty 1.02; test context/output 8192/2048.
 * **Ограничения:** не объединять PR; не трогать ASUS, Android, PRIZORA; CI PASS не равен качеству ответов.
-* **Ошибки:** E-182 speed variance; E-183 viewport CI pending; E-185 style A/B pending; E-186 same-context switch; E-187 regression prompt.
-
-### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
-1. Не трогать PRIZORA, Android и ASUS без отдельного разрешения.
-2. Не менять production sampling/model/limits и не включать облачный fallback.
-3. Не объединять PR без отдельного решения пользователя.
-4. Не считать CI PASS доказательством качества ответов; проверять transcript.
+* **Ошибки:** E-182 speed variance; E-183 viewport CI pending; E-185 style A/B pending; E-186 same-context switch; E-187 regression prompt; E-188 YAML workflow name.
 
 ---
 
