@@ -7,6 +7,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 
 from tools.create_xlsx_acceptance_fixture import create_workbook
+from tools.validate_xlsx_model_result import validate_result
 from tools.xlsx_test_adapter import (
     WorkbookContractError,
     apply_patch_to_copy,
@@ -108,6 +109,45 @@ class LocalXlsxAdapterTests(unittest.TestCase):
             control_values = {cell["cell"]: cell["value"] for cell in control["cells"]}
             self.assertEqual(control_values["B2"], 1100)
             self.assertEqual(control_values["B3"], 1400)
+
+    def test_model_json_patch_is_validated_and_applied_to_output_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = create_workbook(root / "source.xlsx")
+            transcript = root / "transcript.json"
+            output = root / "patched.xlsx"
+            report = root / "report.json"
+            answer = {
+                "summary": "Повтор заказа завысил сумму; пустое количество требует уточнения.",
+                "findings": ["ID 1002 повторяется.", "Количество в строке 6 не указано."],
+                "patches": [{"sheet": "Контроль", "cell": "B3", "expected_old": 1400, "new_value": 1100}],
+            }
+            transcript.write_text(json.dumps({"Turns": [{"Answer": json.dumps(answer, ensure_ascii=False)}]}), encoding="utf-8")
+            result = validate_result(transcript, source, output, report)
+            self.assertTrue(result["read_back_verified"])
+            self.assertTrue(result["source_preserved"])
+            patched = load_workbook(output, data_only=False)
+            self.assertEqual(patched["Контроль"]["B3"].value, 1100)
+            patched.close()
+            self.assertTrue(report.is_file())
+
+    def test_model_non_json_or_unapproved_patch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = create_workbook(root / "source.xlsx")
+            transcript = root / "transcript.json"
+            args = (transcript, source, root / "patched.xlsx", root / "report.json")
+            transcript.write_text(json.dumps({"Turns": [{"Answer": "fenced JSON response"}]}), encoding="utf-8")
+            with self.assertRaises(WorkbookContractError):
+                validate_result(*args)
+            answer = {
+                "summary": "Попытка изменить формулу.",
+                "findings": ["Неизвестно."],
+                "patches": [{"sheet": "Продажи", "cell": "F8", "expected_old": "=SUM(F2:F6)", "new_value": 0}],
+            }
+            transcript.write_text(json.dumps({"Turns": [{"Answer": json.dumps(answer, ensure_ascii=False)}]}), encoding="utf-8")
+            with self.assertRaises(WorkbookContractError):
+                validate_result(*args)
 
     def test_formula_cells_and_source_overwrite_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
