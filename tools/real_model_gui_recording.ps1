@@ -321,12 +321,49 @@ public static class IvanRealModelWindow {
     }
   }
 
+  function Start-NewChatForIsolatedExcelTurn {
+    # Use Ivan's real UI control; never clear or rewrite persisted chat data directly.
+    Add-Type -AssemblyName UIAutomationClient
+    Add-Type -AssemblyName UIAutomationTypes
+    $windowElement = [System.Windows.Automation.AutomationElement]::FromHandle($window)
+    $buttonCondition = New-Object System.Windows.Automation.PropertyCondition(
+      [System.Windows.Automation.AutomationElement]::NameProperty,
+      "＋ Новый чат"
+    )
+    $newChatButton = $windowElement.FindFirst(
+      [System.Windows.Automation.TreeScope]::Descendants,
+      $buttonCondition
+    )
+    if ($null -eq $newChatButton) {
+      throw "Could not locate Ivan's accessible '＋ Новый чат' button; refusing to send the next Excel task into the previous conversation."
+    }
+    $invoke = $newChatButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $invoke.Invoke()
+    Start-Sleep -Milliseconds 400
+    $composerCondition = New-Object System.Windows.Automation.PropertyCondition(
+      [System.Windows.Automation.AutomationElement]::NameProperty,
+      "Сообщение"
+    )
+    $composer = $windowElement.FindFirst(
+      [System.Windows.Automation.TreeScope]::Descendants,
+      $composerCondition
+    )
+    if ($null -eq $composer -or -not [bool]$composer.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::HasKeyboardFocusProperty)) {
+      throw "New chat was requested, but the message composer did not regain focus; stopping before submitting the next Excel task."
+    }
+    Write-Report "Created a separate empty GUI conversation through the real New Chat button."
+  }
+
   $completedCount = 0
   $results = [System.Collections.Generic.List[object]]::new()
   foreach ($test in $prompts) {
+    if ($FixturePath -eq "real-model-gui-evidence/gemma4_excel_prompt.json" -and $completedCount -gt 0) {
+      Start-NewChatForIsolatedExcelTurn
+    }
     $diagnosticText = if (Test-Path $diagnostics) { Get-Content $diagnostics -Raw } else { "" }
     $beforeInvokeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat invoked").Count
     $beforeCount = [regex]::Matches($diagnosticText, "IvanBridge.chat completed successfully").Count
+    $beforeRoleCount = [regex]::Matches($diagnosticText, "(?m)^IvanBridge.chat CI role sequence: ").Count
     $turnTimer = [System.Diagnostics.Stopwatch]::StartNew()
     Send-ChatPrompt $test.Prompt $test.Name
     Write-Report "Submitted GUI test [$($test.Category)]: $($test.Name)"
@@ -369,6 +406,13 @@ public static class IvanRealModelWindow {
           }
           catch {
             throw "The complete real-model answer record is not valid JSON for '$($test.Name)'."
+          }
+          if ($FixturePath -eq "real-model-gui-evidence/gemma4_excel_prompt.json") {
+            $roleMatches = [regex]::Matches($diagnosticText, "(?m)^IvanBridge.chat CI role sequence: (.+)$")
+            if ($roleMatches.Count -le $beforeRoleCount -or $roleMatches[$roleMatches.Count - 1].Groups[1].Value.Trim() -ne "system,user") {
+              throw "Excel turn '$($test.Name)' did not use an isolated clean conversation (expected role sequence system,user)."
+            }
+            Write-Report "PASS: isolated model input confirmed by bridge role sequence system,user."
           }
           $turnTimer.Stop()
           $elapsedSeconds = [math]::Round($turnTimer.Elapsed.TotalSeconds, 3)
