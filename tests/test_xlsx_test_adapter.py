@@ -141,7 +141,7 @@ class LocalXlsxAdapterTests(unittest.TestCase):
                 {"summary": "Формула добавлена.", "findings": ["Формула записана."], "patches": [], "formula_patches": [{"sheet": "Продажи", "cell": "G8", "expected_old": None, "formula": "=SUM(F2:F4)"}]},
             ]
             encoded_answers = [json.dumps(a, ensure_ascii=False) for a in answers]
-            encoded_answers[0] = "```json\\n" + encoded_answers[0] + "\\n```"
+            encoded_answers[0] = "```json\n" + encoded_answers[0] + "\n```"
             transcript.write_text(json.dumps({"Turns": [{"Answer": answer} for answer in encoded_answers]}, ensure_ascii=False), encoding="utf-8")
             result = validate_result(transcript, source, output, report)
             self.assertTrue(result["read_back_verified"])
