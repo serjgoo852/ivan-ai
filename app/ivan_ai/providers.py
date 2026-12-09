@@ -781,7 +781,7 @@ class LocalLlamaServerProvider:
             str(self._runtime_exe), "--model", str(self._model_path),
             "--host", "127.0.0.1", "--port", str(port),
             "--api-key", self._api_key, "--ctx-size", str(self._context_size),
-            "--n-gpu-layers", "0", "--reasoning", "auto",
+            "--parallel", "1", "--n-gpu-layers", "0", "--reasoning", "auto",
         ]
         options = {
             "args": command,
