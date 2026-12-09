@@ -2355,3 +2355,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Риск:** проверка перехода RU → EN → ES теряет смысл, если каждый промпт запускается в новом чате или объединён в один большой запрос.
 - **Предотвращение:** отдельный fixture содержит ровно 10 user turns; GUI runner отправляет каждый по очереди и ждёт completion перед следующим. Ходы 6–8 обязательно остаются в одном чате; шаг 7 должен ссылаться на второе блюдо из шага 6, шаг 8 — на то же блюдо из шага 7.
 - **Статус:** FIXTURE + WORKFLOW PREPARED; structural validation PASS; real inference NOT RUN until manual workflow_dispatch.
+
+
+## E-187 — Conversational regression prompt omitted from multilingual run
+
+- **Риск:** улучшение style guidance не проверяется повторно на том же задании, которое ранее получило PARTIAL.
+- **Предотвращение:** исходное задание про стресс на работе добавлено отдельным 11-м ходом после десяти языковых заданий; rubric требует ровно два конкретных совета, естественный русский и уместный юмор.
+- **Статус:** fixture + runner + manual workflow structurally validated; real model run pending.
