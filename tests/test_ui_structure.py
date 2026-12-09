@@ -36,6 +36,14 @@ class InterfaceStructureTests(unittest.TestCase):
         self.assertIn("styles.css", parser.styles)
         self.assertEqual(len(parser.ids), len(set(parser.ids)), "HTML element IDs must be unique")
 
+    def test_excel_recorder_uses_direct_uia_property_conditions(self):
+        recorder = (ROOT / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        self.assertIn("[System.Windows.Automation.PropertyCondition]::new", recorder)
+        self.assertIn("$root.FindFirst(", recorder)
+        self.assertIn("$identified.Current.ControlType.ProgrammaticName", recorder)
+        self.assertIn("$candidate.Current.AutomationId", recorder)
+        self.assertIn("$candidate.Current.ControlType.ProgrammaticName", recorder)
+
     def test_attachment_button_has_accessible_paperclip_label(self):
         html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="attachButton"', html)
