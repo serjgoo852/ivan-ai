@@ -111,24 +111,27 @@ class LocalXlsxAdapterTests(unittest.TestCase):
             self.assertEqual(control_values["B2"], 1100)
             self.assertEqual(control_values["B3"], 1400)
 
-    def test_model_json_patch_is_validated_and_applied_to_output_copy(self):
+    def test_four_stage_model_result_is_validated_and_applied_to_copy(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = create_workbook(root / "source.xlsx")
             transcript = root / "transcript.json"
             output = root / "patched.xlsx"
             report = root / "report.json"
-            answer = {
-                "summary": "Повтор заказа завысил сумму; пустое количество требует уточнения.",
-                "findings": ["ID 1002 повторяется.", "Количество в строке 6 не указано."],
-                "patches": [{"sheet": "Контроль", "cell": "B3", "expected_old": 1400, "new_value": 1100}],
-            }
-            transcript.write_text(json.dumps({"Turns": [{"Answer": json.dumps(answer, ensure_ascii=False)}]}), encoding="utf-8")
+            answers = [
+                {"summary": "Найдены повтор и пропуск.", "findings": ["ID 1002 повторяется."], "patches": []},
+                {"summary": "Итог уникальных известных заказов — 1100.", "findings": ["Повтор исключён; пустое количество не рассчитано."], "patches": []},
+                {"summary": "Контрольное значение исправлено.", "findings": ["Обнаружено расхождение."], "patches": [{"sheet": "Контроль", "cell": "B3", "expected_old": 1400, "new_value": 1100}]},
+                {"summary": "Формула добавлена.", "findings": ["Формула записана."], "patches": [], "formula_patches": [{"sheet": "Продажи", "cell": "G8", "expected_old": None, "formula": "=SUM(F2:F4)"}]},
+            ]
+            transcript.write_text(json.dumps({"Turns": [{"Answer": json.dumps(a, ensure_ascii=False)} for a in answers]}, ensure_ascii=False), encoding="utf-8")
             result = validate_result(transcript, source, output, report)
             self.assertTrue(result["read_back_verified"])
             self.assertTrue(result["source_preserved"])
             patched = load_workbook(output, data_only=False)
             self.assertEqual(patched["Контроль"]["B3"].value, 1100)
+            self.assertEqual(patched["Продажи"]["G8"].value, "=SUM(F2:F4)")
+            self.assertEqual(patched["Продажи"]["G8"].data_type, "f")
             patched.close()
             self.assertTrue(report.is_file())
 
