@@ -2,12 +2,12 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА
 * Ветка: `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED.
-* Кодовый HEAD: `11996d84eebf7543c34aefd06bd26aefd8d1279d`; ниже — синхронизация журналов.
+* Кодовый HEAD: `f61fe3a3639643e6140e12bad83b86f3045df51e`; ниже — синхронизация журналов.
 * Предыдущий Excel run #6: `48274119953`, SHA `530d893ea38cd66be9afb2ddb41d73d5d5d12ff6`; FAIL на UIA preflight, задания модели не отправлялись.
 * Причина: recorder искал кнопку только по точному NameProperty; видимая кнопка не была найдена Windows UI Automation.
-* Исправление: aria-label для New Chat; поиск по AutomationId и нормализованным RU/EN именам; диагностика доступных Button/Edit при сбое.
+* Исправление: aria-label для New Chat; поиск по AutomationId и нормализованным RU/EN именам (включая composer `Message`); диагностика доступных Button/Edit при сбое.
 * Добавлен regression test доступного имени New Chat; четыре изменённых файла прочитаны обратно.
-* Basic Checks run `48279824317` на кодовом HEAD выше — SUCCESS: 345 tests, OK (skipped=1).
+* Basic Checks run `48280239534` на кодовом HEAD выше — SUCCESS: 345 tests, OK (skipped=1).
 ### 📍 ТОЧКА ОСТАНОВКИ
 * Source/contract fix и Basic Checks PASS; PowerShell/Windows UI Automation runtime ещё NOT RUN.
 * Excel model workflow после исправления не запускался; не создавать дубликат и не запускать автоматически.

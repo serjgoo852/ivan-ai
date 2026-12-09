@@ -4,7 +4,7 @@
 
 - Run #6 остановился до отправки заданий: UI Automation не нашла кнопку по строгому совпадению имени, хотя кнопка отображалась в окне.
 - Добавлены явный aria-label, поиск по AutomationId и нормализованным RU/EN именам, а также диагностический вывод дерева Button/Edit.
-- Регрессионный тест доступности кнопки добавлен. Basic Checks run `48279824317`: PASS, 345 tests, 1 skipped.
+- Регрессионный тест доступности кнопки добавлен. Basic Checks run `48280239534` on final code SHA: PASS, 345 tests, 1 skipped. English composer label `Message` is included in the UIA fallback.
 - Реальная Windows UI Automation и повторный Excel model workflow пока NOT RUN. Следующий шаг — один ручной запуск пользователем на ветке integration; не запускать модельный workflow автоматически.
 
 
