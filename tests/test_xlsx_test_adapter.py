@@ -149,6 +149,21 @@ class LocalXlsxAdapterTests(unittest.TestCase):
             with self.assertRaises(WorkbookContractError):
                 validate_result(*args)
 
+    def test_xlsx_manual_workflow_is_manual_and_uses_local_parser_model_patch_path(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "gemma4-e4b-excel-analysis-test.yml").read_text(encoding="utf-8")
+        recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertIn("tools/create_xlsx_acceptance_fixture.py", workflow)
+        self.assertIn("tools/build_xlsx_model_fixture.py", workflow)
+        self.assertIn("tools/validate_xlsx_model_result.py", workflow)
+        self.assertIn('-Scenario "gemma4-xlsx-analysis"', workflow)
+        self.assertIn('real-model-gui-evidence/gemma4_excel_prompt.json', recorder)
+        self.assertIn('"gemma4-xlsx-analysis"', recorder)
+        self.assertIn("local_excel_acceptance_patched.xlsx", workflow)
+        self.assertIn("gemma4-e4b-excel-results.json", workflow)
+
     def test_formula_cells_and_source_overwrite_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "source.xlsx"
