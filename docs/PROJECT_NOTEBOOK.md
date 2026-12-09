@@ -2,26 +2,25 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА
 * Ветка: `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED.
+* Текущий HEAD перед этой записью: `ec78aeaadd8b2edf1f466d1d61d88c647f2d36aa` (последующие изменения — только журналы).
 * Модель теста: Gemma 4 E4B QAT Q4_0; production model/prompt/sampling/UI не меняются.
-* Текущий этап: исправление Excel acceptance harness после FAIL run 48265296742.
-* Причина FAIL подтверждена: четыре задания шли в одном диалоге; второе превысило контекст 8192 на накопленной истории.
+* Excel FAIL #48265296742: задания 1–4 шли в одном диалоге; второе превысило контекст 8192 на накопленной истории.
 * Исправление: перед заданиями 2–4 recorder создаёт новый чат через UI Automation; каждый turn обязан подтвердить bridge roles `system,user`.
 * До первой генерации проверяется доступность кнопки и поля; после каждого New Chat вызывается SetFocus() и проверяется фокус до 5 секунд.
 * Validator принимает raw JSON или один полный `json` fence; строгая схема и patch assertions сохранены.
-* Recorder SHA: `86d2fe0187f7615e51261e546c7b2ab4bae624e2`; validator SHA: `bbeb41724495815f0440c8db99652c207f9637ca`.
-* Test SHA: `517291f2c27e9c696ac30f11e4e200201f2cd715`.
+* Basic Checks: run `48271691715`, job `148190899245`, tested code HEAD `74da4a7055e594e15f9c13deebdd3664b6b0e9b1` — PASS; 344 tests, OK (skipped=1).
 ### 📍 ТОЧКА ОСТАНОВКИ
-* Изменения committed; source/journal read-back выполнен; CI на новом SHA — обязательный следующий gate.
-* Basic Checks и PowerShell execution на новом SHA: NOT RUN.
-* Excel model rerun: NOT RUN; запуск только вручную после Basic Checks PASS.
-* Предыдущий run: turn 1 завершён; turn 2 rejected before inference; turns 3–4 NOT RUN; no workbook patch.
+* Изменённые исходники и четыре журнала committed/read back; последующие коммиты после CI — только документация.
+* Windows UI Automation preflight и реальный Gemma Excel run: NOT RUN.
+* Следующий шаг: пользователь вручную запускает один Excel workflow на ветке integration; без параллельных запусков.
+* Предыдущий Excel run: turn 1 завершён; turn 2 rejected before inference; turns 3–4 NOT RUN; no workbook patch.
 * После полного Excel PASS проверить четыре ответа, patch report, source SHA, output read-back и MP4; затем программирование, затем аудио/видео.
 ### 🚫 ОГРАНИЧЕНИЯ
 1. Не запускать модельные workflow автоматически и не создавать параллельные прогоны.
 2. Не менять production model/prompt/sampling/UI; ASUS, Android и PRIZORA не трогать.
 3. Не объявлять PASS до полного model run и проверки всех содержательных artifacts.
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* E-057: Excel multi-turn context overflow и fenced JSON parser mismatch — source fix committed, runtime retest pending.
+* E-057: Excel multi-turn context overflow и fenced JSON parser mismatch — code fix committed; Basic Checks PASS, runtime retest pending.
 * E-054/E-055/E-056: исторические записи ниже; пересмотреть применимость только по фактическим данным.
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
