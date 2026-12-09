@@ -2339,3 +2339,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - CI, full regression suite and real-model before/after timing are NOT RUN. Keep changes isolated until CI/read-back review completes.
 
 - **PR/CI gate:** draft PR #7 targets integration/pr1-plus-ci-diagnostics. Initial Basic Checks run 48208027093 on head 506663bf27442fcf1b3af071cf8bfa7e2b9c40d4 was IN_PROGRESS at first inspection. Do not merge or launch real-model comparison until all required checks complete and the diff/read-back is reviewed.
+
+
+## E-185 — Practical conversational advice is generic or over-categorical
+
+- **Симптом:** в Gemma GUI acceptance задание №5 формально содержало два совета, но они были общими; фраза «единственный способ» звучала чрезмерно категорично. Run `48201555673`, artifact `16235179842`; ручная оценка всего теста — 5/6 PASS + 1 PARTIAL.
+- **Причина:** общий response-style prompt просил содержательный ответ и допускал юмор, но не задавал критерии конкретности практических советов и калибровки утверждений.
+- **Исправление:** в production `_response_style_guidance()` добавлены требования учитывать обстоятельства, давать выполнимые действия вместо клише, сохранять естественный тон, не форсировать юмор, избегать неподтверждённых абсолютов и соблюдать заданный формат/количество. Добавлен RU/EN unit regression test.
+- **Границы:** fixture System Prompt №5, sampling, модель, context/output limits и runtime не менялись.
+- **Статус:** IMPLEMENTED / UNIT-CI PENDING / REAL-MODEL A/B PENDING. Не считать prompt improvement доказанным до повторного ответа Gemma на исходное задание и нескольких новых ситуаций.
