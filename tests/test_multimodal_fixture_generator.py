@@ -23,6 +23,7 @@ class MultimodalFixtureGeneratorTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github" / "workflows" / "gemma4-e4b-multimodal-local-test.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("schedule:", workflow)
         self.assertNotIn("\n, '')\n", workflow)
         self.assertIn("--target llama-mtmd-cli", workflow)
         self.assertIn("-DMTMD_VIDEO=ON", workflow)
