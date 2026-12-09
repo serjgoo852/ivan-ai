@@ -2489,3 +2489,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Защита:** Before the first inference, Excel-only recorder preflights Windows UI Automation discovery of the real “＋ Новый чат” button, its Invoke pattern and the message composer. Before turns 2–4 it invokes that button, calls SetFocus() on the message composer and waits up to 5 seconds for verified keyboard focus, and requires bridge role sequence exactly `system,user` for every Excel turn. It fails closed if UI automation or isolation cannot be confirmed. Validator accepts raw JSON or one complete `json` fence and still validates JSON object/schema and exact patch contract.
 - **Regression coverage:** tests assert the recorder isolation gate and use a fenced first-turn JSON response in the full four-stage adapter test.
 - **Status:** source changes committed; Basic Checks run 48271691715 on HEAD 74da4a7055e594e15f9c13deebdd3664b6b0e9b1 PASS (344 tests, one skipped). Windows UI Automation and real Gemma Excel runtime remain NOT RUN. The defect is not marked runtime-fixed until one complete manual Excel run passes. Do not retry the old run or start parallel model runs.
+
+
+## E-058 — Excel GUI recorder used a brittle exact-name selector for New Chat
+
+- **Симптом:** Excel run #6 (`48274119953`, tested SHA `530d893ea38cd66be9afb2ddb41d73d5d5d12ff6`) stopped before inference because Windows UI Automation could not find the visible New Chat button. No model prompts were sent.
+- **Подтверждённая причина на уровне кода:** preflight depended on exact equality with one localized `AutomationElement.NameProperty` string and did not expose the available UIA control names when lookup failed. The screenshot confirms that the button was rendered; the exact UIA-provided name was not captured in that run, so the lower-level provider mismatch remains to be verified.
+- **Исправление:** add explicit HTML `aria-label`; synchronize it with RU/EN locale; locate by stable `AutomationId` first and normalized Russian/English accessible name second; log available Button/Edit names and AutomationIds on failure. Added a regression test for the accessible-name contract.
+- **Проверка:** Basic Checks run `48279769262` and final run `48279824317` passed on the updated code (345 tests, one skipped). Python/JS syntax and consolidated unit tests passed.
+- **Статус:** SOURCE FIX + BASIC CHECKS PASS; Windows PowerShell/UI Automation runtime retest NOT RUN. Do not mark runtime-fixed until one manual Excel workflow confirms preflight, all four independent turns, patch validation/read-back and MP4. No automatic or parallel model runs.
+

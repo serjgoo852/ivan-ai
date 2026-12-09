@@ -2,26 +2,24 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА
 * Ветка: `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED.
-* Текущий HEAD перед этой записью: `ec78aeaadd8b2edf1f466d1d61d88c647f2d36aa` (последующие изменения — только журналы).
-* Модель теста: Gemma 4 E4B QAT Q4_0; production model/prompt/sampling/UI не меняются.
-* Excel FAIL #48265296742: задания 1–4 шли в одном диалоге; второе превысило контекст 8192 на накопленной истории.
-* Исправление: перед заданиями 2–4 recorder создаёт новый чат через UI Automation; каждый turn обязан подтвердить bridge roles `system,user`.
-* До первой генерации проверяется доступность кнопки и поля; после каждого New Chat вызывается SetFocus() и проверяется фокус до 5 секунд.
-* Validator принимает raw JSON или один полный `json` fence; строгая схема и patch assertions сохранены.
-* Basic Checks: run `48271691715`, job `148190899245`, tested code HEAD `74da4a7055e594e15f9c13deebdd3664b6b0e9b1` — PASS; 344 tests, OK (skipped=1).
+* Кодовый HEAD: `11996d84eebf7543c34aefd06bd26aefd8d1279d`; ниже — синхронизация журналов.
+* Предыдущий Excel run #6: `48274119953`, SHA `530d893ea38cd66be9afb2ddb41d73d5d5d12ff6`; FAIL на UIA preflight, задания модели не отправлялись.
+* Причина: recorder искал кнопку только по точному NameProperty; видимая кнопка не была найдена Windows UI Automation.
+* Исправление: aria-label для New Chat; поиск по AutomationId и нормализованным RU/EN именам; диагностика доступных Button/Edit при сбое.
+* Добавлен regression test доступного имени New Chat; четыре изменённых файла прочитаны обратно.
+* Basic Checks run `48279824317` на кодовом HEAD выше — SUCCESS: 345 tests, OK (skipped=1).
 ### 📍 ТОЧКА ОСТАНОВКИ
-* Изменённые исходники и четыре журнала committed/read back; последующие коммиты после CI — только документация.
-* Windows UI Automation preflight и реальный Gemma Excel run: NOT RUN.
-* Следующий шаг: пользователь вручную запускает один Excel workflow на ветке integration; без параллельных запусков.
-* Предыдущий Excel run: turn 1 завершён; turn 2 rejected before inference; turns 3–4 NOT RUN; no workbook patch.
-* После полного Excel PASS проверить четыре ответа, patch report, source SHA, output read-back и MP4; затем программирование, затем аудио/видео.
+* Source/contract fix и Basic Checks PASS; PowerShell/Windows UI Automation runtime ещё NOT RUN.
+* Excel model workflow после исправления не запускался; не создавать дубликат и не запускать автоматически.
+* Следующий шаг: пользователь вручную запускает один Excel workflow на ветке integration; проверить preflight, затем 4 ответа, patch report, source SHA, output read-back и MP4.
+* Программирование — только после разбора полного Excel результата; аудио/видео — после программирования.
 ### 🚫 ОГРАНИЧЕНИЯ
 1. Не запускать модельные workflow автоматически и не создавать параллельные прогоны.
-2. Не менять production model/prompt/sampling/UI; ASUS, Android и PRIZORA не трогать.
-3. Не объявлять PASS до полного model run и проверки всех содержательных artifacts.
+2. Не менять production model/prompt/sampling; ASUS, Android и PRIZORA не трогать.
+3. Не объявлять Excel runtime PASS до полного пользовательского запуска и проверки всех artifacts.
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* E-057: Excel multi-turn context overflow и fenced JSON parser mismatch — code fix committed; Basic Checks PASS, runtime retest pending.
-* E-054/E-055/E-056: исторические записи ниже; пересмотреть применимость только по фактическим данным.
+* E-058: строгий UIA selector New Chat — source fix + Basic Checks PASS; Windows runtime retest pending.
+* E-057: Excel clean-chat/context isolation и fenced JSON — source fix + Basic Checks PASS; Excel runtime retest pending.
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 

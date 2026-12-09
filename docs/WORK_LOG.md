@@ -13,6 +13,17 @@
 6. Не трогать PRIZORA, Android и ASUS без отдельного разрешения; не merge PR #3 без отдельного решения; не менять production model/prompt/sampling до разрешённого gate; не включать SQLite и voice UI/TTS/ASR преждевременно.
 7. Не заявлять, что модель проверила текст по словарю, если runtime lookup реально не выполнен.
 
+## 2026-12-09 — E-058: Excel New Chat UI Automation locator correction
+
+- Investigated Excel run #6 (`48274119953`, job/artifact evidence reviewed), tested SHA `530d893ea38cd66be9afb2ddb41d73d5d5d12ff6`. The GUI displayed the New Chat control, but the recorder's exact `NameProperty == "＋ Новый чат"` lookup returned no element. The run stopped at preflight; no model prompts were sent.
+- Source correction: `ui/index.html` now gives `#newChat` an explicit accessible name; `ui/app.js` keeps that name synchronized with RU/EN UI locale. Excel recorder now searches stable `AutomationId` first, then normalized Russian/English accessible names; it also records exposed Button/Edit names and IDs if discovery fails.
+- Added frontend regression test `test_new_chat_control_has_stable_accessible_name_for_ui_automation`.
+- Commits: source/test `af0c8818b29d997d10626097f12b5bbf87b506cf`; compatibility report phrase `1eff10e6697604baa5722eadda933f269f364f70`; final recorder comment/readability `11996d84eebf7543c34aefd06bd26aefd8d1279d`.
+- First Basic Checks run `48279637193` failed only because an existing XLSX contract test expected the prior success-report phrase. The phrase was restored without changing test expectations.
+- Basic Checks run `48279769262` on `1eff10e6697604baa5722eadda933f269f364f70` — SUCCESS; 345 tests, one skipped. Final run `48279824317` on `11996d84eebf7543c34aefd06bd26aefd8d1279d` — SUCCESS; 345 tests, `OK (skipped=1)`. Python compile, JavaScript syntax, dependency installation and consolidated tests passed.
+- Windows PowerShell execution and real UI Automation preflight were not available in this environment and remain NOT RUN. The Excel model workflow was not dispatched; run #6 remains a historical failure on the old SHA. No model prompt, production model, sampling or system prompt was changed.
+- Next: user manually dispatches exactly one Excel workflow on `integration/pr1-plus-ci-diagnostics`. Verify the New Chat preflight, all four turns, output validation/read-back, source SHA preservation and full MP4 before proceeding to programming tests.
+
 ## 2026-12-09 — Excel model run #48265296742: forensic result and test-harness correction
 
 - User requested correction of the Excel acceptance test after repeated red failures. Reviewed the four project journals, workflow, fixture builder, XLSX adapter, validator, recorder and failed-run artifact before changing code.
