@@ -6255,3 +6255,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - **Статус:** подготовка TEST ONLY завершена; inference повторно не запускался. GitHub connector в этой сессии не предоставляет workflow_dispatch write action, поэтому запуск через API не подтверждён. Следующий шаг — выполнить локальную проверку fixture, затем вручную нажать Run workflow для ветки `test/gemma4-six-task-clarified-20261209` в отдельном Gemma 4 E4B workflow. Не менять production.
 
 - **Дополнительная проверка:** первая read-back-проверка выявила ошибку JSON escaping в созданном fixture (двойное экранирование кавычек внутри текста). Fixture исправлен через сериализацию JSON; повторный read-back и `JSON.parse` завершились PASS. Актуальный fixture blob SHA: `54591a5c31ea92cf2b99e96aa1bcef52af642885`. До исправления запуск не разрешался; сейчас структура fixture валидна.
+
+ 
+## 2026-12-09 — повторный Gemma six-task inference запущен на уточнённом тесте
+
+- Автоматический push-trigger на отдельной диагностической ветке создал run [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), job `147954883061`, tested SHA `723f29c232b22148772cc337aec5f63dd47fa21f`.
+- На последней проверке job IN_PROGRESS: шаги 1–4 SUCCESS; шаг 5 (сборка закреплённого llama.cpp) IN_PROGRESS; загрузка модели, GUI inference и artifact upload ещё PENDING.
+- Run использует уточнённые fixture и test System Prompt, сохранённые в этой ветке до SHA запуска. Sampling и runtime не менялись.
+- После запуска workflow trigger в ветке возвращён к исходному `workflow_dispatch` only; это не меняет уже запущенный run и предотвращает дополнительные push-запуски.
+- Не запускать повторно и не менять ветку, пока run не завершится. Следующее действие — дождаться результата, затем разобрать transcript и MP4 по шести заданиям.
