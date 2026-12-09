@@ -229,6 +229,7 @@ public static class IvanRealModelWindow {
   $prompts = @(Get-Content -LiteralPath $examFixture -Raw -Encoding UTF8 | ConvertFrom-Json)
   $expectedTurnCount = switch ($FixturePath) {
     "tests/fixtures/gemma4_live_conversation_6_tasks.json" { 1 }
+    "tests/fixtures/gemma4_language_switch_10_turns.json" { 10 }
     "tests/fixtures/gemma4_math_diagnostic_4_tasks.json" { 4 }
     "tests/fixtures/gemma_acceptance_34.json" { 34 }
     "tests/fixtures/phi4_mini_acceptance_46.json" { 46 }
@@ -237,6 +238,8 @@ public static class IvanRealModelWindow {
   if ($prompts.Count -ne $expectedTurnCount) { throw "Expected exactly $expectedTurnCount acceptance turns; found $($prompts.Count)." }
   $expectedCategories = if ($expectedTurnCount -eq 1) {
     @{ "Комплексный тест" = 1 }
+  } elseif ($FixturePath -eq "tests/fixtures/gemma4_language_switch_10_turns.json") {
+    @{ "Проверка языков и переключения" = 10 }
   } elseif ($FixturePath -eq "tests/fixtures/gemma4_math_diagnostic_4_tasks.json") {
     @{ "Математика: отдельная диагностика" = 4 }
   } elseif ($expectedTurnCount -eq 34) {
