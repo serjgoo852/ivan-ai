@@ -1,22 +1,15 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; последний проверенный code/test SHA `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; последующие коммиты — документация; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
-* **Gemma 4 E4B — сводная оценка:** 6 завершённых inference runs, 79 ответов с учётом повторных попыток; 54 PASS, 18 PARTIAL, 7 FAIL; взвешенная ручная оценка **79.7/100**.
-* **Последний 11-turn run:** [48214462470](https://github.com/serjgoo852/ivan-ai/actions/runs/48214462470), artifact `16244198769`; 6 PASS / 5 PARTIAL.
-* **Последний six-task retest:** [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), artifact `16235179842`; 4 PASS / 2 PARTIAL.
-* **Отдельная математика:** [48193818484](https://github.com/serjgoo852/ivan-ai/actions/runs/48193818484), artifact `16234086483`; 4/4 PASS.
-* **Новый контрольный тест:** Run #22 (`48224925705`) технически FAILED до первого обращения к Gemma: не был зарегистрирован сценарий, затем не была создана папка evidence. Исправлены сценарий, регистрация fixture и контрактная проверка; regression test добавлен. Повторный запуск ожидает ручного старта.
-* **Исправление тестовой обвязки:** `tools/real_model_gui_recording.ps1` теперь принимает `gemma4-conditions-knowledge`, регистрирует fixture как один GUI-turn и проверяет её фактическую категорию. Regression test проверяет workflow → scenario → fixture → category. Commit `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; CI run `48226573879` SUCCESS (326 tests, 1 skipped).
-* **Модель и настройки:** Google Gemma 4 E4B QAT Q4_0, тот же System Prompt; temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096. Не менять.
-* **Скорость:** ориентир прошлых завершённых artifacts около 5.21 tokens/s на hosted CPU runner; не переносить на ASUS.
-* **Технические сбои не считать ошибками знаний:** #48006858692 missing tensor; #48060001037 output cap; #48192525188 recorder timeout (исправлен PR #6).
-* **Повтор теста:** Actions → `Иван AI — Gemma 4 E4B: условия, знания и точность` → Run workflow → выбрать `integration/pr1-plus-ci-diagnostics` → Run workflow. Исправления прошли CI; inference после исправления ещё не запускался.
-### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
-1. Не менять production model/prompt/sampling без отдельного gate.
-2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
-3. Не считать CI/workflow SUCCESS доказательством качества ответов; проверять transcript и видео.
-4. Не смешивать отдельный math-only workflow и live-conversation тесты.
-**Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать подробные журналы и выполнить read-back.
----
+* **Gemma 4 E4B — базовая сводная оценка до мультимодальности:** 6 предыдущих inference runs, 79 ответов с повторами; 54 PASS, 18 PARTIAL, 7 FAIL; ориентир 79.7/100.
+* **Новый контрольный тест №2 — Run #23:** [48227924132](https://github.com/serjgoo852/ivan-ai/actions/runs/48227924132), artifact `16250085310`; workflow/job SUCCESS, десять проверок реально выполнены; ручная оценка: 9 PASS, 1 PARTIAL (строгое форматирование 1А). Не смешивать с предыдущей общей оценкой.
+* **Результат #23:** содержание и логика в целом корректны; единичное отклонение — лишний заголовок/точка вместо точной фразы. Около 7.14 tokens/s на hosted CPU runner; не переносить скорость на ASUS.
+* **Исправление обвязки #22:** scenario/fixture/category зарегистрированы; regression coverage в `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; CI run `48226573879` SUCCESS (326 tests, 1 skipped).
+* **Модель и настройки:** Google Gemma 4 E4B QAT Q4_0; System Prompt без изменений; temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096. Не менять.
+* **Мультимодальные проверки:** план `docs/MULTIMODAL_TEST_PLAN.md`; четыре отдельных этапа: изображение → Excel → аудио → видео. Сейчас PREPARED DESIGN / IMPLEMENTATION PENDING: UI file attachment отключён; recorder текстовый; для llama.cpp требуется matching mmproj. Не выдавать план за готовый тест.
+* **Официальные пределы E4B:** аудио до 30 секунд; видео до 60 секунд (около 1 кадра/сек). Excel — отдельный file-tool workflow, не нативная модальность модели.
+* **ЖЁСТКИЕ ЗАПРЕТЫ:** не менять production model/prompt/sampling без отдельного gate; не трогать PR #3, PRIZORA, Android, ASUS без отдельного разрешения; CI SUCCESS не доказывает качество ответов; проверять transcript и видео.
+* **Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать журналы и выполнять read-back.
+
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 
