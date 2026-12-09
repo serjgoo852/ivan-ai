@@ -6427,3 +6427,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - GitHub read-back всех четырёх документов выполнен; Notebook quick-start перечитан отдельно.
 - Basic Checks run `48245816228` на точном SHA `ae8e8c39685832436d74f9a5847fcf35bf8903ff` завершился SUCCESS. Это документационный/регрессионный CI; Excel model inference не запускался.
 - Workflow ID `446463179` остаётся ACTIVE; текущий список runs содержит только два старых завершённых Excel failures на ContextSize 4096. Активного Excel model run нет.
+
+
+## 2026-12-09 — переработка Excel acceptance: четыре независимых действия
+
+- Предыдущий Excel prompt раскрывал модели дубликат ID 1002, пустую ячейку и точный patch Контроль!B3; поэтому он не проверял самостоятельное чтение/поиск.
+- Подготовлен новый четырёхэтапный тест в одном ручном workflow и одной видеозаписи: чтение/поиск; расчёты; самостоятельное определение и исправление значения; создание формулы в пустой ячейке.
+- Обновлены build_xlsx_model_fixture.py, xlsx_test_adapter.py, validate_xlsx_model_result.py и регистрация fixture/category в real_model_gui_recording.ps1. Формула записывается только в пустую ячейку; существующие формулы защищены; исходный XLSX не перезаписывается; сохранённая формула проверяется read-back. Пересчёт формул не поддерживается и явно маркируется NOT SUPPORTED.
+- Regression test обновлён на четыре transcript turns и проверку value/formula read-back. Model inference, MP4 и пользовательский Run workflow пока NOT RUN.
+- Параметры модели, production UI/System Prompt/sampling и остальные workflow не менялись. Следующий gate: CI и read-back на итоговом SHA; затем пользователь вручную запускает только Excel на integration.
