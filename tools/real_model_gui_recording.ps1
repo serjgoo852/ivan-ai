@@ -321,6 +321,41 @@ public static class IvanRealModelWindow {
     }
   }
 
+  if ($FixturePath -eq "real-model-gui-evidence/gemma4_excel_prompt.json") {
+    # Fail before the first long inference if the runner cannot automate the real New Chat control.
+    Add-Type -AssemblyName UIAutomationClient
+    Add-Type -AssemblyName UIAutomationTypes
+    $preflightRoot = [System.Windows.Automation.AutomationElement]::FromHandle($window)
+    $preflightButtonCondition = [System.Windows.Automation.PropertyCondition]::new(
+      [System.Windows.Automation.AutomationElement]::NameProperty,
+      "＋ Новый чат"
+    )
+    $preflightButton = $preflightRoot.FindFirst(
+      [System.Windows.Automation.TreeScope]::Descendants,
+      $preflightButtonCondition
+    )
+    if ($null -eq $preflightButton) {
+      throw "Excel isolation preflight failed: Ivan's accessible '＋ Новый чат' button was not found. No model prompts were sent."
+    }
+    try {
+      $null = $preflightButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    } catch {
+      throw "Excel isolation preflight failed: New Chat button has no Invoke pattern. No model prompts were sent."
+    }
+    $preflightComposerCondition = [System.Windows.Automation.PropertyCondition]::new(
+      [System.Windows.Automation.AutomationElement]::NameProperty,
+      "Сообщение"
+    )
+    $preflightComposer = $preflightRoot.FindFirst(
+      [System.Windows.Automation.TreeScope]::Descendants,
+      $preflightComposerCondition
+    )
+    if ($null -eq $preflightComposer) {
+      throw "Excel isolation preflight failed: accessible message composer was not found. No model prompts were sent."
+    }
+    Write-Report "PASS: UI Automation can locate the real New Chat button and message composer before any model inference."
+  }
+
   function Start-NewChatForIsolatedExcelTurn {
     # Use Ivan's real UI control; never clear or rewrite persisted chat data directly.
     Add-Type -AssemblyName UIAutomationClient
