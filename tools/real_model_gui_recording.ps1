@@ -321,6 +321,7 @@ public static class IvanRealModelWindow {
     }
   }
 
+  # Prefer stable HTML AutomationIds; fall back to locale-independent normalized accessible names.
   function Find-IvanAutomationElement($root, [string]$target) {
     $elements = $root.FindAll(
       [System.Windows.Automation.TreeScope]::Descendants,
