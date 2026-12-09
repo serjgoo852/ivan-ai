@@ -47,7 +47,7 @@ def create_workbook(output: Path = DEFAULT_OUTPUT) -> Path:
 
     control = workbook.create_sheet("Контроль")
     control.append(["Показатель", "Значение"])
-    control.append(["Ожидаемая сумма без повторного заказа", 1350])
+    control.append(["Ожидаемая сумма без повторного заказа", 1100])
     control.append(["Контрольная сумма из отчёта", 1400])
     control.append(["Известная проблема", "Повтор заказа 1002; пропуск количества в строке 6"])
     for worksheet in workbook.worksheets:
