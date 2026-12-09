@@ -1057,6 +1057,7 @@ class LocalLlamaServerProviderTests(unittest.TestCase):
             options = process_factory.call_args.kwargs
             command = options["args"]
             self.assertEqual(command[command.index("--reasoning") + 1], "auto")
+            self.assertEqual(command[command.index("--parallel") + 1], "1")
             self.assertEqual(options["cwd"], str(root.resolve()))
             self.assertFalse(options["shell"])
             # Production desktop launches stay silent; CI-only factories capture logs.
