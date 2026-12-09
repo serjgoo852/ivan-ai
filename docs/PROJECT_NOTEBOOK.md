@@ -1,24 +1,24 @@
+# PROJECT NOTEBOOK — Иван AI (Windows)
+
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
-* **Последний проверенный code/test SHA:** `bbc72d53b7c8efe3cb926ef10431c7080777ecc4`; Basic Checks run `48235050951` PASS (341 tests, 1 skipped).
+* **Актуальная ветка:** integration/pr1-plus-ci-diagnostics
+* **Последний проверенный code/test SHA:** 9906172267310251fc765f83ccd6211c3a7096c5; Basic Checks run 48243325168 PASS (342 tests, 1 skipped).
 * **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
 * **Production model/System Prompt/sampling/UI:** не менялись.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* **Сделано:** code workflow `446455929`, Excel `446463179`, multimodal `446465805`; multimodal eSpeak path fix синхронизирован в main и integration.
-* **Проверено:** мультимодальный контракт + полный Basic Checks PASS; workflow active, `workflow_dispatch` сохранён; workflow blob одинаков в main/integration.
-* **Не выполнено:** реальный image/audio/video inference; GUI file attachments не подключены.
-* **Следующий шаг:** пользователь вручную запускает multimodal workflow на `integration/pr1-plus-ci-diagnostics`; затем проверить inference и artifacts.
+* **Сделано:** исправлена структура multimodal workflow; code/Excel test context увеличен до 8192; добавлены regression assertions.
+* **Проверено:** Basic Checks PASS; multimodal workflow active, корректно распознан GitHub API, workflow_dispatch и одинаковый blob в main/integration.
+* **Не выполнено:** реальный image/audio/video inference; ручная кнопка в UI визуально не подтверждена; Excel run 48242258805 ещё выполняется на старом SHA.
+* **Следующий шаг:** проверить завершение Excel run 48242258805, затем ручной multimodal dispatch на integration.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
-1. Не трогать PRIZORA, Android-проект и ПК ASUS без прямого разрешения.
-2. Не выдавать неподключённые UI-функции за готовые.
-3. Никаких внешних регистраций, API keys, платных сервисов или cloud inference.
-4. Не создавать дубликаты; не менять production model, System Prompt и sampling.
+1. Не трогать PRIZORA, Android-проект и ASUS без отдельного разрешения.
+2. Не менять production model, System Prompt, sampling или UI; никакого cloud fallback.
+3. Не дублировать активные model runs и не объявлять PASS без содержательных artifacts.
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* **E-048:** реальный multimodal inference и GUI attachments не проверены.
-* **E-049:** XLSX adapter и file workflows — тестовые, не production UI.
-* **E-051:** video требует FFmpeg до CMake и `LLAMA_SUBPROCESS=ON` + `MTMD_VIDEO=ON`.
-* **E-052:** предыдущий multimodal run упал на поиске eSpeak NG; путь исправлен, CI PASS, повторный inference ожидает ручного запуска.
+* E-048/E-052: мультимодальный inference и реальный eSpeak install ещё не подтверждены.
+* E-053: исправлена повреждённая структура multimodal YAML; ручной inference ещё NOT RUN.
+* E-054: code/Excel test context 4096 вызывал truncation; workflow переведены на 8192.
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 
@@ -6063,3 +6063,15 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Добавлен regression test в `tests/test_school_exam_contract.py`: проверяет ручной workflow, соответствие scenario/fixture, регистрацию fixture, категорию и все 10 заданий в одном сообщении.
 - Первый CI после изменения recorder выявил устаревшее точное ожидание старого ValidateSet в тесте; тестовый контракт обновлён вместе с новым regression coverage. Итоговый CI run `48226573879` — **SUCCESS**, consolidated tests: 326 passed, 1 skipped; Python и JavaScript syntax checks — success.
 - Итоговый commit рабочей ветки: `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`. Run #22 остаётся невалидным model test: inference не начинался. Повторять можно только новым ручным `workflow_dispatch` на `integration/pr1-plus-ci-diagnostics`; после него обязательно проверить artifact, transcript и MP4.
+
+## 2026-12-09 — восстановление ручного multimodal workflow и диагностика file tests
+
+- Ветка integration/pr1-plus-ci-diagnostics, code/test SHA 9906172267310251fc765f83ccd6211c3a7096c5; Basic Checks run 48243325168 SUCCESS: 342 tests, 1 skipped. PR #3 остаётся OPEN / DRAFT / NOT MERGED.
+- Multimodal workflow был повреждён: eSpeak PowerShell-выражение разорвано между началом script block и концом файла; после upload step находился stray fragment, а build/model/inference/upload steps повторялись. GitHub API показывал вместо workflow name путь к файлу; push run 48235281222 завершился без jobs.
+- Восстановлен единый workflow: 187 строк, 11 шагов, по одному build/download/image/audio/video/upload step. Исправленная eSpeak строка и её продолжение находятся внутри одного PowerShell block. Одинаковый blob в main и integration: d045fd3f3a5510a4d125a76c853aeb9c9f42c2e1. Commits: main 698228f63bb7372083c875e7b6926b645445baf3; integration ec01e744d8a3588aa260781e538d6faa761962aa.
+- GitHub Actions API для workflow ID 446465805 теперь возвращает корректное имя «Иван AI — Gemma 4 E4B: локальные тесты изображения, аудио и видео», state ACTIVE; read-back подтверждает workflow_dispatch в обеих ветках. Фактическое появление кнопки в пользовательском UI визуально не подтверждено; ручной inference NOT RUN.
+- Code run 48234191876, artifact 16251719579: задания 1–3 завершились, на задании 4 generation остановилась с finish_reason=length, total tokens 4096. Excel run 48234261303, artifact 16254351365: первый XLSX turn остановился с finish_reason=length, prompt 2797 + completion 1299 = 4096. Это test-context exhaustion, не доказательство недостатка знаний Gemma.
+- Code/Excel workflows переведены с ContextSize 4096 на 8192, MaxOutputTokens 4096 сохранён; model, System Prompt и sampling не менялись. Commits: code main 5009348a72a34cd5187a49f98fad2d1a03d7dec6, integration ef08011cea72fc82f5574ec65d98c43f76dd1ef8; Excel main fc85b9f49b6134c12086417a30157c27f3fd980c, integration 2ecd4249fe330be22b4167135ec53817c280e23f.
+- Regression contracts расширены: проверка 8192 context budget и уникальности критических multimodal steps / целостности eSpeak script. CI run 48243325168 PASS. Предыдущий intermediate contract run 48243232799 выявил ошибку в самой строке assertion; она исправлена до успешного run.
+- Новый code run 48242206007 был CANCELLED на FFmpeg step после успешной сборки llama.cpp и проверки model SHA; GUI inference не начался, artifact отсутствует. Причина отмены по логам не установлена. Excel run 48242258805 на момент checkpoint остаётся IN_PROGRESS на GUI XLSX turn, tested SHA 64c93f8c131381f4ffcf75c472aec3418479da88; не перезапускать и не отменять.
+- Следующий шаг: дождаться и проверить Excel run 48242258805; затем пользователь вручную запускает исправленный multimodal workflow на integration. Не считать eSpeak path fix и Basic Checks доказательством реального image/audio/video inference.

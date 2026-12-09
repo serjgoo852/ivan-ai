@@ -2644,3 +2644,13 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 ## 2026-12-09 — согласован следующий запуск мультимодального теста после исправления eSpeak
 
 Пользователь попросил исправить ошибку подготовки аудио/видео и затем запустить третий workflow. Run `48234304830` показал, что FFmpeg и eSpeak NG 1.52.0 устанавливаются, но workflow ошибочно искал executable только по одному пути. Исправление внесено в workflow и regression contract; manual workflow синхронизирован в `main` и integration. Basic Checks `48235050951` завершился SUCCESS (341 tests, 1 skipped). По постоянному правилу пользователь сам выбирает integration branch и нажимает Run workflow; новый multimodal inference run не dispatch-ился автоматически. После ручного запуска нужно проверить три независимых входа PNG/WAV/MP4 и evidence artifacts. GUI attachments по-прежнему не реализованы.
+
+
+## 2026-12-09 — обязательные правила проекта и повторная ошибка ручного workflow
+
+- Пользователь прямо указал, что дополнительных правил не требуется: действующие требования уже находятся в Notebook, Work Log, Conversation Log и Error Prevention Register и должны исполняться без напоминаний.
+- Подтверждённое ожидание: до любых изменений читать актуальные проектные документы; устанавливать первопричину по полным логам/artifacts; проверять default branch и рабочую ветку; проверять API registration/display name и workflow_dispatch; не считать push run без jobs модельным тестом; не дублировать активные model runs; фиксировать каждый этап и read-back во всех журналах.
+- Пользователь не должен получать непроверенные ссылки или просьбы самостоятельно диагностировать отсутствие кнопки. Если UI не доступен для визуальной проверки, прямо отделять API-подтверждение от фактического UI подтверждения.
+- 2026-12-09: найдено повторение E-045/E-046: multimodal workflow имел workflow_dispatch в тексте, но повреждённый YAML и повторные фрагменты; GitHub API показывал путь вместо имени. Файл восстановлен в main и integration, API теперь возвращает корректное имя и ACTIVE. Визуальная кнопка и ручной inference ещё не подтверждены.
+- В artifacts code/Excel установлена общая первопричина ранних ошибок: test context 4096 исчерпывался; code turn 4 и Excel turn 1 завершались finish_reason=length. Test-only ContextSize увеличен до 8192; production model/System Prompt/sampling не менялись.
+- Basic Checks run 48243325168 PASS: 342 tests, 1 skipped. Code run 48242206007 CANCELLED до GUI inference; Excel run 48242258805 на момент записи остаётся IN_PROGRESS. Не повторять эти runs автоматически.

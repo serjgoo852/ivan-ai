@@ -2413,3 +2413,22 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Regression gate:** `tests/test_multimodal_fixture_generator.py` закрепляет обе Program Files ветки, registry lookup и обязательные пути; общий Basic Checks run `48235050951` SUCCESS (341 tests, 1 skipped).
 - **Публикация:** integration commit `bbc72d53b7c8efe3cb926ef10431c7080777ecc4`; main workflow commit `97630f13a986503f5a044924c26f385441da5f22`; одинаковый workflow blob SHA `9da384491aa028e853831687d2ae633906c33f0f`; workflow ID `446465805`, state active, `workflow_dispatch` сохранён.
 - **Ограничение:** исправление подтверждено read-back и CI contract, но повторный Windows install и реальный multimodal inference ещё не выполнены. Не объявлять тест успешным до ручного запуска и проверки artifacts.
+
+
+## E-053 — повреждённая структура multimodal workflow скрывала ручной запуск
+
+- **Симптом:** GitHub Actions API для workflow ID 446465805 возвращал в поле name путь .github/workflows/gemma4-e4b-multimodal-local-test.yml; push run 48235281222 завершился FAILURE с пустым списком jobs. Пользователь не видел ручной кнопки и выбора ветки.
+- **Подтверждённая причина:** PowerShell строка $iconPath = ($entry.DisplayIcon -replace '^"([^"]+)".*', '') была разорвана между началом eSpeak step и концом YAML; продолжение оказалось после upload step. Дополнительно build/download/image/audio/video/upload steps были продублированы. Файл не являлся корректным единым workflow, несмотря на текстовое наличие workflow_dispatch.
+- **Исправление:** workflow восстановлен как один последовательный файл (187 строк, 11 steps); eSpeak-команда и весь registry lookup находятся в одном PowerShell block; удалены stray tail и повторные блоки. Изменён только multimodal workflow. Main commit 698228f63bb7372083c875e7b6926b645445baf3; integration commit ec01e744d8a3588aa260781e538d6faa761962aa; общий blob SHA d045fd3f3a5510a4d125a76c853aeb9c9f42c2e1.
+- **Проверка:** read-back main/integration идентичен; workflow_dispatch присутствует; Actions API ID 446465805 теперь возвращает корректное display name и state ACTIVE. Regression contract проверяет уникальность всех критических steps и целостность eSpeak command. Basic Checks run 48243325168 SUCCESS, 342 tests, 1 skipped.
+- **Ограничение:** фактическое появление кнопки в пользовательском UI визуально не проверено; eSpeak install, сборка mtmd CLI и real image/audio/video inference после исправления NOT RUN.
+- **Предотвращение:** для каждого manual workflow проверять не только наличие строки workflow_dispatch, но и успешную регистрацию с корректным display name через Actions API, отсутствие run с path-as-name/empty jobs, совпадение workflow blob в default и target branches, и завершённый CI contract.
+
+## E-054 — test context 4096 обрезал реальные ответы Gemma в code и XLSX workflows
+
+- **Симптом:** code run 48234191876, artifact 16251719579: первые три задания завершились, четвёртое (JavaScript) оборвалось с finish_reason=length, total usage 4096. Excel run 48234261303, artifact 16254351365: первый XLSX turn оборвался с finish_reason=length, prompt 2797 + completion 1299 = 4096.
+- **Подтверждённая причина:** оба workflow задавали ContextSize 4096; provider вычисляет доступный output как context_size - input_tokens. В code history накапливались предыдущие ответы; XLSX prompt содержал большой JSON snapshot книги. MaxOutputTokens 4096 не мог быть использован полностью при заполненном input context.
+- **Исправление:** только в test workflows code generation и Excel ContextSize увеличен до 8192; MaxOutputTokens 4096, модель, System Prompt и sampling не менялись. Добавлен regression contract, фиксирующий эти значения.
+- **Проверка:** Basic Checks run 48243325168 SUCCESS на SHA 9906172267310251fc765f83ccd6211c3a7096c5, 342 tests, 1 skipped. Новые model inference runs на профиле 8192 ещё не завершены/не проверены.
+- **Предотвращение:** для многоходовых и file-based задач рассчитывать budget по сумме input history + output; проверять finish_reason и фактический usage, а не только workflow conclusion. Не интерпретировать truncation как ошибку знаний модели.
+- **Статус:** SOURCE/CONTRACT FIXED; real-model retest PENDING.
