@@ -1,3 +1,14 @@
+## 2026-12-09 — Excel run #7 forensic review and second UIA locator correction
+
+- Latest Excel run #7: `48281115186`, job `148223639610`, artifact `16273146659`, tested SHA `a62c898398550594a4ddf233bff9991c8fa71d56`. Steps 1–8 SUCCESS; GUI step 9 FAILURE; validation step 10 SKIPPED; artifact upload SUCCESS.
+- Inspected the actual artifact, including `run-details.txt`, UI screenshot and generated prompt. The screenshot shows the New Chat control; UIA diagnostics enumerate it with `AutomationId='newChat'`. Nevertheless, the recorder selector returned null at preflight. **Zero model prompts were sent**; this is a test-harness/UI Automation failure, not a Gemma or XLSX/model-result failure.
+- Replaced the selector's ID lookup with direct `AutomationElement.FindFirst` + `PropertyCondition(AutomationIdProperty, ...)` and validates the returned `Current.ControlType.ProgrammaticName`. Name fallback and diagnostics now read the same `Current` property surface. This addresses the observed mismatch between enumerated diagnostics and selector result.
+- Added a static regression test requiring the direct property-condition lookup and `Current` property reads.
+- Source commit: `5cc06f93338134d671c5e348b99d54ce429be4ed`; regression-test commit: `d3954f69c6dfc4b28f496eb7baea0a26dba681dc`.
+- **Verification:** source and test changes are committed and must be read back. Python regression execution, Basic Checks and Windows UI Automation are **NOT RUN**. The available GitHub connector exposes read operations and rerun operations but no workflow-dispatch action; the container also has no network access. No duplicate Excel model run was started. Do not mark E-058 fixed until focused/Basic Checks and one real Windows Excel run pass.
+- Next: execute the focused regression/Basic Checks, then manually dispatch exactly one Excel workflow and verify preflight, all four model turns, patch validation, output workbook read-back, source SHA preservation and full MP4.
+
+## 2026-12-09 — E-058: Excel New Chat UI Automation locator correction
 # ОБЯЗАТЕЛЬНО: ПРОЧИТАТЬ ПЕРЕД ЛЮБОЙ РАБОТОЙ (START HERE)
 
 > **НЕОТМЕНИМОЕ ТРЕБОВАНИЕ К РАБОТЕ — ИГНОРИРОВАНИЕ ЗАПРЕЩЕНО.** Все требования основного регламента и дополнительных ворот качества обязательны для ассистента на каждом этапе. Их нельзя пропускать, обходить, ослаблять, выборочно применять или заменять обещанием/предположением ради скорости, удобства или зелёного статуса. Нельзя продолжать изменение или объявлять результат успешным, пока обязательные проверки не выполнены и не подтверждены доказательствами. Если требование невозможно выполнить из-за отсутствия доступа, инструмента или среды, работу на соответствующем этапе остановить и прямо зафиксировать блокер; не имитировать выполнение и не выдавать непроверенное за PASS. Это требование действует для всей основной разработки и интерфейса Иван AI и имеет приоритет над любым удобством рабочего процесса.
