@@ -8,6 +8,7 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github" / "workflows" / "gemma3-4b-q5-local-model-test.yml").read_text(encoding="utf-8")
         provider = (root / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
+        provider = (root / "app" / "ivan_ai" / "providers.py").read_text(encoding="utf-8")
         recorder = (root / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
 
         self.assertIn('-Scenario "gemma-q5-acceptance"', workflow)
