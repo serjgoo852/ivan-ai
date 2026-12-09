@@ -9,8 +9,8 @@
 ### 📍 ТОЧКА ОСТАНОВКИ
 * **Сделано:** исправлена структура multimodal workflow; code/Excel test context увеличен до 8192; добавлены regression assertions.
 * **Проверено:** Basic Checks PASS; multimodal workflow active, корректно распознан GitHub API, workflow_dispatch и одинаковый blob в main/integration.
-* **Не выполнено:** реальный image/audio/video inference; ручная кнопка в UI визуально не подтверждена; Excel run 48242258805 ещё выполняется на старом SHA.
-* **Следующий шаг:** проверить завершение Excel run 48242258805, затем ручной multimodal dispatch на integration.
+* **Не выполнено:** image/audio/video inference и ручной UI-клик; code retest 8192 CANCELLED, Excel retest 8192 NOT RUN.
+* **Следующий шаг:** вручную перезапустить code workflow на integration с ContextSize 8192; затем последовательно проверить Excel и multimodal.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android-проект и ASUS без отдельного разрешения.
 2. Не менять production model, System Prompt, sampling или UI; никакого cloud fallback.
@@ -6083,3 +6083,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Последний code/test SHA: ae42830e9d5768382e5e91cc2854bc7e76007b90. Basic Checks run 48243809991 SUCCESS: 342 tests, 1 skipped.
 - Все три ручных workflow в main и integration имеют одинаковые blobs, workflow_dispatch и корректные display names в GitHub Actions API. Multimodal workflow ID 446465805 теперь зарегистрирован с нормальным именем.
 - Excel run 48242258805 всё ещё IN_PROGRESS на старом SHA 64c93f8c131381f4ffcf75c472aec3418479da88; не перезапускать. Code run 48242206007 CANCELLED до model inference.
+
+
+## 2026-12-09 — результат Excel run на старом test context
+
+- Excel run 48242258805 завершился FAILURE на SHA 64c93f8c131381f4ffcf75c472aec3418479da88; artifact 16255928110.
+- Диагностика подтверждена по artifact: prompt 2803 tokens + completion 1293 = 4096; finish_reason=length. Профиль run использовал ContextSize 4096, поэтому JSON patch был обрезан до проверки валидатором.
+- Это запуск старой версии workflow до увеличения ContextSize до 8192; не считать проверкой исправленного профиля. Code run 48242206007 был CANCELLED до GUI inference.
+- Повторные model runs после изменения ContextSize 8192 ещё не выполнялись. Следующий порядок: code → Excel → multimodal, по одному запуску, с проверкой полного ответа и artifacts после каждого.

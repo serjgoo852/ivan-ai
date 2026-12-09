@@ -2661,3 +2661,11 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - Все четыре журнала синхронизированы; Notebook fast-start отражает проверенный code/test SHA ae42830e9d5768382e5e91cc2854bc7e76007b90 и Basic Checks run 48243809991 PASS (342 tests, 1 skipped).
 - Все три workflow в main и integration сверены по blob SHA, workflow_dispatch и Actions API display name. Multimodal workflow зарегистрирован корректно; UI-кнопка визуально не подтверждалась.
 - Следующий шаг только один: дождаться и проверить Excel run 48242258805; не создавать параллельный повтор и не запускать мультимодальный inference автоматически.
+
+
+## 2026-12-09 — итог старого Excel retest и дальнейшая последовательность
+
+- Excel run 48242258805 завершился FAIL на старом SHA 64c93f8; artifact 16255928110 подтвердил finish_reason=length при 4096 tokens (prompt 2803 + completion 1293). Это не retest после исправления ContextSize.
+- Code run 48242206007 CANCELLED до GUI inference; не считать ни FAIL качества модели, ни PASS.
+- Исправленные code/Excel workflows используют ContextSize 8192 и MaxOutputTokens 4096; Basic Checks contract PASS (run 48243809991, 342 tests, 1 skipped).
+- Дальнейший порядок: один ручной запуск code на integration → проверка результата → Excel → multimodal. Не запускать одновременно и не создавать повторные runs.

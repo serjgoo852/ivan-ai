@@ -6396,3 +6396,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Проверены workflow IDs 446455929 / 446463179 / 446465805: все ACTIVE; API возвращает корректные display names; все три YAML содержат workflow_dispatch; blob SHA каждого файла совпадает в main и integration.
 - Multimodal workflow: blob d045fd3f3a5510a4d125a76c853aeb9c9f42c2e1, 187 lines, 11 steps, unique build/download/image/audio/video/upload stages. Ручной dispatch и actual media inference после исправления пока NOT RUN; UI visibility не проверялась визуально.
 - Последний статус незавершённых model runs: Excel 48242258805 IN_PROGRESS на SHA 64c93f8c131381f4ffcf75c472aec3418479da88; code 48242206007 CANCELLED до GUI inference. Не запускать повторно до анализа текущего состояния и согласованного следующего шага.
+
+
+## 2026-12-09 — завершился Excel run 48242258805 (старый context profile)
+
+- Run 48242258805, job 148091963284, branch integration/pr1-plus-ci-diagnostics, tested SHA 64c93f8c131381f4ffcf75c472aec3418479da88: FAILURE на шаге GUI XLSX analysis. Artifact 16255928110 загружен и просмотрен.
+- Диагностика artifact: Generation budget context=4096/output=4096; input prompt 2803 tokens, completion 1293 tokens, total 4096, finish_reason=length. Provider выдал ошибку о technical token limit; валидатор JSON patch не получил завершённый ответ. Это подтверждает E-054, а не модельную неспособность анализировать Excel.
+- Run использовал старый SHA 64c93f8 до изменения workflow ContextSize 8192; он не проверяет исправленную конфигурацию. Не запускать повтор автоматически.
+- Code run 48242206007 остаётся CANCELLED на FFmpeg step после build/model SHA; GUI inference не начался, artifact отсутствует.
+- Code/Excel workflows уже изменены на ContextSize 8192, MaxOutputTokens 4096; Basic Checks contract PASS на code/test SHA ae42830e9d5768382e5e91cc2854bc7e76007b90 (run 48243809991, 342 tests, 1 skipped). Model retests на новом profile NOT RUN.
+- Следующий шаг: пользователь вручную запускает code workflow на integration, проверяем полный run и artifact; только после разбора результата переходим к Excel, затем к multimodal. Workflow ID 446465805 уже корректно зарегистрирован и имеет workflow_dispatch, но actual image/audio/video run NOT RUN.

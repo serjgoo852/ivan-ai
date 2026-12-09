@@ -2440,3 +2440,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Все три manual workflows повторно сверены в main и integration: одинаковые blobs на каждой паре веток, workflow_dispatch присутствует, Actions API возвращает корректное display name и state ACTIVE.
 - E-053: source repair + regression CI verified; visual UI button and real image/audio/video inference remain unverified / NOT RUN.
 - E-054: test-only ContextSize 8192 is present in code and Excel workflows; real-model retest with this profile remains PENDING.
+
+
+### E-054 status update — old-profile Excel run confirmed context truncation
+
+- Excel run 48242258805, artifact 16255928110, tested SHA 64c93f8c131381f4ffcf75c472aec3418479da88: prompt 2803 + completion 1293 = 4096, finish_reason=length; JSON patch не завершён.
+- Этот run использовал старый workflow ContextSize 4096 и не проверяет исправленную конфигурацию 8192.
+- Code run 48242206007 CANCELLED до GUI inference. Реальные retests на ContextSize 8192 остаются PENDING.
