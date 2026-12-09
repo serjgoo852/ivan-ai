@@ -8,7 +8,7 @@
 - Добавлен регрессионный source test в `tests/test_ui_structure.py`.
 - Commits: source `5cc06f93338134d671c5e348b99d54ce429be4ed`; regression `d3954f69c6dfc4b28f496eb7baea0a26dba681dc`.
 - Basic Checks #1421 (`48282878900`) на SHA `d3954f69c6dfc4b28f496eb7baea0a26dba681dc` — SUCCESS; docs-sync Basic Checks #1425 (`48283116738`) — SUCCESS. Проверки включили Python compile, JS syntax, установку test dependencies и consolidated unittest. Windows UIA/Excel runtime не выполнялись; исправление ещё не подтверждено в настоящем GUI. Новый Excel model run не запускался.
-- Следующий шаг: focused/Basic Checks, затем один ручной Excel run; проверить, что задания действительно проходят через GUI и все четыре ответа получены, а не только что workflow стартовал.
+- Следующий шаг: пользователь вручную запускает один Excel workflow на ветке integration. Сначала проверить UIA preflight, затем убедиться, что через GUI прошли все четыре задания и получены ответы; после этого проверить patch validation, read-back книги, source SHA и полный MP4. При FAIL сначала исследовать artifact, не создавать дубль.
 
 # Иван AI для Windows — журнал договорённостей
 

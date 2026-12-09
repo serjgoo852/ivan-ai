@@ -6,7 +6,7 @@
 - Added a static regression test requiring the direct property-condition lookup and `Current` property reads.
 - Source commit: `5cc06f93338134d671c5e348b99d54ce429be4ed`; regression-test commit: `d3954f69c6dfc4b28f496eb7baea0a26dba681dc`.
 - **Verification:** source and regression test were read back from GitHub. Basic Checks run #1421 (`48282878900`) on code/test SHA `d3954f69c6dfc4b28f496eb7baea0a26dba681dc` — SUCCESS; Python compile, JS syntax, pinned test dependencies and consolidated unittest suite all passed. Docs-sync Basic Checks #1425 (`48283116738`) on SHA `f923afe9a86473f5a6d3648d51234b44375a70f4` — SUCCESS. These checks do not execute PowerShell or Windows UI Automation. Real UIA/Excel runtime remains NOT RUN; do not mark E-058 fixed until the focused Windows preflight and one complete four-turn Excel run pass. No duplicate model run was started.
-- Next: execute the focused regression/Basic Checks, then manually dispatch exactly one Excel workflow and verify preflight, all four model turns, patch validation, output workbook read-back, source SHA preservation and full MP4.
+- Next: user manually dispatches exactly one Excel workflow on the integration branch; verify UIA preflight first, then all four model turns, patch validation, output workbook read-back, source SHA preservation and full MP4. Do not dispatch another run if this one fails; inspect its evidence first.
 
 ## 2026-12-09 — E-058: Excel New Chat UI Automation locator correction
 # ОБЯЗАТЕЛЬНО: ПРОЧИТАТЬ ПЕРЕД ЛЮБОЙ РАБОТОЙ (START HERE)
