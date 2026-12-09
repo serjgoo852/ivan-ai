@@ -2506,3 +2506,26 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Проверка:** Basic Checks runs `48279769262`, `48279824317` and final code run `48280239534` passed (345 tests, one skipped). The English composer accessible name `Message` is explicitly covered by the final locator and regression assertion. Python/JS syntax and consolidated unit tests passed.
 - **Статус:** SOURCE FIX + BASIC CHECKS PASS; Windows PowerShell/UI Automation runtime retest NOT RUN. Do not mark runtime-fixed until one manual Excel workflow confirms preflight, all four independent turns, patch validation/read-back and MP4. No automatic or parallel model runs.
 
+
+
+## E-059 — Excel acceptance не определяет политику дедупликации; модель неверно рассчитала уникальные заказы
+
+- **Симптом:** в Excel run #8 `48284057195` turn 2 модель ответила 350 вместо ожидаемых 1100; turn 3 предложила 1350 вместо 1100.
+- **Подтверждённое поведение:** turn 2 исключил обе строки заказа 1002, оставив 200 + 150 = 350. Acceptance fixture ожидает сохранить первую запись 1002 (750), исключить повторную строку 5 и неполную строку 6: 200 + 750 + 150 = 1100. Turn 3 ошибочно включил повторные 250 и истолковал пустое D6 как ноль, сославшись на B4, где ноль не указан.
+- **Классификация:** turn 3 — ошибка рассуждения/галлюцинация модели. Turn 2 — неверная трактовка неоднозначной инструкции «исключи дубликаты»: тест не задаёт, какую запись повторяющегося ID сохранять. Ожидаемая политика fixture — retain-first, но она не была явно закреплена в prompt.
+- **Защита:** до следующего запуска явно определить и зафиксировать политику уникальности (например, сохранять первую по порядку строку для каждого ID, отбрасывать последующие повторы; неполные строки исключать, не приравнивая пустое значение к нулю). Оставить эталон 1100 только если именно эта политика согласована и отражена в задаче. Добавить regression tests для повторного ID и пустого обязательного поля.
+- **Статус:** RUN #8 CONFIRMED FAIL; test wording needs correction; source not yet changed; no retest.
+
+## E-060 — Excel formula prompt and validator disagree about target-cell selection
+
+- **Симптом:** turn 4 просит модель самостоятельно выбрать свободную ячейку рядом с итогами; модель выбрала `Продажи!F9`, тогда как validator жёстко ожидает `Продажи!G8`.
+- **Подтверждённая причина:** свободная формулировка задания допускает выбор адреса, но acceptance assertion сравнивает адрес с единственным литералом. Из-за более ранней JSON parse failure проверка formula target фактически не исполнялась в run #8; расхождение установлено статическим чтением validator и фактического ответа.
+- **Защита:** выбрать один согласованный контракт: либо назвать точную целевую ячейку в prompt и проверять её, либо действительно разрешить выбор и валидировать безопасный пустой адрес, отсутствие перезаписи, корректный лист и семантику формулы. Не ослаблять проверку корректности формулы/сохранности исходной книги.
+- **Статус:** TEST-CONTRACT DEFECT CONFIRMED; code change and regression test NOT DONE; no retest.
+
+## E-061 — модель формирует невалидный JSON при формуле с внутренними кавычками
+
+- **Симптом:** turn 4 ответа Gemma содержит формулу с фрагментом `D2:D6<>""` и текстовыми вставками `" & "`; JSON parser остановился с `JSONDecodeError: Expecting ',' delimiter: line 13 column 54`.
+- **Подтверждённая причина:** в JSON string значения formula внутренние двойные кавычки не экранированы; следовательно, ответ не является валидным JSON и downstream validator корректно остановился. В transcript сохранён полный ответ.
+- **Защита:** не принимать malformed JSON и не пытаться молча «чинить» содержимое формулы. Добавить regression fixture с формулой, содержащей кавычки, и проверять строгую JSON serialization. При необходимости уточнить prompt о JSON escaping, не меняя production System Prompt без отдельного разрешения.
+- **Статус:** MODEL OUTPUT FAIL CONFIRMED; parser behaved as designed; no source fix or retest yet.
