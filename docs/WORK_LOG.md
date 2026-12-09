@@ -6267,3 +6267,14 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Сохранены неизменными модель, model SHA-256, pinned llama.cpp, System Prompt и sampling/runtime параметры предыдущего six-task workflow. Новые workflow и fixture повторно прочитаны из GitHub; JSON parsing и контроль параметров прошли.
 - Тест подготовлен, но не запущен: workflow manual-only, доступный GitHub connector не поддерживает workflow_dispatch. Нет нового inference результата, статистику 79.7/100 не менять до появления transcript/MP4.
 - Следующее действие пользователя: открыть Actions workflow `Gemma 4 E4B: условия, знания и точность` на ветке `integration/pr1-plus-ci-diagnostics` и нажать Run workflow. После завершения вручную проверить ответы и видео.
+
+
+## 2026-12-09 — исправление отсутствующего Run workflow и выбора ветки
+
+- Симптом от пользователя: на странице нового Gemma workflow нет ни выбора ветки, ни кнопки запуска.
+- Проверка репозитория установила default branch `main`. Файл `.github/workflows/gemma4-e4b-conditions-knowledge-test.yml` существовал в `integration/pr1-plus-ci-diagnostics`, но запрос файла из `main` возвращал 404. В рабочей ветке YAML содержал корректный `workflow_dispatch`; одной этой проверки было недостаточно.
+- Первопричина: GitHub Actions показывает ручной запуск только для workflow, присутствующего в default branch. Поэтому файл не был зарегистрирован как доступный ручной workflow в Actions UI.
+- Исправление: исходное содержимое workflow скопировано без изменений в `main`, commit `ce6e7eeaab9e937c342c5b481773bbb02b667aaa`. Read-back подтвердил идентичный blob SHA `e6c56bcdc3fc2dca0855fdf79103d1942a3019c9` в `main` и `integration/pr1-plus-ci-diagnostics`. GitHub API вернул workflow ID `446396863`, state `active`.
+- Рабочая ветка для самого теста остаётся `integration/pr1-plus-ci-diagnostics`: при ручном запуске выбрать именно её в выпадающем списке. Workflow в обеих ветках manual-only; автоматические триггеры не добавлялись.
+- Ограничение проверки: connector не предоставляет визуальную проверку страницы Actions и не выполняет `workflow_dispatch`. Наличие файла в default branch и регистрация workflow подтверждены через GitHub API; фактическое появление кнопки на UI и запуск пользователем ещё не проверены. Новый inference run **NOT RUN**.
+- Не менялись fixture, модель, System Prompt, sampling, runtime, production-код, PR #3 и пользовательские устройства.
