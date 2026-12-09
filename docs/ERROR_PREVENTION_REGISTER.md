@@ -2289,8 +2289,9 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Предотвращение:** отделять успешную отправку запроса от завершения генерации; изучить recorder polling/timeout contract и измерения длительности на длинном multi-task turn. Не увеличивать timeout вслепую, не менять model sampling/prompt и не повторять run до анализа.
 - **Исправление:** PR #6 merged, SHA `b9fda3aacfff284db53a32e0e304c6fc3b5bc8de`; recorder получил параметр `ResponseTimeoutMinutes`, six-task workflow задаёт 45 минут, остальные сценарии сохраняют default 8 минут. Regression test проверяет соответствие provider timeout 2700 секунд.
 - **Проверка фикса:** PR Basic Checks run `48197403762` SUCCESS (326 passed, 1 skipped); post-merge Basic Checks run `48197480925` SUCCESS.
-- **Повторный inference:** run `48197566972`, job `147941232070`, branch `run/gemma4-six-task-retry-20261209`, in_progress на момент записи.
-- **Статус:** FIXED + CI PASS; повторный model inference выполняется, качество шести ответов пока не оценено.
+- **Повторный inference:** run `48197566972`, job `147941232070`, branch `run/gemma4-six-task-retry-20261209`, conclusion SUCCESS; artifact `16234329175`, одна MP4 и JSON transcript проверены.
+- **Результат:** timeout устранён; реальный GUI ответ завершён за 250.488 s, 1,966 tokens, 9.24 tokens/s. Качество: 2/6 PASS; №1/4 PARTIAL, №2/3 FAIL, №5/6 PASS. Подробный разбор — в записи 2026-12-09 ниже.
+- **Статус:** FIXED + CI PASS + retry COMPLETED; инфраструктурный timeout закрыт. Отдельно отслеживать модельные ошибки формата/извлечения данных и арифметики; не смешивать их с E-040.
 
 
 ## 2026-12-09 — исправлен тайм-аут шестизадачного Gemma 4 GUI-теста; повторный запуск начат
@@ -2301,3 +2302,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Для реального повторного инференса создана одноразовая ветка `run/gemma4-six-task-retry-20261209`; добавлен push-trigger только для этой ветки, чтобы запустить тот же workflow без изменения production workflow trigger. Повторный запуск: [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, branch SHA `aa993a1eb7a790c09333191371228252a60f9698`; на момент записи job in_progress.
 - Профиль модели, System Prompt, fixture из 6 заданий, temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON и CPU-only не менялись. Математический workflow остаётся отдельным.
 - После завершения retry проверить job logs, transcript и MP4; затем внести окончательный результат во все четыре журнала и fast-start block. Не запускать повторный retry параллельно.
+
+
+## E-041 — арифметический знак и строгий формат ответа в шестизадачном acceptance
+- **Симптом:** Gemma 4 E4B завершила единый GUI turn, но ошиблась в задаче менеджера (13 вместо 1), не вернула только JSON и подставила название компании вместо имени клиента; также не соблюла точную fallback-фразу для отсутствующего в документе поля.
+- **Доказательство:** run `48197566972`, job `147941232070`, artifact `16234329175`, JSON `gemma4-e4b-acceptance-results.json`; ручная проверка: №1 PARTIAL, №2 FAIL, №3 FAIL, №4 PARTIAL, №5 PASS, №6 PASS.
+- **Разбор арифметики:** после 12−6+4−3=7 задач модель должна вычесть 6 выполненных в среду; она прибавила их и получила 13. Правильный результат 1.
+- **Предотвращение:** в следующем диагностическом этапе изолированно проверить направление операций при учёте выполненных задач, соответствие JSON schema/JSON-only и различение имени человека и названия организации. Сохранять текущий production prompt/sampling до отдельного согласованного gate; не выдавать зелёный workflow за PASS качества.
+- **Статус:** OPEN — наблюдаемые ошибки модели/следования инструкциям требуют отдельной диагностики; production changes не выполнялись.
