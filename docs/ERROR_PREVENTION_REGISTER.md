@@ -2336,3 +2336,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Предотвращение повторения:** для каждого нового manual workflow обязательно проверять: (1) default branch репозитория; (2) наличие файла и корректного `workflow_dispatch` именно в default branch; (3) регистрацию workflow через GitHub Actions API; (4) наличие требуемой целевой ветки и правильное содержимое workflow в ней. Не отправлять пользователю ссылку на запуск после проверки только feature branch.
 - **Регрессионное ограничение:** тест должен запускаться на `integration/pr1-plus-ci-diagnostics`, а не на `main`; пользователь должен выбрать рабочую ветку в dropdown. Не менять модель/fixture/prompt ради исправления UI.
 - **Статус:** SOURCE FIX + API REGISTRATION VERIFIED; визуальная проверка UI и ручной dispatch **PENDING**. Inference run **NOT RUN**.
+
+## E-046 — Некорректное YAML quoting в display name ручного workflow
+- **Симптом:** GitHub Actions API отображал путь к файлу вместо YAML `name`; пользователь не видел нормальный ручной запуск. Run records создавались от `push`, jobs отсутствовали.
+- **Подтверждённая причина:** значение `name:` содержало двоеточие с пробелом (`Gemma 4 E4B: условия`) без кавычек. YAML parser выдавал `ScannerError: mapping values are not allowed here`.
+- **Исправление:** только значение `name:` заключено в двойные кавычки в обоих необходимых refs: `main` и `integration/pr1-plus-ci-diagnostics`. Commit SHA: `912a30c1e04f89e43f72dac46d27da9df3429ce9` и `237dc541cafdc2535b2d3aa371cf44dd66b386e4`; общий blob SHA `bf5f0072c72c2260b65c7829a2b69a06afb31915`.
+- **Проверка:** GitHub Actions API после исправления возвращает корректное display name, workflow ID `446396863`, state `active`; read-back обеих веток подтверждает `workflow_dispatch` и идентичный blob. Остальные строки workflow не изменены.
+- **Предотвращение:** в YAML `name:` заключать в кавычки, если значение содержит `: `; перед публикацией проверять YAML parser, после публикации сверять API display name, workflow state и наличие `workflow_dispatch` на default branch и целевой ветке.
+- **Статус:** SOURCE FIX + API REGISTRATION VERIFIED; пользовательский UI и ручной dispatch PENDING; inference NOT RUN.
