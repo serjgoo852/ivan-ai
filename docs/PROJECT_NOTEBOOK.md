@@ -5,7 +5,7 @@
 * **Последний six-task retest:** [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), artifact `16235179842`; 4 PASS / 2 PARTIAL.
 * **Отдельная математика:** [48193818484](https://github.com/serjgoo852/ivan-ai/actions/runs/48193818484), artifact `16234086483`; 4/4 PASS.
 * **Новый контрольный тест:** 10 проверок в 8 тематических блоках, парные условия «данных недостаточно / данных достаточно» плюс факты, испанский, JSON, точные условия и честность. Fixture и manual workflow созданы/read-back проверены; **RUN PENDING**.
-* **Новый workflow:** зарегистрирован в default branch `main` и рабочей ветке; GitHub workflow ID `446396863`, state `active`. Содержимое файлов совпадает; в Run workflow выбрать `integration/pr1-plus-ci-diagnostics`.
+* **Новый workflow:** YAML name исправлен (двоеточие заключено в кавычки) в `main` и рабочей ветке; blob SHA `bf5f0072c72c2260b65c7829a2b69a06afb31915` совпадает. GitHub API: ID `446396863`, корректное display name, state `active`, `workflow_dispatch` присутствует. Реальный запуск ещё не выполнен.
 * **Модель и настройки:** Google Gemma 4 E4B QAT Q4_0, тот же System Prompt; temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096. Не менять.
 * **Скорость:** ориентир прошлых завершённых artifacts около 5.21 tokens/s на hosted CPU runner; не переносить на ASUS.
 * **Технические сбои не считать ошибками знаний:** #48006858692 missing tensor; #48060001037 output cap; #48192525188 recorder timeout (исправлен PR #6).
@@ -6041,3 +6041,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Причина отсутствия кнопки установлена: workflow был только в `integration/pr1-plus-ci-diagnostics`, тогда как default branch репозитория — `main`; `workflow_dispatch` должен присутствовать в default branch.
 - Исправление: идентичный workflow добавлен в `main` (commit `ce6e7eeaab9e937c342c5b481773bbb02b667aaa`); GitHub API зарегистрировал workflow `446396863` как `active`. Read-back подтвердил одинаковый blob SHA в `main` и рабочей ветке. Тест не запускался.
 - Следующий шаг: открыть Actions workflow, нажать Run workflow, выбрать `integration/pr1-plus-ci-diagnostics` и подтвердить запуск. После завершения проверить transcript и MP4; только затем оценивать 10 пунктов. Production prompt/sampling не менять.
+
+
+## 2026-12-09 — исправлена YAML-синтаксическая ошибка ручного Gemma workflow
+
+- Подтверждённая причина отсутствия корректной регистрации: первая строка `name:` содержала двоеточие с пробелом в некавыченной plain scalar строке (`Gemma 4 E4B: условия...`). Локальная проверка YAML parser выдала `ScannerError: mapping values are not allowed here`.
+- Пользователь разрешил минимальное исправление. В `.github/workflows/gemma4-e4b-conditions-knowledge-test.yml` значение `name` заключено в двойные кавычки. Другие строки workflow не менялись.
+- Изменение внесено отдельно в `main` (commit `912a30c1e04f89e43f72dac46d27da9df3429ce9`) и `integration/pr1-plus-ci-diagnostics` (commit `237dc541cafdc2535b2d3aa371cf44dd66b386e4`). Оба файла после обновления имеют один blob SHA `bf5f0072c72c2260b65c7829a2b69a06afb31915`.
+- GitHub Actions API после фикса возвращает корректное display name `Иван AI — Gemma 4 E4B: условия, знания и точность (10 проверок в 8 блоках, одна видеозапись)`, workflow ID `446396863`, state `active`. Read-back обеих веток подтверждает `workflow_dispatch` и одинаковое содержимое.
+- Модель, fixture, System Prompt, sampling, runner, jobs и шаги выполнения не менялись. Inference не запускался. Визуальное наличие кнопки/branch selector в пользовательском UI ещё не подтверждено; ручной dispatch из connector недоступен.
+- Run #20 и #21 были событиями `push` с пустым списком jobs; они не запускали Gemma и не являются результатами теста.
