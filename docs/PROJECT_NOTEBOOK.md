@@ -1,19 +1,29 @@
+# PROJECT NOTEBOOK — Иван AI (Windows)
+
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
-* **Gemma 4 E4B six-task retry:** [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, tested SHA `aa993a1eb7a790c09333191371228252a60f9698`, SUCCESS.
-* **Реальный результат:** 1 GUI turn, 1 MP4 (258.083 s, H.264 1024×768), JSON transcript; artifact `16234329175` (2,862,519 bytes).
-* **Ручная оценка:** 2/6 PASS; №1 PARTIAL; №2 FAIL (неверное client_name и не JSON-only); №3 FAIL (13 вместо 1); №4 PARTIAL (потеряно «по вашей вине»); №5 PASS; №6 PASS.
-* **Скорость:** 1,966 completion tokens / 250.488 s / 9.24 tokens/s.
-* **Профиль №5 подтверждён:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON, CPU-only, 2 threads.
-* **Отдельная математика:** run `48193818484`, 4/4 PASS; не объединять с six-task workflow.
-* **Timeout:** PR #6 исправил recorder; 45 минут ожидания сработали. E-040 — FIXED + retry completed.
-* **Следующий шаг:** анализировать arithmetic sign inversion и strict output-format/data extraction; не менять production prompt/sampling без отдельного gate.
-### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
-1. Не менять production model/prompt/sampling без отдельного gate.
-2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
-3. Не считать CI/workflow SUCCESS доказательством качества ответов; проверять transcript и видео.
-4. Не смешивать отдельный math-only workflow и шестизадачный live conversation test.
-**Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать подробные журналы и выполнить read-back.
+* **Актуальная ветка:** fix/gemma-runtime-memory-chat-scroll-20261209 (от integration/pr1-plus-ci-diagnostics).
+* **Последний проверенный кодовый коммит:** 1188721eec7f4a55f1dcd4c7c91fd8106de56923.
+* **Статус ядра:** Desktop host (Windows x64) + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0 реально запускалась в GUI acceptance.
+* **Железо:** целевая машина — Windows 10/11, 12 ГБ RAM; текущие цифры скорости получены на GitHub-hosted Windows runner, не на ASUS.
+* **Последний тест:** run 48201555673; 5/6 PASS + 1 PARTIAL; генерация 3.82 токена/с, prompt processing 26.13 токена/с.
+* **Сравнение скорости:** предыдущий сопоставимый запуск — 9.24 токена/с; причина падения пока не доказана.
+* **Сделано:** на отдельной ветке добавлен llama-server --parallel 1 (меньше неиспользуемых KV-cache slots), исправлена прокрутка длинного чата и добавлены regression assertions.
+* **В работе (не проверено):** PR/CI, UI WebView scroll и реальный замер скорости после ограничения одного server slot.
+* **Следующий шаг (строго 1 задача):** открыть PR и выполнить Basic Checks + целевые regression tests; не запускать новый real-model inference до результата CI.
+* **Production prompt и sampling:** не менялись; temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096 остаются прежними.
+* **Языковой тест:** ждём список языков от пользователя; после получения проверять точность, естественность общения и скорость отдельно.
+ 
+### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
+1. Не трогать PRIZORA, Android-проект и ПК ASUS без прямого разрешения.
+2. Не менять production model, System Prompt и sampling без отдельного gate.
+3. Не включать скрытые облачные API и не создавать дубликаты/переписывать рабочие модули.
+4. Не считать зелёный workflow доказательством качества ответов; проверять transcript и видео.
+
+### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
+* **E-182:** скорость Gemma упала с 9.24 до 3.82 токена/с; первопричина неизвестна, single-slot mitigation ещё не измерена.
+* **E-183:** длинный ответ не попадал в видимую область чата; viewport/scroll fix ожидает CI и WebView проверки.
+* **E-184:** один conversational ответ был слишком общим и содержал чрезмерно категоричное утверждение; нужен отдельный языковой/стилевой тест.
+
 ---
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
