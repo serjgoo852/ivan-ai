@@ -2378,3 +2378,9 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Исправление:** expectation updated to include gemma4-code-generation. CI run `48232040238` SUCCESS: 329 tests, 1 skipped; Python/JavaScript syntax checks passed.
 - **Предотвращение:** when extending ValidateSet, update both scenario registration and the exact assertion in the general recorder contract; keep a dedicated end-to-end fixture/workflow contract test.
 - **Статус:** FIXED + CI VERIFIED.
+
+
+### E-049 status update — local XLSX adapter
+
+- Реализован test-only openpyxl adapter и детерминированный workbook generator; 6 XLSX tests включены в consolidated suite. `openpyxl==3.1.5` находится только в `requirements-test.txt`; production requirements не затронут.
+- CI `48232435279` SUCCESS: 335 tests, 1 skipped. Excel model workflow ещё не собран, inference по реальной книге NOT RUN; UI upload по-прежнему отключён.
