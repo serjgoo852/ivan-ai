@@ -2447,3 +2447,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Excel run 48242258805, artifact 16255928110, tested SHA 64c93f8c131381f4ffcf75c472aec3418479da88: prompt 2803 + completion 1293 = 4096, finish_reason=length; JSON patch не завершён.
 - Этот run использовал старый workflow ContextSize 4096 и не проверяет исправленную конфигурацию 8192.
 - Code run 48242206007 CANCELLED до GUI inference. Реальные retests на ContextSize 8192 остаются PENDING.
+
+
+## E-055 — ручной workflow зарегистрирован в default branch, но test implementation находится в integration
+
+- **Симптом/риск:** кнопка Run workflow может быть видна, однако пользователь выбирает `main`; checkout этой ветки не содержит XLSX helper scripts/adapter, и запуск останавливается на отсутствующем пути.
+- **Подтверждённая причина:** workflow YAML `.github/workflows/gemma4-e4b-excel-analysis-test.yml` присутствует в обеих ветках и имеет одинаковый blob SHA `dc3eacb81720c3436e29cd4fafe2c9219d330366`; Actions API подтверждает workflow ID `446463179` ACTIVE. Файлы `tools/create_xlsx_acceptance_fixture.py`, `tools/build_xlsx_model_fixture.py`, `tools/validate_xlsx_model_result.py`, `tools/xlsx_test_adapter.py`, recorder и XLSX tests доступны на integration, но отсутствуют в main.
+- **Предотвращение:** наличие workflow в default branch необходимо для регистрации ручного dispatch, но перед запуском выбирать branch, содержащий весь согласованный test implementation. Для этого сценария это `integration/pr1-plus-ci-diagnostics`. Перед dispatch сверять workflow blob, helper paths, recorder ValidateSet/fixture/category и test contracts.
+- **Статус:** workflow active; branch integration существует; визуальный UI не проверен ассистентом. Model inference на ContextSize 8192 ещё NOT RUN. Пользователь должен выбрать integration в branch selector.

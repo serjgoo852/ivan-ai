@@ -1,16 +1,18 @@
 # PROJECT NOTEBOOK — Иван AI (Windows)
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Актуальная ветка:** integration/pr1-plus-ci-diagnostics
-* **Последний проверенный code/test SHA:** ae42830e9d5768382e5e91cc2854bc7e76007b90; Basic Checks run 48243809991 PASS (342 tests, 1 skipped).
+* **Актуальная ветка:** integration/pr1-plus-ci-diagnostics (PR #3 OPEN / DRAFT / NOT MERGED).
+* **Последний проверенный code/test SHA:** ae42830e9d5768382e5e91cc2854bc7e76007b90; Basic Checks run 48243809991 PASS (342 tests, 1 skipped). Последний docs checkpoint до этой записи: 2f62cd981d6679e69891457471710de2ecc7e696.
+* **Excel workflow:** ID 446463179 ACTIVE; файл .github/workflows/gemma4-e4b-excel-analysis-test.yml; blob dc3eacb81720c3436e29cd4fafe2c9219d330366 одинаков в main/integration.
 * **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
 * **Production model/System Prompt/sampling/UI:** не менялись.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* **Сделано:** исправлена структура multimodal workflow; code/Excel test context увеличен до 8192; добавлены regression assertions.
-* **Проверено:** Basic Checks PASS; multimodal workflow active, корректно распознан GitHub API, workflow_dispatch и одинаковый blob в main/integration.
-* **Не выполнено:** image/audio/video inference и ручной UI-клик; code retest 8192 CANCELLED, Excel retest 8192 NOT RUN.
-* **Следующий шаг:** вручную перезапустить code workflow на integration с ContextSize 8192; затем последовательно проверить Excel и multimodal.
+* **Сделано:** Excel workflow и весь вызываемый XLSX-путь проверены; ContextSize 8192 / MaxOutputTokens 4096; старый 4096 failure разобран.
+* **Проверено:** workflow_dispatch + ACTIVE через Actions API; нужные скрипты, recorder scenario/fixture/category и test contracts существуют на integration.
+* **Важно для ручного запуска:** в Run workflow выбрать ветку integration/pr1-plus-ci-diagnostics. В main есть регистрационный YAML, но нет XLSX helper scripts; запуск на main не пройдёт.
+* **Не выполнено:** Excel inference на 8192 NOT RUN; пользовательский UI-клик не подтверждён визуально; code retest CANCELLED; audio/video NOT RUN.
+* **Следующий шаг:** вручную запустить ТОЛЬКО Excel на integration; проверить весь run и artifact. Затем программирование; после него аудио/видео.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android-проект и ASUS без отдельного разрешения.
 2. Не менять production model, System Prompt, sampling или UI; никакого cloud fallback.
