@@ -2369,3 +2369,12 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Требование пользователя:** никакой обязательной регистрации на сторонних сайтах, аккаунтов, платных API, ключей и облачного fallback. Иван должен выполнять эти задачи локально.
 - **Предотвращение:** разделять local adapters и model inference; test-only dependencies держать отдельно от production requirements; фиксировать версии, лицензии и SHA-256; сохранять оригиналы; запрещать сетевой доступ в offline gate; при отсутствии parser/projector/input path выставлять BLOCKED, а не PASS. Для Excel отдельно проверять сохранённую копию повторным открытием; формулы не считать пересчитанными без локального calculation engine.
 - **Текущий статус:** Local-first matrix записана в docs/MULTIMODAL_TEST_PLAN.md. Первый текстовый code-generation suite и manual workflow подготовлены; inference NOT RUN. XLSX adapter, real binary image/audio/video input harness и PDF/Word parsers ещё не реализованы.
+
+
+## E-050 — New recorder scenario requires updating the exact ValidateSet regression assertion
+
+- **Симптом:** Basic Checks fails after registering a new manual scenario, even when the new fixture and workflow-specific tests pass.
+- **Причина:** an existing contract test compared the entire PowerShell ValidateSet line literally and therefore rejected the additional valid scenario.
+- **Исправление:** expectation updated to include gemma4-code-generation. CI run `48232040238` SUCCESS: 329 tests, 1 skipped; Python/JavaScript syntax checks passed.
+- **Предотвращение:** when extending ValidateSet, update both scenario registration and the exact assertion in the general recorder contract; keep a dedicated end-to-end fixture/workflow contract test.
+- **Статус:** FIXED + CI VERIFIED.
