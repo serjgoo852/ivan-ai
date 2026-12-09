@@ -48,15 +48,14 @@ def create_image(output: Path) -> None:
 
 def create_video(output: Path, frame_dir: Path, ffmpeg: str) -> list[Path]:
     frame_dir.mkdir(parents=True, exist_ok=True)
-    font = _font(34)
     frame_specs = [
-        ("", "red", "circle", "left"),
-        ("", "blue", "square", "center"),
-        ("", "green", "triangle", "right"),
-        ("", "gold", "star", "top"),
+        ("red", "circle"),
+        ("blue", "square"),
+        ("green", "triangle"),
+        ("gold", "star"),
     ]
     files = []
-    for index, (caption, color, shape, position) in enumerate(frame_specs, start=1):
+    for index, (color, shape) in enumerate(frame_specs, start=1):
         image = Image.new("RGB", (960, 540), "white")
         draw = ImageDraw.Draw(image)
         if shape == "circle":
