@@ -95,7 +95,7 @@ jobs:
             -Scenario "gemma4-conditions-knowledge" `
             -ModelDisplayName "Gemma 4 E4B IT QAT Q4_0" `
             -ModelContextCapacity 131072 `
-            -FixturePath "tests/fixtures/gemma4_conditions_knowledge_8_tasks.json" `
+            -FixturePath "tests/fixtures/gemma4_conditions_knowledge_10_checks.json" `
             -SystemPromptFilePath "tests/fixtures/gemma4_live_conversation_system_prompt.txt" `
             -TranscriptFileName "gemma4-e4b-conditions-knowledge-results.json" `
             -VideoFileName "ivan-ai-real-gemma4-e4b-conditions-knowledge.mp4" `
