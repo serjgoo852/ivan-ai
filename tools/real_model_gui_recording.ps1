@@ -393,7 +393,7 @@ public static class IvanRealModelWindow {
     }
     $buttonName = [string]$preflightButton.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::NameProperty)
     $buttonId = [string]$preflightButton.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
-    Write-Report "PASS: New Chat button located (Name='$buttonName'; AutomationId='$buttonId'); message composer located before model inference."
+    Write-Report "PASS: UI Automation can locate the real New Chat button (Name='$buttonName'; AutomationId='$buttonId'); message composer located before model inference."
   }
 
   function Start-NewChatForIsolatedExcelTurn {
