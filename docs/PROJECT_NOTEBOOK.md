@@ -1,5 +1,5 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; HEAD `603a0a1eb856d1ae8f3f614d5a07e928715d535a`; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
+* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; последний проверенный code/test SHA `603a0a1eb856d1ae8f3f614d5a07e928715d535a`; последующие изменения в этой записи — только документация; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
 * **Gemma 4 E4B — сводная оценка:** 6 завершённых inference runs, 79 ответов с учётом повторных попыток; 54 PASS, 18 PARTIAL, 7 FAIL; взвешенная ручная оценка **79.7/100**.
 * **Последний 11-turn run:** [48214462470](https://github.com/serjgoo852/ivan-ai/actions/runs/48214462470), artifact `16244198769`; все 11 ответов сохранены; 6 PASS / 5 PARTIAL; переключение RU→EN→ES и контекст рецепта сохранены.
 * **Последний six-task retest:** [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), artifact `16235179842`; 4 PASS / 2 PARTIAL; арифметика 1 вместо прежнего 13, JSON данные извлечены правильно, остаются строгие форматные отклонения.
