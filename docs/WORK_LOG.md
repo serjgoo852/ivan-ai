@@ -6387,3 +6387,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Existing regression suite extended to assert 8192 context headroom and single, intact multimodal workflow steps. Basic Checks run 48243325168, SHA 9906172267310251fc765f83ccd6211c3a7096c5: SUCCESS, 342 tests, 1 skipped.
 - Later manual code run 48242206007 CANCELLED during FFmpeg installation after build and model hash verification; GUI inference did not start and artifact upload failed because evidence directory was not created. Cancellation initiator/cause not established. Excel run 48242258805 remains IN_PROGRESS on older SHA 64c93f8c131381f4ffcf75c472aec3418479da88; last observed at GUI XLSX turn. Do not duplicate or cancel it.
 - Next action: inspect final status and artifacts of 48242258805; then the user can manually dispatch the corrected multimodal workflow on integration. No claims of model/file capability until the real outputs are inspected.
+
+
+## 2026-12-09 — read-back и финальная проверка текущего checkpoint
+
+- Документационный checkpoint создан коммитом ae42830e9d5768382e5e91cc2854bc7e76007b90; в одном commit обновлены Notebook, Work Log, Conversation Log, Error Prevention Register и regression contract.
+- После commit выполнен read-back всех четырёх документов и regression contract. Basic Checks run 48243809991 на точном SHA ae42830e9d5768382e5e91cc2854bc7e76007b90 завершился SUCCESS: 342 tests, 1 skipped; Python/JS syntax checks и consolidated suite прошли.
+- Проверены workflow IDs 446455929 / 446463179 / 446465805: все ACTIVE; API возвращает корректные display names; все три YAML содержат workflow_dispatch; blob SHA каждого файла совпадает в main и integration.
+- Multimodal workflow: blob d045fd3f3a5510a4d125a76c853aeb9c9f42c2e1, 187 lines, 11 steps, unique build/download/image/audio/video/upload stages. Ручной dispatch и actual media inference после исправления пока NOT RUN; UI visibility не проверялась визуально.
+- Последний статус незавершённых model runs: Excel 48242258805 IN_PROGRESS на SHA 64c93f8c131381f4ffcf75c472aec3418479da88; code 48242206007 CANCELLED до GUI inference. Не запускать повторно до анализа текущего состояния и согласованного следующего шага.

@@ -2432,3 +2432,11 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Проверка:** Basic Checks run 48243325168 SUCCESS на SHA 9906172267310251fc765f83ccd6211c3a7096c5, 342 tests, 1 skipped. Новые model inference runs на профиле 8192 ещё не завершены/не проверены.
 - **Предотвращение:** для многоходовых и file-based задач рассчитывать budget по сумме input history + output; проверять finish_reason и фактический usage, а не только workflow conclusion. Не интерпретировать truncation как ошибку знаний модели.
 - **Статус:** SOURCE/CONTRACT FIXED; real-model retest PENDING.
+
+
+### E-053/E-054 verification update — 2026-12-09
+
+- Последующий Basic Checks run 48243809991 на code/test SHA ae42830e9d5768382e5e91cc2854bc7e76007b90 завершился SUCCESS: 342 tests, 1 skipped.
+- Все три manual workflows повторно сверены в main и integration: одинаковые blobs на каждой паре веток, workflow_dispatch присутствует, Actions API возвращает корректное display name и state ACTIVE.
+- E-053: source repair + regression CI verified; visual UI button and real image/audio/video inference remain unverified / NOT RUN.
+- E-054: test-only ContextSize 8192 is present in code and Excel workflows; real-model retest with this profile remains PENDING.

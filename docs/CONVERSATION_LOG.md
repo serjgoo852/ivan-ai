@@ -2654,3 +2654,10 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - 2026-12-09: найдено повторение E-045/E-046: multimodal workflow имел workflow_dispatch в тексте, но повреждённый YAML и повторные фрагменты; GitHub API показывал путь вместо имени. Файл восстановлен в main и integration, API теперь возвращает корректное имя и ACTIVE. Визуальная кнопка и ручной inference ещё не подтверждены.
 - В artifacts code/Excel установлена общая первопричина ранних ошибок: test context 4096 исчерпывался; code turn 4 и Excel turn 1 завершались finish_reason=length. Test-only ContextSize увеличен до 8192; production model/System Prompt/sampling не менялись.
 - Basic Checks run 48243325168 PASS: 342 tests, 1 skipped. Code run 48242206007 CANCELLED до GUI inference; Excel run 48242258805 на момент записи остаётся IN_PROGRESS. Не повторять эти runs автоматически.
+
+
+## 2026-12-09 — контрольный read-back после исправлений
+
+- Все четыре журнала синхронизированы; Notebook fast-start отражает проверенный code/test SHA ae42830e9d5768382e5e91cc2854bc7e76007b90 и Basic Checks run 48243809991 PASS (342 tests, 1 skipped).
+- Все три workflow в main и integration сверены по blob SHA, workflow_dispatch и Actions API display name. Multimodal workflow зарегистрирован корректно; UI-кнопка визуально не подтверждалась.
+- Следующий шаг только один: дождаться и проверить Excel run 48242258805; не создавать параллельный повтор и не запускать мультимодальный inference автоматически.

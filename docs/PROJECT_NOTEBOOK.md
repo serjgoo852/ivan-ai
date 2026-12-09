@@ -2,7 +2,7 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** integration/pr1-plus-ci-diagnostics
-* **Последний проверенный code/test SHA:** 9906172267310251fc765f83ccd6211c3a7096c5; Basic Checks run 48243325168 PASS (342 tests, 1 skipped).
+* **Последний проверенный code/test SHA:** ae42830e9d5768382e5e91cc2854bc7e76007b90; Basic Checks run 48243809991 PASS (342 tests, 1 skipped).
 * **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
 * **Production model/System Prompt/sampling/UI:** не менялись.
@@ -6075,3 +6075,11 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Regression contracts расширены: проверка 8192 context budget и уникальности критических multimodal steps / целостности eSpeak script. CI run 48243325168 PASS. Предыдущий intermediate contract run 48243232799 выявил ошибку в самой строке assertion; она исправлена до успешного run.
 - Новый code run 48242206007 был CANCELLED на FFmpeg step после успешной сборки llama.cpp и проверки model SHA; GUI inference не начался, artifact отсутствует. Причина отмены по логам не установлена. Excel run 48242258805 на момент checkpoint остаётся IN_PROGRESS на GUI XLSX turn, tested SHA 64c93f8c131381f4ffcf75c472aec3418479da88; не перезапускать и не отменять.
 - Следующий шаг: дождаться и проверить Excel run 48242258805; затем пользователь вручную запускает исправленный multimodal workflow на integration. Не считать eSpeak path fix и Basic Checks доказательством реального image/audio/video inference.
+
+
+## 2026-12-09 — подтверждение документационного checkpoint
+
+- Проверены read-back всех четырёх обязательных журналов и regression contract; сохранены история ниже fast-start и все предыдущие записи.
+- Последний code/test SHA: ae42830e9d5768382e5e91cc2854bc7e76007b90. Basic Checks run 48243809991 SUCCESS: 342 tests, 1 skipped.
+- Все три ручных workflow в main и integration имеют одинаковые blobs, workflow_dispatch и корректные display names в GitHub Actions API. Multimodal workflow ID 446465805 теперь зарегистрирован с нормальным именем.
+- Excel run 48242258805 всё ещё IN_PROGRESS на старом SHA 64c93f8c131381f4ffcf75c472aec3418479da88; не перезапускать. Code run 48242206007 CANCELLED до model inference.
