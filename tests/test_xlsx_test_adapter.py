@@ -8,6 +8,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 
 from tools.create_xlsx_acceptance_fixture import create_workbook
+from tools.build_xlsx_model_fixture import build_fixture
 from tools.validate_xlsx_model_result import validate_result
 from tools.xlsx_test_adapter import (
     WorkbookContractError,
@@ -110,6 +111,21 @@ class LocalXlsxAdapterTests(unittest.TestCase):
             control_values = {cell["cell"]: cell["value"] for cell in control["cells"]}
             self.assertEqual(control_values["B2"], 1100)
             self.assertEqual(control_values["B3"], 1400)
+
+    def test_fixture_builder_creates_four_blind_excel_tasks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workbook = create_workbook(root / "source.xlsx")
+            fixture_path = build_fixture(workbook, root / "four_stage_prompt.json")
+            fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(fixture), 4)
+            self.assertEqual(
+                [item["Category"] for item in fixture],
+                ["Excel: чтение и поиск", "Excel: расчёты", "Excel: исправление значения", "Excel: запись формулы"],
+            )
+            self.assertTrue(all(item["Prompt"] and item["ReviewFocus"] for item in fixture))
+            self.assertNotIn("Контроль!B3", fixture[2]["Prompt"].split("СНИМОК XLSX")[0])
+            self.assertNotIn("1400 на 1100", fixture[2]["Prompt"].split("СНИМОК XLSX")[0])
 
     def test_four_stage_model_result_is_validated_and_applied_to_copy(self):
         with tempfile.TemporaryDirectory() as directory:
