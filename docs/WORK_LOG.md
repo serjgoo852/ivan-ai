@@ -6252,3 +6252,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Added regression assertions for the single server slot and long-chat viewport/scroll behavior. Production prompt, sampling values, model file, timeout, math workflow, ASUS, Android, PRIZORA and PR #3 were not changed. All changes are isolated on fix/gemma-runtime-memory-chat-scroll-20261209; tests/CI and a real-model speed comparison remain NOT RUN pending PR checks.
 
 - Follow-up: opened draft PR #7, https://github.com/serjgoo852/ivan-ai/pull/7, targeting integration/pr1-plus-ci-diagnostics. Initial Basic Checks run 48208027093 started for head 506663bf27442fcf1b3af071cf8bfa7e2b9c40d4; at inspection, setup was in progress and test steps were pending. Await final status; do not merge while checks are pending.
+
+
+## 2026-12-09 — точечное улучшение разговорных советов Gemma
+
+- Пользователь разрешил добавить дополнительные правила для качества практических разговорных ответов после задания №5 в run `48201555673` (5/6 PASS + 1 PARTIAL).
+- В production helper `_response_style_guidance()` файла `app/ivan_ai/main.py` добавлены краткие требования: учитывать конкретный контекст, давать выполнимые действия вместо клише, сохранять естественный тон, не форсировать юмор, избегать неподтверждённых абсолютов и точно соблюдать заданное количество/формат.
+- Добавлен unit regression test в `tests/test_main.py` для русской и английской prompt guidance.
+- Не изменялись fixture System Prompt №5, sampling, модель, context/output limits, runtime, UI, installer, ASUS, Android или PRIZORA.
+- Коммиты: production guidance `c84e765caf02ebc74287398d80c4a738d64e6554`; regression test `ae1d4cd278655276ab7bdb152fe29c14e1b7db4d`.
+- Проверка CI и реальный Gemma A/B ещё не выполнены на этом HEAD; качество ответа пока NOT VERIFIED. Следующий шаг — Basic Checks, затем отдельный повтор проблемного задания.
