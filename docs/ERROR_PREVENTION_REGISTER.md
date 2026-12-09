@@ -2344,3 +2344,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Проверка:** GitHub Actions API после исправления возвращает корректное display name, workflow ID `446396863`, state `active`; read-back обеих веток подтверждает `workflow_dispatch` и идентичный blob. Остальные строки workflow не изменены.
 - **Предотвращение:** в YAML `name:` заключать в кавычки, если значение содержит `: `; перед публикацией проверять YAML parser, после публикации сверять API display name, workflow state и наличие `workflow_dispatch` на default branch и целевой ветке.
 - **Статус:** SOURCE FIX + API REGISTRATION VERIFIED; пользовательский UI и ручной dispatch PENDING; inference NOT RUN.
+
+
+## E-047 — рассинхронизация workflow, scenario, fixture и category в ручном model test
+
+- **Симптом:** workflow завершается до GUI/model inference; последующая загрузка evidence artifact также падает, создавая впечатление отдельной второй причины.
+- **Причина:** workflow передавал scenario, отсутствовавший в PowerShell ValidateSet; fixture отсутствовал в switch регистрации ожидаемого количества turn; универсальная ветка для одного turn ожидала категорию `Комплексный тест`, не совпадавшую с категорией fixture.
+- **Исправление:** recorder принимает `gemma4-conditions-knowledge`, fixture зарегистрирован как один turn, ожидаемая категория задаётся явно для данного fixture. В `tests/test_school_exam_contract.py` добавлен regression test, проверяющий workflow, scenario, fixture, category и 10 подзаданий.
+- **Предотвращение:** для каждого нового ручного model workflow проверять сквозной контракт workflow parameters → ValidateSet → fixture switch/count → category map → artifact output; закреплять эту связку regression test до ручного запуска модели.
+- **Проверка:** CI run `48226573879` SUCCESS; 326 tests, 1 skipped; Python и JavaScript syntax checks success. Run #22 не считать model inference: до модели выполнение не дошло.
+- **Статус:** SOURCE FIX + REGRESSION TEST + CI VERIFIED; новый ручной inference run PENDING.
