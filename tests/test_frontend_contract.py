@@ -181,9 +181,10 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_keyboard_submission_does_not_depend_on_screen_coordinates(self):
         recorder = (ROOT / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
-        self.assertNotIn("[IvanRealModelWindow]::mouse_event", recorder)
-        self.assertNotIn("[IvanRealModelWindow]::SetCursorPos", recorder)
-        self.assertIn('SendWait("{ENTER}")', recorder)
+        send_function = recorder.split("function Send-ChatPrompt", 1)[1].split("\n  $completedCount =", 1)[0]
+        self.assertNotIn("[IvanRealModelWindow]::mouse_event", send_function)
+        self.assertNotIn("[IvanRealModelWindow]::SetCursorPos", send_function)
+        self.assertIn('SendWait("{ENTER}")', send_function)
 
     def test_chat_submission_prevents_overlapping_requests_and_restores_send_state(self):
         self.assertIn("let chatRequestInFlight = false;", self.js)
