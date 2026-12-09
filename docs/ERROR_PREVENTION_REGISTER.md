@@ -2331,3 +2331,23 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Run использует уточнённые fixture и test System Prompt, сохранённые в этой ветке до SHA запуска. Sampling и runtime не менялись.
 - После запуска workflow trigger в ветке возвращён к исходному `workflow_dispatch` only; это не меняет уже запущенный run и предотвращает дополнительные push-запуски.
 - Не запускать повторно и не менять ветку, пока run не завершится. Следующее действие — дождаться результата, затем разобрать transcript и MP4 по шести заданиям.
+
+
+## 2026-12-09 — retest outcome for E-041 / E-042
+
+- **E-041 (arithmetic sign / strict JSON / exact fallback / attribution):** clarified diagnostic retest #48201555673 passed all four formerly problematic aspects: JSON fields are correctly separated and parse; completed work is subtracted; exact document fallback is used; client responsibility is preserved. Status for this exact diagnostic fixture: **FIXED + RETEST PASS**. This does not establish broad model robustness or authorize production prompt changes; test fixture and test System Prompt were clarified together.
+- **E-042 (ambiguous multi-task prompt):** revised fixture plus narrow test System Prompt completed 6/6 manual rubric. Status for this exact scenario: **FIXED + RETEST PASS**. Do not infer that wording alone caused every previous failure; both fixture and test-only System Prompt changed.
+
+## E-182 — Material inference-speed regression between comparable Gemma test runs
+
+- **Symptom/evidence:** previous run #48197566972: 1,966 completion tokens, 250.488 s, 9.24 tokens/s. Clarified run #48201555673: 1,617 tokens, 501.579 s, 3.82 tokens/s. Same declared model, llama.cpp commit, CPU-only profile, two physical threads, Flash Attention, context/output limits and sampling values. Prompt evaluation changed from about 42.86 to 26.25 tokens/s; generation changed from 9.24 to 3.82 tokens/s.
+- **Cause:** UNKNOWN. Host contention/resource variation or another runtime factor may be involved, but no causal evidence yet. Do not attribute solely to the longer prompt.
+- **Prevention/next action:** retain both raw artifacts and compare host/build/runtime telemetry before changing model parameters or code. No duplicate test run without user approval.
+- **Status:** OPEN / INVESTIGATION REQUIRED.
+
+## E-183 — GUI video does not visibly capture the completed answer after long prompt
+
+- **Symptom/evidence:** run #48201555673 has a complete response in acceptance JSON and diagnostics; `IvanBridge.chat completed successfully`, app exited 0. However, the after-chat screenshot and final MP4 frame remain at the top of the long user prompt; the visible viewport does not show the generated answer. MP4 is 1024×768, 509.833 s.
+- **Cause:** not localized. Could be missing UI auto-scroll or recorder not scrolling to the bottom; current evidence cannot distinguish them. Do not label it as model-response loss.
+- **Prevention/next action:** inspect UI scroll-to-bottom behavior and recorder evidence capture; acceptance video should visibly show the final response after generation. Do not add a new test step or modify production UI until scoped/approved.
+- **Status:** OPEN / UI OBSERVABILITY.
