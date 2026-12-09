@@ -6327,3 +6327,13 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Commits в integration по этапам: fixture e1ef669d7697819fb01e403b9d185e56e92ea2a1; recorder fc59cf1546f9db528169d7cb0d4b2cb962e9aa0e; test contract 0a13b24addd7279d0f79316ca3b7abcae9af0f69; workflow deecbd0e8a7dd1a94be8a0511b016c455ad13f64; regression contract e326eb28f2990b4952d4c25fcdbcc696eee37a84; plan 034e23eea43c909d2255ba5b5e4cf6a36b24cf7c; register a494acbd273649f19967ebaa868381dfce7a63aa. Default branch main workflow registration commit f4edc7967810b8dadd7f9796e1ae24e5183729cb.
 - **Проверки:** изменения пока не прошли новый CI; test suite/PowerShell/YAML ещё требуют CI validation и read-back. Code model workflow — PREPARED / INFERENCE NOT RUN. Excel adapter и binary image/audio/video harness — NOT IMPLEMENTED / BLOCKED. Не объявлять тесты готовыми к реальному запуску до проверки CI и Actions API.
 - **Следующий шаг:** проверить read-back файлов в обеих ветках, получить CI результат для нового recorder/contract и подтвердить workflow registration через GitHub Actions API. Не запускать model inference автоматически.
+
+
+## 2026-12-09 — regression correction and CI verification for code suite
+
+- Первый Basic Checks run `48231959389` завершился FAILURE: единственная ошибка — старый regression assertion ожидал прежний ValidateSet без нового scenario. Syntax checks Python/JS прошли; новые тесты fixture/workflow уже прошли. Это дефект тестового контракта, не runtime и не Gemma.
+- Минимально обновлено точное ожидание ValidateSet в tests/test_school_exam_contract.py, commit `7fb73689b2a090db1b41bd56c970cc48af019298`.
+- Повторный Basic Checks run `48232040238` для того же commit: SUCCESS; Python syntax, JavaScript syntax и consolidated tests прошли. В job summary — 329 tests, 1 skipped.
+- Read-back подтверждает наличие fixture, recorder scenario, regression tests, workflow и документов в integration branch. Workflow content одинаков в main и integration; Actions API зарегистрировал workflow ID `446455929`, state ACTIVE. Model workflow НЕ запускался.
+- Текущий статус: code-generation suite — SOURCE + CONTRACT + BASIC CI VERIFIED; real Gemma inference NOT RUN. Workflow доступен для ручного выбора branch `integration/pr1-plus-ci-diagnostics` и запуска пользователем.
+- Остальные форматы: XLSX adapter, binary image/audio/video input harness и PDF/Word parsers — DESIGN/BLOCKED, не реализованы. Не добавлять production dependencies и не утверждать готовность file uploads.
