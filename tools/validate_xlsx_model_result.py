@@ -6,6 +6,21 @@ ROOT=Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path: sys.path.insert(0,str(ROOT))
 from typing import Any
 from tools.xlsx_test_adapter import WorkbookContractError,apply_patch_to_copy
+def _parse_model_json(answer: str, turn_number: int) -> dict[str, Any]:
+ text = answer.strip()
+ if text.startswith("```"):
+  lines = text.splitlines()
+  if len(lines) < 3 or lines[-1].strip() != "```" or lines[0].strip().lower() not in {"```", "```json"}:
+   raise WorkbookContractError(f"Excel turn {turn_number} has malformed Markdown fencing.")
+  text = "\\n".join(lines[1:-1]).strip()
+ try:
+  payload = json.loads(text)
+ except json.JSONDecodeError as exc:
+  raise WorkbookContractError(f"Excel turn {turn_number} is not valid JSON: {exc}") from exc
+ if not isinstance(payload, dict):
+  raise WorkbookContractError(f"Excel turn {turn_number} JSON root must be an object.")
+ return payload
+
 def validate_result(transcript_path:Path,source_path:Path,output_path:Path,report_path:Path)->dict[str,Any]:
  doc=json.loads(transcript_path.read_text(encoding="utf-8-sig")); turns=doc.get("Turns")
  if not isinstance(turns,list) or len(turns)!=4: raise WorkbookContractError("Expected exactly four completed Excel turns.")
@@ -13,9 +28,8 @@ def validate_result(transcript_path:Path,source_path:Path,output_path:Path,repor
  for i,turn in enumerate(turns,1):
   answer=turn.get("Answer")
   if not isinstance(answer,str) or not answer.strip(): raise WorkbookContractError(f"Excel turn {i} is empty.")
-  try: p=json.loads(answer)
-  except json.JSONDecodeError as e: raise WorkbookContractError(f"Excel turn {i} is not strict JSON: {e}") from e
-  if not isinstance(p,dict) or not isinstance(p.get("summary"),str) or not p["summary"].strip(): raise WorkbookContractError(f"Excel turn {i} summary is missing.")
+  p=_parse_model_json(answer, i)
+  if not isinstance(p.get("summary"),str) or not p["summary"].strip(): raise WorkbookContractError(f"Excel turn {i} summary is missing.")
   if not isinstance(p.get("findings"),list) or not p["findings"] or not all(isinstance(x,str) for x in p["findings"]): raise WorkbookContractError(f"Excel turn {i} findings are invalid.")
   if not isinstance(p.get("patches"),list): raise WorkbookContractError(f"Excel turn {i} patches must be an array.")
   payloads.append(p)
