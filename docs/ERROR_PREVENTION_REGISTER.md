@@ -2337,3 +2337,5 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - Branch: fix/gemma-runtime-memory-chat-scroll-20261209, based on integration SHA 603a0a1eb856d1ae8f3f614d5a07e928715d535a.
 - Changed only local server slot count and chat viewport/scroll behavior; added corresponding regression assertions. No prompt, sampling, model, installer, hardware, Android or PRIZORA changes.
 - CI, full regression suite and real-model before/after timing are NOT RUN. Keep changes isolated until CI/read-back review completes.
+
+- **PR/CI gate:** draft PR #7 targets integration/pr1-plus-ci-diagnostics. Initial Basic Checks run 48208027093 on head 506663bf27442fcf1b3af071cf8bfa7e2b9c40d4 was IN_PROGRESS at first inspection. Do not merge or launch real-model comparison until all required checks complete and the diff/read-back is reviewed.
