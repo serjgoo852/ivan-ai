@@ -79,5 +79,16 @@ class GemmaWorkflowFfmpegSetupContractTests(unittest.TestCase):
         self.assertIn('-RepeatPenalty 1.02', math_workflow)
 
 
+    def test_code_and_excel_file_workflows_have_context_headroom(self):
+        root = Path(__file__).resolve().parents[1]
+        for workflow_name in (
+            "gemma4-e4b-code-generation-test.yml",
+            "gemma4-e4b-excel-analysis-test.yml",
+        ):
+            workflow = (root / ".github" / "workflows" / workflow_name).read_text(encoding="utf-8")
+            self.assertIn("-ContextSize 8192", workflow)
+            self.assertIn("-MaxOutputTokens 4096", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
