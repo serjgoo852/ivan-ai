@@ -2354,3 +2354,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Предотвращение:** для каждого нового ручного model workflow проверять сквозной контракт workflow parameters → ValidateSet → fixture switch/count → category map → artifact output; закреплять эту связку regression test до ручного запуска модели.
 - **Проверка:** CI run `48226573879` SUCCESS; 326 tests, 1 skipped; Python и JavaScript syntax checks success. Run #22 не считать model inference: до модели выполнение не дошло.
 - **Статус:** SOURCE FIX + REGRESSION TEST + CI VERIFIED; новый ручной inference run PENDING.
+
+## E-048 — Мультимодальный тест нельзя считать готовым по одному факту поддержки модели
+
+- **Симптом/риск:** Gemma 4 E4B заявляет поддержку image/audio/video, но текущий Ivan AI GUI не принимает вложения, а существующий recorder отправляет только текстовые fixture. Попытка запустить обычный text workflow с мультимодальным prompt не проверяет реальные файлы.
+- **Подтверждение:** в `ui/app.js` кнопка прикрепления помечена «Загрузка файлов пока не подключена»; текущий `tools/real_model_gui_recording.ps1` читает JSON fixture и вводит prompt текстом. Pinned llama.cpp commit содержит libmtmd, но workflow не загружает matching projector.
+- **Предотвращение:** до inference отдельно проверить полный путь bytes → input parser/processor → multimodal runtime → model → transcript/evidence. Хешировать исходные файлы и projector; не считать успешный запуск text-only workflow мультимодальным PASS. Excel проверять отдельно как XLSX parser/editor + модельный анализ.
+- **Статус:** OPEN — план тестов создан; изолированный мультимодальный harness и file-input path ещё не реализованы.
