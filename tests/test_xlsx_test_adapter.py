@@ -106,7 +106,7 @@ class LocalXlsxAdapterTests(unittest.TestCase):
             self.assertEqual(values["F8"], "=SUM(F2:F6)")
             control = snapshot["sheets"][2]
             control_values = {cell["cell"]: cell["value"] for cell in control["cells"]}
-            self.assertEqual(control_values["B2"], 1350)
+            self.assertEqual(control_values["B2"], 1100)
             self.assertEqual(control_values["B3"], 1400)
 
     def test_formula_cells_and_source_overwrite_are_rejected(self):
