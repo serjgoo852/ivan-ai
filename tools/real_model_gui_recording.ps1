@@ -374,17 +374,24 @@ public static class IvanRealModelWindow {
     }
     $invoke = $newChatButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
     $invoke.Invoke()
-    Start-Sleep -Milliseconds 400
     $composerCondition = [System.Windows.Automation.PropertyCondition]::new(
       [System.Windows.Automation.AutomationElement]::NameProperty,
       "Сообщение"
     )
-    $composer = $windowElement.FindFirst(
-      [System.Windows.Automation.TreeScope]::Descendants,
-      $composerCondition
-    )
-    if ($null -eq $composer -or -not [bool]$composer.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::HasKeyboardFocusProperty)) {
-      throw "New chat was requested, but the message composer did not regain focus; stopping before submitting the next Excel task."
+    $composerFocused = $false
+    for ($focusAttempt = 0; $focusAttempt -lt 20; $focusAttempt++) {
+      Start-Sleep -Milliseconds 250
+      $composer = $windowElement.FindFirst(
+        [System.Windows.Automation.TreeScope]::Descendants,
+        $composerCondition
+      )
+      if ($null -ne $composer -and [bool]$composer.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::HasKeyboardFocusProperty)) {
+        $composerFocused = $true
+        break
+      }
+    }
+    if (-not $composerFocused) {
+      throw "New chat was requested, but the message composer did not regain focus within 5 seconds; stopping before submitting the next Excel task."
     }
     Write-Report "Created a separate empty GUI conversation through the real New Chat button."
   }
