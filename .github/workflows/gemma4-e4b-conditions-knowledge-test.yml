@@ -1,4 +1,4 @@
-name: Иван AI — Gemma 4 E4B: условия, знания и точность (8 заданий, одна видеозапись)
+name: Иван AI — Gemma 4 E4B: условия, знания и точность (10 проверок в 8 блоках, одна видеозапись)
 
 on:
   workflow_dispatch:
@@ -85,7 +85,7 @@ jobs:
           }
           "FFmpeg ready: $($ffmpeg.Source)"
 
-      - name: Run the eight-task conditions-versus-knowledge diagnostic in one real Windows GUI session and record one video
+      - name: Run the ten-check conditions-versus-knowledge diagnostic in one real Windows GUI session and record one video
         shell: pwsh
         run: |
           ./tools/real_model_gui_recording.ps1 `
