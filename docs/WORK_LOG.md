@@ -13,6 +13,17 @@
 6. Не трогать PRIZORA, Android и ASUS без отдельного разрешения; не merge PR #3 без отдельного решения; не менять production model/prompt/sampling до разрешённого gate; не включать SQLite и voice UI/TTS/ASR преждевременно.
 7. Не заявлять, что модель проверила текст по словарю, если runtime lookup реально не выполнен.
 
+## 2026-12-09 — Excel model run #48265296742: forensic result and test-harness correction
+
+- User requested correction of the Excel acceptance test after repeated red failures. Reviewed the four project journals, workflow, fixture builder, XLSX adapter, validator, recorder and failed-run artifact before changing code.
+- Failed run: `48265296742`, job `148169058077`, artifact `16265119357`, tested SHA `36da19d42be1d925525b9bbf6551b433fec80735`. Steps 1–8 SUCCESS; GUI model step 9 FAILURE; validation step 10 SKIPPED; artifact upload SUCCESS.
+- Confirmed root cause from diagnostics: turn 1 was sent with role sequence `system,user` and completed successfully (prompt 2,518 tokens; completion 1,534 tokens; ~3.95 generated tokens/sec). Turn 2 was sent in the same GUI chat and failed preflight because accumulated history + latest full workbook snapshot exceeded context 8,192. No second answer was generated. Turns 3–4 were NOT RUN. No workbook patch/output validation occurred. The MP4 is only partial evidence, not a completed test.
+- Separate test-contract issue: the real model returned valid JSON wrapped in a single Markdown `json` fence, while the validator accepted only raw JSON. This would cause a false FAIL after all four answers. Validator now accepts either raw JSON or one complete `json` fence, while still rejecting malformed fences and non-object/invalid JSON.
+- Minimal harness fix: before Excel turns 2–4, recorder invokes the actual accessible Ivan UI control “＋ Новый чат”; it verifies composer focus and then verifies each request reached the bridge with role sequence exactly `system,user`. If isolation cannot be confirmed, the run stops before sending that task. Other GUI scenarios retain their existing conversation behavior.
+- Code commits: recorder `dc60396de7071e8032c52b26cfb2a8a051b813d6` then PowerShell constructor correction `23645e2fc9dca44642020ac92e53ba34cda5bd6c`; validator `3f8e2ca52c2f53cc7a6c5cbcfe528163f1d95f83`; regression tests `07e41467ed8695ab4afe4ca0ccf3bc4c4c9cc5e1` and `a4d481c776ab9535a4fa7ac6ceb12263cae0939f`.
+- Verification status after these changes: source edits committed and are to be read back; Python/PowerShell execution and Basic Checks on the new SHA are NOT RUN. No new model run was dispatched. Do not call this fixed-and-runtime-verified until Basic Checks pass and one user-started Excel run completes all four turns plus patch read-back.
+- Next: read back changed source/tests and all four journals; user manually runs Basic Checks on `integration/pr1-plus-ci-diagnostics`. Only after PASS, manually run the Excel workflow once on the same branch and inspect all four answers, `excel-patch-validation.json`, source SHA preservation, output workbook and full MP4.
+
 ## Текущая рабочая точка — 2026-12-07: после CI #425
 
 - Последний Local Model Smoke: #425, run `47767575083`, job `146456217959`, проверенный SHA `932f6abbf54a7e7244278ec848b93354f870e674`. Он завершился FAIL на raw Gemma missing-letter gate: `Сбака, трава, мороз.`; это семантический отказ модели, а не падение LocalLlamaServerProvider. Provider arithmetic/history и предыдущие инфраструктурные gates прошли; FFmpeg и packaged GUI/video были SKIPPED.
