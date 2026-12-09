@@ -326,7 +326,7 @@ public static class IvanRealModelWindow {
     Add-Type -AssemblyName UIAutomationClient
     Add-Type -AssemblyName UIAutomationTypes
     $windowElement = [System.Windows.Automation.AutomationElement]::FromHandle($window)
-    $buttonCondition = New-Object System.Windows.Automation.PropertyCondition(
+    $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
       [System.Windows.Automation.AutomationElement]::NameProperty,
       "＋ Новый чат"
     )
@@ -340,7 +340,7 @@ public static class IvanRealModelWindow {
     $invoke = $newChatButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
     $invoke.Invoke()
     Start-Sleep -Milliseconds 400
-    $composerCondition = New-Object System.Windows.Automation.PropertyCondition(
+    $composerCondition = [System.Windows.Automation.PropertyCondition]::new(
       [System.Windows.Automation.AutomationElement]::NameProperty,
       "Сообщение"
     )
