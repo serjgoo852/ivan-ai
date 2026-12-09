@@ -6272,3 +6272,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Конфигурация тестового запуска: Gemma 4 E4B QAT Q4_0, llama.cpp pinned commit прежний; sampling оставлен temperature 0.3 / top_k 40 / top_p 0.9 / min_p 0 / repeat_penalty 1.02; контекст 8192, выход 2048 для многоходового диалога. Эти лимиты относятся только к диагностическому workflow, не меняют production defaults.
 - Проверена структура JSON: ровно 10 промптов, один category, корректная последовательность 6–8, runner registration и workflow fixture reference. Реальный inference и PowerShell runner пока не запускались.
 - **Блокер запуска:** доступный GitHub connector не предоставляет действие workflow_dispatch; прямого подключения к локальному ASUS нет. Требуется вручную нажать Run workflow в GitHub Actions на ветке `fix/gemma-runtime-memory-chat-scroll-20261209`. Не считать тест выполненным до получения artifact/transcript.
+
+
+## 2026-12-09 — расширение языкового теста до 11 ходов
+
+- Добавлен 11-й ход — исходное задание «Живое общение и юмор» из acceptance run `48201555673`, ранее оценённое PARTIAL. Теперь оно проверяет новые правила конкретности, естественного тона, уместного юмора и отказа от шаблонных советов.
+- Fixture остаётся одним последовательным GUI-диалогом: 10 языковых заданий + 11-й разговорный regression prompt. Runner ожидает 11 ходов и категорию из 11 заданий.
+- Ручной workflow добавлен в default branch, чтобы GitHub Actions показывал Run workflow. Для теста выбрать ветку `fix/gemma-runtime-memory-chat-scroll-20261209`; именно из выбранной ветки берутся fixture, runner и production prompt guidance.
+- Структурная проверка PASS: fixture JSON = 11 ходов; шаги 6–8 последовательны; runner ожидает 11; workflow в default branch доступен для workflow_dispatch; выбранная ветка содержит новый style guidance. Реальный inference NOT RUN.
