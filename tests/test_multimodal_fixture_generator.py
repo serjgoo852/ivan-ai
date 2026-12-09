@@ -19,6 +19,24 @@ class MultimodalFixtureGeneratorTests(unittest.TestCase):
                 self.assertEqual(image.format, "PNG")
                 self.assertEqual(image.size, (1280, 720))
 
+    def test_manual_multimodal_workflow_uses_real_files_and_matching_projector(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "gemma4-e4b-multimodal-local-test.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertIn("--target llama-mtmd-cli", workflow)
+        self.assertIn("-DMTMD_VIDEO=ON", workflow)
+        self.assertIn("--mmproj", workflow)
+        self.assertIn("7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578", workflow)
+        self.assertIn("--image", workflow)
+        self.assertIn("--audio", workflow)
+        self.assertIn("--video", workflow)
+        self.assertIn("espeak-ng", workflow)
+        self.assertIn("tools/create_multimodal_test_fixtures.py", workflow)
+        self.assertIn("image-result.txt", workflow)
+        self.assertIn("audio-result.txt", workflow)
+        self.assertIn("video-result.txt", workflow)
+
     def test_generator_contains_local_russian_audio_and_video_contracts(self):
         source = (Path(__file__).resolve().parents[1] / "tools" / "create_multimodal_test_fixtures.py").read_text(encoding="utf-8")
         self.assertIn('"-v", "ru"', source)
