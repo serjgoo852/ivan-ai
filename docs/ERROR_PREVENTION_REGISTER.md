@@ -2310,3 +2310,30 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Разбор арифметики:** после 12−6+4−3=7 задач модель должна вычесть 6 выполненных в среду; она прибавила их и получила 13. Правильный результат 1.
 - **Предотвращение:** в следующем диагностическом этапе изолированно проверить направление операций при учёте выполненных задач, соответствие JSON schema/JSON-only и различение имени человека и названия организации. Сохранять текущий production prompt/sampling до отдельного согласованного gate; не выдавать зелёный workflow за PASS качества.
 - **Статус:** OPEN — наблюдаемые ошибки модели/следования инструкциям требуют отдельной диагностики; production changes не выполнялись.
+
+## E-182 — Material inference-speed regression between comparable Gemma test runs
+
+- **Evidence:** run #48197566972: 1,966 completion tokens, 250.488 s, 9.24 tokens/s. Clarified run #48201555673: 1,617 completion tokens, 422.615 s, 3.82 tokens/s. Prompt evaluation: 26.13 tokens/s. Both used the same declared model/runtime commit, CPU-only, two physical threads, Flash Attention ON, context/output limits and sampling. Cause remains UNKNOWN; hosted-runner resource contention and runtime variability have not been excluded.
+- **Additional runtime observation:** pinned llama.cpp log reports n_slots=4, n_ctx_slot=4096; pinned server documentation confirms auto parallel mode defaults to four slots. Ivan is a single-user desktop app and blocks overlapping chat requests.
+- **Mitigation on isolated branch:** add --parallel 1 to the local server launch. Expected effect: avoid allocating KV-cache capacity for three unused concurrent slots and reduce memory pressure. This is a resource-footprint mitigation, not a proven tokens/sec improvement.
+- **Do not:** change sampling, System Prompt, context/output limits, Flash Attention, CPU thread policy, or model quantization based on this evidence alone.
+- **Status:** OPEN pending regression CI and a controlled before/after real-model run on the same host. Do not claim a speed fix until measured.
+
+## E-183 — Long GUI response is not visible after generation
+
+- **Evidence:** run #48201555673 completed successfully and the JSON transcript contains the answer, but the after-chat screenshot/MP4 remained at the top of the long user prompt. This is a viewport/observability defect, not evidence that the model lost its answer.
+- **Cause:** the conversation element had overflow:auto, but the flex layout did not constrain the app shell/main panel height or set min-height:0 on the flex scroll child. Long content could expand the document instead of overflowing the conversation pane.
+- **Mitigation on isolated branch:** bound the app shell and main panel to viewport height, set min-height:0 on the flex ancestors/scroll child, and defer scroll-to-bottom once via requestAnimationFrame after rendering.
+- **Status:** FIX PROPOSED; regression assertions added; browser/WebView and full CI verification NOT RUN.
+
+## E-184 — Conversational advice style is partially generic
+
+- **Evidence:** clarified run #48201555673, task 5: two actionable suggestions were present, but not sufficiently non-banal; one sentence used an over-categorical claim. Overall manual result was 5/6 PASS + 1 PARTIAL.
+- **Prevention:** in future language/conversation evaluation, score usefulness, specificity, naturalness and calibrated wording separately. Avoid absolutes without evidence. Do not change production prompt from one example; await the user's language list and a controlled test.
+- **Status:** OPEN / STYLE QUALITY OBSERVATION.
+
+## 2026-12-09 — scoped remediation branch
+
+- Branch: fix/gemma-runtime-memory-chat-scroll-20261209, based on integration SHA 603a0a1eb856d1ae8f3f614d5a07e928715d535a.
+- Changed only local server slot count and chat viewport/scroll behavior; added corresponding regression assertions. No prompt, sampling, model, installer, hardware, Android or PRIZORA changes.
+- CI, full regression suite and real-model before/after timing are NOT RUN. Keep changes isolated until CI/read-back review completes.
