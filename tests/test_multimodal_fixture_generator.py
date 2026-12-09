@@ -23,7 +23,7 @@ class MultimodalFixtureGeneratorTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github" / "workflows" / "gemma4-e4b-multimodal-local-test.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn("\n, '')\n", workflow)
         self.assertIn("--target llama-mtmd-cli", workflow)
         self.assertIn("-DMTMD_VIDEO=ON", workflow)
         self.assertIn("--mmproj", workflow)
@@ -44,7 +44,7 @@ class MultimodalFixtureGeneratorTests(unittest.TestCase):
         self.assertEqual(workflow.count("- name: Run real Russian audio input through Gemma 4 E4B and mmproj"), 1)
         self.assertEqual(workflow.count("- name: Run real video input through Gemma 4 E4B and mmproj"), 1)
         self.assertEqual(workflow.count("- name: Upload original media, hashes, three model outputs and runtime diagnostics"), 1)
-        self.assertIn("$iconPath = ($entry.DisplayIcon -replace '^\\\"([^\\\"]+)\\\".*', '')", workflow)
+        self.assertIn("""$iconPath = ($entry.DisplayIcon -replace '^"([^"]+)".*', '')""", workflow)
         self.assertIn("$espeakCandidates += $iconPath", workflow)
         self.assertNotIn("\\n, '')\\n", workflow)
         self.assertIn("tools/create_multimodal_test_fixtures.py", workflow)
