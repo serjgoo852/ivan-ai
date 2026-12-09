@@ -2,14 +2,14 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА
 * **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics` (PR #3 OPEN / DRAFT / NOT MERGED).
-* **Последний проверенный кодовый коммит:** `d3954f69c6dfc4b28f496eb7baea0a26dba681dc` (исправление UIA selector + regression guard; проверки ещё не запускались).
+* **Последний проверенный кодовый коммит:** `d3954f69c6dfc4b28f496eb7baea0a26dba681dc`; Basic Checks #1421 PASS (Python compile, JS syntax, dependencies, consolidated tests).
 * **Статус ядра:** Desktop host + локальный `llama.cpp` + Inno Setup; Excel runtime gate не пройден.
 * **Целевое железо:** Windows 10/11, 12 ГБ RAM; кандидат — Gemma 4 E4B.
 
 ### 📍 ТОЧКА ОСТАНОВКИ
 * **Сделано:** разобран Excel run #7 `48281115186`; доказано, что UIA перечисляет кнопку `newChat`, но старый selector возвращает null; модель не получила заданий. Исправлен selector.
-* **В работе (не проверено):** `tools/real_model_gui_recording.ps1` и регрессионный тест `tests/test_ui_structure.py` после source fix.
-* **Следующий шаг (строго 1 задача):** выполнить regression test и Basic Checks на текущей ветке; Excel model run пока не запускать.
+* **В работе (не проверено):** реальная Windows UI Automation для нового selector; Basic Checks не запускают PowerShell/Windows GUI.
+* **Следующий шаг (строго 1 задача):** вручную запустить один Excel workflow на ветке integration и проверить, проходит ли UIA preflight; не запускать второй прогон.
 
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android и ПК ASUS без прямого разрешения.
@@ -18,7 +18,7 @@
 4. Не объявлять Excel runtime PASS до 4 ответов, patch validation, output read-back и полного MP4.
 
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* **E-058:** UIA New Chat selector; source fix `5cc06f9`, regression guard `d3954f6`; Basic Checks и Windows retest NOT RUN.
+* **E-058:** UIA New Chat selector; source fix `5cc06f9`, regression guard `d3954f6`; Basic Checks #1421 PASS, Windows retest pending.
 * **E-057:** clean-chat/context isolation + fenced JSON; source fix и предыдущие Basic Checks PASS, полный Excel runtime retest pending.
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 
