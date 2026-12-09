@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - integration/pr1-plus-ci-diagnostics
   workflow_dispatch:
 
 permissions:
