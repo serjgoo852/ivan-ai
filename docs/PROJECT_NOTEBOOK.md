@@ -1,14 +1,22 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; последний проверенный code/test SHA `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; последующие коммиты — документация; PR #6 merged, PR #3 OPEN / DRAFT / NOT MERGED.
-* **Gemma 4 E4B — базовая сводная оценка до мультимодальности:** 6 предыдущих inference runs, 79 ответов с повторами; 54 PASS, 18 PARTIAL, 7 FAIL; ориентир 79.7/100.
-* **Новый контрольный тест №2 — Run #23:** [48227924132](https://github.com/serjgoo852/ivan-ai/actions/runs/48227924132), artifact `16250085310`; workflow/job SUCCESS, десять проверок реально выполнены; ручная оценка: 9 PASS, 1 PARTIAL (строгое форматирование 1А). Не смешивать с предыдущей общей оценкой.
-* **Результат #23:** содержание и логика в целом корректны; единичное отклонение — лишний заголовок/точка вместо точной фразы. Около 7.14 tokens/s на hosted CPU runner; не переносить скорость на ASUS.
-* **Исправление обвязки #22:** scenario/fixture/category зарегистрированы; regression coverage в `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; CI run `48226573879` SUCCESS (326 tests, 1 skipped).
-* **Модель и настройки:** Google Gemma 4 E4B QAT Q4_0; System Prompt без изменений; temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096. Не менять.
-* **Мультимодальные проверки:** план `docs/MULTIMODAL_TEST_PLAN.md`; четыре отдельных этапа: изображение → Excel → аудио → видео. Сейчас PREPARED DESIGN / IMPLEMENTATION PENDING: UI file attachment отключён; recorder текстовый; для llama.cpp требуется matching mmproj. Не выдавать план за готовый тест.
-* **Официальные пределы E4B:** аудио до 30 секунд; видео до 60 секунд (около 1 кадра/сек). Excel — отдельный file-tool workflow, не нативная модальность модели.
-* **ЖЁСТКИЕ ЗАПРЕТЫ:** не менять production model/prompt/sampling без отдельного gate; не трогать PR #3, PRIZORA, Android, ASUS без отдельного разрешения; CI SUCCESS не доказывает качество ответов; проверять transcript и видео.
-* **Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать журналы и выполнять read-back.
+* **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
+* **Последний проверенный code/test SHA:** `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; более новые Local First/code-test изменения пока CI не проверены.
+* **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0 — текущая модель для оценки.
+* **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
+* **Модель и sampling:** не менять production model/System Prompt/sampling; контрольный профиль 0.3 / 0.9 / 40 / 1.02, context/output 4096.
+### 📍 ТОЧКА ОСТАНОВКИ
+* **Сделано:** подготовлен code-generation fixture на 5 заданий, recorder scenario, manual workflow и Local First матрица.
+* **В работе (не проверено):** read-back новых файлов, regression CI, регистрация workflow в Actions API.
+* **Следующий шаг (строго 1 задача):** проверить end-to-end контракт code workflow и CI, не запускать model inference автоматически.
+### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
+1. Не трогать PRIZORA, Android-проект и ПК ASUS без прямого разрешения.
+2. Не выдумывать готовые функции UI: file upload, voice, plugins и multimodal input пока не подтверждены.
+3. Скрытый переход на облачные API запрещён; обязательные регистрации, аккаунты и платные API не использовать.
+4. Не создавать дубликаты файлов и не переписывать рабочие модули целиком без запроса.
+5. Не менять production model, System Prompt и sampling в рамках тестовой подготовки.
+### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
+* **E-048:** text-only recorder не проверяет реальные image/audio/video attachments; mmproj и binary input path не подтверждены.
+* **E-049:** локальные file tests нельзя подменять SaaS/API или текстовым описанием файла; Excel требует отдельного XLSX adapter.
 
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
