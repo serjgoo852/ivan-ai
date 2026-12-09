@@ -1,3 +1,15 @@
+## 2026-12-09 — Excel run #7: повторный отказ UI Automation и исправление
+
+- Пользователь сообщил о повторных красных запусках Excel-теста и попросил найти и исправить причину.
+- Проверен последний run #7: `48281115186`, job `148223639610`, artifact `16273146659`, ветка `integration/pr1-plus-ci-diagnostics`, tested SHA `a62c898398550594a4ddf233bff9991c8fa71d56`.
+- Шаги подготовки 1–8 прошли; шаг 9 GUI завершился FAIL; шаг 10 validation пропущен; artifact upload прошёл. В приложенном скриншоте кнопка «Новый чат» видна. В `run-details.txt` UI Automation перечисляет её как `AutomationId='newChat'`, но selector вернул null. В результате модель не получила ни одного задания.
+- Классификация: повторный дефект Excel test harness / Windows UI Automation locator; не ошибка Gemma, не ошибка содержимого Excel и не ошибка модели.
+- Исправление в `tools/real_model_gui_recording.ps1`: прямой `FindFirst` с `PropertyCondition` по `AutomationId`, проверка `Current.ControlType.ProgrammaticName`, fallback по `Current.Name`; диагностика также переведена на `Current`.
+- Добавлен регрессионный source test в `tests/test_ui_structure.py`.
+- Commits: source `5cc06f93338134d671c5e348b99d54ce429be4ed`; regression `d3954f69c6dfc4b28f496eb7baea0a26dba681dc`.
+- Проверка теста/Basic Checks и реальный Windows UIA retest пока NOT RUN. Не считать исправление доказанным. Новый Excel model run не запускался.
+- Следующий шаг: focused/Basic Checks, затем один ручной Excel run; проверить, что задания действительно проходят через GUI и все четыре ответа получены, а не только что workflow стартовал.
+
 # Иван AI для Windows — журнал договорённостей
 
 ## 2026-12-09 — Исправление обнаружения кнопки «Новый чат» в Excel GUI-тесте
