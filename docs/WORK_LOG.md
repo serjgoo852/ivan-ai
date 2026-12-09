@@ -6295,3 +6295,20 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - В `tests/test_school_exam_contract.py` обновлено точное ожидание ValidateSet и добавлен отдельный regression test на связку workflow → scenario → fixture → category и 10 подзаданий.
 - Первый CI после изменения recorder выявил устаревшее ожидание ValidateSet в тесте; тестовый контракт исправлен. Итоговый run `48226573879`: SUCCESS, 326 tests, 1 skipped; syntax checks Python/JS — SUCCESS.
 - Коммиты: recorder `a78144cfd3a8a6199a382a081f6636ba00010fe0`; regression coverage `4827df4bbb5b9fa9a76195d691ac40d2c7536ed3`; notebook `994b0cfb072523f46cd847273ab5ee8cc3d52dee`. Новый inference run ещё не выполнялся.
+
+## 2026-12-09 — контрольный тест №2 Gemma 4 E4B, Run #23
+
+- Пользователь запустил повторный ручной тест после исправления обвязки. Run `48227924132`, branch `integration/pr1-plus-ci-diagnostics`, workflow ID `446396863`, artifact `16250085310`.
+- GitHub Actions завершился SUCCESS. Все ключевые шаги завершились: сборка pinned llama.cpp CPU server, загрузка и SHA-256 проверка QAT GGUF, запуск реального Windows GUI сеанса, запись MP4, загрузка artifact.
+- Проверка artifact подтвердила наличие единого evidence bundle; пользовательский отчёт по десяти проверкам: 9 PASS, 1 PARTIAL. Частичный пункт — задание 1А: смысл передан, но нарушено требование точной фразы (добавлены заголовок/точка). Остальные задания по содержанию и заданным ограничениям оценены как выполненные.
+- Run #23 считать реальным model inference, в отличие от технического Run #22. Не добавлять эти 10 проверок к прежней агрегированной оценке 79.7/100 без отдельного согласованного пересчёта benchmark.
+- Модель, System Prompt, sampling и runtime pin не менялись.
+
+## 2026-12-09 — подготовка практических мультимодальных тестов
+
+- Подготовлен проектный план `docs/MULTIMODAL_TEST_PLAN.md`: четыре отдельных прогона — изображение, Excel, аудио, видео; раздельная оценка модели, файлового инструмента и runtime.
+- Проверено текущее приложение: UI attachment сообщает «Загрузка файлов пока не подключена»; `ui/app.js` отключает кнопку вложения. `tools/real_model_gui_recording.ps1` передаёт текстовые fixture, бинарные файлы не прикрепляет.
+- Проверен pinned llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b`: его multimodal документация уже описывает libmtmd image/audio/video. Текущий test workflow, однако, загружает только основной QAT GGUF и не подготавливает мультимодальный projector.
+- Найден соответствующий официальный QAT projector: `gemma-4-E4B-it-mmproj.gguf`, размер 991,552,256 bytes, reference SHA-256 `7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578`. Перед использованием требуется проверить прямую загрузку/хеш и реальную совместимость с pinned runtime.
+- Gemma 4 E4B поддерживает image/video/audio input; официальные ограничения: audio ≤30 s, video ≤60 s при обработке примерно 1 fps. Excel — не native modality, нужен отдельный XLSX parser/editor tool и отдельная оценка вклада модели.
+- Статус: TEST PLAN WRITTEN; runnable multimodal harness NOT READY. Production UI, model, prompt, sampling и пользовательские устройства не изменялись.
