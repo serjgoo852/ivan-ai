@@ -2384,3 +2384,22 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 
 - Реализован test-only openpyxl adapter и детерминированный workbook generator; 6 XLSX tests включены в consolidated suite. `openpyxl==3.1.5` находится только в `requirements-test.txt`; production requirements не затронут.
 - CI `48232435279` SUCCESS: 335 tests, 1 skipped. Excel model workflow ещё не собран, inference по реальной книге NOT RUN; UI upload по-прежнему отключён.
+
+
+### E-048 status update — runtime path verified from pinned source; inference pending
+
+- Зафиксированный llama.cpp commit `db1165480c214ae0634bb6ad8a6ddc3783f6022b` содержит libmtmd и target `llama-mtmd-cli`; pinned `docs/multimodal.md` указывает image/audio/video и Gemma 4 E4B. Matching official projector SHA-256 подтверждён: `7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578`.
+- Создан manual workflow `gemma4-e4b-multimodal-local-test.yml` (ID `446465805`), который строит CLI с video support, скачивает и хеширует model + mmproj, создаёт локальные PNG/WAV/MP4 и запускает три независимых inference.
+- **Остаётся открытым:** workflow и real inference не запускались; это не подключает attachments к production GUI. Статус: SOURCE/WORKFLOW/CONTRACT READY; MODEL INFERENCE PENDING; GUI FILE INPUT OPEN.
+
+### E-049 status update — local-only tools and manual file workflows
+
+- Подготовлены active manual workflows: code ID `446455929`, Excel ID `446463179`, image/audio/video ID `446465805`. Никаких обязательных внешних регистраций, аккаунтов, API keys или облачных inference endpoints нет.
+- `requirements-test.txt`: `openpyxl==3.1.5`, `Pillow==11.1.0`; FFmpeg и eSpeak NG 1.52.0 используются только для генерации/подготовки тестовых медиа. Production requirements не изменены.
+- XLSX adapter, generator, strict JSON patch validator и code/XLSX/multimodal contracts проходят Basic Checks. GUI attachment path и PDF/Word parsers остаются незавершёнными.
+
+### E-051 — MTMD video support must be enabled before building llama-mtmd-cli
+
+- **Симптом/риск:** сборка `llama-mtmd-cli` без доступного FFmpeg или без `LLAMA_SUBPROCESS=ON` / `MTMD_VIDEO=ON` отключает video support; CLI может собраться, но реальный video test будет недоступен.
+- **Предотвращение:** установить FFmpeg и добавить его в PATH до CMake configure; явно выставить `-DLLAMA_SUBPROCESS=ON -DMTMD_VIDEO=ON`; проверять наличие `llama-mtmd-cli.exe`; хранить отдельный video fixture и независимый video run.
+- **Статус:** порядок шагов исправлен в manual multimodal workflow; regression contract проверяет, что FFmpeg step предшествует CMake build. Basic Checks run `48233412519` SUCCESS, 341 tests, 1 skipped.
