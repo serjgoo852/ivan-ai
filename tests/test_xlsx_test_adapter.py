@@ -140,7 +140,9 @@ class LocalXlsxAdapterTests(unittest.TestCase):
                 {"summary": "Контрольное значение исправлено.", "findings": ["Обнаружено расхождение."], "patches": [{"sheet": "Контроль", "cell": "B3", "expected_old": 1400, "new_value": 1100}]},
                 {"summary": "Формула добавлена.", "findings": ["Формула записана."], "patches": [], "formula_patches": [{"sheet": "Продажи", "cell": "G8", "expected_old": None, "formula": "=SUM(F2:F4)"}]},
             ]
-            transcript.write_text(json.dumps({"Turns": [{"Answer": json.dumps(a, ensure_ascii=False)} for a in answers]}, ensure_ascii=False), encoding="utf-8")
+            encoded_answers = [json.dumps(a, ensure_ascii=False) for a in answers]
+            encoded_answers[0] = "```json\\n" + encoded_answers[0] + "\\n```"
+            transcript.write_text(json.dumps({"Turns": [{"Answer": answer} for answer in encoded_answers]}, ensure_ascii=False), encoding="utf-8")
             result = validate_result(transcript, source, output, report)
             self.assertTrue(result["read_back_verified"])
             self.assertTrue(result["source_preserved"])
