@@ -435,6 +435,19 @@ public static class IvanRealModelWindow {
   $childPid = [int]$serverProcesses[0].ProcessId
   Write-Report "Real $ModelDisplayName response returned successfully by LocalLlamaServerProvider; child PID $childPid is running."
 
+  # The bridge completion is logged before pywebview finishes updating the DOM.
+  # Move focus into the conversation and scroll to its latest message before
+  # capturing the post-answer screenshot and final MP4 frames.
+  $conversationX = [int](($rect.Left + $rect.Right) / 2)
+  $conversationY = [int]($rect.Bottom - 150)
+  [void][IvanRealModelWindow]::SetCursorPos($conversationX, $conversationY)
+  [IvanRealModelWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+  [IvanRealModelWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 250
+  [System.Windows.Forms.SendKeys]::SendWait("^{END}")
+  Start-Sleep -Seconds 3
+  Write-Report "Scrolled the conversation to the latest message before post-answer evidence capture."
+
   $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
   $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
   $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
