@@ -1,14 +1,13 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Основная ветка:** `integration/pr1-plus-ci-diagnostics`; PR #3 OPEN / DRAFT / NOT MERGED.
 * **Диагностическая ветка:** `test/gemma4-six-task-clarified-20261209`, создана от integration HEAD `603a0a1eb856d1ae8f3f614d5a07e928715d535a`.
-* **Последний исходный inference:** run [48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, artifact `16234329175`, SUCCESS.
-* **Исходное качество 6 заданий:** 2/6 PASS; №1/4 PARTIAL; №2/3 FAIL; №5/6 PASS. Ответ: 1,966 токенов / 250.488 s / 9.24 tokens/s.
-* **Исправления TEST ONLY:** уточнены формулировки; добавлены отдельные `contact_name` и `company_name`; арифметика разбита на однозначные операции; подчёркнуто сохранение ответственности клиента.
-* **Test System Prompt:** добавлены правила точного формата, разделения сущностей, проверки арифметических знаков и отсутствия выдуманных реквизитов.
+* **Исходный inference:** run [48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, artifact `16234329175`, SUCCESS; качество 2/6 PASS, №1/4 PARTIAL, №2/3 FAIL, №5/6 PASS.
+* **Повторный inference:** run [48201555673](https://github.com/serjgoo852/ivan-ai/actions/runs/48201555673), job `147954883061`, tested SHA `723f29c232b22148772cc337aec5f63dd47fa21f`, **IN_PROGRESS**.
+* **Исправления TEST ONLY:** раздельные `contact_name` / `company_name`; однозначная арифметика; точная fallback-фраза; сохранение ответственности клиента; ровно два совета в №5.
+* **Test System Prompt:** проверка формата, сущностей, арифметических знаков и отсутствия выдуманных реквизитов.
 * **Параметры модели НЕ менялись:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output 4096, MinP 0, Flash Attention ON, CPU-only.
-* **Проверено:** fixture read-back + JSON.parse PASS; System Prompt read-back + focused-rule checks PASS.
-* **Не запускалось:** новый реальный inference; текущий GitHub connector не предоставляет workflow_dispatch write action.
-* **Следующий шаг (одна задача):** вручную запустить Gemma 4 E4B workflow на диагностической ветке и проверить transcript/MP4 по всем 6 пунктам.
+* **Preflight:** fixture read-back + JSON.parse PASS; System Prompt read-back PASS; workflow manual-only восстановлен после старта run.
+* **Следующий шаг (одна задача):** дождаться run #48201555673 и проверить transcript/MP4 по всем 6 пунктам; не запускать дубликат.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
 1. Не переносить test prompt в production без отдельного разрешения.
 2. Не менять sampling/model/runtime; не смешивать отдельный math-only workflow.
