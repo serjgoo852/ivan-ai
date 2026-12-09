@@ -1,18 +1,19 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
-* **Ветка:** `integration/pr1-plus-ci-diagnostics`; последние проверенные test SHAs: math `672cd4d1332d64004b0c7ed713485c41c5fc47be`, six-task `cdb4614cbe650c39851a4cd00104f661a0cd9678`.
-* **PR #5:** исправление YAML math workflow объединено в main; merge SHA `910c541a07a97305f5207af978cf4e166c9dfbe4`.
-* **Math workflow:** [run 48193818484](https://github.com/serjgoo852/ivan-ai/actions/runs/48193818484) SUCCESS; job `147928248569`; artifact `16234086483`.
-* **Математика Gemma 4 E4B:** 4/4 ответа правильные: 7 коробок, 13 задач, 32 500 ₽, 8 обращений; средняя скорость ≈8.07 токена/с.
-* **Основной тест 6 заданий:** [run 48192525188](https://github.com/serjgoo852/ivan-ai/actions/runs/48192525188) FAILURE на ожидании ответа GUI; job `147923788009`; artifact `16234360434`. Причина — response timeout, не подтверждённая ошибка модели.
-* **Два независимых workflow:** не объединять math и six-task тесты.
-* **Конфигурация №5:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0.0, Flash Attention ON, CPU-only.
-* **Следующий шаг:** разобрать тайм-аут recorder основного теста; не перезапускать и не менять sampling/prompt без проверки и разрешённого gate.
+* **Рабочая ветка:** `integration/pr1-plus-ci-diagnostics`; последний merge SHA `b9fda3aacfff284db53a32e0e304c6fc3b5bc8de`.
+* **PR #6:** исправление recorder timeout объединено; CI run `48197403762` SUCCESS (326 passed, 1 skipped); post-merge Basic Checks `48197480925` SUCCESS.
+* **Причина прежнего FAIL:** recorder ждал 8 минут, хотя Gemma продолжала генерировать ≈4.4 токена/с; llama.cpp provider timeout уже был 45 минут. Ответ не завершился; качество 6 заданий не оценено.
+* **Исправление:** параметр `ResponseTimeoutMinutes`; default 8 минут для других сценариев, Gemma six-task явно 45 минут. Sampling/System Prompt/context/output/model/fixture не менялись.
+* **Текущий retry:** [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, одноразовая ветка `run/gemma4-six-task-retry-20261209`, пока in_progress.
+* **Математика Gemma:** run `48193818484`, SUCCESS, 4/4 верных ответов; artifact `16234086483`.
+* **Профиль №5:** temp 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON, CPU-only.
+* **Два независимых теста:** не объединять math и six-task workflow.
+* **Следующий шаг:** дождаться retry, проверить transcript/MP4 и обновить все журналы; не запускать дубликат.
 
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ
-1. Не объединять четыре математические задачи с шестью основными заданиями.
-2. Не менять production model/prompt/sampling без отдельного gate.
-3. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
-4. Не считать CI PASS/регистрацию workflow доказательством качества модели; оценивать transcript и видео.
+1. Не менять production model/prompt/sampling без отдельного gate.
+2. Не трогать PR #3, PRIZORA, Android и ASUS без отдельного разрешения.
+3. Не считать CI PASS доказательством качества модели; оценивать реальный transcript и видео.
+4. Не запускать повторный шестизадачный workflow, пока run `48197566972` не завершён.
 
 **Постоянное правило:** в конце сессии обновлять этот блок (≤25 строк), синхронизировать подробные журналы и выполнить read-back.
 ---
@@ -5990,3 +5991,13 @@ Basic Checks #958: run `47811555892`, job `146603072974`, commit `22124db83a8e54
 - Основной тест из 6 заданий: [run 48192525188](https://github.com/serjgoo852/ivan-ai/actions/runs/48192525188), job 147923788009, tested SHA `cdb4614cbe650c39851a4cd00104f661a0cd9678`, conclusion FAILURE. Подготовка Windows/build/model SHA/FFmpeg прошла. GUI отправил единый запрос, но реальный ответ не завершился до тайм-аута; recorder выдал `Real-model response timed out` на шаге 8. Это инфраструктурно-временной FAIL, а не оценка правильности шести ответов.
 - Основной test artifact `16234360434`, ZIP 5,195,356 bytes, загружен; run logs подтвердили причину timeout. Повторный запуск не выполнялся. Не менять production prompt/sampling по этому результату.
 - Оба workflow остаются независимыми. Следующий шаг — проанализировать шестизадачный recorder timeout и определить обоснованный test timeout/механизм ожидания без изменения модели и без дублирующего запуска; сначала согласовать/проверить кодовый контракт.
+
+
+## 2026-12-09 — исправлен тайм-аут шестизадачного Gemma 4 GUI-теста; повторный запуск начат
+
+- Разбор run `48192525188` и artifact `16234360434` выявил не ошибку модели, а искусственный тайм-аут recorder: `tools/real_model_gui_recording.ps1` прекращал ожидание через 8 минут. В `local-server-stderr.log` llama.cpp продолжал генерацию на стабильных ≈4.4 tokens/s; к 7:52 было сгенерировано около 1,870 токенов. Provider уже имел HTTP timeout 2700 секунд (45 минут). Ответ не завершился до остановки, поэтому качество шести частей не оценено.
+- PR #6: https://github.com/serjgoo852/ivan-ai/pull/6, merged в `integration/pr1-plus-ci-diagnostics`; merge SHA `b9fda3aacfff284db53a32e0e304c6fc3b5bc8de`. Изменения: добавлен `ResponseTimeoutMinutes` (default 8, range 1–45), шестизадачный Gemma workflow задаёт 45 минут, regression assertions добавлены в `tests/test_gemma_workflow_contract.py`. Также CI теперь запускается для PR, направленных в integration branch.
+- CI PR run `48197403762`: SUCCESS; 326 tests passed, 1 skipped. Post-merge Basic Checks run `48197480925`: SUCCESS.
+- Для реального повторного инференса создана одноразовая ветка `run/gemma4-six-task-retry-20261209`; добавлен push-trigger только для этой ветки, чтобы запустить тот же workflow без изменения production workflow trigger. Повторный запуск: [run 48197566972](https://github.com/serjgoo852/ivan-ai/actions/runs/48197566972), job `147941232070`, branch SHA `aa993a1eb7a790c09333191371228252a60f9698`; на момент записи job in_progress.
+- Профиль модели, System Prompt, fixture из 6 заданий, temperature 0.3, top_p 0.9, top_k 40, repeat_penalty 1.02, context/output ceiling 4096, MinP 0, Flash Attention ON и CPU-only не менялись. Математический workflow остаётся отдельным.
+- После завершения retry проверить job logs, transcript и MP4; затем внести окончательный результат во все четыре журнала и fast-start block. Не запускать повторный retry параллельно.
