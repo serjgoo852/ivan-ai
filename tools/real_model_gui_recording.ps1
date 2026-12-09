@@ -321,70 +321,95 @@ public static class IvanRealModelWindow {
     }
   }
 
+  function Find-IvanAutomationElement($root, [string]$target) {
+    $elements = $root.FindAll(
+      [System.Windows.Automation.TreeScope]::Descendants,
+      [System.Windows.Automation.Condition]::TrueCondition
+    )
+    foreach ($candidate in $elements) {
+      $name = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::NameProperty)
+      $automationId = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
+      $controlType = $candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::ControlTypeProperty)
+      $normalizedName = ($name -replace '[^\p{L}\p{N}]', '').ToLowerInvariant()
+
+      if ($target -eq "newChat") {
+        if ($automationId -eq "newChat") { return $candidate }
+        if ($controlType -eq [System.Windows.Automation.ControlType]::Button -and
+            ($normalizedName.Contains("новыйчат") -or $normalizedName.Contains("newchat"))) {
+          return $candidate
+        }
+      } elseif ($target -eq "composer") {
+        if ($automationId -eq "messageInput") { return $candidate }
+        if ($controlType -eq [System.Windows.Automation.ControlType]::Edit -and
+            ($normalizedName -eq "сообщение" -or
+             $normalizedName.Contains("напишитеиванусообщение") -or
+             $normalizedName.Contains("writeamessagetoivan"))) {
+          return $candidate
+        }
+      }
+    }
+    return $null
+  }
+
+  function Get-IvanAutomationSummary($root) {
+    $elements = $root.FindAll(
+      [System.Windows.Automation.TreeScope]::Descendants,
+      [System.Windows.Automation.Condition]::TrueCondition
+    )
+    $summary = [System.Collections.Generic.List[string]]::new()
+    foreach ($candidate in $elements) {
+      $controlType = $candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::ControlTypeProperty)
+      if ($controlType -eq [System.Windows.Automation.ControlType]::Button -or
+          $controlType -eq [System.Windows.Automation.ControlType]::Edit) {
+        $name = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::NameProperty)
+        $automationId = [string]$candidate.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
+        $summary.Add("Name='$name'; AutomationId='$automationId'; Type='$controlType'")
+      }
+    }
+    if ($summary.Count -eq 0) { return "No Button/Edit descendants were exposed by Windows UI Automation." }
+    return ($summary -join " || ")
+  }
+
   if ($FixturePath -eq "real-model-gui-evidence/gemma4_excel_prompt.json") {
-    # Fail before the first long inference if the runner cannot automate the real New Chat control.
+    # Fail before the first long inference unless the actual UI action and composer are discoverable.
     Add-Type -AssemblyName UIAutomationClient
     Add-Type -AssemblyName UIAutomationTypes
     $preflightRoot = [System.Windows.Automation.AutomationElement]::FromHandle($window)
-    $preflightButtonCondition = [System.Windows.Automation.PropertyCondition]::new(
-      [System.Windows.Automation.AutomationElement]::NameProperty,
-      "＋ Новый чат"
-    )
-    $preflightButton = $preflightRoot.FindFirst(
-      [System.Windows.Automation.TreeScope]::Descendants,
-      $preflightButtonCondition
-    )
+    $preflightButton = Find-IvanAutomationElement $preflightRoot "newChat"
     if ($null -eq $preflightButton) {
-      throw "Excel isolation preflight failed: Ivan's accessible '＋ Новый чат' button was not found. No model prompts were sent."
+      Write-Report "UI Automation controls before failure: $(Get-IvanAutomationSummary $preflightRoot)"
+      throw "Excel isolation preflight failed: the visible New Chat button was not exposed with a recognized accessible name or AutomationId. No model prompts were sent."
     }
     try {
       $null = $preflightButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
     } catch {
+      Write-Report "UI Automation controls before failure: $(Get-IvanAutomationSummary $preflightRoot)"
       throw "Excel isolation preflight failed: New Chat button has no Invoke pattern. No model prompts were sent."
     }
-    $preflightComposerCondition = [System.Windows.Automation.PropertyCondition]::new(
-      [System.Windows.Automation.AutomationElement]::NameProperty,
-      "Сообщение"
-    )
-    $preflightComposer = $preflightRoot.FindFirst(
-      [System.Windows.Automation.TreeScope]::Descendants,
-      $preflightComposerCondition
-    )
+    $preflightComposer = Find-IvanAutomationElement $preflightRoot "composer"
     if ($null -eq $preflightComposer) {
+      Write-Report "UI Automation controls before failure: $(Get-IvanAutomationSummary $preflightRoot)"
       throw "Excel isolation preflight failed: accessible message composer was not found. No model prompts were sent."
     }
-    Write-Report "PASS: UI Automation can locate the real New Chat button and message composer before any model inference."
+    $buttonName = [string]$preflightButton.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::NameProperty)
+    $buttonId = [string]$preflightButton.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
+    Write-Report "PASS: New Chat button located (Name='$buttonName'; AutomationId='$buttonId'); message composer located before model inference."
   }
 
   function Start-NewChatForIsolatedExcelTurn {
     # Use Ivan's real UI control; never clear or rewrite persisted chat data directly.
-    Add-Type -AssemblyName UIAutomationClient
-    Add-Type -AssemblyName UIAutomationTypes
     $windowElement = [System.Windows.Automation.AutomationElement]::FromHandle($window)
-    $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
-      [System.Windows.Automation.AutomationElement]::NameProperty,
-      "＋ Новый чат"
-    )
-    $newChatButton = $windowElement.FindFirst(
-      [System.Windows.Automation.TreeScope]::Descendants,
-      $buttonCondition
-    )
+    $newChatButton = Find-IvanAutomationElement $windowElement "newChat"
     if ($null -eq $newChatButton) {
-      throw "Could not locate Ivan's accessible '＋ Новый чат' button; refusing to send the next Excel task into the previous conversation."
+      Write-Report "UI Automation controls while starting a clean chat: $(Get-IvanAutomationSummary $windowElement)"
+      throw "Could not locate Ivan's accessible New Chat button; refusing to send the next Excel task into the previous conversation."
     }
     $invoke = $newChatButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
     $invoke.Invoke()
-    $composerCondition = [System.Windows.Automation.PropertyCondition]::new(
-      [System.Windows.Automation.AutomationElement]::NameProperty,
-      "Сообщение"
-    )
     $composerFocused = $false
     for ($focusAttempt = 0; $focusAttempt -lt 20; $focusAttempt++) {
       Start-Sleep -Milliseconds 250
-      $composer = $windowElement.FindFirst(
-        [System.Windows.Automation.TreeScope]::Descendants,
-        $composerCondition
-      )
+      $composer = Find-IvanAutomationElement $windowElement "composer"
       if ($null -ne $composer) {
         $composer.SetFocus()
         Start-Sleep -Milliseconds 100
@@ -395,9 +420,10 @@ public static class IvanRealModelWindow {
       }
     }
     if (-not $composerFocused) {
+      Write-Report "UI Automation controls after New Chat invocation: $(Get-IvanAutomationSummary $windowElement)"
       throw "New chat was requested, but the message composer did not regain focus within 5 seconds; stopping before submitting the next Excel task."
     }
-    Write-Report "Created a separate empty GUI conversation through the real New Chat button."
+    Write-Report "Created a separate empty GUI conversation through Ivan's real New Chat button."
   }
 
   $completedCount = 0

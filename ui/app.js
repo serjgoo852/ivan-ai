@@ -78,7 +78,7 @@
     document.documentElement.lang = uiLocale;
     document.title = uiLocale === "en" ? "Ivan" : "Иван";
     const set = (selector, value) => { const node = document.querySelector(selector); if (node) node.textContent = t(value); };
-    set(".brand span","Личный помощник"); set(".new-chat","＋ Новый чат"); set(".nav-caption","РАБОТА"); set(".offline-indicator span","Локальное приложение"); set(".status-pill span","Локальная основа");
+    set(".brand span","Личный помощник"); set(".new-chat","＋ Новый чат"); const newChat = $("newChat"); if (newChat) newChat.setAttribute("aria-label",t("＋ Новый чат")); set(".nav-caption","РАБОТА"); set(".offline-indicator span","Локальное приложение"); set(".status-pill span","Локальная основа");
     document.querySelectorAll(".nav-item[data-panel]").forEach(node => {
       const value = ({chats:"История чатов",plugins:"Плагины",tools:"Инструменты",settings:"Настройки"})[node.dataset.panel];
       const icon = node.querySelector("span");

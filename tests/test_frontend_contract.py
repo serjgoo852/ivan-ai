@@ -278,5 +278,23 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(phrase, self.js)
 
 
+    def test_new_chat_control_has_stable_accessible_name_for_ui_automation(self):
+        parser = ContractParser()
+        parser.feed(self.html)
+        new_chat = next(
+            attrs for tag, attrs in parser.elements
+            if tag == "button" and attrs.get("id") == "newChat"
+        )
+        self.assertEqual(new_chat.get("aria-label"), "＋ Новый чат")
+        self.assertIn('newChat.setAttribute("aria-label",t("＋ Новый чат"))', self.js)
+
+        recorder = (ROOT / "tools" / "real_model_gui_recording.ps1").read_text(encoding="utf-8")
+        self.assertIn("AutomationIdProperty", recorder)
+        self.assertIn('normalizedName.Contains("новыйчат")', recorder)
+        self.assertIn('normalizedName.Contains("newchat")', recorder)
+        self.assertIn("Get-IvanAutomationSummary", recorder)
+        self.assertIn("No Button/Edit descendants were exposed by Windows UI Automation.", recorder)
+
+
 if __name__ == "__main__":
     unittest.main()
