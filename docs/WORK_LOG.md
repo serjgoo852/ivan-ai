@@ -6280,3 +6280,12 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - Fixture остаётся одним последовательным GUI-диалогом: 10 языковых заданий + 11-й разговорный regression prompt. Runner ожидает 11 ходов и категорию из 11 заданий.
 - Ручной workflow добавлен в default branch, чтобы GitHub Actions показывал Run workflow. Для теста выбрать ветку `fix/gemma-runtime-memory-chat-scroll-20261209`; именно из выбранной ветки берутся fixture, runner и production prompt guidance.
 - Структурная проверка PASS: fixture JSON = 11 ходов; шаги 6–8 последовательны; runner ожидает 11; workflow в default branch доступен для workflow_dispatch; выбранная ветка содержит новый style guidance. Реальный inference NOT RUN.
+
+
+## 2026-12-09 — исправлена YAML-ошибка ручного Gemma workflow
+
+- При разборе двух неудачных запусков workflow обнаружена причина отсутствия jobs: верхнее поле `name` содержало неэкранированные двоеточия с пробелами, из-за чего YAML workflow был некорректен. GitHub Actions завершал проверку до создания job; реальный Gemma inference не запускался.
+- Поле `name` заключено в кавычки. Исправленная версия записана в default branch и рабочую ветку; blob SHA обеих версий совпадает: `52b7056f1935e6482e3e1e7b57160528ce63519a`.
+- Read-back PASS: обе ветки содержат одинаковый файл; trigger содержит только `workflow_dispatch`; push/pull_request triggers отсутствуют; workflow API сообщает state=active.
+- Коммиты исправления: default branch `b91793f7465646f8d78618fc524f3cfbc798e736`; рабочая ветка `b9ebc31e660e5022c2f4506b49fc51f14d05a77c`.
+- Basic CI на новом HEAD ещё выполняется. Ручной Gemma запуск не инициировался. После завершения CI проверить итоговые статусы и доступность ручного запуска; не запускать inference автоматически.
