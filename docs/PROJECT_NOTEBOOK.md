@@ -5,9 +5,10 @@
 * Модель теста: Gemma 4 E4B QAT Q4_0; production model/prompt/sampling/UI не меняются.
 * Текущий этап: исправление Excel acceptance harness после FAIL run 48265296742.
 * Причина FAIL подтверждена: четыре задания шли в одном диалоге; второе превысило контекст 8192 на накопленной истории.
-* Исправление: перед заданиями 2–4 recorder нажимает реальную «＋ Новый чат» через UI Automation; каждый turn обязан подтвердить bridge roles `system,user`.
-* Validator принимает raw JSON или один полный `json` fence; schema и точные patch assertions сохранены.
-* Code/test SHA: `a4d481c776ab9535a4fa7ac6ceb12263cae0939f`; journals synced through `e1ed9e96896a6da912892940381d8fadea25b631`.
+* Исправление: перед заданиями 2–4 recorder создаёт новый чат через UI Automation; каждый turn обязан подтвердить bridge roles `system,user`.
+* До первой генерации проверяется доступность кнопки «＋ Новый чат», Invoke pattern и поля ввода; фокус ожидается до 5 секунд.
+* Validator принимает raw JSON или один полный `json` fence; строгая схема и patch assertions сохранены.
+* Recorder SHA: `bb877959f9eb57f891043aa32391506de207719e`; test SHA: `73897d94ab0017635436931081428cadee176c31`.
 ### 📍 ТОЧКА ОСТАНОВКИ
 * Изменения committed; read-back и CI на новом SHA — обязательный следующий gate.
 * Basic Checks и PowerShell execution на новом SHA: NOT RUN.
