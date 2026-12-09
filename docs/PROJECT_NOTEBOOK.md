@@ -1,22 +1,23 @@
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** `integration/pr1-plus-ci-diagnostics`
-* **Последний проверенный code/test SHA:** `43fb439075767fb7e2d387ff00f5da8fa9d1c806`; Basic Checks #1314 PASS, run `48232435279` (335 tests, 1 skipped).
-* **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0 — текущая модель для оценки.
+* **Последний проверенный code/test SHA:** `73551d87c3964c1f0829e9740c28513e2ec50f11`; Basic Checks #1341 PASS, run `48233412519` (341 tests, 1 skipped).
+* **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
-* **Модель и sampling:** production model/System Prompt/sampling не менять; контрольный профиль 0.3 / 0.9 / 40 / 1.02, context/output 4096.
+* **Production model/System Prompt/sampling/UI:** не менялись.
 ### 📍 ТОЧКА ОСТАНОВКИ
-* **Сделано:** code-generation suite (5 задач) + manual workflow зарегистрирован (ID `446455929`); локальный XLSX adapter/generator + 6 тестов; Basic Checks PASS.
-* **В работе (не проверено):** real Gemma inference по коду и Excel NOT RUN; binary image/audio/video harness и PDF/Word parsers не реализованы.
-* **Следующий шаг (строго 1 задача):** собрать manual XLSX model workflow: локальный workbook snapshot → Gemma → структурированный patch → проверка копии.
+* **Сделано:** активны 3 manual workflows: code `446455929`, Excel `446463179`, image/audio/video `446465805`; XLSX adapter + multimodal fixtures; CI PASS.
+* **В работе (не проверено):** real model inference не запускался; file upload в Ivan GUI не подключён; PDF/Word parsers не реализованы.
+* **Следующий шаг (строго 1 задача):** пользователь запускает code-generation workflow на этой ветке; после отчёта разбираем результат.
 ### 🚫 ЖЁСТКИЕ ЗАПРЕТЫ И ОГРАНИЧЕНИЯ
 1. Не трогать PRIZORA, Android-проект и ПК ASUS без прямого разрешения.
-2. Не выдумывать готовые функции UI: file upload, voice, plugins и multimodal input пока не подтверждены.
-3. Скрытый переход на облачные API запрещён; обязательные регистрации, аккаунты и платные API не использовать.
-4. Не создавать дубликаты файлов и не переписывать рабочие модули целиком без запроса.
+2. Не выдавать неподключённые UI-функции за готовые.
+3. Никаких обязательных внешних регистраций, API keys, платных сервисов и cloud inference; fallback запрещён.
+4. Не создавать дубликаты и не переписывать рабочие модули без запроса.
 5. Не менять production model, System Prompt и sampling в рамках тестовой подготовки.
 ### ⚠️ АКТУАЛЬНЫЕ ОШИБКИ
-* **E-048:** text-only recorder не проверяет реальные image/audio/video attachments; mmproj и binary input path не подтверждены.
-* **E-049:** XLSX helper локальный и проверен, но ещё не подключён к model workflow; image/audio/video требуют реального binary input path.
+* **E-048:** libmtmd/mmproj подготовлены, но реальный multimodal inference и GUI attachments ещё не проверены.
+* **E-049:** XLSX adapter и file workflows тестовые; не считать их production UI-интеграцией.
+* **E-051:** video требует FFmpeg до CMake и `LLAMA_SUBPROCESS=ON` + `MTMD_VIDEO=ON`.
 
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
