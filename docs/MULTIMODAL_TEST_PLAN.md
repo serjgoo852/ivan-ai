@@ -67,11 +67,11 @@ Excel не является нативной модальностью Gemma. Э�
 
 | Направление | Что именно проверяется | Локальный компонент/путь | Статус |
 |---|---|---|---|
-| Код | Python, SQL, JavaScript: генерация, исправление, тесты, ревью и безопасность | Gemma через текущий локальный GUI; вывод сохраняется в transcript | CODE SUITE PREPARED; inference NOT RUN |
-| Excel | Чтение XLSX, листы/ячейки/формулы/форматы, анализ, предложение изменений, запись копии и повторное открытие | Test-only XLSX adapter на openpyxl, deterministic workbook generator, write-to-copy + reopen validation | ADAPTER IMPLEMENTED; CI VALIDATION PENDING; model workflow NOT RUN |
-| Изображения | Объекты, OCR коротких надписей, схема/таблица, визуальные вопросы | Исходные байты → libmtmd + matching projector → Gemma | BLOCKED: input harness/projector verification |
-| Аудио | Русская транскрибация, имена/числа, резюме и вопросы по записи | Локальный FFmpeg для probe/подготовки + native Gemma audio path через libmtmd | BLOCKED: input harness/projector verification |
-| Видео | События, порядок, изменения между кадрами, вопросы по конкретному моменту | Локальный FFmpeg + native Gemma video path; аудио дорожку сначала исключить | BLOCKED: input harness/projector verification |
+| Код | Python, SQL, JavaScript: генерация, исправление, тесты, ревью и безопасность | Gemma через текущий локальный GUI; вывод сохраняется в transcript | MANUAL WORKFLOW ACTIVE (446455929); inference NOT RUN |
+| Excel | Чтение XLSX, листы/ячейки/формулы/форматы, анализ, предложение изменений, запись копии и повторное открытие | Test-only XLSX adapter + deterministic workbook generator + strict JSON patch validator | ADAPTER CI PASS; MANUAL MODEL WORKFLOW ACTIVE (446463179); inference NOT RUN |
+| Изображения | Объекты, OCR коротких надписей, схема/таблица, визуальные вопросы | Synthetic PNG → llama-mtmd-cli → libmtmd + matching projector → Gemma | MANUAL MULTIMODAL WORKFLOW ACTIVE (446465805); inference NOT RUN |
+| Аудио | Русская транскрибация, имена/числа, резюме и вопросы по записи | eSpeak NG local WAV → FFmpeg 16 kHz mono → llama-mtmd-cli/libmtmd → Gemma | MANUAL MULTIMODAL WORKFLOW ACTIVE (446465805); inference NOT RUN |
+| Видео | События, порядок, изменения между кадрами, вопросы по конкретному моменту | Synthetic MP4 frames → llama-mtmd-cli/libmtmd with FFmpeg; no audio track | MANUAL MULTIMODAL WORKFLOW ACTIVE (446465805); inference NOT RUN |
 | PDF/Word/TXT | Извлечение текста, таблиц и структуры; точные ответы по содержимому | Локальные парсеры форматов, затем анализ текста моделью | DESIGN; parser selection pending |
 | Комплексный сценарий | Сопоставление XLSX + PDF/Word + изображения без смешения происхождения фактов | Оркестрация локальных адаптеров; provenance каждого фрагмента | BLOCKED до независимого PASS адаптеров |
 
@@ -90,3 +90,27 @@ Excel не является нативной модальностью Gemma. Э�
 ### Общие критерии доказательств
 
 Каждый тест имеет отдельные входные файлы и SHA-256, ожидаемые результаты, transcript, diagnostics, версию/лицензию локальных компонентов и отдельную оценку model quality vs adapter correctness. Любой network/API access во время тестового шага должен быть запрещён или зарегистрирован как ошибка политики. Сначала unit/contract tests, затем local adapter tests, затем один ручной model workflow на выбранной пользователем ветке. Никаких автоматических model dispatch runs.
+
+
+## Дополнение 2026-12-09 — активные ручные workflow и подтверждённый мультимодальный runtime
+
+### Ручные workflow (только workflow_dispatch)
+
+- Code generation: `.github/workflows/gemma4-e4b-code-generation-test.yml`, Actions workflow ID `446455929`. Пять заданий по Python, PostgreSQL SQL, JavaScript async и security review. Проверяет качество написания/ревью, но не исполняет сгенерированный код.
+- Excel: `.github/workflows/gemma4-e4b-excel-analysis-test.yml`, workflow ID `446463179`. Создаёт реальную XLSX-книгу, извлекает значения и формулы локальным openpyxl adapter, передаёт snapshot Gemma, проверяет строгий JSON patch и записывает только output copy с read-back. Формулы не пересчитываются; неизвестные значения не угадываются.
+- Image/audio/video: `.github/workflows/gemma4-e4b-multimodal-local-test.yml`, workflow ID `446465805`. Три независимых запуска прямого локального `llama-mtmd-cli` по реальным PNG, WAV и MP4 входам; результаты сохраняются отдельно. Это runtime capability test, не тест прикрепления файла в Ivan GUI.
+- Все три workflow зарегистрированы в Actions и доступны при выборе ветки `integration/pr1-plus-ci-diagnostics`; каждый запускается только вручную. Model inference не запускался.
+
+### Подтверждение мультимодального runtime и проектор
+
+- Зафиксированный llama.cpp commit: `db1165480c214ae0634bb6ad8a6ddc3783f6022b`. Его `docs/multimodal.md` перечисляет image/audio/video через `libmtmd`, `llama-mtmd-cli` и Gemma 4 E4B среди mixed-modality моделей. `tools/mtmd/CMakeLists.txt` создаёт target `llama-mtmd-cli`; video требует `LLAMA_SUBPROCESS=ON`, `MTMD_VIDEO=ON` и FFmpeg в PATH до CMake configure.
+- Matching Google projector: `gemma-4-E4B-it-mmproj.gguf`, pinned revision `4b4a2c1d584be7264f87aac328a1bc739ce81b6c`, SHA-256 `7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578`. Workflow сверяет SHA модели и projector перед inference.
+- Image fixture: синтетический отчёт с ID 2048 и контрольными значениями A=17, B=23, C=9. Audio fixture: локально синтезированная eSpeak NG русская фраза с именем и числами; это тест распознавания/понимания синтетической речи, не микрофонной записи. Video fixture: четыре визуальных кадра с последовательностью фигур, без аудиодорожки.
+- Дополнительные локальные инструменты: `openpyxl==3.1.5`, `Pillow==11.1.0` в `requirements-test.txt`; FFmpeg и eSpeak NG 1.52.0 устанавливаются только в тестовом runner. Production requirements и production UI не менялись.
+- Регистрации/аккаунты/API-ключи не нужны. Публичные файлы и исходники скачиваются по зафиксированным URL/revision; inference выполняется локальным процессом llama.cpp без облачного inference endpoint. Важно: GitHub Actions runner — удалённая Windows test machine, а не ASUS пользователя; результаты runner не являются benchmark на пользовательском ПК.
+
+### Статус
+
+- Basic Checks run `48233412519` SUCCESS, 341 tests, 1 skipped; Python/JavaScript syntax checks passed.
+- XLSX adapter и тестовые контракты прошли CI; code/Excel/multimodal model workflows зарегистрированы, но сами inference runs остаются NOT RUN до ручного запуска.
+- Production GUI по-прежнему не принимает attachments. Прямой `llama-mtmd-cli` PASS не означает, что file upload уже подключён в Ivan GUI.
