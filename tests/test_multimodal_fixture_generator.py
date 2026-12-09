@@ -33,6 +33,7 @@ class MultimodalFixtureGeneratorTests(unittest.TestCase):
         self.assertIn("--video", workflow)
         self.assertIn("espeak-ng", workflow)
         self.assertIn("tools/create_multimodal_test_fixtures.py", workflow)
+        self.assertLess(workflow.index("Install local media fixture tools"), workflow.index("Build pinned llama.cpp multimodal CLI with video support"))
         self.assertIn("image-result.txt", workflow)
         self.assertIn("audio-result.txt", workflow)
         self.assertIn("video-result.txt", workflow)
