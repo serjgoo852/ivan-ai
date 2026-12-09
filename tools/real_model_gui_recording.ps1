@@ -232,14 +232,14 @@ public static class IvanRealModelWindow {
     "tests/fixtures/gemma4_math_diagnostic_4_tasks.json" { 4 }
     "tests/fixtures/gemma4_conditions_knowledge_10_checks.json" { 1 }
     "tests/fixtures/gemma4_code_generation_5_tasks.json" { 5 }
-    "real-model-gui-evidence/gemma4_excel_prompt.json" { 1 }
+    "real-model-gui-evidence/gemma4_excel_prompt.json" { 4 }
     "tests/fixtures/gemma_acceptance_34.json" { 34 }
     "tests/fixtures/phi4_mini_acceptance_46.json" { 46 }
     default { throw "Unregistered acceptance fixture: $FixturePath" }
   }
   if ($prompts.Count -ne $expectedTurnCount) { throw "Expected exactly $expectedTurnCount acceptance turns; found $($prompts.Count)." }
   $expectedCategories = if ($FixturePath -eq "real-model-gui-evidence/gemma4_excel_prompt.json") {
-    @{ "Excel: анализ и безопасное изменение" = 1 }
+    @{ "Excel: чтение и поиск" = 1; "Excel: расчёты" = 1; "Excel: исправление значения" = 1; "Excel: запись формулы" = 1 }
   } elseif ($FixturePath -eq "tests/fixtures/gemma4_code_generation_5_tasks.json") {
     @{ "Программирование: написание и отладка" = 5 }
   } elseif ($FixturePath -eq "tests/fixtures/gemma4_conditions_knowledge_10_checks.json") {
