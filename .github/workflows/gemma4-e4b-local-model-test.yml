@@ -2,9 +2,6 @@ name: Иван AI — Gemma 4 E4B Instruct QAT Q4_0 (6 заданий одним
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - run/gemma4-six-task-retry-20261209
 
 permissions:
   contents: read
