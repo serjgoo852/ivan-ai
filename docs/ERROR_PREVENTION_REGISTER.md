@@ -2326,3 +2326,13 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Предотвращение:** использовать парные A/B задания: сначала намеренно неполное условие с эталоном «уточнить/не выдумывать», затем то же условие с недостающим фактом и однозначным эталонным ответом. Разделять корректное распознавание неопределённости, решение при достаточных данных и фактическое знание.
 - **Проверка:** новый fixture `gemma4_conditions_knowledge_10_checks.json`, workflow `gemma4-e4b-conditions-knowledge-test.yml`; проверять transcript и MP4, не считать зелёный workflow доказательством качества.
 - **Статус:** TEST PREPARED / RUN PENDING — выводы о модели не делать до завершения и ручной оценки.
+
+
+## E-045 — Manual workflow отсутствовал в default branch, поэтому Actions UI не показывал запуск
+
+- **Симптом:** пользователь открывает новый Gemma workflow, но не видит ни выпадающего выбора ветки, ни кнопки Run workflow.
+- **Подтверждённая причина:** default branch репозитория — `main`; workflow-файл существовал только в `integration/pr1-plus-ci-diagnostics`. Проверка одного лишь `on: workflow_dispatch` в feature branch не доказывает доступность ручного запуска. GitHub требует наличие файла в default branch.
+- **Исправление:** идентичный файл `.github/workflows/gemma4-e4b-conditions-knowledge-test.yml` добавлен в `main` (commit `ce6e7eeaab9e937c342c5b481773bbb02b667aaa`). Read-back: одинаковый blob SHA `e6c56bcdc3fc2dca0855fdf79103d1942a3019c9` в обеих ветках; GitHub API workflow ID `446396863`, state `active`.
+- **Предотвращение повторения:** для каждого нового manual workflow обязательно проверять: (1) default branch репозитория; (2) наличие файла и корректного `workflow_dispatch` именно в default branch; (3) регистрацию workflow через GitHub Actions API; (4) наличие требуемой целевой ветки и правильное содержимое workflow в ней. Не отправлять пользователю ссылку на запуск после проверки только feature branch.
+- **Регрессионное ограничение:** тест должен запускаться на `integration/pr1-plus-ci-diagnostics`, а не на `main`; пользователь должен выбрать рабочую ветку в dropdown. Не менять модель/fixture/prompt ради исправления UI.
+- **Статус:** SOURCE FIX + API REGISTRATION VERIFIED; визуальная проверка UI и ручной dispatch **PENDING**. Inference run **NOT RUN**.
