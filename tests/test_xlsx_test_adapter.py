@@ -184,6 +184,7 @@ class LocalXlsxAdapterTests(unittest.TestCase):
         self.assertIn('real-model-gui-evidence/gemma4_excel_prompt.json', recorder)
         self.assertIn('"gemma4-xlsx-analysis"', recorder)
         self.assertIn("Start-NewChatForIsolatedExcelTurn", recorder)
+        self.assertIn("UI Automation can locate the real New Chat button", recorder)
         self.assertIn('expected role sequence system,user', recorder)
         self.assertIn("local_excel_acceptance_patched.xlsx", workflow)
         self.assertIn("gemma4-e4b-excel-results.json", workflow)
