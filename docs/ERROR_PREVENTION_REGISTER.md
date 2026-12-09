@@ -2348,3 +2348,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Исправление:** в production `_response_style_guidance()` добавлены требования учитывать обстоятельства, давать выполнимые действия вместо клише, сохранять естественный тон, не форсировать юмор, избегать неподтверждённых абсолютов и соблюдать заданный формат/количество. Добавлен RU/EN unit regression test.
 - **Границы:** fixture System Prompt №5, sampling, модель, context/output limits и runtime не менялись.
 - **Статус:** IMPLEMENTED / UNIT-CI PENDING / REAL-MODEL A/B PENDING. Не считать prompt improvement доказанным до повторного ответа Gemma на исходное задание и нескольких новых ситуаций.
+
+
+## E-186 — Multilingual language-switch test must preserve one dialogue context
+
+- **Риск:** проверка перехода RU → EN → ES теряет смысл, если каждый промпт запускается в новом чате или объединён в один большой запрос.
+- **Предотвращение:** отдельный fixture содержит ровно 10 user turns; GUI runner отправляет каждый по очереди и ждёт completion перед следующим. Ходы 6–8 обязательно остаются в одном чате; шаг 7 должен ссылаться на второе блюдо из шага 6, шаг 8 — на то же блюдо из шага 7.
+- **Статус:** FIXTURE + WORKFLOW PREPARED; structural validation PASS; real inference NOT RUN until manual workflow_dispatch.
