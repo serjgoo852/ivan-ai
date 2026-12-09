@@ -6419,3 +6419,11 @@ PR #3 остаётся Draft/open, merge не выполнялся. Текущи
 - История: Excel runs `48234261303` и `48242258805` завершились FAIL на старом ContextSize 4096; последний artifact `16255928110` подтвердил prompt 2803 + completion 1293 = 4096 и finish_reason=length. Эти runs не проверяют исправленный профиль. По текущему списку runs активного Excel run нет. Новый model run не запускался.
 - Code run `48242206007` был CANCELLED до GUI inference; к качеству модели это не относится. Другие model workflows не запускались.
 - **Следующий шаг:** пользователь вручную выбирает integration и запускает только Excel workflow; после завершения проверяются jobs, полный transcript, finish_reason/usage, исходная и выходная книги, validation report и MP4. До этого программирование и multimodal не запускать.
+
+
+## 2026-12-09 — проверка handoff-документации и CI
+
+- Handoff-коммит `ae8e8c39685832436d74f9a5847fcf35bf8903ff`: обновлены все четыре обязательных документа; порядок Excel → программирование → аудио/видео зафиксирован; E-055 описывает обязательный выбор integration.
+- GitHub read-back всех четырёх документов выполнен; Notebook quick-start перечитан отдельно.
+- Basic Checks run `48245816228` на точном SHA `ae8e8c39685832436d74f9a5847fcf35bf8903ff` завершился SUCCESS. Это документационный/регрессионный CI; Excel model inference не запускался.
+- Workflow ID `446463179` остаётся ACTIVE; текущий список runs содержит только два старых завершённых Excel failures на ContextSize 4096. Активного Excel model run нет.

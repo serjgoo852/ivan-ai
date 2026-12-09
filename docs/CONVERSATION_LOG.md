@@ -2677,3 +2677,10 @@ Basic Checks после удаления оставшегося Tiny Aya-only т
 - Пользователь отдельно потребовал перед Excel dispatch внимательно проверить кнопку Run workflow, выбор ветки, все пути и ошибки; исправлять подтверждённые дефекты до запуска.
 - Решение: первым этапом запускается только Excel workflow на ветке `integration/pr1-plus-ci-diagnostics`; программирование и аудио/видео остаются закрытыми до разбора Excel run и его artifact.
 - Причина обязательного выбора integration: GitHub Actions workflow зарегистрирован в main для ручного UI, но helper scripts и adapter для XLSX присутствуют только в integration. Ветка main не является исполняемой веткой этого теста.
+
+
+## 2026-12-09 — подтверждение готовности Excel handoff
+
+- Handoff-документы записаны в коммит `ae8e8c39685832436d74f9a5847fcf35bf8903ff`, read-back всех четырёх файлов подтверждён.
+- Basic Checks run `48245816228` завершился SUCCESS на SHA handoff-коммита. Это не запуск Gemma и не проверка качества Excel-ответа.
+- Следующее действие пользователя — открыть Excel workflow, выбрать `integration/pr1-plus-ci-diagnostics` и нажать Run workflow. Другие model workflows пока не запускать.

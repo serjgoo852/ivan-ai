@@ -2455,3 +2455,10 @@ Basic Checks #951 (run `47798057824`, job `146556732763`, commit `23ec56b9e3a2fc
 - **Подтверждённая причина:** workflow YAML `.github/workflows/gemma4-e4b-excel-analysis-test.yml` присутствует в обеих ветках и имеет одинаковый blob SHA `dc3eacb81720c3436e29cd4fafe2c9219d330366`; Actions API подтверждает workflow ID `446463179` ACTIVE. Файлы `tools/create_xlsx_acceptance_fixture.py`, `tools/build_xlsx_model_fixture.py`, `tools/validate_xlsx_model_result.py`, `tools/xlsx_test_adapter.py`, recorder и XLSX tests доступны на integration, но отсутствуют в main.
 - **Предотвращение:** наличие workflow в default branch необходимо для регистрации ручного dispatch, но перед запуском выбирать branch, содержащий весь согласованный test implementation. Для этого сценария это `integration/pr1-plus-ci-diagnostics`. Перед dispatch сверять workflow blob, helper paths, recorder ValidateSet/fixture/category и test contracts.
 - **Статус:** workflow active; branch integration существует; визуальный UI не проверен ассистентом. Model inference на ContextSize 8192 ещё NOT RUN. Пользователь должен выбрать integration в branch selector.
+
+
+### E-055 verification update — 2026-12-09
+
+- Handoff-коммит `ae8e8c39685832436d74f9a5847fcf35bf8903ff` содержит предупреждение о выборе integration; read-back четырёх документов подтверждён.
+- Basic Checks run `48245816228` SUCCESS на точном handoff SHA. Workflow ID `446463179` ACTIVE; branch integration доступна.
+- Статус: branch-selection risk documented; actual UI click and Excel model inference remain PENDING.

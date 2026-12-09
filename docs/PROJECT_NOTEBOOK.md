@@ -2,7 +2,7 @@
 
 ## ⚡ БЛОК БЫСТРОГО СТАРТА (для нового чата — читать в первую очередь)
 * **Актуальная ветка:** integration/pr1-plus-ci-diagnostics (PR #3 OPEN / DRAFT / NOT MERGED).
-* **Последний проверенный code/test SHA:** ae42830e9d5768382e5e91cc2854bc7e76007b90; Basic Checks run 48243809991 PASS (342 tests, 1 skipped). Последний docs checkpoint до этой записи: 2f62cd981d6679e69891457471710de2ecc7e696.
+* **Последний проверенный code/test SHA:** ae42830e9d5768382e5e91cc2854bc7e76007b90; Basic Checks run 48243809991 PASS (342 tests, 1 skipped).
 * **Excel workflow:** ID 446463179 ACTIVE; файл .github/workflows/gemma4-e4b-excel-analysis-test.yml; blob dc3eacb81720c3436e29cd4fafe2c9219d330366 одинаков в main/integration.
 * **Статус ядра:** Windows x64 + локальный llama.cpp + Inno Setup; Gemma 4 E4B QAT Q4_0.
 * **Целевое железо:** Windows 10/11, ориентир 12 ГБ RAM; ASUS не трогать без отдельного разрешения.
@@ -21,6 +21,7 @@
 * E-048/E-052: мультимодальный inference и реальный eSpeak install ещё не подтверждены.
 * E-053: исправлена повреждённая структура multimodal YAML; ручной inference ещё NOT RUN.
 * E-054: code/Excel test context 4096 вызывал truncation; workflow переведены на 8192.
+* E-055: при запуске Excel обязательно выбрать integration; в main отсутствуют XLSX helper scripts.
 
 # ОБЯЗАТЕЛЬНЫЙ РЕГЛАМЕНТ РАБОТЫ — ИВАН AI
 
